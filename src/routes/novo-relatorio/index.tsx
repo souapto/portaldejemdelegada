@@ -115,13 +115,38 @@ function NovoRelatorio() {
     mode: "onBlur",
   });
 
-  // Load draft
+  const [askContinue, setAskContinue] = useState(false);
+
+  // Ao abrir: pergunta se quer iniciar nova escala ou continuar rascunho existente
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      setAskContinue(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function startNew() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    form.reset(defaultRelatorio);
+    setEscalaId("");
+    setPdfFile(null);
+    setStep(0);
+    setMaxReached(0);
+    setAskContinue(false);
+  }
+
+  function continueDraft() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setAskContinue(false);
+  }
 
   function handleStart(e: React.FormEvent) {
     e.preventDefault();
@@ -317,8 +342,26 @@ function NovoRelatorio() {
         </div>
       </header>
 
+      <Dialog open={askContinue} onOpenChange={() => { /* bloqueado até escolher */ }}>
+        <DialogContent className="max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Iniciar nova escala?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova
+            escala com os campos em branco ou continuar de onde parou?
+          </p>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={continueDraft}>
+              Continuar rascunho
+            </Button>
+            <Button onClick={startNew}>Iniciar nova escala</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
-        {!started ? (
+        {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
             <div className="mb-6 text-center">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
