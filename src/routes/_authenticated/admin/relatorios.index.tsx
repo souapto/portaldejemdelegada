@@ -43,7 +43,7 @@ import {
   exportRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
-export const Route = createFileRoute("/_authenticated/admin/relatorios")({
+export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
   component: RelatoriosPage,
 });
 
