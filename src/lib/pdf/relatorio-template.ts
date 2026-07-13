@@ -73,6 +73,7 @@ interface Ctx {
   data: RelatorioPdfData;
   pageIndex: number;
   totalPages: number;
+  brasao: PDFImage;
 }
 
 function rect(page: PDFPage, x: number, y: number, w: number, h: number, fill?: RGB) {
