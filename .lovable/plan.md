@@ -1,79 +1,106 @@
+# Fase 3 — Portal DEJEM/Delegada: Modernização e Escalabilidade
 
-# Redesign do Painel Administrativo
+Escopo grande. Proponho entregar em blocos priorizados para manter estabilidade e permitir revisão incremental. Nada existente será quebrado — apenas adições e refatorações internas.
 
-Objetivo: transformar o `/admin` num painel **profissional, moderno e 100% responsivo** (mobile + desktop), mantendo toda a funcionalidade já implementada (dashboard, relatórios, detalhes, exportação, auditoria).
+---
 
-## Direção visual
+## Bloco 1 — Protocolo Digital + QR Code (fundação)
 
-- **Estética**: dashboard institucional sério (referência: Linear/Vercel/Notion admin) — superfícies limpas, tipografia forte, hierarquia clara, densidade controlada.
-- **Tokens de design** (definidos em `src/styles.css`, sem cores hardcoded):
-  - Paleta institucional escura opcional + tema claro por padrão
-  - Cor primária DJEM (azul institucional) + accent para métricas
-  - `--gradient-primary`, `--shadow-elegant`, `--radius` consistentes
-- **Tipografia**: par distinto (heading display + body sans) — nada de Inter puro.
-- **Motion**: framer-motion sutil (fade/slide nos cards, stagger na tabela).
+**Protocolo único** `PDJ-2026-000001` para todo relatório enviado.
 
-## Layout responsivo
+- Migração:
+  - Nova sequência `protocolo_seq`.
+  - Nova coluna `relatorios.protocolo TEXT UNIQUE`.
+  - Função `gerar_protocolo()` (SECURITY DEFINER) → `PDJ-YYYY-NNNNNN`.
+  - Backfill dos relatórios existentes.
+  - Trigger `BEFORE INSERT` que preenche `protocolo` se nulo.
+- Server functions: retornar `protocolo` em list/detail/success.
+- UI: exibir protocolo em
+  - `/admin` (dashboard: últimos relatórios)
+  - `/admin/relatorios` (tabela + cards mobile)
+  - `/admin/relatorios/$id` (detalhe)
+  - `/novo-relatorio/sucesso` (tela de confirmação)
+  - Rodapé do PDF (template).
+- **QR Code**:
+  - Lib: `qrcode` (server-side, gera dataURL PNG).
+  - Rota pública de consulta: `/consulta/$protocolo` (somente leitura, mostra dados essenciais + status). Requer login como admin OU exibe apenas metadados públicos (código, data, OPM, tipo) para verificação de autenticidade. **Confirmar comportamento desejado abaixo.**
+  - QR aponta para `https://<host>/consulta/$protocolo`.
+  - Inserido no rodapé do PDF (`relatorio-template.ts`).
 
-### Shell do admin
-- **Sidebar colapsável** (`shadcn/ui sidebar`) no desktop com ícones + labels; em mobile vira `Sheet` (drawer) acionado por botão no header.
-- **Header sticky** com: trigger da sidebar, breadcrumb, busca global, avatar do admin.
-- Navegação: Dashboard · Relatórios · Auditoria (futuro) · Sair.
+## Bloco 2 — Notificações internas
 
-### Dashboard (`/admin`)
-- Grid de stat cards: `grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6`
-- Cada card: ícone colorido, número grande, label, mini-trend (placeholder para gráfico futuro).
-- Seção "Últimos relatórios" com lista em cards no mobile e tabela compacta no desktop.
-- 4 slots reservados para gráficos futuros (skeleton com badge "Em breve").
+- Tabela `notificacoes` (id, tipo, titulo, mensagem, relatorio_id, lida, criado_em, destinatario_role).
+- Trigger `AFTER INSERT` em `relatorios` → cria notificação `novo_relatorio` para role `administrador`.
+- Server fn: `listNotificacoes`, `marcarComoLida`, `contarNaoLidas`.
+- UI: sino no header do admin com badge de contador + painel dropdown.
+- **Arquitetura para futuras integrações** (sem implementar):
+  - Tabela `notificacao_canais` (email/whatsapp/teams — flags por usuário).
+  - Coluna `notificacoes.canais_enviados JSONB`.
+  - Stub de `dispatcher` em `src/lib/notifications/` com adapters vazios.
 
-### Relatórios (`/admin/relatorios`)
-- **Desktop**: tabela densa com colunas ordenáveis, filtros num painel lateral recolhível.
-- **Mobile**: cards empilhados (um relatório por card) com ações em menu `DropdownMenu`; filtros dentro de `Sheet` acionado por botão "Filtros".
-- Paginação com controles touch-friendly (botões 44px+).
-- Padrão responsivo obrigatório: `grid-cols-[minmax(0,1fr)_auto]` + `min-w-0` + `truncate` (conforme diretriz do projeto).
+## Bloco 3 — Pesquisa Global + Autocomplete
 
-### Detalhes (`/admin/relatorios/$id`)
-- Layout em 2 colunas no desktop (`lg:grid-cols-3`: conteúdo 2fr + sidebar de ações 1fr).
-- Mobile: coluna única, ações fixas em barra inferior (`sticky bottom-0`).
-- Tabs para "Relatório PDF" / "Escala assinada" com iframe altura adaptativa (`h-[60vh] lg:h-[75vh]`).
-- Seções em `Card` com ícones e separadores claros.
+- **Pesquisa global**: campo no header admin.
+  - Server fn `pesquisaGlobal(q)` usando `ilike` OR em: `codigo_relatorio`, `protocolo`, `numero_escala`, `livro_id`, `opm`, `chefe_escala_nome`, `coordenador_nome`, `historico`, `observacoes`, `tipo_servico`.
+  - Também busca em `equipe.nome/re` e `distribuicao.local`.
+  - Debounce 250ms + resultados agrupados em popover.
+- **Autocomplete**: server fn `sugestoes(campo, q)` que retorna DISTINCT dos valores já usados (`opm`, `chefe_escala_nome`, `coordenador_nome`, `livro_id`, viaturas, locais). Componentes reutilizáveis `<AutocompleteInput />` aplicados no formulário `/novo-relatorio`.
 
-### Impressão
-- Manter rota `/imprimir` com `@media print` — esconder chrome, otimizar para A4.
+## Bloco 4 — Estatísticas
 
-## Componentes a criar/refinar
+- Nova rota `/admin/estatisticas` com:
+  - Filtros: ano, mês, tipo, OPM.
+  - Gráficos (Recharts, já em uso no shadcn): barras por mês, pizza por tipo, top OPMs.
+  - Cartões: total policiais empregados, viaturas, tempo médio entre `data_servico` e `enviado_em`.
+  - Exportação Excel/PDF/CSV reaproveitando `exportRelatoriosAdmin` + nova `exportEstatisticas`.
+- Server fn `getEstatisticas(filtros)` agregando via SQL.
 
-Em `src/components/admin/`:
-- `admin-shell.tsx` — layout wrapper (sidebar + header + outlet)
-- `admin-sidebar.tsx` — navegação principal com `useRouterState` para ativo
-- `admin-header.tsx` — sticky com trigger + breadcrumb
-- `stat-card.tsx` — refinado com variantes (default/primary/success/warning)
-- `relatorios-table.tsx` — desktop
-- `relatorios-mobile-list.tsx` — cards para mobile (usar `useMediaQuery` ou classes responsivas)
-- `relatorios-filters.tsx` — funciona em Sheet (mobile) e painel (desktop)
-- `secao-detalhes.tsx` — card padronizado com ícone + título + conteúdo
-- `empty-state.tsx` — estados vazios amigáveis
-- `loading-skeleton.tsx` — skeletons consistentes
+## Bloco 5 — Logs / Auditoria estendida
 
-## Design tokens (src/styles.css)
+- Reaproveita `admin_auditoria` + nova tabela `sistema_logs` (nivel, categoria, mensagem, contexto JSONB, user_id, ip, ua, duracao_ms, criado_em).
+- Middleware server `withLogging` que envolve server fns críticas e mede tempo.
+- Eventos: login/logout (via `onAuthStateChange` → server fn `registrarEvento`), consultas, downloads, visualizações, erros.
+- Sem UI de visualização nesta fase — só coleta (preparação para dashboard futuro).
 
-Adicionar/ajustar:
-- Paleta institucional (primary, accent, muted, destructive) em oklch
-- `--gradient-primary`, `--gradient-subtle`
-- `--shadow-card`, `--shadow-elegant`, `--shadow-glow`
-- Font family via `<link>` no `__root.tsx` + `--font-display`, `--font-sans` no `@theme`
+## Bloco 6 — PWA
 
-## Fora do escopo
+- `vite-plugin-pwa` com `registerType: autoUpdate`, `injectRegister: null`.
+- Wrapper de registro guardado (bloqueia preview/dev/iframe/`?sw=off`).
+- Manifest: nome "Portal DEJEM/Delegada", theme color institucional, ícones 192/512/maskable, splash iOS.
+- Ícones gerados via imagegen.
+- `NetworkFirst` para navegação, `CacheFirst` para hashed assets, exclui `/~oauth` e `/api/public/*`.
 
-- Nenhuma mudança de lógica de negócio (server functions, RLS, auditoria mantidos).
-- Nenhuma nova rota funcional; apenas visual/UX.
-- Sem alteração nos fluxos do policial (`/novo-relatorio`, etc.).
+## Bloco 7 — Desempenho e Modularização
 
-## Detalhes técnicos
+- Paginação já existe em relatórios; adicionar em auditoria/notificações.
+- Lazy load das rotas admin pesadas (estatísticas).
+- Reorganizar `src/lib/` em módulos:
+  ```text
+  src/modules/
+    relatorios/     (schema, functions, pdf)
+    admin/          (functions, componentes)
+    notifications/  (functions, dispatcher stub)
+    estatisticas/   (functions)
+    auditoria/      (functions, logger)
+  ```
+  Manter re-exports em `src/lib/*` para não quebrar imports existentes.
+- Revisão: remover componentes órfãos, padronizar nomes (`camelCase` funções, `PascalCase` componentes), tipagem estrita.
 
-- Tailwind v4 (tokens no `@theme` de `src/styles.css`).
-- shadcn/ui components existentes + `sidebar`, `sheet`, `tabs`, `dropdown-menu`, `skeleton`.
-- framer-motion já disponível — usar com moderação.
-- Fontes via `<link>` no head do `__root.tsx` (nunca `@import` remoto no CSS).
-- Zero cores hardcoded (`text-white`, `bg-[#...]`) — só tokens semânticos.
-- Respeitar diretriz responsiva: `grid-cols-[minmax(0,1fr)_auto]` + `min-w-0` + `shrink-0` + `truncate`.
+---
+
+## Detalhes técnicos-chave
+
+- Migrações SQL separadas por bloco (mais fáceis de revisar/aprovar).
+- Todas as novas tabelas: `GRANT` + `RLS` + policies escopadas.
+- `qrcode` roda no worker (pure JS, compatível).
+- Rota `/consulta/$protocolo` — precisa decisão de acesso (ver pergunta).
+- Nenhuma alteração em fluxos existentes de envio/edição/exclusão.
+- Total estimado: ~8 migrações, ~15 arquivos novos, ~20 editados.
+
+---
+
+## Antes de começar, 2 perguntas rápidas
+
+1. **Rota `/consulta/$protocolo` (QR Code)**: deve ser **pública** (qualquer um com o QR vê os dados básicos do relatório — código, protocolo, data, OPM, tipo, chefe de escala) ou **restrita** (exige login)? Recomendo **pública com dados mínimos** para servir como verificação de autenticidade.
+
+2. **Ordem de execução**: prefere que eu entregue **tudo em uma rodada grande** (mais demorado, revisão pesada) ou **bloco por bloco** confirmando entre eles (mais seguro)? Recomendo bloco por bloco, começando pelos Blocos 1+2 (protocolo, QR, notificações) juntos, que são a base para os demais.
