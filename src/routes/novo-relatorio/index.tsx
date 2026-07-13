@@ -225,8 +225,6 @@ function NovoRelatorio() {
           tipo_servico: values.tipo_servico,
           numero_escala: values.numero_escala,
           opm: values.opm,
-          livro_id: values.livro_id,
-          protocolo: values.protocolo,
           data_servico: values.data_servico,
           hora_inicio: values.hora_inicio,
           hora_termino: values.hora_termino,
@@ -239,11 +237,10 @@ function NovoRelatorio() {
           observacoes: values.observacoes || null,
           chefe_escala_posto: values.chefe_escala_posto,
           chefe_escala_nome: values.chefe_escala_nome,
-          coordenador_posto: values.coordenador_posto,
-          coordenador_nome: values.coordenador_nome,
         })
         .select("id, enviado_em")
         .single();
+
       if (relErr || !rel) throw new Error(`Falha ao salvar relatório: ${relErr?.message}`);
 
       // 4. Insert equipe + distribuicao
