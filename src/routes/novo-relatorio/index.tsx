@@ -796,10 +796,7 @@ function Step9({
           label="Chefe de Escala"
           value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`}
         />
-        <Row
-          label="Coordenador"
-          value={`${values.coordenador_posto} ${values.coordenador_nome}`}
-        />
+
       </ReviewSection>
 
       <ReviewSection title="8. Anexo" onEdit={() => onEdit(7)}>
