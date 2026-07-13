@@ -18,6 +18,7 @@ import { Route as ConsultaProtocoloRouteImport } from './routes/consulta.$protoc
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
+import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
 import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
 import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
@@ -67,6 +68,12 @@ const AuthenticatedAdminUsuariosRoute =
     path: '/usuarios',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEstatisticasRoute =
+  AuthenticatedAdminEstatisticasRouteImport.update({
+    id: '/estatisticas',
+    path: '/estatisticas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminRelatoriosIndexRoute =
   AuthenticatedAdminRelatoriosIndexRouteImport.update({
     id: '/relatorios/',
@@ -93,6 +100,7 @@ export interface FileRoutesByFullPath {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
@@ -105,6 +113,7 @@ export interface FileRoutesByTo {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
+  '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
@@ -120,6 +129,7 @@ export interface FileRoutesById {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/_authenticated/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
@@ -135,6 +145,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/admin/estatisticas'
     | '/admin/usuarios'
     | '/admin/'
     | '/admin/relatorios/$id'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio'
+    | '/admin/estatisticas'
     | '/admin/usuarios'
     | '/admin'
     | '/admin/relatorios/$id'
@@ -161,6 +173,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/_authenticated/admin/estatisticas'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/admin/'
     | '/_authenticated/admin/relatorios/$id'
@@ -242,6 +255,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/estatisticas': {
+      id: '/_authenticated/admin/estatisticas'
+      path: '/estatisticas'
+      fullPath: '/admin/estatisticas'
+      preLoaderRoute: typeof AuthenticatedAdminEstatisticasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/relatorios/': {
       id: '/_authenticated/admin/relatorios/'
       path: '/relatorios'
@@ -282,6 +302,7 @@ const AuthenticatedAdminRelatoriosIdRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminEstatisticasRoute: typeof AuthenticatedAdminEstatisticasRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminRelatoriosIdRoute: typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
@@ -290,6 +311,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminEstatisticasRoute: AuthenticatedAdminEstatisticasRoute,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminRelatoriosIdRoute:
