@@ -350,7 +350,89 @@ function RelatoriosPage() {
             </CollapsibleContent>
           </Collapsible>
 
-          <div className="rounded-lg border overflow-x-auto">
+          {/* Mobile: card list */}
+          <div className="space-y-2 md:hidden">
+            {query.isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
+              ))
+            ) : rows.length === 0 ? (
+              <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+                Nenhum relatório encontrado.
+                {hasFiltros ? (
+                  <div className="mt-2">
+                    <Button size="sm" variant="ghost" onClick={limparFiltros}>
+                      Limpar filtros
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              rows.map((r) => (
+                <Link
+                  key={r.id}
+                  to="/admin/relatorios/$id"
+                  params={{ id: r.id }}
+                  className="block rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-all active:scale-[0.99] hover:border-primary/40 hover:shadow-[var(--shadow-elegant)]"
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}
+                          className="shrink-0"
+                        >
+                          {r.tipo_servico}
+                        </Badge>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {r.codigo_relatorio}
+                        </span>
+                      </div>
+                      <p className="mt-2 truncate text-sm font-semibold">
+                        {r.opm}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {r.chefe_escala_posto} {r.chefe_escala_nome}
+                      </p>
+                    </div>
+                    <div className="text-right text-xs">
+                      <div className="font-medium">{fmtDateOnly(r.data_servico)}</div>
+                      <div className="text-muted-foreground">
+                        Escala {r.numero_escala ?? "—"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Enviado {fmtDate(r.enviado_em)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openPdf.mutate(r.id);
+                      }}
+                      disabled={openPdf.isPending && openPdf.variables === r.id}
+                    >
+                      {openPdf.isPending && openPdf.variables === r.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                      <span className="ml-1">PDF</span>
+                    </Button>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+
+          {/* Desktop: table */}
+          <div className="hidden overflow-x-auto rounded-lg border md:block">
+
             <Table>
               <TableHeader>
                 <TableRow>
