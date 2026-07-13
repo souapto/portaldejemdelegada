@@ -57,14 +57,15 @@ const STEP_SCHEMAS = [
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "numero_escala", "opm", "livro_id", "protocolo", "data_servico", "hora_inicio", "hora_termino"],
+  ["tipo_servico", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico"],
   ["observacoes"],
   ["distribuicao"],
-  ["chefe_escala_posto", "chefe_escala_nome", "coordenador_posto", "coordenador_nome"],
+  ["chefe_escala_posto", "chefe_escala_nome"],
 ];
+
 
 function loadDraft(): RelatorioFormData {
   if (typeof window === "undefined") return defaultRelatorio;
