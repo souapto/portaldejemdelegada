@@ -22,6 +22,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
+import { NotificationBell } from "@/components/admin/notification-bell";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
 
@@ -124,6 +125,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
                 </Badge>
               )}
             </div>
+            {data?.isAdmin ? <NotificationBell /> : null}
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Sair</span>

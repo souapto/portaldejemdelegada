@@ -88,7 +88,7 @@ export const getAdminStats = createServerFn({ method: "GET" })
       count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfDay.toISOString()) as never),
       supabaseAdmin
         .from("relatorios")
-        .select("id, codigo_relatorio, tipo_servico, opm, data_servico, chefe_escala_nome, chefe_escala_posto, enviado_em")
+        .select("id, codigo_relatorio, protocolo, tipo_servico, opm, data_servico, chefe_escala_nome, chefe_escala_posto, enviado_em")
         .order("enviado_em", { ascending: false, nullsFirst: false })
         .limit(5),
     ]);
@@ -129,7 +129,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     let q = supabaseAdmin
       .from("relatorios")
       .select(
-        "id, codigo_relatorio, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
+        "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
         { count: "exact" },
       );
 
@@ -157,10 +157,14 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         q = q.or(
           [
             `codigo_relatorio.ilike.%${s}%`,
+            `protocolo.ilike.%${s}%`,
             `numero_escala.ilike.%${s}%`,
             `opm.ilike.%${s}%`,
             `livro_id.ilike.%${s}%`,
             `chefe_escala_nome.ilike.%${s}%`,
+            `coordenador_nome.ilike.%${s}%`,
+            `historico.ilike.%${s}%`,
+            `observacoes.ilike.%${s}%`,
           ].join(","),
         );
       }

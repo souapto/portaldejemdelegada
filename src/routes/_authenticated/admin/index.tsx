@@ -155,7 +155,12 @@ function AdminDashboard() {
                     </Badge>
                     <div className="min-w-0 flex-1">
                       <div className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-                        <span className="font-mono text-xs text-muted-foreground">
+                        {r.protocolo ? (
+                          <span className="font-mono text-xs text-primary font-semibold">
+                            {r.protocolo}
+                          </span>
+                        ) : null}
+                        <span className="font-mono text-[10px] text-muted-foreground">
                           {r.codigo_relatorio}
                         </span>
                         <span className="truncate">{r.opm}</span>

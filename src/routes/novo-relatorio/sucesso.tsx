@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { CheckCircle2, Download, Eye, FilePlus2, Loader2 } from "lucide-react";
+import { CheckCircle2, Download, Eye, FilePlus2, Loader2, QrCode } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -10,6 +10,7 @@ import { getRelatorioPdfSignedUrl } from "@/lib/relatorio.functions";
 const searchSchema = z.object({
   codigo: z.string(),
   enviado_em: z.string(),
+  protocolo: z.string().optional(),
 });
 
 export const Route = createFileRoute("/novo-relatorio/sucesso")({
@@ -19,7 +20,7 @@ export const Route = createFileRoute("/novo-relatorio/sucesso")({
 });
 
 function SucessoPage() {
-  const { codigo, enviado_em } = Route.useSearch();
+  const { codigo, enviado_em, protocolo } = Route.useSearch();
   const dt = new Date(enviado_em);
   const data = dt.toLocaleDateString("pt-BR");
   const hora = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
@@ -55,15 +56,31 @@ function SucessoPage() {
           <div>
             <h1 className="text-2xl font-bold">Relatório enviado com sucesso</h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Guarde o código abaixo para referência.
+              Guarde o protocolo abaixo para referência.
             </p>
           </div>
-          <div className="rounded-lg border bg-primary/5 p-4 space-y-3 text-left">
+
+          {protocolo ? (
+            <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-left">
+              <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-primary font-semibold">
+                <QrCode className="h-3.5 w-3.5" /> Protocolo Digital
+              </div>
+              <div className="font-mono text-xl font-bold text-primary break-all mt-1">
+                {protocolo}
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-1">
+                Este protocolo identifica o documento de forma única e é reconhecido
+                pelo sistema de auditoria.
+              </p>
+            </div>
+          ) : null}
+
+          <div className="rounded-lg border bg-muted/30 p-4 space-y-3 text-left">
             <div>
               <div className="text-xs uppercase tracking-wide text-muted-foreground">
                 Código do Relatório
               </div>
-              <div className="font-mono text-lg font-bold text-primary break-all">{codigo}</div>
+              <div className="font-mono text-base font-semibold break-all">{codigo}</div>
             </div>
             <div className="grid grid-cols-2 gap-3 text-sm">
               <div>

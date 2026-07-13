@@ -14,6 +14,7 @@ import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NovoRelatorioIndexRouteImport } from './routes/novo-relatorio/index'
 import { Route as NovoRelatorioSucessoRouteImport } from './routes/novo-relatorio/sucesso'
+import { Route as ConsultaProtocoloRouteImport } from './routes/consulta.$protocolo'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
@@ -43,6 +44,11 @@ const NovoRelatorioIndexRoute = NovoRelatorioIndexRouteImport.update({
 const NovoRelatorioSucessoRoute = NovoRelatorioSucessoRouteImport.update({
   id: '/novo-relatorio/sucesso',
   path: '/novo-relatorio/sucesso',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const ConsultaProtocoloRoute = ConsultaProtocoloRouteImport.update({
+  id: '/consulta/$protocolo',
+  path: '/consulta/$protocolo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
@@ -84,6 +90,7 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -95,6 +102,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -109,6 +117,7 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
+  '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -123,6 +132,7 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
+    | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
     | '/admin/usuarios'
@@ -134,6 +144,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio'
     | '/admin/usuarios'
@@ -147,6 +158,7 @@ export interface FileRouteTypes {
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/admin'
+    | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
     | '/_authenticated/admin/usuarios'
@@ -160,6 +172,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  ConsultaProtocoloRoute: typeof ConsultaProtocoloRoute
   NovoRelatorioSucessoRoute: typeof NovoRelatorioSucessoRoute
   NovoRelatorioIndexRoute: typeof NovoRelatorioIndexRoute
 }
@@ -199,6 +212,13 @@ declare module '@tanstack/react-router' {
       path: '/novo-relatorio/sucesso'
       fullPath: '/novo-relatorio/sucesso'
       preLoaderRoute: typeof NovoRelatorioSucessoRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/consulta/$protocolo': {
+      id: '/consulta/$protocolo'
+      path: '/consulta/$protocolo'
+      fullPath: '/consulta/$protocolo'
+      preLoaderRoute: typeof ConsultaProtocoloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
@@ -298,19 +318,10 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  ConsultaProtocoloRoute: ConsultaProtocoloRoute,
   NovoRelatorioSucessoRoute: NovoRelatorioSucessoRoute,
   NovoRelatorioIndexRoute: NovoRelatorioIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
   ._addFileTypes<FileRouteTypes>()
-
-import type { getRouter } from './router.tsx'
-import type { startInstance } from './start.ts'
-declare module '@tanstack/react-start' {
-  interface Register {
-    ssr: true
-    router: Awaited<ReturnType<typeof getRouter>>
-    config: Awaited<ReturnType<typeof startInstance.getOptions>>
-  }
-}
