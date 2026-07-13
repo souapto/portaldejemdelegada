@@ -232,9 +232,9 @@ function RelatoriosRecebidos() {
           ) : detail.data ? (
             <div className="space-y-4 text-sm">
               <div className="grid grid-cols-2 gap-3">
-                <Info label="Tipo" value={detail.data.relatorio.tipo_servico} />
-                <Info label="Escala" value={detail.data.relatorio.numero_escala} />
-                <Info label="OPM" value={detail.data.relatorio.opm} />
+                <Info label="Tipo" value={detail.data.relatorio.tipo_servico ?? ""} />
+                <Info label="Escala" value={detail.data.relatorio.numero_escala ?? ""} />
+                <Info label="OPM" value={detail.data.relatorio.opm ?? ""} />
                 <Info label="Data" value={fmtDateOnly(detail.data.relatorio.data_servico)} />
                 <Info
                   label="Horário"
