@@ -5,15 +5,16 @@ export const Route = createFileRoute("/")({
   ssr: false,
   beforeLoad: async () => {
     const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.user.id);
-
-    const isAdmin = roles?.some((r) => r.role === "administrador");
-    throw redirect({ to: isAdmin ? "/admin" : "/app" });
+    if (data.user) {
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("role")
+        .eq("user_id", data.user.id);
+      if (roles?.some((r) => r.role === "administrador")) {
+        throw redirect({ to: "/admin" });
+      }
+    }
+    throw redirect({ to: "/novo-relatorio" });
   },
   component: () => null,
 });
