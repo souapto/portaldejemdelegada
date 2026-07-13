@@ -278,9 +278,11 @@ function NovoRelatorio() {
             </div>
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
-          <Link to="/auth" className="text-xs text-muted-foreground hover:text-foreground">
-            Acesso admin
-          </Link>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/auth">
+              <Shield className="h-4 w-4 mr-1.5" /> Área do Administrador
+            </Link>
+          </Button>
         </div>
       </header>
 
