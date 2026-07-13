@@ -284,10 +284,10 @@ function RelatoriosRecebidos() {
                     <TableBody>
                       {detail.data.equipe.map((i, idx) => (
                         <TableRow key={idx}>
-                          <TableCell>{i.posto_graduacao}</TableCell>
-                          <TableCell>{i.re}</TableCell>
-                          <TableCell>{i.nome}</TableCell>
-                          <TableCell>{i.telefone}</TableCell>
+                          <TableCell>{i.posto_graduacao ?? ""}</TableCell>
+                          <TableCell>{i.re ?? ""}</TableCell>
+                          <TableCell>{i.nome ?? ""}</TableCell>
+                          <TableCell>{i.telefone ?? ""}</TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
