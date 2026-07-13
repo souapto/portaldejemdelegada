@@ -286,9 +286,15 @@ function NovoRelatorio() {
       const codigo = codigoData as string;
 
       // 3. Insert relatorio
-      const { data: rel, error: relErr } = await supabase
+      // Generate client-side values so anonymous submissions do not need a
+      // SELECT return, which is intentionally blocked by RLS.
+      const relatorioId = crypto.randomUUID();
+      const enviadoEm = new Date().toISOString();
+      const { data: authData } = await supabase.auth.getUser();
+      const { error: relErr } = await supabase
         .from("relatorios")
         .insert({
+          id: relatorioId,
           codigo_relatorio: codigo,
           tipo_servico: values.tipo_servico,
           numero_escala: values.numero_escala,
@@ -305,26 +311,26 @@ function NovoRelatorio() {
           observacoes: values.observacoes || null,
           chefe_escala_posto: values.chefe_escala_posto,
           chefe_escala_nome: values.chefe_escala_nome,
-        })
-        .select("id, enviado_em")
-        .single();
+          usuario_id: authData.user?.id ?? null,
+          enviado_em: enviadoEm,
+        });
 
-      if (relErr || !rel) throw new Error(`Falha ao salvar relatório: ${relErr?.message}`);
+      if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
 
       // 4. Insert equipe + distribuicao
       const { error: eqErr } = await supabase
         .from("equipe")
-        .insert(values.equipe.map((i) => ({ ...i, relatorio_id: rel.id })));
+        .insert(values.equipe.map((i) => ({ ...i, relatorio_id: relatorioId })));
       if (eqErr) throw new Error(`Falha ao salvar equipe: ${eqErr.message}`);
 
       const { error: dErr } = await supabase
         .from("distribuicao")
-        .insert(values.distribuicao.map((i) => ({ ...i, relatorio_id: rel.id })));
+        .insert(values.distribuicao.map((i) => ({ ...i, relatorio_id: relatorioId })));
       if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);
 
       // 5. Insert anexo
       const { error: anErr } = await supabase.from("anexos").insert({
-        relatorio_id: rel.id,
+        relatorio_id: relatorioId,
         tipo_arquivo: "escala_assinada",
         caminho_storage: path,
       });
@@ -333,7 +339,7 @@ function NovoRelatorio() {
       // 6. Generate the official PDF (server function).
       // If it fails we surface the error and DO NOT navigate — user can retry.
       const { gerarRelatorioPdf } = await import("@/lib/relatorio.functions");
-      await gerarRelatorioPdf({ data: { relatorioId: rel.id } });
+      await gerarRelatorioPdf({ data: { relatorioId } });
 
       // 7. Clear draft
       localStorage.removeItem(STORAGE_KEY);
@@ -341,7 +347,7 @@ function NovoRelatorio() {
       // 8. Navigate to success
       navigate({
         to: "/novo-relatorio/sucesso",
-        search: { codigo, enviado_em: rel.enviado_em },
+        search: { codigo, enviado_em: enviadoEm },
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro desconhecido";
