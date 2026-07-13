@@ -5,6 +5,13 @@
 //     React/TanStack dedupe, error logger plugins, and sandbox detection (port/host/strictPort).
 // You can pass additional config via defineConfig({ vite: { ... }, etc... }) if needed.
 import { defineConfig } from "@lovable.dev/vite-tanstack-config";
+import { resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+const pdfLibBundle = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "node_modules/pdf-lib/dist/pdf-lib.esm.js",
+);
 
 export default defineConfig({
   tanstackStart: {
@@ -14,11 +21,11 @@ export default defineConfig({
   },
   vite: {
     resolve: {
-      alias: {
+      alias: [
         // Use pdf-lib's self-contained ESM bundle so the Worker runtime does not
         // trip over the package's tslib CommonJS interop during PDF preview.
-        "pdf-lib": "pdf-lib/dist/pdf-lib.esm.js",
-      },
+        { find: /^pdf-lib$/, replacement: pdfLibBundle },
+      ],
     },
   },
 });
