@@ -1,0 +1,379 @@
+export type Json =
+  | string
+  | number
+  | boolean
+  | null
+  | { [key: string]: Json | undefined }
+  | Json[]
+
+export type Database = {
+  // Allows to automatically instantiate createClient with right options
+  // instead of createClient<Database, { PostgrestVersion: 'XX' }>(URL, KEY)
+  __InternalSupabase: {
+    PostgrestVersion: "14.5"
+  }
+  public: {
+    Tables: {
+      anexos: {
+        Row: {
+          caminho_storage: string
+          criado_em: string
+          id: string
+          relatorio_id: string
+          tipo_arquivo: string
+        }
+        Insert: {
+          caminho_storage: string
+          criado_em?: string
+          id?: string
+          relatorio_id: string
+          tipo_arquivo: string
+        }
+        Update: {
+          caminho_storage?: string
+          criado_em?: string
+          id?: string
+          relatorio_id?: string
+          tipo_arquivo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "anexos_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      distribuicao: {
+        Row: {
+          equipe: string | null
+          id: string
+          local: string | null
+          relatorio_id: string
+          viatura: string | null
+        }
+        Insert: {
+          equipe?: string | null
+          id?: string
+          local?: string | null
+          relatorio_id: string
+          viatura?: string | null
+        }
+        Update: {
+          equipe?: string | null
+          id?: string
+          local?: string | null
+          relatorio_id?: string
+          viatura?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "distribuicao_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      equipe: {
+        Row: {
+          id: string
+          nome: string | null
+          posto_graduacao: string | null
+          re: string | null
+          relatorio_id: string
+          telefone: string | null
+        }
+        Insert: {
+          id?: string
+          nome?: string | null
+          posto_graduacao?: string | null
+          re?: string | null
+          relatorio_id: string
+          telefone?: string | null
+        }
+        Update: {
+          id?: string
+          nome?: string | null
+          posto_graduacao?: string | null
+          re?: string | null
+          relatorio_id?: string
+          telefone?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "equipe_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      profiles: {
+        Row: {
+          criado_em: string
+          id: string
+          nome: string
+          perfil: Database["public"]["Enums"]["app_role"]
+          posto_graduacao: string
+          re: string
+          unidade: string
+        }
+        Insert: {
+          criado_em?: string
+          id: string
+          nome?: string
+          perfil?: Database["public"]["Enums"]["app_role"]
+          posto_graduacao?: string
+          re?: string
+          unidade?: string
+        }
+        Update: {
+          criado_em?: string
+          id?: string
+          nome?: string
+          perfil?: Database["public"]["Enums"]["app_role"]
+          posto_graduacao?: string
+          re?: string
+          unidade?: string
+        }
+        Relationships: []
+      }
+      relatorios: {
+        Row: {
+          codigo_relatorio: string
+          criado_em: string
+          data_servico: string | null
+          historico: string | null
+          hora_inicio: string | null
+          hora_termino: string | null
+          id: string
+          livro_id: string | null
+          mapa_forca: string | null
+          numero_escala: string | null
+          observacoes: string | null
+          oficiais: number | null
+          opm: string | null
+          pracas: number | null
+          protocolo: string | null
+          protocolo_resultado: string | null
+          total_efetivo: number | null
+          usuario_id: string
+          viaturas_2_rodas: number | null
+          viaturas_4_rodas: number | null
+        }
+        Insert: {
+          codigo_relatorio?: string
+          criado_em?: string
+          data_servico?: string | null
+          historico?: string | null
+          hora_inicio?: string | null
+          hora_termino?: string | null
+          id?: string
+          livro_id?: string | null
+          mapa_forca?: string | null
+          numero_escala?: string | null
+          observacoes?: string | null
+          oficiais?: number | null
+          opm?: string | null
+          pracas?: number | null
+          protocolo?: string | null
+          protocolo_resultado?: string | null
+          total_efetivo?: number | null
+          usuario_id: string
+          viaturas_2_rodas?: number | null
+          viaturas_4_rodas?: number | null
+        }
+        Update: {
+          codigo_relatorio?: string
+          criado_em?: string
+          data_servico?: string | null
+          historico?: string | null
+          hora_inicio?: string | null
+          hora_termino?: string | null
+          id?: string
+          livro_id?: string | null
+          mapa_forca?: string | null
+          numero_escala?: string | null
+          observacoes?: string | null
+          oficiais?: number | null
+          opm?: string | null
+          pracas?: number | null
+          protocolo?: string | null
+          protocolo_resultado?: string | null
+          total_efetivo?: number | null
+          usuario_id?: string
+          viaturas_2_rodas?: number | null
+          viaturas_4_rodas?: number | null
+        }
+        Relationships: []
+      }
+      user_roles: {
+        Row: {
+          id: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Insert: {
+          id?: string
+          role: Database["public"]["Enums"]["app_role"]
+          user_id: string
+        }
+        Update: {
+          id?: string
+          role?: Database["public"]["Enums"]["app_role"]
+          user_id?: string
+        }
+        Relationships: []
+      }
+    }
+    Views: {
+      [_ in never]: never
+    }
+    Functions: {
+      gerar_codigo_relatorio: { Args: never; Returns: string }
+      has_role: {
+        Args: {
+          _role: Database["public"]["Enums"]["app_role"]
+          _user_id: string
+        }
+        Returns: boolean
+      }
+    }
+    Enums: {
+      app_role: "usuario" | "administrador"
+    }
+    CompositeTypes: {
+      [_ in never]: never
+    }
+  }
+}
+
+type DatabaseWithoutInternals = Omit<Database, "__InternalSupabase">
+
+type DefaultSchema = DatabaseWithoutInternals[Extract<keyof Database, "public">]
+
+export type Tables<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof (DefaultSchema["Tables"] & DefaultSchema["Views"])
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+        DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? (DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"] &
+      DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Views"])[TableName] extends {
+      Row: infer R
+    }
+    ? R
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])
+    ? (DefaultSchema["Tables"] &
+        DefaultSchema["Views"])[DefaultSchemaTableNameOrOptions] extends {
+        Row: infer R
+      }
+      ? R
+      : never
+    : never
+
+export type TablesInsert<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Insert: infer I
+    }
+    ? I
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Insert: infer I
+      }
+      ? I
+      : never
+    : never
+
+export type TablesUpdate<
+  DefaultSchemaTableNameOrOptions extends
+    | keyof DefaultSchema["Tables"]
+    | { schema: keyof DatabaseWithoutInternals },
+  TableName extends DefaultSchemaTableNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"]
+    : never = never,
+> = DefaultSchemaTableNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaTableNameOrOptions["schema"]]["Tables"][TableName] extends {
+      Update: infer U
+    }
+    ? U
+    : never
+  : DefaultSchemaTableNameOrOptions extends keyof DefaultSchema["Tables"]
+    ? DefaultSchema["Tables"][DefaultSchemaTableNameOrOptions] extends {
+        Update: infer U
+      }
+      ? U
+      : never
+    : never
+
+export type Enums<
+  DefaultSchemaEnumNameOrOptions extends
+    | keyof DefaultSchema["Enums"]
+    | { schema: keyof DatabaseWithoutInternals },
+  EnumName extends DefaultSchemaEnumNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"]
+    : never = never,
+> = DefaultSchemaEnumNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[DefaultSchemaEnumNameOrOptions["schema"]]["Enums"][EnumName]
+  : DefaultSchemaEnumNameOrOptions extends keyof DefaultSchema["Enums"]
+    ? DefaultSchema["Enums"][DefaultSchemaEnumNameOrOptions]
+    : never
+
+export type CompositeTypes<
+  PublicCompositeTypeNameOrOptions extends
+    | keyof DefaultSchema["CompositeTypes"]
+    | { schema: keyof DatabaseWithoutInternals },
+  CompositeTypeName extends PublicCompositeTypeNameOrOptions extends {
+    schema: keyof DatabaseWithoutInternals
+  }
+    ? keyof DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"]
+    : never = never,
+> = PublicCompositeTypeNameOrOptions extends {
+  schema: keyof DatabaseWithoutInternals
+}
+  ? DatabaseWithoutInternals[PublicCompositeTypeNameOrOptions["schema"]]["CompositeTypes"][CompositeTypeName]
+  : PublicCompositeTypeNameOrOptions extends keyof DefaultSchema["CompositeTypes"]
+    ? DefaultSchema["CompositeTypes"][PublicCompositeTypeNameOrOptions]
+    : never
+
+export const Constants = {
+  public: {
+    Enums: {
+      app_role: ["usuario", "administrador"],
+    },
+  },
+} as const
