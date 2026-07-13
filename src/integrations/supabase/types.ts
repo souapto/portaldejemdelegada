@@ -154,6 +154,56 @@ export type Database = {
           },
         ]
       }
+      notificacoes: {
+        Row: {
+          canais_enviados: Json
+          criado_em: string
+          destinatario_role: string
+          destinatario_user_id: string | null
+          id: string
+          lida: boolean
+          lida_em: string | null
+          mensagem: string | null
+          relatorio_id: string | null
+          tipo: string
+          titulo: string
+        }
+        Insert: {
+          canais_enviados?: Json
+          criado_em?: string
+          destinatario_role?: string
+          destinatario_user_id?: string | null
+          id?: string
+          lida?: boolean
+          lida_em?: string | null
+          mensagem?: string | null
+          relatorio_id?: string | null
+          tipo: string
+          titulo: string
+        }
+        Update: {
+          canais_enviados?: Json
+          criado_em?: string
+          destinatario_role?: string
+          destinatario_user_id?: string | null
+          id?: string
+          lida?: boolean
+          lida_em?: string | null
+          mensagem?: string | null
+          relatorio_id?: string | null
+          tipo?: string
+          titulo?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notificacoes_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
           criado_em: string
@@ -205,7 +255,7 @@ export type Database = {
           oficiais: number | null
           opm: string | null
           pracas: number | null
-          protocolo: string | null
+          protocolo: string
           protocolo_resultado: string | null
           tipo_servico: string | null
           total_efetivo: number | null
@@ -233,7 +283,7 @@ export type Database = {
           oficiais?: number | null
           opm?: string | null
           pracas?: number | null
-          protocolo?: string | null
+          protocolo: string
           protocolo_resultado?: string | null
           tipo_servico?: string | null
           total_efetivo?: number | null
@@ -261,13 +311,52 @@ export type Database = {
           oficiais?: number | null
           opm?: string | null
           pracas?: number | null
-          protocolo?: string | null
+          protocolo?: string
           protocolo_resultado?: string | null
           tipo_servico?: string | null
           total_efetivo?: number | null
           usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
+        }
+        Relationships: []
+      }
+      sistema_logs: {
+        Row: {
+          categoria: string
+          contexto: Json | null
+          criado_em: string
+          duracao_ms: number | null
+          id: string
+          ip: string | null
+          mensagem: string
+          nivel: string
+          user_agent: string | null
+          user_id: string | null
+        }
+        Insert: {
+          categoria: string
+          contexto?: Json | null
+          criado_em?: string
+          duracao_ms?: number | null
+          id?: string
+          ip?: string | null
+          mensagem: string
+          nivel?: string
+          user_agent?: string | null
+          user_id?: string | null
+        }
+        Update: {
+          categoria?: string
+          contexto?: Json | null
+          criado_em?: string
+          duracao_ms?: number | null
+          id?: string
+          ip?: string | null
+          mensagem?: string
+          nivel?: string
+          user_agent?: string | null
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -295,6 +384,7 @@ export type Database = {
     }
     Functions: {
       gerar_codigo_relatorio: { Args: { _tipo: string }; Returns: string }
+      gerar_protocolo: { Args: never; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
