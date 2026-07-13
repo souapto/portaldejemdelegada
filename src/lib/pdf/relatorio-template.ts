@@ -14,8 +14,6 @@ export interface RelatorioPdfData {
   tipo_servico: "DJEM" | "DELEGADA";
   numero_escala: string;
   opm: string;
-  livro_id: string;
-  protocolo: string;
   data_servico: string; // yyyy-mm-dd
   hora_inicio: string; // HH:mm
   hora_termino: string; // HH:mm
@@ -28,8 +26,6 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
-  coordenador_posto: string;
-  coordenador_nome: string;
   enviado_em: string; // ISO
   equipe: Array<{
     posto_graduacao: string;
@@ -39,6 +35,7 @@ export interface RelatorioPdfData {
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
 }
+
 
 // ---------- Layout constants ----------
 
@@ -234,36 +231,26 @@ function drawInstitutionalHeader(ctx: Ctx) {
   drawTextInBox(page, "RELATÓRIO", x + c1w, y + H - 20, c2w, 16, bold, 13, "center");
   drawTextInBox(page, `OPM: ${data.opm}`, x + c1w, y + 6, c2w, 16, bold, 10, "center");
 
-  // Col 3: 2x2 grid — Nº PROTOCOLO / Nº FOLHA / LIVRO / ID
+  // Col 3: 2 rows — Nº FOLHA (n/total) / ID (numero_escala)
   const col3x = x + c1w + c2w;
-  const half = c3w / 2;
   const rowH = H / 2;
-  // top-left: Nº PROTOCOLO
-  rect(page, col3x, y + rowH, half, rowH);
-  drawTextInBox(page, "Nº PROTOCOLO", col3x, y + rowH + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.protocolo, col3x, y + rowH, half, rowH - 10, font, 8, "center");
-  // top-right: Nº FOLHA (n / total handled later)
-  rect(page, col3x + half, y + rowH, half, rowH);
-  drawTextInBox(page, "Nº FOLHA", col3x + half, y + rowH + rowH - 10, half, 10, bold, 6.5, "center");
+  rect(page, col3x, y + rowH, c3w, rowH);
+  drawTextInBox(page, "Nº FOLHA", col3x, y + rowH + rowH - 10, c3w, 10, bold, 6.5, "center");
   drawTextInBox(
     page,
     `${ctx.pageIndex} / ${ctx.totalPages}`,
-    col3x + half,
+    col3x,
     y + rowH,
-    half,
+    c3w,
     rowH - 10,
     font,
     8,
     "center",
   );
-  // bottom-left: LIVRO
-  rect(page, col3x, y, half, rowH);
-  drawTextInBox(page, "LIVRO", col3x, y + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.livro_id, col3x, y, half, rowH - 10, font, 8, "center");
-  // bottom-right: ID
-  rect(page, col3x + half, y, half, rowH);
-  drawTextInBox(page, "ID", col3x + half, y + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.numero_escala, col3x + half, y, half, rowH - 10, font, 8, "center");
+  rect(page, col3x, y, c3w, rowH);
+  drawTextInBox(page, "ID", col3x, y + rowH - 10, c3w, 10, bold, 6.5, "center");
+  drawTextInBox(page, data.numero_escala, col3x, y, c3w, rowH - 10, font, 8, "center");
+
 
   ctx.y = y - 2;
 }
@@ -626,13 +613,6 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     data.chefe_escala_nome,
     "Chefe de Escala",
   );
-  drawResponsavel(
-    ctx,
-    "COORDENADOR OPERACIONAL",
-    data.coordenador_posto,
-    data.coordenador_nome,
-    "Coordenador Operacional",
-  );
 
   // Now that all pages are added, draw footer on each with correct totals.
   const pages = pdf.getPages();
@@ -641,21 +621,18 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     ctx.page = pages[i];
     ctx.pageIndex = i + 1;
     drawFooter(ctx);
-    // Update the "Nº FOLHA" cell (top-right of header) — redraw a small overlay
-    // Header is drawn per page, so overwrite the folha value area with correct n/total
+    // Overwrite the "Nº FOLHA" cell (now spanning full c3w column) with correct n/total.
     const c1w = CONTENT_W * 0.4;
     const c2w = CONTENT_W * 0.35;
     const c3w = CONTENT_W - c1w - c2w;
-    const half = c3w / 2;
     const H = 46;
     const y = A4.h - MARGIN - H;
     const rowH = H / 2;
-    const folhaX = MARGIN + c1w + c2w + half;
-    // white out only the value portion (below the small label)
+    const folhaX = MARGIN + c1w + c2w;
     ctx.page.drawRectangle({
       x: folhaX + 1,
       y: y + rowH + 1,
-      width: half - 2,
+      width: c3w - 2,
       height: rowH - 12,
       color: WHITE,
     });
@@ -664,13 +641,14 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
       `${ctx.pageIndex} / ${ctx.totalPages}`,
       folhaX,
       y + rowH,
-      half,
+      c3w,
       rowH - 10,
       font,
       8,
       "center",
     );
   }
+
 
   return await pdf.save();
 }

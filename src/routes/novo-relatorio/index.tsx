@@ -13,6 +13,8 @@ import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import {
@@ -57,14 +59,15 @@ const STEP_SCHEMAS = [
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "numero_escala", "opm", "livro_id", "protocolo", "data_servico", "hora_inicio", "hora_termino"],
+  ["tipo_servico", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico"],
   ["observacoes"],
   ["distribuicao"],
-  ["chefe_escala_posto", "chefe_escala_nome", "coordenador_posto", "coordenador_nome"],
+  ["chefe_escala_posto", "chefe_escala_nome"],
 ];
+
 
 function loadDraft(): RelatorioFormData {
   if (typeof window === "undefined") return defaultRelatorio;
@@ -224,8 +227,6 @@ function NovoRelatorio() {
           tipo_servico: values.tipo_servico,
           numero_escala: values.numero_escala,
           opm: values.opm,
-          livro_id: values.livro_id,
-          protocolo: values.protocolo,
           data_servico: values.data_servico,
           hora_inicio: values.hora_inicio,
           hora_termino: values.hora_termino,
@@ -238,11 +239,10 @@ function NovoRelatorio() {
           observacoes: values.observacoes || null,
           chefe_escala_posto: values.chefe_escala_posto,
           chefe_escala_nome: values.chefe_escala_nome,
-          coordenador_posto: values.coordenador_posto,
-          coordenador_nome: values.coordenador_nome,
         })
         .select("id, enviado_em")
         .single();
+
       if (relErr || !rel) throw new Error(`Falha ao salvar relatório: ${relErr?.message}`);
 
       // 4. Insert equipe + distribuicao
@@ -485,15 +485,10 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <Field label="OPM" error={e.opm?.message}>
           <Input {...form.register("opm")} />
         </Field>
-        <Field label="Livro ID" error={e.livro_id?.message}>
-          <Input {...form.register("livro_id")} />
-        </Field>
-        <Field label="Protocolo" error={e.protocolo?.message}>
-          <Input {...form.register("protocolo")} />
-        </Field>
         <Field label="Data do Serviço" error={e.data_servico?.message}>
           <Input type="date" {...form.register("data_servico")} />
         </Field>
+
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hora Início" error={e.hora_inicio?.message}>
             <Input type="time" {...form.register("hora_inicio")} />
@@ -588,33 +583,57 @@ function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 
 function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
+  const equipe = form.watch("equipe") ?? [];
+  const chefeNome = form.watch("chefe_escala_nome");
+  const chefePosto = form.watch("chefe_escala_posto");
+
+  const options = equipe
+    .map((i, idx) => ({ ...i, idx }))
+    .filter((i) => i.nome.trim() && i.posto_graduacao.trim());
+
+  const selectedValue =
+    chefeNome && chefePosto
+      ? options.find((o) => o.nome === chefeNome && o.posto_graduacao === chefePosto)?.idx.toString() ?? ""
+      : "";
+
   return (
     <div className="space-y-6">
       <div className="space-y-3">
         <h3 className="font-semibold">Chefe de Escala</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Posto/Graduação" error={e.chefe_escala_posto?.message}>
-            <Input {...form.register("chefe_escala_posto")} />
-          </Field>
-          <Field label="Nome" error={e.chefe_escala_nome?.message}>
-            <Input {...form.register("chefe_escala_nome")} />
-          </Field>
-        </div>
-      </div>
-      <div className="space-y-3">
-        <h3 className="font-semibold">Coordenador Operacional</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Posto/Graduação" error={e.coordenador_posto?.message}>
-            <Input {...form.register("coordenador_posto")} />
-          </Field>
-          <Field label="Nome" error={e.coordenador_nome?.message}>
-            <Input {...form.register("coordenador_nome")} />
-          </Field>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Selecione um integrante da equipe cadastrada na etapa anterior.
+        </p>
+        <Select
+          value={selectedValue}
+          onValueChange={(v) => {
+            const item = options.find((o) => o.idx.toString() === v);
+            if (item) {
+              form.setValue("chefe_escala_nome", item.nome, { shouldValidate: true });
+              form.setValue("chefe_escala_posto", item.posto_graduacao, { shouldValidate: true });
+            }
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder={options.length ? "Selecione o Chefe de Escala" : "Cadastre integrantes na etapa Equipe"} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((o) => (
+              <SelectItem key={o.idx} value={o.idx.toString()}>
+                {o.posto_graduacao} {o.re} — {o.nome}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {(e.chefe_escala_nome?.message || e.chefe_escala_posto?.message) && (
+          <p className="text-xs text-destructive">
+            {e.chefe_escala_nome?.message || e.chefe_escala_posto?.message}
+          </p>
+        )}
       </div>
     </div>
   );
 }
+
 
 function Step8({
   pdfFile,
@@ -729,8 +748,6 @@ function Step9({
         />
         <Row label="Número da Escala" value={values.numero_escala} />
         <Row label="OPM" value={values.opm} />
-        <Row label="Livro ID" value={values.livro_id} />
-        <Row label="Protocolo" value={values.protocolo} />
         <Row label="Data" value={values.data_servico} />
         <Row label="Horário" value={`${values.hora_inicio} – ${values.hora_termino}`} />
       </ReviewSection>
@@ -779,10 +796,7 @@ function Step9({
           label="Chefe de Escala"
           value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`}
         />
-        <Row
-          label="Coordenador"
-          value={`${values.coordenador_posto} ${values.coordenador_nome}`}
-        />
+
       </ReviewSection>
 
       <ReviewSection title="8. Anexo" onEdit={() => onEdit(7)}>
