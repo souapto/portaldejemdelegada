@@ -145,9 +145,14 @@ export type Database = {
       }
       relatorios: {
         Row: {
+          chefe_escala_nome: string | null
+          chefe_escala_posto: string | null
           codigo_relatorio: string
+          coordenador_nome: string | null
+          coordenador_posto: string | null
           criado_em: string
           data_servico: string | null
+          enviado_em: string
           historico: string | null
           hora_inicio: string | null
           hora_termino: string | null
@@ -161,15 +166,21 @@ export type Database = {
           pracas: number | null
           protocolo: string | null
           protocolo_resultado: string | null
+          tipo_servico: string | null
           total_efetivo: number | null
-          usuario_id: string
+          usuario_id: string | null
           viaturas_2_rodas: number | null
           viaturas_4_rodas: number | null
         }
         Insert: {
-          codigo_relatorio?: string
+          chefe_escala_nome?: string | null
+          chefe_escala_posto?: string | null
+          codigo_relatorio: string
+          coordenador_nome?: string | null
+          coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          enviado_em?: string
           historico?: string | null
           hora_inicio?: string | null
           hora_termino?: string | null
@@ -183,15 +194,21 @@ export type Database = {
           pracas?: number | null
           protocolo?: string | null
           protocolo_resultado?: string | null
+          tipo_servico?: string | null
           total_efetivo?: number | null
-          usuario_id: string
+          usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
         }
         Update: {
+          chefe_escala_nome?: string | null
+          chefe_escala_posto?: string | null
           codigo_relatorio?: string
+          coordenador_nome?: string | null
+          coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          enviado_em?: string
           historico?: string | null
           hora_inicio?: string | null
           hora_termino?: string | null
@@ -205,8 +222,9 @@ export type Database = {
           pracas?: number | null
           protocolo?: string | null
           protocolo_resultado?: string | null
+          tipo_servico?: string | null
           total_efetivo?: number | null
-          usuario_id?: string
+          usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
         }
@@ -235,7 +253,7 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      gerar_codigo_relatorio: { Args: never; Returns: string }
+      gerar_codigo_relatorio: { Args: { _tipo: string }; Returns: string }
       has_role: {
         Args: {
           _role: Database["public"]["Enums"]["app_role"]
