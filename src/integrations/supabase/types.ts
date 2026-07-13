@@ -14,6 +14,47 @@ export type Database = {
   }
   public: {
     Tables: {
+      admin_auditoria: {
+        Row: {
+          acao: string
+          admin_id: string
+          criado_em: string
+          id: string
+          ip: string | null
+          metadata: Json | null
+          relatorio_id: string | null
+          user_agent: string | null
+        }
+        Insert: {
+          acao: string
+          admin_id: string
+          criado_em?: string
+          id?: string
+          ip?: string | null
+          metadata?: Json | null
+          relatorio_id?: string | null
+          user_agent?: string | null
+        }
+        Update: {
+          acao?: string
+          admin_id?: string
+          criado_em?: string
+          id?: string
+          ip?: string | null
+          metadata?: Json | null
+          relatorio_id?: string | null
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "admin_auditoria_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: false
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       anexos: {
         Row: {
           caminho_storage: string
