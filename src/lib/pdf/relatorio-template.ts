@@ -1,11 +1,20 @@
 import {
   PDFDocument,
   PDFFont,
+  PDFImage,
   PDFPage,
   StandardFonts,
   rgb,
   type RGB,
 } from "pdf-lib";
+import { BRASAO_PMESP_BASE64 } from "./assets/brasao-pmesp";
+
+function base64ToBytes(b64: string): Uint8Array {
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return arr;
+}
 
 // ---------- Types ----------
 
@@ -64,6 +73,7 @@ interface Ctx {
   data: RelatorioPdfData;
   pageIndex: number;
   totalPages: number;
+  brasao: PDFImage;
 }
 
 function rect(page: PDFPage, x: number, y: number, w: number, h: number, fill?: RGB) {
@@ -216,10 +226,16 @@ function drawInstitutionalHeader(ctx: Ctx) {
 
   // Col 1: institutional title
   rect(page, x, y, c1w, H);
-  // small "PMESP" placeholder square (brasão area)
+  // Brasão da PMESP
   const brasaoW = 42;
-  rect(page, x + 2, y + 2, brasaoW, H - 4);
-  drawTextInBox(page, "PMESP", x + 2, y + 2, brasaoW, H - 4, bold, 9, "center");
+  const brasaoH = H - 6;
+  const imgDims = ctx.brasao.scaleToFit(brasaoW - 4, brasaoH);
+  page.drawImage(ctx.brasao, {
+    x: x + 2 + (brasaoW - imgDims.width) / 2,
+    y: y + 3 + (brasaoH - imgDims.height) / 2,
+    width: imgDims.width,
+    height: imgDims.height,
+  });
   const textX = x + brasaoW + 4;
   const textW = c1w - brasaoW - 6;
   drawTextInBox(page, "POLÍCIA MILITAR", textX, y + H - 16, textW, 14, bold, 11, "center");
@@ -554,6 +570,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const brasao = await pdf.embedPng(base64ToBytes(BRASAO_PMESP_BASE64));
 
   const page = pdf.addPage([A4.w, A4.h]);
   const ctx: Ctx = {
@@ -565,6 +582,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     data,
     pageIndex: 1,
     totalPages: 1,
+    brasao,
   };
 
   drawInstitutionalHeader(ctx);
