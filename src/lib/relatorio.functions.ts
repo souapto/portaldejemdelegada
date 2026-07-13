@@ -1,8 +1,21 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { relatorioSchema } from "@/lib/relatorio-schema";
 
 const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
+const submitSchema = z.object({
+  relatorio: relatorioSchema,
+  escalaPath: z
+    .string()
+    .trim()
+    .min(8)
+    .max(300)
+    .refine(
+      (path) => path.startsWith("public/") && path.endsWith(".pdf") && !path.includes("..") && !path.includes("//"),
+      "Caminho do PDF inválido",
+    ),
+});
 
 const previewSchema = z.object({
   tipo_servico: z.enum(["DJEM", "DELEGADA"]),
@@ -65,91 +78,74 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     return { pdf_base64: btoa(binary) };
   });
 
+export const submitRelatorio = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => submitSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
+
+    const values = data.relatorio;
+    const relatorioId = crypto.randomUUID();
+    const enviadoEm = new Date().toISOString();
+
+    const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
+      "gerar_codigo_relatorio",
+      { _tipo: values.tipo_servico },
+    );
+    if (codigoErr || !codigoData) throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
+    const codigo = codigoData as string;
+
+    const { error: relErr } = await supabaseAdmin.from("relatorios").insert({
+      id: relatorioId,
+      codigo_relatorio: codigo,
+      tipo_servico: values.tipo_servico,
+      numero_escala: values.numero_escala,
+      opm: values.opm,
+      data_servico: values.data_servico,
+      hora_inicio: values.hora_inicio,
+      hora_termino: values.hora_termino,
+      oficiais: values.oficiais,
+      pracas: values.pracas,
+      total_efetivo: values.oficiais + values.pracas,
+      viaturas_4_rodas: values.viaturas_4_rodas,
+      viaturas_2_rodas: values.viaturas_2_rodas,
+      historico: values.historico,
+      observacoes: values.observacoes || null,
+      chefe_escala_posto: values.chefe_escala_posto,
+      chefe_escala_nome: values.chefe_escala_nome,
+      usuario_id: null,
+      enviado_em: enviadoEm,
+    });
+    if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
+
+    const { error: eqErr } = await supabaseAdmin
+      .from("equipe")
+      .insert(values.equipe.map((integrante) => ({ ...integrante, relatorio_id: relatorioId })));
+    if (eqErr) throw new Error(`Falha ao salvar equipe: ${eqErr.message}`);
+
+    const { error: dErr } = await supabaseAdmin
+      .from("distribuicao")
+      .insert(values.distribuicao.map((item) => ({ ...item, relatorio_id: relatorioId })));
+    if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);
+
+    const { error: anErr } = await supabaseAdmin.from("anexos").insert({
+      relatorio_id: relatorioId,
+      tipo_arquivo: "escala_assinada",
+      caminho_storage: data.escalaPath,
+    });
+    if (anErr) throw new Error(`Falha ao salvar anexo: ${anErr.message}`);
+
+    await gerarRelatorioPdfById(relatorioId);
+
+    return { codigo, enviado_em: enviadoEm };
+  });
+
 
 export const gerarRelatorioPdf = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => gerarSchema.parse(input))
   .handler(async ({ data }) => {
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
-
-    // Load relatorio + children
-    const { data: rel, error: relErr } = await supabaseAdmin
-      .from("relatorios")
-      .select("*")
-      .eq("id", data.relatorioId)
-      .single();
-    if (relErr || !rel) throw new Error(`Relatório não encontrado: ${relErr?.message ?? "?"}`);
-
-    const [{ data: equipe, error: eqErr }, { data: distribuicao, error: dErr }] = await Promise.all([
-      supabaseAdmin
-        .from("equipe")
-        .select("posto_graduacao, re, nome, telefone")
-        .eq("relatorio_id", data.relatorioId),
-      supabaseAdmin
-        .from("distribuicao")
-        .select("viatura, equipe, local")
-        .eq("relatorio_id", data.relatorioId),
-    ]);
-    if (eqErr) throw new Error(`Falha ao carregar equipe: ${eqErr.message}`);
-    if (dErr) throw new Error(`Falha ao carregar distribuição: ${dErr.message}`);
-
-    const pdfBytes = await generateRelatorioPdf({
-      codigo_relatorio: rel.codigo_relatorio!,
-      tipo_servico: rel.tipo_servico as "DJEM" | "DELEGADA",
-      numero_escala: rel.numero_escala ?? "",
-      opm: rel.opm ?? "",
-      data_servico: rel.data_servico ?? "",
-      hora_inicio: rel.hora_inicio ?? "",
-      hora_termino: rel.hora_termino ?? "",
-      oficiais: rel.oficiais ?? 0,
-      pracas: rel.pracas ?? 0,
-      total_efetivo: rel.total_efetivo ?? 0,
-      viaturas_4_rodas: rel.viaturas_4_rodas ?? 0,
-      viaturas_2_rodas: rel.viaturas_2_rodas ?? 0,
-      historico: rel.historico ?? "",
-      observacoes: rel.observacoes,
-      chefe_escala_posto: rel.chefe_escala_posto ?? "",
-      chefe_escala_nome: rel.chefe_escala_nome ?? "",
-      enviado_em: rel.enviado_em ?? new Date().toISOString(),
-
-      equipe: (equipe ?? []).map((e) => ({
-        posto_graduacao: e.posto_graduacao ?? "",
-        re: e.re ?? "",
-        nome: e.nome ?? "",
-        telefone: e.telefone ?? "",
-      })),
-      distribuicao: (distribuicao ?? []).map((d) => ({
-        viatura: d.viatura ?? "",
-        equipe: d.equipe ?? "",
-        local: d.local ?? "",
-      })),
-    });
-
-    const path = `${rel.codigo_relatorio}.pdf`;
-    const { error: upErr } = await supabaseAdmin.storage
-      .from("relatorios_pdf")
-      .upload(path, pdfBytes, { contentType: "application/pdf", upsert: true });
-    if (upErr) throw new Error(`Falha ao salvar PDF: ${upErr.message}`);
-
-    // Record in anexos (idempotent: delete previous relatorio_pdf entries for this relatorio)
-    await supabaseAdmin
-      .from("anexos")
-      .delete()
-      .eq("relatorio_id", data.relatorioId)
-      .eq("tipo_arquivo", "relatorio_pdf");
-    const { error: anErr } = await supabaseAdmin.from("anexos").insert({
-      relatorio_id: data.relatorioId,
-      tipo_arquivo: "relatorio_pdf",
-      caminho_storage: path,
-    });
-    if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
-
-    const { data: signed, error: sErr } = await supabaseAdmin.storage
-      .from("relatorios_pdf")
-      .createSignedUrl(path, 300);
-    if (sErr) throw new Error(`Falha ao gerar URL: ${sErr.message}`);
-
-    return { codigo: rel.codigo_relatorio!, path, signed_url: signed.signedUrl };
+    const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
+    return gerarRelatorioPdfById(data.relatorioId);
   });
 
 export const getRelatorioPdfSignedUrl = createServerFn({ method: "POST" })
