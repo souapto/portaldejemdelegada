@@ -483,15 +483,10 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <Field label="OPM" error={e.opm?.message}>
           <Input {...form.register("opm")} />
         </Field>
-        <Field label="Livro ID" error={e.livro_id?.message}>
-          <Input {...form.register("livro_id")} />
-        </Field>
-        <Field label="Protocolo" error={e.protocolo?.message}>
-          <Input {...form.register("protocolo")} />
-        </Field>
         <Field label="Data do Serviço" error={e.data_servico?.message}>
           <Input type="date" {...form.register("data_servico")} />
         </Field>
+
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hora Início" error={e.hora_inicio?.message}>
             <Input type="time" {...form.register("hora_inicio")} />
