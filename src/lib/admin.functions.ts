@@ -525,7 +525,8 @@ export const listUsuariosAdmin = createServerFn({ method: "POST" })
         .select("id, nome, re, posto_graduacao, unidade, perfil, criado_em")
         .order("criado_em", { ascending: false }),
       supabaseAdmin.from("user_roles").select("user_id, role"),
-      supabaseAdmin.from("relatorios").select("usuario_id"),
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      (context.supabase.rpc as any)("admin_contagem_relatorios_por_usuario"),
     ]);
     if (profiles.error) throw new Error(profiles.error.message);
     const rolesByUser = new Map<string, string[]>();
@@ -535,9 +536,9 @@ export const listUsuariosAdmin = createServerFn({ method: "POST" })
       rolesByUser.set(r.user_id, list);
     }
     const countByUser = new Map<string, number>();
-    for (const c of counts.data ?? []) {
+    for (const c of (counts.data ?? []) as Array<{ usuario_id: string; total: number }>) {
       if (!c.usuario_id) continue;
-      countByUser.set(c.usuario_id, (countByUser.get(c.usuario_id) ?? 0) + 1);
+      countByUser.set(c.usuario_id, Number(c.total ?? 0));
     }
     return {
       usuarios: (profiles.data ?? []).map((p) => ({
