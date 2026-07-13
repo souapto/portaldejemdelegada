@@ -185,25 +185,31 @@ function RelatoriosPage() {
     !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      <Card>
+    <div className="mx-auto w-full max-w-7xl space-y-4">
+      <Card className="border-border/60 shadow-[var(--shadow-card)]">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-primary-foreground shadow-[var(--shadow-glow)]"
+              style={{ background: "var(--gradient-primary)" }}
+            >
               <FileStack className="h-5 w-5" />
             </div>
-            <div className="flex-1 min-w-0">
-              <CardTitle>Relatórios Recebidos</CardTitle>
-              <CardDescription>
-                Consulta somente-leitura. Clique em uma linha para ver detalhes.
+            <div className="min-w-0">
+              <CardTitle className="font-display truncate text-lg">
+                Relatórios Recebidos
+              </CardTitle>
+              <CardDescription className="truncate">
+                Consulta somente-leitura. Clique numa linha para ver detalhes.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => query.refetch()}
                 disabled={query.isFetching}
+                className="flex-1 sm:flex-none"
               >
                 {query.isFetching ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -214,7 +220,7 @@ function RelatoriosPage() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={exportMut.isPending}>
+                  <Button size="sm" disabled={exportMut.isPending} className="flex-1 sm:flex-none">
                     {exportMut.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
@@ -238,6 +244,7 @@ function RelatoriosPage() {
             </div>
           </div>
         </CardHeader>
+
 
         <CardContent className="space-y-4">
           <div className="flex items-center gap-2">
