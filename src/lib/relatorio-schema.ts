@@ -22,12 +22,11 @@ export const step1Schema = z.object({
   tipo_servico: tipoServicoSchema,
   numero_escala: z.string().trim().min(1, "Obrigatório").max(50),
   opm: z.string().trim().min(1, "Obrigatório").max(100),
-  livro_id: z.string().trim().min(1, "Obrigatório").max(50),
-  protocolo: z.string().trim().min(1, "Obrigatório").max(50),
   data_servico: z.string().min(1, "Obrigatório"),
   hora_inicio: z.string().min(1, "Obrigatório"),
   hora_termino: z.string().min(1, "Obrigatório"),
 });
+
 
 export const step2Schema = z.object({
   oficiais: z.coerce.number().int().min(0, "≥ 0"),
