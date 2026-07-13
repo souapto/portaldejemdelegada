@@ -1,0 +1,30 @@
+import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
+import { FileStack, LayoutDashboard, Search, Users } from "lucide-react";
+import { supabase } from "@/integrations/supabase/client";
+import { PortalShell, type NavItem } from "@/components/portal-shell";
+
+const items: NavItem[] = [
+  { title: "Painel", url: "/admin", icon: LayoutDashboard },
+  { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack },
+  { title: "Pesquisar", url: "/admin/pesquisar", icon: Search },
+  { title: "Usuários", url: "/admin/usuarios", icon: Users },
+];
+
+export const Route = createFileRoute("/_authenticated/admin")({
+  ssr: false,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getUser();
+    if (!data.user) throw redirect({ to: "/auth" });
+    const { data: roles } = await supabase
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.user.id);
+    const isAdmin = roles?.some((r) => r.role === "administrador");
+    if (!isAdmin) throw redirect({ to: "/app" });
+  },
+  component: () => (
+    <PortalShell items={items} groupLabel="Administração">
+      <Outlet />
+    </PortalShell>
+  ),
+});
