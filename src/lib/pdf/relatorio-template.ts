@@ -564,6 +564,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
   const pdf = await PDFDocument.create();
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
+  const brasao = await pdf.embedPng(base64ToBytes(BRASAO_PMESP_BASE64));
 
   const page = pdf.addPage([A4.w, A4.h]);
   const ctx: Ctx = {
@@ -575,6 +576,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     data,
     pageIndex: 1,
     totalPages: 1,
+    brasao,
   };
 
   drawInstitutionalHeader(ctx);
