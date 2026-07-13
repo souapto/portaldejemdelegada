@@ -1,85 +1,93 @@
+# Fase 3 — Geração automática do PDF oficial
 
-# Fase 2 — Formulário público de envio de relatório
+Recriar fielmente o layout do modelo enviado (PMESP), preencher com os dados do formulário, salvar no bucket `relatorios_pdf` e permitir visualizar/baixar após o envio.
 
-## 1. Mudança de acesso
+## 1. Biblioteca e local de geração
 
-- Usuários comuns **não** têm mais login. Remover as telas `/app/*` e o fluxo de cadastro.
-- `/auth` fica apenas com **Login** (sem aba Cadastrar) — exclusivo do administrador.
-- `/` (index) passa a redirecionar para `/novo-relatorio` (público). Administradores logados que acessarem `/` vão para `/admin`.
-- Bloquear signup no cliente (aba removida) e desabilitar cadastros abertos em Auth Settings.
-- Manter `_authenticated/admin/*` protegido; remover `_authenticated/app/*` e o `PortalShell` do usuário.
+- Server function (TanStack Start) usando **pdf-lib** (JS puro, roda no Worker).
+- Fontes Helvetica/Helvetica-Bold já embutidas na pdf-lib (o modelo usa fonte sans padrão; sem acentos quebrados no Latin1).
+- Brasão da PMESP em PNG, embutido no bundle (`src/assets/brasao-pmesp.png`) — extraído do próprio modelo.
 
-## 2. Banco de dados (migração)
+## 2. Estrutura de código (reutilizável)
 
-Ajustes na tabela `relatorios`:
-- Adicionar `tipo_servico text NOT NULL CHECK (tipo_servico IN ('DJEM','DELEGADA'))`.
-- Adicionar `chefe_escala_posto`, `chefe_escala_nome`, `coordenador_posto`, `coordenador_nome` (text).
-- Adicionar `enviado_em timestamptz NOT NULL DEFAULT now()`.
-- Tornar `usuario_id` **nullable** (envio público) e remover default.
-- Tornar obrigatórios (NOT NULL) os campos da Etapa 1/2/4: `numero_escala`, `opm`, `livro_id`, `protocolo`, `data_servico`, `hora_inicio`, `hora_termino`, `oficiais`, `pracas`, `total_efetivo`, `historico`.
+```text
+src/lib/pdf/
+  relatorio-layout.ts     ← constantes: margens A4, larguras de colunas, alturas, títulos
+  relatorio-draw.ts       ← helpers: drawCell, drawHeaderRow, drawTableRow, wrapText, gray fill
+  relatorio-sections.ts   ← funções por bloco: header, dadosEscala, equipe, aviso SEI,
+                            historico, distribuicao, alteracoes, chefe, coordenador, rodapé
+  gerar-relatorio-pdf.ts  ← orquestrador: recebe dados → Uint8Array (pronto p/ outros modelos)
+src/lib/relatorio.functions.ts
+  gerarRelatorioPdfServerFn ← createServerFn: recebe relatorioId → carrega dados via
+                              supabaseAdmin → chama gerar-relatorio-pdf → upload no bucket
+                              → grava linha em `anexos` → retorna { path, url_assinada }
+```
 
-Nova função e sequences para código no formato `DJEM-YYYY-000001` / `DEL-YYYY-000001`:
-- Criar `relatorio_codigo_djem_seq` e `relatorio_codigo_del_seq`.
-- Substituir `gerar_codigo_relatorio()` por `gerar_codigo_relatorio(_tipo text)` que devolve o prefixo correto.
+Cada seção é uma função `(pdf, page, cursorY, dados) => nextY`. Se `nextY` ultrapassar a margem inferior, o helper cria nova página automaticamente, redesenha o **header** do modelo e o cabeçalho da tabela em curso — nenhum dado é cortado. `Nº FOLHA` é atualizado no formato `n / total` em pós-processamento.
 
-Políticas RLS (form público):
-- `relatorios`, `equipe`, `distribuicao`, `anexos`: adicionar policy `INSERT` para `anon` e `authenticated` (WITH CHECK true). Manter SELECT/UPDATE/DELETE restritos ao admin (`has_role(auth.uid(),'administrador')`).
-- Ajustar GRANTs: `GRANT INSERT ON ... TO anon` nessas tabelas.
+## 3. Layout fiel ao modelo (A4 retrato, margens 12mm)
 
-Storage bucket `escalas_assinadas` (já existe, privado):
-- Adicionar policy de INSERT para `anon` + `authenticated` restrita ao prefixo `public/` (nome do arquivo gerado no cliente).
-- SELECT continua exclusivo do admin.
+Ordem e proporções conforme o print:
 
-## 3. Formulário multi-etapa `/novo-relatorio` (rota pública)
+1. **Cabeçalho institucional** (3 colunas): brasão + "POLÍCIA MILITAR DO ESTADO DE SÃO PAULO" | "RELATÓRIO" + `OPM` | `Nº PROTOCOLO / LIVRO` + `Nº FOLHA / ID`.
+2. Faixa cinza **DADOS DA ESCALA**.
+3. Tabela **EFETIVO/VIATURAS** (Oficiais, Praças, Total, 04 Rodas, 02 Rodas) + **DATA/HORA DE INÍCIO E TÉRMINO** (`dd/MM/yyyy HH:mm às HH:mm`).
+4. Tabela da **Equipe** (Posto/Grad, RE, Nome, Assinatura em branco, Telefone) — cresce por linha; quebra de página preserva o cabeçalho.
+5. Parágrafo fixo do aviso **PARTE VIA SEI / MESA nº 607078340** + campo `PROCESSO SEI Nº:` (em branco, pois não é coletado).
+6. Faixa cinza **HISTÓRICO / SUGESTÕES** + subtítulo entre parênteses; bloco "Observação:" com o texto do campo `historico` (word wrap).
+7. Linha `MAPA FORÇA SICOORDOP:   PROTOCOLO DE RESULTADO:` (em branco).
+8. Título centralizado **DISTRIBUIÇÃO DO EFETIVO** + tabela (Viatura, Equipe, Local) — cresce por linha.
+9. Caixa **CONSTAR QUALQUER ALTERAÇÃO...** com o texto de `observacoes` dentro (mantém a caixa mesmo se vazia).
+10. Bloco **CHEFE DE ESCALA** (Posto/Graduação, Nome, Função="Chefe de Escala", Assinatura em branco).
+11. Bloco **COORDENADOR OPERACIONAL** idem.
+12. **Rodapé** (em todas as páginas, fora da grade): `Código do Relatório: DJEM-2026-000001` à esquerda; `Gerado em dd/MM/yyyy HH:mm` à direita; `Página n de N` centralizado.
 
-Novo arquivo `src/routes/novo-relatorio.tsx` + componentes em `src/components/relatorio/`.
+Não altero posições/títulos existentes; adiciono apenas o rodapé pedido nesta fase.
 
-Estrutura:
-- Layout público simples (header institucional com título, sem sidebar).
-- Barra de progresso (shadcn `Progress`) + stepper numerado (1..9) com indicação de etapa atual/concluídas; clicável para voltar.
-- Botões **Voltar** / **Próximo** em todas as etapas; **Enviar** só na etapa 9.
-- Validação por etapa via `react-hook-form` + `zod` (uma resolver por passo; avanço bloqueado até passar).
-- Persistência automática em `localStorage` (chave `djem:rascunho`) a cada mudança; restaurar ao abrir; limpar após sucesso.
-- Draft do arquivo PDF **não** é salvo em localStorage (só metadados: nome/tamanho); usuário reanexa se recarregar.
+## 4. Fluxo de envio (ajuste no `/novo-relatorio`)
 
-Etapas (conforme pedido do usuário):
-1. **Identificação** — tipo de serviço (radio DJEM/Delegada), número escala, OPM, livro ID, protocolo, data, hora início/término.
-2. **Efetivo** — oficiais, praças, **total automático** (readonly), viaturas 4 rodas, viaturas 2 rodas.
-3. **Equipe** — tabela dinâmica (posto/grad., RE, nome, telefone) com Adicionar/Remover. Mínimo 1.
-4. **Histórico** — textarea, mínimo 50 caracteres, contador live.
-5. **Observações** — textarea (livre, opcional).
-6. **Distribuição do efetivo** — tabela dinâmica (viatura, equipe, local). Mínimo 1.
-7. **Responsáveis** — chefe de escala (posto + nome), coordenador operacional (posto + nome).
-8. **Anexos** — input file `accept=application/pdf`, tamanho ≤ 20 MB, obrigatório; exibir nome/tamanho após seleção.
-9. **Revisão** — resumo de todas as etapas em cards, com botão "Editar" que volta para a etapa correspondente. Botão **Enviar Relatório**.
+1. Upload da **escala assinada** (como já hoje) em `escalas_assinadas/public/...`.
+2. RPC `gerar_codigo_relatorio(tipo)` → `codigo`.
+3. Insert em `relatorios` (+ `equipe`, `distribuicao`, `anexos` da escala).
+4. Chamar `gerarRelatorioPdfServerFn({ relatorioId })`:
+   - Carrega o relatório + filhos com `supabaseAdmin` (bypassa RLS).
+   - Gera o PDF em memória.
+   - Faz upload em `relatorios_pdf/{codigo}.pdf` (`contentType: application/pdf`, `upsert: true`).
+   - Insere em `anexos` `{ tipo_arquivo: 'relatorio_pdf', caminho, tamanho, criado_em }`.
+   - Retorna `{ codigo, caminho, signed_url (5 min) }`.
+5. Se qualquer passo do PDF falhar: mostrar toast de erro, **não navegar**, permitir "Tentar novamente" (o `relatorios` já foi criado — o retry só refaz a geração/upload). Nunca sobra PDF corrompido: só grava `anexos` após upload bem-sucedido.
+6. Sucesso → navega para `/novo-relatorio/sucesso?codigo=...&path=...`.
 
-## 4. Envio
+## 5. Segurança e permissões
 
-Ordem no submit (client-side, usando `supabase` anônimo):
-1. Upload do PDF em `escalas_assinadas/public/<uuid>-<slug>.pdf`.
-2. Chamar RPC `gerar_codigo_relatorio(tipo)` para obter `codigo_relatorio`.
-3. `insert` em `relatorios` (retornando `id`).
-4. `insert` em `equipe` (bulk) e `distribuicao` (bulk).
-5. `insert` em `anexos` com `tipo_arquivo='escala_assinada'` e caminho do storage.
-6. Limpar rascunho do localStorage.
-7. Navegar para `/novo-relatorio/sucesso` passando `{ codigo, enviado_em }` via search params.
+- Bucket `relatorios_pdf` continua **privado**.
+- A server function usa `supabaseAdmin`, então **não** requer novas policies de INSERT anônimo no bucket.
+- Nova server function `getRelatorioPdfSignedUrl({ codigo })` pública (leitura por código, expira em 5 min) — permite que a tela de sucesso mostre Visualizar/Baixar sem exigir login. Como o `codigo` é imprevisível (sequência + prefixo + ano), funciona como token curto de acesso pós-envio.
+- Nada muda em RLS/GRANTs.
 
-Se qualquer passo falhar: toast de erro, manter rascunho, permitir retry.
+## 6. Tela de sucesso `/novo-relatorio/sucesso`
 
-## 5. Tela de sucesso `/novo-relatorio/sucesso`
-
+Atualizada para exibir:
 - Ícone check + "Relatório enviado com sucesso".
-- Exibe **Código do Relatório**, **Data** e **Hora do Envio** (formatados pt-BR).
-- Botão **Novo Relatório** → volta a `/novo-relatorio` (rascunho já limpo).
+- Card com **Código**, **Data**, **Hora do envio**.
+- Botões: **Visualizar Relatório** (abre `signed_url` em nova aba), **Baixar Relatório** (`<a download>` do mesmo `signed_url`), **Novo Relatório**.
+- A URL assinada é buscada on-mount via `getRelatorioPdfSignedUrl`; botões ficam desabilitados durante o load.
 
-## 6. Verificações finais
+## 7. Preparação para próximos modelos
 
+- `gerar-relatorio-pdf.ts` recebe um `template: 'padrao-pmesp'` (enum) e delega para uma função em `src/lib/pdf/templates/padrao-pmesp.ts`. Adicionar um novo modelo = criar novo arquivo em `templates/` e registrar no enum — sem tocar em rotas ou upload.
+- Helpers de desenho (`drawCell`, `drawTableRow`, wrap, quebra de página com repetição de cabeçalho) ficam em `relatorio-draw.ts`, reutilizáveis por qualquer template.
+
+## 8. Verificações
+
+- `bun add pdf-lib` (Worker-compatível, JS puro).
 - Type-check limpo.
-- Envio anônimo cria linha em `relatorios` + filhos + arquivo no bucket.
-- Admin logado consegue ler as linhas (SELECT policy admin) — usuário anônimo não lê nada.
-- Login admin continua redirecionando para `/admin`.
-- Recarregar página no meio do formulário mantém o preenchimento (exceto PDF).
+- Envio de teste com equipe grande (>15) e distribuição grande (>10) para forçar quebra de página — validar que nada é cortado e que o cabeçalho da tabela reaparece.
+- Baixar o PDF gerado e comparar visualmente com o modelo anexado (mesmas seções, mesma ordem, mesmas larguras relativas).
 
 ## Fora do escopo
 
-Geração do PDF oficial do relatório e telas administrativas de consulta/pesquisa/detalhe.
+- Painel administrativo de consulta/detalhe.
+- Assinatura digital do PDF.
+- Preenchimento automático dos campos "Assinatura" (permanecem em branco, como no modelo).
+- Coleta de "Mapa Força SICOORDOP", "Protocolo de Resultado" e "Processo SEI Nº" (não estão no formulário atual; ficam em branco no PDF).
