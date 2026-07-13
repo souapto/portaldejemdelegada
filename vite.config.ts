@@ -12,4 +12,13 @@ export default defineConfig({
     // nitro/vite builds from this
     server: { entry: "server" },
   },
+  vite: {
+    resolve: {
+      alias: {
+        // Use pdf-lib's self-contained ESM bundle so the Worker runtime does not
+        // trip over the package's tslib CommonJS interop during PDF preview.
+        "pdf-lib": "pdf-lib/dist/pdf-lib.esm.js",
+      },
+    },
+  },
 });
