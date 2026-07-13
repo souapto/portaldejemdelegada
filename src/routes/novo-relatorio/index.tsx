@@ -581,33 +581,57 @@ function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 
 function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
+  const equipe = form.watch("equipe") ?? [];
+  const chefeNome = form.watch("chefe_escala_nome");
+  const chefePosto = form.watch("chefe_escala_posto");
+
+  const options = equipe
+    .map((i, idx) => ({ ...i, idx }))
+    .filter((i) => i.nome.trim() && i.posto_graduacao.trim());
+
+  const selectedValue =
+    chefeNome && chefePosto
+      ? options.find((o) => o.nome === chefeNome && o.posto_graduacao === chefePosto)?.idx.toString() ?? ""
+      : "";
+
   return (
     <div className="space-y-6">
       <div className="space-y-3">
         <h3 className="font-semibold">Chefe de Escala</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Posto/Graduação" error={e.chefe_escala_posto?.message}>
-            <Input {...form.register("chefe_escala_posto")} />
-          </Field>
-          <Field label="Nome" error={e.chefe_escala_nome?.message}>
-            <Input {...form.register("chefe_escala_nome")} />
-          </Field>
-        </div>
-      </div>
-      <div className="space-y-3">
-        <h3 className="font-semibold">Coordenador Operacional</h3>
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <Field label="Posto/Graduação" error={e.coordenador_posto?.message}>
-            <Input {...form.register("coordenador_posto")} />
-          </Field>
-          <Field label="Nome" error={e.coordenador_nome?.message}>
-            <Input {...form.register("coordenador_nome")} />
-          </Field>
-        </div>
+        <p className="text-sm text-muted-foreground">
+          Selecione um integrante da equipe cadastrada na etapa anterior.
+        </p>
+        <Select
+          value={selectedValue}
+          onValueChange={(v) => {
+            const item = options.find((o) => o.idx.toString() === v);
+            if (item) {
+              form.setValue("chefe_escala_nome", item.nome, { shouldValidate: true });
+              form.setValue("chefe_escala_posto", item.posto_graduacao, { shouldValidate: true });
+            }
+          }}
+        >
+          <SelectTrigger>
+            <SelectValue placeholder={options.length ? "Selecione o Chefe de Escala" : "Cadastre integrantes na etapa Equipe"} />
+          </SelectTrigger>
+          <SelectContent>
+            {options.map((o) => (
+              <SelectItem key={o.idx} value={o.idx.toString()}>
+                {o.posto_graduacao} {o.re} — {o.nome}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+        {(e.chefe_escala_nome?.message || e.chefe_escala_posto?.message) && (
+          <p className="text-xs text-destructive">
+            {e.chefe_escala_nome?.message || e.chefe_escala_posto?.message}
+          </p>
+        )}
       </div>
     </div>
   );
 }
+
 
 function Step8({
   pdfFile,
