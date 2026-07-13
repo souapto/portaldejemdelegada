@@ -108,9 +108,23 @@ function NovoRelatorio() {
 
   // Load draft
   useEffect(() => {
-    form.reset(loadDraft());
+    const draft = loadDraft();
+    form.reset(draft);
+    if (draft.numero_escala) setEscalaId(draft.numero_escala);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function handleStart(e: React.FormEvent) {
+    e.preventDefault();
+    const v = escalaId.trim();
+    if (!v) {
+      setEscalaError("Informe o número/ID da escala para continuar.");
+      return;
+    }
+    setEscalaError(null);
+    form.setValue("numero_escala", v, { shouldValidate: false });
+    setStarted(true);
+  }
 
   // Save draft on change
   const watched = form.watch();
