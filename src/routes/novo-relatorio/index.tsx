@@ -14,6 +14,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent } from "@/components/ui/card";
 import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
+
 
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
@@ -101,7 +103,11 @@ function NovoRelatorio() {
   const [pdfFile, setPdfFile] = useState<File | null>(null);
   const [pdfError, setPdfError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
+  const [previewUrl, setPreviewUrl] = useState<string | null>(null);
+  const [previewLoading, setPreviewLoading] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
 
   const form = useForm<RelatorioFormData>({
     resolver: zodResolver(relatorioSchema),
@@ -188,7 +194,67 @@ function NovoRelatorio() {
     setPdfFile(f);
   }
 
+  async function handlePreview() {
+    const parsed = relatorioSchema.safeParse(form.getValues());
+    if (!parsed.success) {
+      toast.error("Existem campos inválidos. Revise as etapas.");
+      return;
+    }
+    if (!pdfFile) {
+      toast.error("PDF da escala assinada é obrigatório.");
+      setStep(7);
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const v = parsed.data;
+      const { previewRelatorioPdf } = await import("@/lib/relatorio.functions");
+      const { pdf_base64 } = await previewRelatorioPdf({
+        data: {
+          tipo_servico: v.tipo_servico,
+          numero_escala: v.numero_escala,
+          opm: v.opm,
+          data_servico: v.data_servico,
+          hora_inicio: v.hora_inicio,
+          hora_termino: v.hora_termino,
+          oficiais: v.oficiais,
+          pracas: v.pracas,
+          viaturas_4_rodas: v.viaturas_4_rodas,
+          viaturas_2_rodas: v.viaturas_2_rodas,
+          historico: v.historico,
+          observacoes: v.observacoes || null,
+          chefe_escala_posto: v.chefe_escala_posto,
+          chefe_escala_nome: v.chefe_escala_nome,
+          equipe: v.equipe,
+          distribuicao: v.distribuicao,
+        },
+      });
+      const bin = atob(pdf_base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(url);
+      setPreviewOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao gerar pré-visualização";
+      toast.error(msg);
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  function closePreview() {
+    setPreviewOpen(false);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+  }
+
   async function onSubmit() {
+
     // Final validation
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
@@ -400,21 +466,64 @@ function NovoRelatorio() {
               Próximo <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button type="button" onClick={onSubmit} disabled={submitting}>
-              {submitting ? (
+            <Button type="button" onClick={handlePreview} disabled={submitting || previewLoading}>
+              {previewLoading ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Gerando prévia...
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4 mr-2" /> Enviar Relatório
+                  <FileText className="h-4 w-4 mr-2" /> Pré-visualizar PDF
                 </>
               )}
             </Button>
           )}
         </div>
+
+        <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
+          <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
+            <DialogHeader className="px-6 py-4 border-b">
+              <DialogTitle>Pré-visualização do Relatório</DialogTitle>
+              <p className="text-xs text-muted-foreground">
+                Confira o documento antes de enviar. Você ainda pode voltar e editar.
+              </p>
+            </DialogHeader>
+            <div className="flex-1 bg-muted overflow-hidden">
+              {previewUrl && (
+                <iframe
+                  src={previewUrl}
+                  title="Pré-visualização do PDF"
+                  className="w-full h-full border-0"
+                />
+              )}
+            </div>
+            <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2">
+              <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+              </Button>
+              <Button
+                type="button"
+                onClick={async () => {
+                  await onSubmit();
+                }}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4 mr-2" /> Confirmar e enviar
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
           </>
         )}
+
       </main>
     </div>
   );
