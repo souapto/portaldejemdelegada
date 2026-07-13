@@ -62,7 +62,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
                 <Shield className="h-5 w-5" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-semibold leading-tight truncate">Portal DJEM</p>
+                <p className="text-sm font-semibold leading-tight truncate">Portal DEJEM</p>
                 <p className="text-xs text-muted-foreground truncate">Delegada</p>
               </div>
             </div>
@@ -112,7 +112,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
             <SidebarTrigger />
             <div className="flex items-center gap-2 min-w-0 flex-1">
               <h1 className="text-sm sm:text-base font-semibold truncate">
-                Portal DJEM/Delegada
+                Portal DEJEM/Delegada
               </h1>
               {data?.isAdmin ? (
                 <Badge variant="secondary" className="hidden sm:inline-flex">
