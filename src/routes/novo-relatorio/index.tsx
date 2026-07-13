@@ -304,7 +304,7 @@ function NovoRelatorio() {
 
       // 2. Save report and generate official PDF securely on the backend.
       const { submitRelatorio } = await import("@/lib/relatorio.functions");
-      const { codigo, enviado_em: enviadoEm } = await submitRelatorio({
+      const { codigo, enviado_em: enviadoEm, protocolo } = await submitRelatorio({
         data: { relatorio: values, escalaPath: path },
       });
 
@@ -314,7 +314,7 @@ function NovoRelatorio() {
       // 4. Navigate to success
       navigate({
         to: "/novo-relatorio/sucesso",
-        search: { codigo, enviado_em: enviadoEm },
+        search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
       });
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro desconhecido";
