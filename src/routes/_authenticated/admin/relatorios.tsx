@@ -55,6 +55,10 @@ function RelatoriosRecebidos() {
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [previewTab, setPreviewTab] = useState<"relatorio" | "escala">("relatorio");
+  const [relatorioUrl, setRelatorioUrl] = useState<string | null>(null);
+  const [escalaUrl, setEscalaUrl] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState<"relatorio" | "escala" | null>(null);
 
   const query = useQuery({
     queryKey: ["admin-relatorios", search, tipo, dataInicio, dataFim],
