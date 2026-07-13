@@ -1,7 +1,9 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
+import { motion } from "framer-motion";
 import {
+  ArrowRight,
   CalendarDays,
   CalendarRange,
   Clock,
@@ -9,8 +11,16 @@ import {
   Layers,
   Loader2,
   ShieldCheck,
+  Sparkles,
+  TrendingUp,
 } from "lucide-react";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import {
+  Card,
+  CardContent,
+  CardDescription,
+  CardHeader,
+  CardTitle,
+} from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
@@ -38,86 +48,156 @@ function AdminDashboard() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-3">
-        <div>
-          <h2 className="text-2xl font-bold tracking-tight">Painel Administrativo</h2>
-          <p className="text-muted-foreground text-sm mt-1">
-            Visão geral e consulta dos relatórios enviados. Acesso somente-leitura.
-          </p>
+    <div className="mx-auto w-full max-w-7xl space-y-6 px-1 sm:px-0">
+      {/* Hero */}
+      <motion.section
+        initial={{ opacity: 0, y: -8 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.4 }}
+        className="relative overflow-hidden rounded-2xl border border-border/40 p-6 text-primary-foreground shadow-[var(--shadow-elegant)] sm:p-8"
+        style={{ background: "var(--gradient-hero)" }}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full opacity-30 blur-3xl"
+          style={{ background: "var(--primary-glow)" }}
+        />
+        <div className="relative grid grid-cols-[minmax(0,1fr)_auto] items-start gap-4 sm:flex sm:items-end sm:justify-between">
+          <div className="min-w-0">
+            <div className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3 py-1 text-xs font-medium backdrop-blur-sm">
+              <Sparkles className="h-3.5 w-3.5" />
+              Painel Administrativo
+            </div>
+            <h1 className="mt-3 font-display text-2xl font-bold leading-tight tracking-tight sm:text-3xl md:text-4xl">
+              Bem-vindo(a) ao Portal DEJEM
+            </h1>
+            <p className="mt-2 max-w-2xl text-sm text-white/80 sm:text-base">
+              Visão geral e consulta somente-leitura de todos os relatórios de
+              serviço enviados pelo efetivo.
+            </p>
+          </div>
+          <Button
+            asChild
+            size="lg"
+            variant="secondary"
+            className="shrink-0 shadow-lg"
+          >
+            <Link to="/admin/relatorios">
+              <FileStack className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">Consultar relatórios</span>
+              <span className="ml-1 sm:hidden">Ver</span>
+              <ArrowRight className="ml-1 h-4 w-4" />
+            </Link>
+          </Button>
         </div>
-        <Button asChild>
-          <Link to="/admin/relatorios">
-            <FileStack className="h-4 w-4" />
-            <span className="ml-1">Consultar relatórios</span>
-          </Link>
-        </Button>
-      </div>
+      </motion.section>
 
-      <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3">
-        <StatCard label="Hoje" value={data?.hoje ?? 0} loading={isLoading} icon={Clock} accent="primary" />
-        <StatCard label="Últimos 7 dias" value={data?.semana ?? 0} loading={isLoading} icon={CalendarDays} accent="primary" />
-        <StatCard label="Mês atual" value={data?.mes ?? 0} loading={isLoading} icon={CalendarRange} accent="primary" />
-        <StatCard label="Total geral" value={data?.total ?? 0} loading={isLoading} icon={Layers} accent="default" />
-        <StatCard label="DJEM" value={data?.djem ?? 0} loading={isLoading} icon={ShieldCheck} accent="success" />
-        <StatCard label="Atividade Delegada" value={data?.delegada ?? 0} loading={isLoading} icon={ShieldCheck} accent="warn" />
-      </div>
+      {/* Stats */}
+      <section>
+        <div className="mb-3 flex items-center gap-2 px-1">
+          <TrendingUp className="h-4 w-4 text-muted-foreground" />
+          <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">
+            Indicadores
+          </h2>
+        </div>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-3 xl:grid-cols-6">
+          <StatCard label="Hoje" value={data?.hoje ?? 0} loading={isLoading} icon={Clock} accent="primary" index={0} />
+          <StatCard label="7 dias" value={data?.semana ?? 0} loading={isLoading} icon={CalendarDays} accent="primary" index={1} />
+          <StatCard label="Mês atual" value={data?.mes ?? 0} loading={isLoading} icon={CalendarRange} accent="primary" index={2} />
+          <StatCard label="Total geral" value={data?.total ?? 0} loading={isLoading} icon={Layers} accent="default" index={3} />
+          <StatCard label="DJEM" value={data?.djem ?? 0} loading={isLoading} icon={ShieldCheck} accent="success" index={4} />
+          <StatCard label="Delegada" value={data?.delegada ?? 0} loading={isLoading} icon={ShieldCheck} accent="warn" index={5} />
+        </div>
+      </section>
 
-      <Card>
-        <CardHeader className="flex-row items-center justify-between">
-          <div>
-            <CardTitle className="text-base">Últimos relatórios recebidos</CardTitle>
+      {/* Últimos relatórios */}
+      <Card className="border-border/60 shadow-[var(--shadow-card)]">
+        <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:items-center sm:justify-between">
+          <div className="min-w-0">
+            <CardTitle className="font-display text-base sm:text-lg">
+              Últimos relatórios recebidos
+            </CardTitle>
             <CardDescription>Cinco registros mais recentes.</CardDescription>
           </div>
-          <Button asChild size="sm" variant="ghost">
-            <Link to="/admin/relatorios">Ver todos</Link>
+          <Button asChild size="sm" variant="ghost" className="shrink-0">
+            <Link to="/admin/relatorios">
+              Ver todos
+              <ArrowRight className="ml-1 h-4 w-4" />
+            </Link>
           </Button>
         </CardHeader>
         <CardContent>
           {isLoading ? (
-            <div className="py-6 text-center text-muted-foreground text-sm">
-              <Loader2 className="inline h-4 w-4 animate-spin mr-2" />
+            <div className="py-10 text-center text-sm text-muted-foreground">
+              <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               Carregando…
             </div>
           ) : !data?.ultimos.length ? (
-            <div className="py-6 text-center text-muted-foreground text-sm">
+            <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
               Nenhum relatório recebido ainda.
             </div>
           ) : (
-            <ul className="divide-y">
-              {data.ultimos.map((r) => (
-                <li key={r.id} className="py-3 flex items-center gap-3">
-                  <Badge variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}>
-                    {r.tipo_servico}
-                  </Badge>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">
-                      <span className="font-mono text-xs mr-2">{r.codigo_relatorio}</span>
-                      {r.opm}
-                    </div>
-                    <div className="text-xs text-muted-foreground truncate">
-                      {r.chefe_escala_posto} {r.chefe_escala_nome} • Enviado {fmtDate(r.enviado_em)}
+            <ul className="divide-y divide-border/60">
+              {data.ultimos.map((r, i) => (
+                <motion.li
+                  key={r.id}
+                  initial={{ opacity: 0, x: -8 }}
+                  animate={{ opacity: 1, x: 0 }}
+                  transition={{ delay: i * 0.05, duration: 0.3 }}
+                  className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3 sm:flex sm:items-center"
+                >
+                  <div className="flex min-w-0 flex-1 items-center gap-3">
+                    <Badge
+                      variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}
+                      className="shrink-0"
+                    >
+                      {r.tipo_servico}
+                    </Badge>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {r.codigo_relatorio}
+                        </span>
+                        <span className="truncate">{r.opm}</span>
+                      </div>
+                      <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {r.chefe_escala_posto} {r.chefe_escala_nome} · {fmtDate(r.enviado_em)}
+                      </div>
                     </div>
                   </div>
-                  <Button asChild size="sm" variant="outline">
+                  <Button asChild size="sm" variant="outline" className="shrink-0">
                     <Link to="/admin/relatorios/$id" params={{ id: r.id }}>
-                      Ver detalhes
+                      <span className="hidden sm:inline">Ver detalhes</span>
+                      <ArrowRight className="h-4 w-4 sm:ml-1" />
                     </Link>
                   </Button>
-                </li>
+                </motion.li>
               ))}
             </ul>
           )}
         </CardContent>
       </Card>
 
-      <Card className="border-dashed">
-        <CardContent className="py-6 text-sm text-muted-foreground">
-          Em breve: gráficos e indicadores operacionais (volume por período, por OPM,
-          efetivo empregado). A estrutura atual já está preparada para receber essas
-          visualizações sem reescrever o painel.
-        </CardContent>
-      </Card>
+      {/* Placeholder para futuros gráficos */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
+        {["Volume por período", "Distribuição por OPM"].map((title) => (
+          <Card
+            key={title}
+            className="border-dashed border-border/60 bg-muted/20"
+          >
+            <CardContent className="flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-center">
+              <Badge variant="outline" className="text-xs">
+                Em breve
+              </Badge>
+              <p className="font-display text-sm font-semibold">{title}</p>
+              <p className="max-w-xs text-xs text-muted-foreground">
+                Este espaço está reservado para gráficos e indicadores
+                operacionais na próxima fase.
+              </p>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
     </div>
   );
 }

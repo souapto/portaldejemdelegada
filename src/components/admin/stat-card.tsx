@@ -1,5 +1,7 @@
 import { Loader2, type LucideIcon } from "lucide-react";
-import { Card, CardContent } from "@/components/ui/card";
+import { motion } from "framer-motion";
+import { Card } from "@/components/ui/card";
+import { cn } from "@/lib/utils";
 
 interface StatCardProps {
   label: string;
@@ -8,32 +10,71 @@ interface StatCardProps {
   icon: LucideIcon;
   hint?: string;
   accent?: "default" | "primary" | "success" | "warn";
+  index?: number;
 }
 
 const accents: Record<NonNullable<StatCardProps["accent"]>, string> = {
   default: "bg-muted text-foreground",
-  primary: "bg-primary/10 text-primary",
-  success: "bg-emerald-500/10 text-emerald-600",
-  warn: "bg-amber-500/10 text-amber-600",
+  primary: "bg-primary/10 text-primary ring-1 ring-primary/15",
+  success: "bg-success/10 text-success ring-1 ring-success/15",
+  warn: "bg-warning/15 text-warning-foreground ring-1 ring-warning/20",
 };
 
-export function StatCard({ label, value, loading, icon: Icon, hint, accent = "primary" }: StatCardProps) {
+export function StatCard({
+  label,
+  value,
+  loading,
+  icon: Icon,
+  hint,
+  accent = "primary",
+  index = 0,
+}: StatCardProps) {
   return (
-    <Card>
-      <CardContent className="pt-6">
-        <div className="flex items-start justify-between gap-3">
-          <div className="min-w-0">
-            <div className="text-xs uppercase tracking-wide text-muted-foreground">{label}</div>
-            <div className="text-3xl font-bold mt-2 tabular-nums">
-              {loading ? <Loader2 className="h-6 w-6 animate-spin" /> : value}
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ duration: 0.35, delay: index * 0.04, ease: "easeOut" }}
+    >
+      <Card
+        className={cn(
+          "relative overflow-hidden p-5 transition-all duration-300",
+          "hover:-translate-y-0.5 hover:shadow-[var(--shadow-elegant)]",
+          "border-border/60",
+        )}
+      >
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          style={{ background: "var(--gradient-primary)" }}
+        />
+        <div className="relative flex items-start justify-between gap-3">
+          <div className="min-w-0 flex-1">
+            <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
+              {label}
             </div>
-            {hint ? <div className="text-xs text-muted-foreground mt-1 truncate">{hint}</div> : null}
+            <div className="mt-2 font-display text-3xl font-bold tabular-nums leading-none tracking-tight sm:text-4xl">
+              {loading ? (
+                <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
+              ) : (
+                value
+              )}
+            </div>
+            {hint ? (
+              <div className="mt-2 truncate text-xs text-muted-foreground">
+                {hint}
+              </div>
+            ) : null}
           </div>
-          <div className={`h-11 w-11 rounded-xl grid place-items-center shrink-0 ${accents[accent]}`}>
+          <div
+            className={cn(
+              "grid h-11 w-11 shrink-0 place-items-center rounded-xl",
+              accents[accent],
+            )}
+          >
             <Icon className="h-5 w-5" />
           </div>
         </div>
-      </CardContent>
-    </Card>
+      </Card>
+    </motion.div>
   );
 }

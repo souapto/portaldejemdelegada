@@ -185,25 +185,31 @@ function RelatoriosPage() {
     !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      <Card>
+    <div className="mx-auto w-full max-w-7xl space-y-4">
+      <Card className="border-border/60 shadow-[var(--shadow-card)]">
         <CardHeader>
-          <div className="flex items-center gap-3">
-            <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center">
+          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
+            <div
+              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-primary-foreground shadow-[var(--shadow-glow)]"
+              style={{ background: "var(--gradient-primary)" }}
+            >
               <FileStack className="h-5 w-5" />
             </div>
-            <div className="flex-1 min-w-0">
-              <CardTitle>Relatórios Recebidos</CardTitle>
-              <CardDescription>
-                Consulta somente-leitura. Clique em uma linha para ver detalhes.
+            <div className="min-w-0">
+              <CardTitle className="font-display truncate text-lg">
+                Relatórios Recebidos
+              </CardTitle>
+              <CardDescription className="truncate">
+                Consulta somente-leitura. Clique numa linha para ver detalhes.
               </CardDescription>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
               <Button
                 variant="outline"
                 size="sm"
                 onClick={() => query.refetch()}
                 disabled={query.isFetching}
+                className="flex-1 sm:flex-none"
               >
                 {query.isFetching ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
@@ -214,7 +220,7 @@ function RelatoriosPage() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={exportMut.isPending}>
+                  <Button size="sm" disabled={exportMut.isPending} className="flex-1 sm:flex-none">
                     {exportMut.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
@@ -239,10 +245,11 @@ function RelatoriosPage() {
           </div>
         </CardHeader>
 
+
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <SearchIcon className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
+            <div className="relative col-span-2 sm:col-span-1 sm:flex-1">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Buscar por código, escala, nome, RE, OPM, livro…"
                 value={search}
@@ -252,7 +259,7 @@ function RelatoriosPage() {
             </div>
             <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
               <CollapsibleTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="shrink-0">
                   <FilterIcon className="h-4 w-4" />
                   <span className="ml-1 hidden sm:inline">Filtros</span>
                   {hasFiltros ? <Badge className="ml-2" variant="secondary">Ativos</Badge> : null}
@@ -260,8 +267,8 @@ function RelatoriosPage() {
               </CollapsibleTrigger>
             </Collapsible>
             <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-              <SelectTrigger className="w-[180px]">
-                <ArrowDownUp className="h-4 w-4 mr-1 opacity-60" />
+              <SelectTrigger className="w-full shrink-0 sm:w-[180px]">
+                <ArrowDownUp className="mr-1 h-4 w-4 opacity-60" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -273,6 +280,7 @@ function RelatoriosPage() {
               </SelectContent>
             </Select>
           </div>
+
 
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
@@ -343,7 +351,89 @@ function RelatoriosPage() {
             </CollapsibleContent>
           </Collapsible>
 
-          <div className="rounded-lg border overflow-x-auto">
+          {/* Mobile: card list */}
+          <div className="space-y-2 md:hidden">
+            {query.isLoading ? (
+              Array.from({ length: 4 }).map((_, i) => (
+                <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
+              ))
+            ) : rows.length === 0 ? (
+              <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+                Nenhum relatório encontrado.
+                {hasFiltros ? (
+                  <div className="mt-2">
+                    <Button size="sm" variant="ghost" onClick={limparFiltros}>
+                      Limpar filtros
+                    </Button>
+                  </div>
+                ) : null}
+              </div>
+            ) : (
+              rows.map((r) => (
+                <Link
+                  key={r.id}
+                  to="/admin/relatorios/$id"
+                  params={{ id: r.id }}
+                  className="block rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-all active:scale-[0.99] hover:border-primary/40 hover:shadow-[var(--shadow-elegant)]"
+                >
+                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
+                    <div className="min-w-0">
+                      <div className="flex items-center gap-2">
+                        <Badge
+                          variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}
+                          className="shrink-0"
+                        >
+                          {r.tipo_servico}
+                        </Badge>
+                        <span className="font-mono text-xs text-muted-foreground">
+                          {r.codigo_relatorio}
+                        </span>
+                      </div>
+                      <p className="mt-2 truncate text-sm font-semibold">
+                        {r.opm}
+                      </p>
+                      <p className="mt-0.5 truncate text-xs text-muted-foreground">
+                        {r.chefe_escala_posto} {r.chefe_escala_nome}
+                      </p>
+                    </div>
+                    <div className="text-right text-xs">
+                      <div className="font-medium">{fmtDateOnly(r.data_servico)}</div>
+                      <div className="text-muted-foreground">
+                        Escala {r.numero_escala ?? "—"}
+                      </div>
+                    </div>
+                  </div>
+                  <div className="mt-3 flex items-center justify-between border-t border-border/60 pt-3">
+                    <span className="text-[11px] text-muted-foreground">
+                      Enviado {fmtDate(r.enviado_em)}
+                    </span>
+                    <Button
+                      size="sm"
+                      variant="outline"
+                      className="h-8"
+                      onClick={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                        openPdf.mutate(r.id);
+                      }}
+                      disabled={openPdf.isPending && openPdf.variables === r.id}
+                    >
+                      {openPdf.isPending && openPdf.variables === r.id ? (
+                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      ) : (
+                        <Download className="h-3.5 w-3.5" />
+                      )}
+                      <span className="ml-1">PDF</span>
+                    </Button>
+                  </div>
+                </Link>
+              ))
+            )}
+          </div>
+
+          {/* Desktop: table */}
+          <div className="hidden overflow-x-auto rounded-lg border md:block">
+
             <Table>
               <TableHeader>
                 <TableRow>
