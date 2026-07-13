@@ -247,9 +247,9 @@ function RelatoriosPage() {
 
 
         <CardContent className="space-y-4">
-          <div className="flex items-center gap-2">
-            <div className="relative flex-1">
-              <SearchIcon className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
+            <div className="relative col-span-2 sm:col-span-1 sm:flex-1">
+              <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Buscar por código, escala, nome, RE, OPM, livro…"
                 value={search}
@@ -259,7 +259,7 @@ function RelatoriosPage() {
             </div>
             <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
               <CollapsibleTrigger asChild>
-                <Button variant="outline" size="sm">
+                <Button variant="outline" size="sm" className="shrink-0">
                   <FilterIcon className="h-4 w-4" />
                   <span className="ml-1 hidden sm:inline">Filtros</span>
                   {hasFiltros ? <Badge className="ml-2" variant="secondary">Ativos</Badge> : null}
@@ -267,8 +267,8 @@ function RelatoriosPage() {
               </CollapsibleTrigger>
             </Collapsible>
             <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
-              <SelectTrigger className="w-[180px]">
-                <ArrowDownUp className="h-4 w-4 mr-1 opacity-60" />
+              <SelectTrigger className="w-full shrink-0 sm:w-[180px]">
+                <ArrowDownUp className="mr-1 h-4 w-4 opacity-60" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -280,6 +280,7 @@ function RelatoriosPage() {
               </SelectContent>
             </Select>
           </div>
+
 
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
