@@ -247,10 +247,15 @@ function NovoRelatorio() {
       });
       if (anErr) throw new Error(`Falha ao salvar anexo: ${anErr.message}`);
 
-      // 6. Clear draft
+      // 6. Generate the official PDF (server function).
+      // If it fails we surface the error and DO NOT navigate — user can retry.
+      const { gerarRelatorioPdf } = await import("@/lib/relatorio.functions");
+      await gerarRelatorioPdf({ data: { relatorioId: rel.id } });
+
+      // 7. Clear draft
       localStorage.removeItem(STORAGE_KEY);
 
-      // 7. Navigate to success
+      // 8. Navigate to success
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: rel.enviado_em },
