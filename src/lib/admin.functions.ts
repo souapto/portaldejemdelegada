@@ -437,6 +437,101 @@ export const registrarImpressaoAdmin = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
+// ============= Estatísticas =============
+const estatisticasSchema = z.object({
+  ano: z.string().optional().default(""),
+  mes: z.string().optional().default(""),
+  tipo: z.enum(["TODOS", "DEJEM", "DELEGADA"]).optional().default("TODOS"),
+  opm: z.string().optional().default(""),
+});
+
+export const getAdminEstatisticas = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => estatisticasSchema.parse(input ?? {}))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let q = supabaseAdmin
+      .from("relatorios")
+      .select(
+        "id, tipo_servico, opm, data_servico, total_efetivo, oficiais, pracas, viaturas_4_rodas, viaturas_2_rodas, enviado_em",
+      )
+      .limit(20000);
+
+    if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.opm) q = q.ilike("opm", `%${data.opm}%`);
+    if (data.ano) {
+      const y = parseInt(data.ano, 10);
+      if (!isNaN(y)) {
+        if (data.mes) {
+          const m = parseInt(data.mes, 10);
+          const lastDay = new Date(y, m, 0).getDate();
+          q = q
+            .gte("data_servico", `${y}-${String(m).padStart(2, "0")}-01`)
+            .lte("data_servico", `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`);
+        } else {
+          q = q.gte("data_servico", `${y}-01-01`).lte("data_servico", `${y}-12-31`);
+        }
+      }
+    }
+
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+    const registros = rows ?? [];
+
+    // Agregações
+    const porMes = new Map<string, { mes: string; DEJEM: number; DELEGADA: number; total: number }>();
+    const porOpm = new Map<string, number>();
+    const porTipo = { DEJEM: 0, DELEGADA: 0 };
+    let totalEfetivo = 0;
+    let totalOficiais = 0;
+    let totalPracas = 0;
+    let totalViaturas4 = 0;
+    let totalViaturas2 = 0;
+
+    for (const r of registros) {
+      const tipo = (r.tipo_servico ?? "") as "DEJEM" | "DELEGADA";
+      if (tipo === "DEJEM" || tipo === "DELEGADA") porTipo[tipo] += 1;
+
+      const dt = r.data_servico ? String(r.data_servico) : "";
+      const mesKey = dt ? dt.slice(0, 7) : "sem-data";
+      const bucket = porMes.get(mesKey) ?? { mes: mesKey, DEJEM: 0, DELEGADA: 0, total: 0 };
+      if (tipo === "DEJEM" || tipo === "DELEGADA") bucket[tipo] += 1;
+      bucket.total += 1;
+      porMes.set(mesKey, bucket);
+
+      const opm = (r.opm ?? "").toString().trim() || "Não informado";
+      porOpm.set(opm, (porOpm.get(opm) ?? 0) + 1);
+
+      totalEfetivo += Number(r.total_efetivo ?? 0) || 0;
+      totalOficiais += Number(r.oficiais ?? 0) || 0;
+      totalPracas += Number(r.pracas ?? 0) || 0;
+      totalViaturas4 += Number(r.viaturas_4_rodas ?? 0) || 0;
+      totalViaturas2 += Number(r.viaturas_2_rodas ?? 0) || 0;
+    }
+
+    const seriePorMes = Array.from(porMes.values()).sort((a, b) => a.mes.localeCompare(b.mes));
+    const topOpm = Array.from(porOpm.entries())
+      .map(([opm, total]) => ({ opm, total }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 10);
+
+    return {
+      total: registros.length,
+      porTipo,
+      totais: {
+        efetivo: totalEfetivo,
+        oficiais: totalOficiais,
+        pracas: totalPracas,
+        viaturas4: totalViaturas4,
+        viaturas2: totalViaturas2,
+      },
+      seriePorMes,
+      topOpm,
+    };
+  });
+
 // ============= Usuários (mantido) =============
 export const listUsuariosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
