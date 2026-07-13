@@ -266,61 +266,30 @@ function drawBandeira(ctx: Ctx, title: string) {
 
 function drawDadosEscala(ctx: Ctx) {
   const { page, bold, font, data } = ctx;
-  const rowLabelH = 12;
-  const rowValH = 16;
-  const H = rowLabelH + rowValH;
-  ensureSpace(ctx, H + 14);
-  const y = ctx.y - H;
-
-  // Two big columns: EFETIVO/VIATURAS (60%) and DATA/HORA (40%)
-  const leftW = CONTENT_W * 0.6;
-  const rightW = CONTENT_W - leftW;
-
-  // Section titles
   const titleH = 12;
-  ensureSpace(ctx, H + titleH);
+  const rowH = 18;
+  ensureSpace(ctx, titleH + rowH);
+
   const ty = ctx.y - titleH;
-  rect(page, MARGIN, ty, leftW, titleH, GRAY_FILL);
-  drawTextInBox(page, "EFETIVO/VIATURAS", MARGIN, ty, leftW, titleH, bold, 8.5, "center");
-  rect(page, MARGIN + leftW, ty, rightW, titleH, GRAY_FILL);
+  rect(page, MARGIN, ty, CONTENT_W, titleH, GRAY_FILL);
   drawTextInBox(
     page,
     "DATA/HORA DE INÍCIO E TÉRMINO",
-    MARGIN + leftW,
+    MARGIN,
     ty,
-    rightW,
+    CONTENT_W,
     titleH,
     bold,
     8.5,
     "center",
   );
-  ctx.y = ty;
 
-  // Sub row: 5 cols on the left (Oficiais, Praças, Total, 04 Rodas, 02 Rodas)
-  const subY = ctx.y - rowLabelH;
-  const valY = subY - rowValH;
-  const colW = leftW / 5;
-  const labels = ["OFICIAIS", "PRAÇAS", "TOTAL", "04 RODAS", "02 RODAS"];
-  const vals = [
-    String(data.oficiais),
-    String(data.pracas),
-    String(data.total_efetivo),
-    String(data.viaturas_4_rodas),
-    String(data.viaturas_2_rodas),
-  ];
-  for (let i = 0; i < 5; i++) {
-    const cx = MARGIN + i * colW;
-    rect(page, cx, subY, colW, rowLabelH, GRAY_FILL);
-    drawTextInBox(page, labels[i], cx, subY, colW, rowLabelH, bold, 7.5, "center");
-    rect(page, cx, valY, colW, rowValH);
-    drawTextInBox(page, vals[i], cx, valY, colW, rowValH, font, 9, "center");
-  }
-  // Right big cell: date/hora
-  rect(page, MARGIN + leftW, valY, rightW, rowLabelH + rowValH);
+  const vy = ty - rowH;
+  rect(page, MARGIN, vy, CONTENT_W, rowH);
   const dh = `${fmtDate(data.data_servico)}  ${data.hora_inicio}  às  ${data.hora_termino}`;
-  drawTextInBox(page, dh, MARGIN + leftW, valY, rightW, rowLabelH + rowValH, font, 9, "center");
+  drawTextInBox(page, dh, MARGIN, vy, CONTENT_W, rowH, font, 9, "center");
 
-  ctx.y = valY;
+  ctx.y = vy;
 }
 
 // Equipe table
