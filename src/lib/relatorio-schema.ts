@@ -75,8 +75,6 @@ export const defaultRelatorio: RelatorioFormData = {
   tipo_servico: "DJEM",
   numero_escala: "",
   opm: "",
-  livro_id: "",
-  protocolo: "",
   data_servico: "",
   hora_inicio: "",
   hora_termino: "",
@@ -90,8 +88,7 @@ export const defaultRelatorio: RelatorioFormData = {
   distribuicao: [{ viatura: "", equipe: "", local: "" }],
   chefe_escala_posto: "",
   chefe_escala_nome: "",
-  coordenador_posto: "",
-  coordenador_nome: "",
 };
+
 
 export const STORAGE_KEY = "djem:rascunho:v1";
