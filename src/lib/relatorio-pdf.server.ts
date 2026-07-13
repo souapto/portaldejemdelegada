@@ -1,5 +1,32 @@
+import QRCode from "qrcode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { generateRelatorioPdf } from "@/lib/pdf/relatorio-template";
+
+function siteUrl(): string {
+  return (
+    process.env.SITE_URL ||
+    process.env.PUBLIC_SITE_URL ||
+    "https://portaldejemdelegada.lovable.app"
+  );
+}
+
+async function makeQrPng(text: string): Promise<Uint8Array | null> {
+  try {
+    const dataUrl = await QRCode.toDataURL(text, {
+      errorCorrectionLevel: "M",
+      margin: 1,
+      width: 300,
+      color: { dark: "#000000", light: "#FFFFFF" },
+    });
+    const b64 = dataUrl.replace(/^data:image\/png;base64,/, "");
+    const bin = atob(b64);
+    const arr = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+    return arr;
+  } catch {
+    return null;
+  }
+}
 
 export async function gerarRelatorioPdfById(relatorioId: string) {
   const { data: rel, error: relErr } = await supabaseAdmin
@@ -22,8 +49,13 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
   if (eqErr) throw new Error(`Falha ao carregar equipe: ${eqErr.message}`);
   if (dErr) throw new Error(`Falha ao carregar distribuição: ${dErr.message}`);
 
+  const protocolo = rel.protocolo ?? null;
+  const qrUrl = protocolo ? `${siteUrl()}/consulta/${encodeURIComponent(protocolo)}` : "";
+  const qrPng = protocolo ? await makeQrPng(qrUrl) : null;
+
   const pdfBytes = await generateRelatorioPdf({
     codigo_relatorio: rel.codigo_relatorio,
+    protocolo,
     tipo_servico: rel.tipo_servico as "DEJEM" | "DELEGADA",
     numero_escala: rel.numero_escala ?? "",
     opm: rel.opm ?? "",
@@ -51,6 +83,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
       equipe: item.equipe ?? "",
       local: item.local ?? "",
     })),
+    qr_png: qrPng,
   });
 
   const path = `${rel.codigo_relatorio}.pdf`;
@@ -77,5 +110,5 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     .createSignedUrl(path, 300);
   if (sErr) throw new Error(`Falha ao gerar URL: ${sErr.message}`);
 
-  return { codigo: rel.codigo_relatorio, path, signed_url: signed.signedUrl };
+  return { codigo: rel.codigo_relatorio, protocolo, path, signed_url: signed.signedUrl };
 }

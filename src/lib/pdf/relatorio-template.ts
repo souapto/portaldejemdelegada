@@ -20,6 +20,7 @@ function base64ToBytes(b64: string): Uint8Array {
 
 export interface RelatorioPdfData {
   codigo_relatorio: string;
+  protocolo?: string | null;
   tipo_servico: "DEJEM" | "DELEGADA";
   numero_escala: string;
   opm: string;
@@ -43,6 +44,7 @@ export interface RelatorioPdfData {
     telefone: string;
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
+  qr_png?: Uint8Array | null;
 }
 
 
@@ -187,7 +189,8 @@ function drawFooter(ctx: Ctx) {
   const y = MARGIN;
   const w = CONTENT_W;
   const geradoEm = fmtDateTime(new Date().toISOString());
-  const left = `Código do Relatório: ${ctx.data.codigo_relatorio}`;
+  const proto = ctx.data.protocolo ? `Protocolo: ${ctx.data.protocolo}  |  ` : "";
+  const left = `${proto}Código: ${ctx.data.codigo_relatorio}`;
   const center = `Página ${ctx.pageIndex} de ${ctx.totalPages}`;
   const right = `Gerado em ${geradoEm}`;
   ctx.page.drawLine({
@@ -636,6 +639,30 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     );
   }
 
+  // QR Code de autenticidade (no rodapé da última página)
+  if (data.qr_png && data.qr_png.length > 0) {
+    try {
+      const qrImg = await pdf.embedPng(data.qr_png);
+      const last = pages[pages.length - 1];
+      const size = 52;
+      const x = A4.w - MARGIN - size;
+      const yQr = MARGIN + FOOTER_H + 2;
+      last.drawRectangle({
+        x: x - 2, y: yQr - 2, width: size + 4, height: size + 4,
+        borderColor: BLACK, borderWidth: 0.4, color: WHITE,
+      });
+      last.drawImage(qrImg, { x, y: yQr, width: size, height: size });
+      const labelX = x - 118;
+      last.drawText(safe("Autenticidade:"), { x: labelX, y: yQr + size - 8, size: 7, font: bold });
+      last.drawText(safe("Escaneie o QR Code para"), { x: labelX, y: yQr + size - 18, size: 6.5, font });
+      last.drawText(safe("consultar este relatório."), { x: labelX, y: yQr + size - 28, size: 6.5, font });
+      if (data.protocolo) {
+        last.drawText(safe(data.protocolo), { x: labelX, y: yQr + 4, size: 7, font: bold });
+      }
+    } catch {
+      // ignora falhas de QR — o PDF ainda é válido
+    }
+  }
 
   return await pdf.save();
 }

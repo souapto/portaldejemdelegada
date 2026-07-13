@@ -95,28 +95,33 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     if (codigoErr || !codigoData) throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
     const codigo = codigoData as string;
 
-    const { error: relErr } = await supabaseAdmin.from("relatorios").insert({
-      id: relatorioId,
-      codigo_relatorio: codigo,
-      tipo_servico: values.tipo_servico,
-      numero_escala: values.numero_escala,
-      opm: values.opm,
-      data_servico: values.data_servico,
-      hora_inicio: values.hora_inicio,
-      hora_termino: values.hora_termino,
-      oficiais: values.oficiais,
-      pracas: values.pracas,
-      total_efetivo: values.oficiais + values.pracas,
-      viaturas_4_rodas: values.viaturas_4_rodas,
-      viaturas_2_rodas: values.viaturas_2_rodas,
-      historico: values.historico,
-      observacoes: values.observacoes || null,
-      chefe_escala_posto: values.chefe_escala_posto,
-      chefe_escala_nome: values.chefe_escala_nome,
-      usuario_id: null,
-      enviado_em: enviadoEm,
-    });
+    const { data: insertedRel, error: relErr } = await supabaseAdmin
+      .from("relatorios")
+      .insert({
+        id: relatorioId,
+        codigo_relatorio: codigo,
+        tipo_servico: values.tipo_servico,
+        numero_escala: values.numero_escala,
+        opm: values.opm,
+        data_servico: values.data_servico,
+        hora_inicio: values.hora_inicio,
+        hora_termino: values.hora_termino,
+        oficiais: values.oficiais,
+        pracas: values.pracas,
+        total_efetivo: values.oficiais + values.pracas,
+        viaturas_4_rodas: values.viaturas_4_rodas,
+        viaturas_2_rodas: values.viaturas_2_rodas,
+        historico: values.historico,
+        observacoes: values.observacoes || null,
+        chefe_escala_posto: values.chefe_escala_posto,
+        chefe_escala_nome: values.chefe_escala_nome,
+        usuario_id: null,
+        enviado_em: enviadoEm,
+      })
+      .select("protocolo")
+      .single();
     if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
+    const protocolo = insertedRel?.protocolo ?? null;
 
     const { error: eqErr } = await supabaseAdmin
       .from("equipe")
@@ -137,7 +142,25 @@ export const submitRelatorio = createServerFn({ method: "POST" })
 
     await gerarRelatorioPdfById(relatorioId);
 
-    return { codigo, enviado_em: enviadoEm };
+    return { codigo, protocolo, enviado_em: enviadoEm };
+  });
+
+// Consulta pública por protocolo (usada pelo QR Code)
+export const consultarPorProtocolo = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ protocolo: z.string().trim().min(3).max(50) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rel, error } = await supabaseAdmin
+      .from("relatorios")
+      .select(
+        "protocolo, codigo_relatorio, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_posto, chefe_escala_nome, enviado_em",
+      )
+      .eq("protocolo", data.protocolo)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    return { relatorio: rel ?? null };
   });
 
 
