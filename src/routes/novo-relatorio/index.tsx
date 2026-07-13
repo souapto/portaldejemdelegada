@@ -413,6 +413,8 @@ function NovoRelatorio() {
             </Button>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );
