@@ -277,74 +277,16 @@ function NovoRelatorio() {
         .upload(path, pdfFile, { contentType: "application/pdf", upsert: false });
       if (upErr) throw new Error(`Falha no upload: ${upErr.message}`);
 
-      // 2. Generate codigo
-      const { data: codigoData, error: codigoErr } = await supabase.rpc(
-        "gerar_codigo_relatorio",
-        { _tipo: values.tipo_servico },
-      );
-      if (codigoErr || !codigoData) throw new Error(`Falha ao gerar código: ${codigoErr?.message}`);
-      const codigo = codigoData as string;
-
-      // 3. Insert relatorio
-      // Generate client-side values so anonymous submissions do not need a
-      // SELECT return, which is intentionally blocked by RLS.
-      const relatorioId = crypto.randomUUID();
-      const enviadoEm = new Date().toISOString();
-      const { data: authData } = await supabase.auth.getUser();
-      const { error: relErr } = await supabase
-        .from("relatorios")
-        .insert({
-          id: relatorioId,
-          codigo_relatorio: codigo,
-          tipo_servico: values.tipo_servico,
-          numero_escala: values.numero_escala,
-          opm: values.opm,
-          data_servico: values.data_servico,
-          hora_inicio: values.hora_inicio,
-          hora_termino: values.hora_termino,
-          oficiais: values.oficiais,
-          pracas: values.pracas,
-          total_efetivo: values.oficiais + values.pracas,
-          viaturas_4_rodas: values.viaturas_4_rodas,
-          viaturas_2_rodas: values.viaturas_2_rodas,
-          historico: values.historico,
-          observacoes: values.observacoes || null,
-          chefe_escala_posto: values.chefe_escala_posto,
-          chefe_escala_nome: values.chefe_escala_nome,
-          usuario_id: authData.user?.id ?? null,
-          enviado_em: enviadoEm,
-        });
-
-      if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
-
-      // 4. Insert equipe + distribuicao
-      const { error: eqErr } = await supabase
-        .from("equipe")
-        .insert(values.equipe.map((i) => ({ ...i, relatorio_id: relatorioId })));
-      if (eqErr) throw new Error(`Falha ao salvar equipe: ${eqErr.message}`);
-
-      const { error: dErr } = await supabase
-        .from("distribuicao")
-        .insert(values.distribuicao.map((i) => ({ ...i, relatorio_id: relatorioId })));
-      if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);
-
-      // 5. Insert anexo
-      const { error: anErr } = await supabase.from("anexos").insert({
-        relatorio_id: relatorioId,
-        tipo_arquivo: "escala_assinada",
-        caminho_storage: path,
+      // 2. Save report and generate official PDF securely on the backend.
+      const { submitRelatorio } = await import("@/lib/relatorio.functions");
+      const { codigo, enviado_em: enviadoEm } = await submitRelatorio({
+        data: { relatorio: values, escalaPath: path },
       });
-      if (anErr) throw new Error(`Falha ao salvar anexo: ${anErr.message}`);
 
-      // 6. Generate the official PDF (server function).
-      // If it fails we surface the error and DO NOT navigate — user can retry.
-      const { gerarRelatorioPdf } = await import("@/lib/relatorio.functions");
-      await gerarRelatorioPdf({ data: { relatorioId } });
-
-      // 7. Clear draft
+      // 3. Clear draft
       localStorage.removeItem(STORAGE_KEY);
 
-      // 8. Navigate to success
+      // 4. Navigate to success
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm },
