@@ -92,7 +92,7 @@ function fmtDateTime(iso: string) {
 // Convert unicode to Latin1-safe (pdf-lib StandardFonts only support WinAnsi)
 function safe(s: string | null | undefined): string {
   if (!s) return "";
-  return s.normalize("NFC");
+  return s.normalize("NFC").toUpperCase();
 }
 
 function textWidth(font: PDFFont, s: string, size: number) {
