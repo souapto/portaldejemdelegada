@@ -56,11 +56,10 @@ export const step6Schema = z.object({
 });
 
 export const step7Schema = z.object({
-  chefe_escala_posto: z.string().trim().min(1, "Obrigatório").max(50),
-  chefe_escala_nome: z.string().trim().min(1, "Obrigatório").max(120),
-  coordenador_posto: z.string().trim().min(1, "Obrigatório").max(50),
-  coordenador_nome: z.string().trim().min(1, "Obrigatório").max(120),
+  chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50),
+  chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120),
 });
+
 
 export const relatorioSchema = step1Schema
   .merge(step2Schema)
