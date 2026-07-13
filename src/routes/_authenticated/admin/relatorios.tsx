@@ -220,8 +220,18 @@ function RelatoriosRecebidos() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedId} onOpenChange={(o) => !o && setSelectedId(null)}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+      <Dialog
+        open={!!selectedId}
+        onOpenChange={(o) => {
+          if (!o) {
+            setSelectedId(null);
+            setRelatorioUrl(null);
+            setEscalaUrl(null);
+            setPreviewTab("relatorio");
+          }
+        }}
+      >
+        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Detalhes do Relatório</DialogTitle>
             <DialogDescription>
