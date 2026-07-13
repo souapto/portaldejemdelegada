@@ -57,7 +57,7 @@ function AuthPage() {
           <div className="h-14 w-14 rounded-2xl bg-primary grid place-items-center text-primary-foreground shadow-lg mb-3">
             <Shield className="h-7 w-7" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Portal DJEM/Delegada</h1>
+          <h1 className="text-2xl font-bold tracking-tight">Portal DEJEM/Delegada</h1>
           <p className="text-sm text-muted-foreground mt-1">Acesso administrativo</p>
         </div>
 

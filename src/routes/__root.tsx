@@ -79,17 +79,17 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
     meta: [
       { charSet: "utf-8" },
       { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Portal DJEM/Delegada" },
+      { title: "Portal DEJEM/Delegada" },
       {
         name: "description",
         content:
-          "Sistema institucional para preenchimento e consulta de relatórios de serviço da DJEM e da Atividade Delegada.",
+          "Sistema institucional para preenchimento e consulta de relatórios de serviço da DEJEM e da Atividade Delegada.",
       },
-      { property: "og:title", content: "Portal DJEM/Delegada" },
+      { property: "og:title", content: "Portal DEJEM/Delegada" },
       {
         property: "og:description",
         content:
-          "Preenchimento digital de relatórios de serviço DJEM e Atividade Delegada.",
+          "Preenchimento digital de relatórios de serviço DEJEM e Atividade Delegada.",
       },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary_large_image" },
