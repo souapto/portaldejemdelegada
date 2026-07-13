@@ -18,6 +18,8 @@ import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
 import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin/relatorios'
+import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
+import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
 
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
@@ -65,6 +67,18 @@ const AuthenticatedAdminRelatoriosRoute =
     path: '/relatorios',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminRelatoriosIdRoute =
+  AuthenticatedAdminRelatoriosIdRouteImport.update({
+    id: '/$id',
+    path: '/$id',
+    getParentRoute: () => AuthenticatedAdminRelatoriosRoute,
+  } as any)
+const AuthenticatedAdminRelatoriosIdImprimirRoute =
+  AuthenticatedAdminRelatoriosIdImprimirRouteImport.update({
+    id: '/imprimir',
+    path: '/imprimir',
+    getParentRoute: () => AuthenticatedAdminRelatoriosIdRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -72,18 +86,22 @@ export interface FileRoutesByFullPath {
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
-  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRouteWithChildren
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
+  '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
-  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRouteWithChildren
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
+  '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -93,9 +111,11 @@ export interface FileRoutesById {
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
-  '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
+  '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRouteWithChildren
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
+  '/_authenticated/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/_authenticated/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -108,6 +128,8 @@ export interface FileRouteTypes {
     | '/admin/relatorios'
     | '/admin/usuarios'
     | '/admin/'
+    | '/admin/relatorios/$id'
+    | '/admin/relatorios/$id/imprimir'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
@@ -117,6 +139,8 @@ export interface FileRouteTypes {
     | '/admin/relatorios'
     | '/admin/usuarios'
     | '/admin'
+    | '/admin/relatorios/$id'
+    | '/admin/relatorios/$id/imprimir'
   id:
     | '__root__'
     | '/'
@@ -128,6 +152,8 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/relatorios'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/admin/'
+    | '/_authenticated/admin/relatorios/$id'
+    | '/_authenticated/admin/relatorios/$id/imprimir'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -203,18 +229,63 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRelatoriosRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/relatorios/$id': {
+      id: '/_authenticated/admin/relatorios/$id'
+      path: '/$id'
+      fullPath: '/admin/relatorios/$id'
+      preLoaderRoute: typeof AuthenticatedAdminRelatoriosIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRelatoriosRoute
+    }
+    '/_authenticated/admin/relatorios/$id/imprimir': {
+      id: '/_authenticated/admin/relatorios/$id/imprimir'
+      path: '/imprimir'
+      fullPath: '/admin/relatorios/$id/imprimir'
+      preLoaderRoute: typeof AuthenticatedAdminRelatoriosIdImprimirRouteImport
+      parentRoute: typeof AuthenticatedAdminRelatoriosIdRoute
+    }
   }
 }
 
+interface AuthenticatedAdminRelatoriosIdRouteChildren {
+  AuthenticatedAdminRelatoriosIdImprimirRoute: typeof AuthenticatedAdminRelatoriosIdImprimirRoute
+}
+
+const AuthenticatedAdminRelatoriosIdRouteChildren: AuthenticatedAdminRelatoriosIdRouteChildren =
+  {
+    AuthenticatedAdminRelatoriosIdImprimirRoute:
+      AuthenticatedAdminRelatoriosIdImprimirRoute,
+  }
+
+const AuthenticatedAdminRelatoriosIdRouteWithChildren =
+  AuthenticatedAdminRelatoriosIdRoute._addFileChildren(
+    AuthenticatedAdminRelatoriosIdRouteChildren,
+  )
+
+interface AuthenticatedAdminRelatoriosRouteChildren {
+  AuthenticatedAdminRelatoriosIdRoute: typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+}
+
+const AuthenticatedAdminRelatoriosRouteChildren: AuthenticatedAdminRelatoriosRouteChildren =
+  {
+    AuthenticatedAdminRelatoriosIdRoute:
+      AuthenticatedAdminRelatoriosIdRouteWithChildren,
+  }
+
+const AuthenticatedAdminRelatoriosRouteWithChildren =
+  AuthenticatedAdminRelatoriosRoute._addFileChildren(
+    AuthenticatedAdminRelatoriosRouteChildren,
+  )
+
 interface AuthenticatedAdminRouteRouteChildren {
-  AuthenticatedAdminRelatoriosRoute: typeof AuthenticatedAdminRelatoriosRoute
+  AuthenticatedAdminRelatoriosRoute: typeof AuthenticatedAdminRelatoriosRouteWithChildren
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
 }
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
-    AuthenticatedAdminRelatoriosRoute: AuthenticatedAdminRelatoriosRoute,
+    AuthenticatedAdminRelatoriosRoute:
+      AuthenticatedAdminRelatoriosRouteWithChildren,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
   }
