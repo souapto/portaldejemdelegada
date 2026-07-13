@@ -613,13 +613,6 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     data.chefe_escala_nome,
     "Chefe de Escala",
   );
-  drawResponsavel(
-    ctx,
-    "COORDENADOR OPERACIONAL",
-    data.coordenador_posto,
-    data.coordenador_nome,
-    "Coordenador Operacional",
-  );
 
   // Now that all pages are added, draw footer on each with correct totals.
   const pages = pdf.getPages();
@@ -628,21 +621,18 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     ctx.page = pages[i];
     ctx.pageIndex = i + 1;
     drawFooter(ctx);
-    // Update the "Nº FOLHA" cell (top-right of header) — redraw a small overlay
-    // Header is drawn per page, so overwrite the folha value area with correct n/total
+    // Overwrite the "Nº FOLHA" cell (now spanning full c3w column) with correct n/total.
     const c1w = CONTENT_W * 0.4;
     const c2w = CONTENT_W * 0.35;
     const c3w = CONTENT_W - c1w - c2w;
-    const half = c3w / 2;
     const H = 46;
     const y = A4.h - MARGIN - H;
     const rowH = H / 2;
-    const folhaX = MARGIN + c1w + c2w + half;
-    // white out only the value portion (below the small label)
+    const folhaX = MARGIN + c1w + c2w;
     ctx.page.drawRectangle({
       x: folhaX + 1,
       y: y + rowH + 1,
-      width: half - 2,
+      width: c3w - 2,
       height: rowH - 12,
       color: WHITE,
     });
@@ -651,13 +641,14 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
       `${ctx.pageIndex} / ${ctx.totalPages}`,
       folhaX,
       y + rowH,
-      half,
+      c3w,
       rowH - 10,
       font,
       8,
       "center",
     );
   }
+
 
   return await pdf.save();
 }
