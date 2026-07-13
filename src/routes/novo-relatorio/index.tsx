@@ -466,21 +466,64 @@ function NovoRelatorio() {
               Próximo <ArrowRight className="h-4 w-4 ml-2" />
             </Button>
           ) : (
-            <Button type="button" onClick={onSubmit} disabled={submitting}>
-              {submitting ? (
+            <Button type="button" onClick={handlePreview} disabled={submitting || previewLoading}>
+              {previewLoading ? (
                 <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...
+                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Gerando prévia...
                 </>
               ) : (
                 <>
-                  <Send className="h-4 w-4 mr-2" /> Enviar Relatório
+                  <FileText className="h-4 w-4 mr-2" /> Pré-visualizar PDF
                 </>
               )}
             </Button>
           )}
         </div>
+
+        <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
+          <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
+            <DialogHeader className="px-6 py-4 border-b">
+              <DialogTitle>Pré-visualização do Relatório</DialogTitle>
+              <p className="text-xs text-muted-foreground">
+                Confira o documento antes de enviar. Você ainda pode voltar e editar.
+              </p>
+            </DialogHeader>
+            <div className="flex-1 bg-muted overflow-hidden">
+              {previewUrl && (
+                <iframe
+                  src={previewUrl}
+                  title="Pré-visualização do PDF"
+                  className="w-full h-full border-0"
+                />
+              )}
+            </div>
+            <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2">
+              <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+              </Button>
+              <Button
+                type="button"
+                onClick={async () => {
+                  await onSubmit();
+                }}
+                disabled={submitting}
+              >
+                {submitting ? (
+                  <>
+                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...
+                  </>
+                ) : (
+                  <>
+                    <Send className="h-4 w-4 mr-2" /> Confirmar e enviar
+                  </>
+                )}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
           </>
         )}
+
       </main>
     </div>
   );
