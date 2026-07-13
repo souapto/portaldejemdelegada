@@ -36,8 +36,6 @@ export const gerarRelatorioPdf = createServerFn({ method: "POST" })
       tipo_servico: rel.tipo_servico as "DJEM" | "DELEGADA",
       numero_escala: rel.numero_escala ?? "",
       opm: rel.opm ?? "",
-      livro_id: rel.livro_id ?? "",
-      protocolo: rel.protocolo ?? "",
       data_servico: rel.data_servico ?? "",
       hora_inicio: rel.hora_inicio ?? "",
       hora_termino: rel.hora_termino ?? "",
@@ -50,9 +48,8 @@ export const gerarRelatorioPdf = createServerFn({ method: "POST" })
       observacoes: rel.observacoes,
       chefe_escala_posto: rel.chefe_escala_posto ?? "",
       chefe_escala_nome: rel.chefe_escala_nome ?? "",
-      coordenador_posto: rel.coordenador_posto ?? "",
-      coordenador_nome: rel.coordenador_nome ?? "",
       enviado_em: rel.enviado_em ?? new Date().toISOString(),
+
       equipe: (equipe ?? []).map((e) => ({
         posto_graduacao: e.posto_graduacao ?? "",
         re: e.re ?? "",
