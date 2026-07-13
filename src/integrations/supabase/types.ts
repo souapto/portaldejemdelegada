@@ -283,7 +283,7 @@ export type Database = {
           oficiais?: number | null
           opm?: string | null
           pracas?: number | null
-          protocolo: string
+          protocolo?: string
           protocolo_resultado?: string | null
           tipo_servico?: string | null
           total_efetivo?: number | null
