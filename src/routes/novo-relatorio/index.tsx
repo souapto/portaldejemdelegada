@@ -342,8 +342,26 @@ function NovoRelatorio() {
         </div>
       </header>
 
+      <Dialog open={askContinue} onOpenChange={() => { /* bloqueado até escolher */ }}>
+        <DialogContent className="max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle>Iniciar nova escala?</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova
+            escala com os campos em branco ou continuar de onde parou?
+          </p>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={continueDraft}>
+              Continuar rascunho
+            </Button>
+            <Button onClick={startNew}>Iniciar nova escala</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
-        {!started ? (
+        {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
             <div className="mb-6 text-center">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
