@@ -378,7 +378,7 @@ function Field({
   );
 }
 
-function Step1({ form }: { form: ReturnType<typeof useForm<RelatorioFormData>> }) {
+function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
   const tipo = form.watch("tipo_servico");
   return (
@@ -449,7 +449,7 @@ function Step2({
   form,
   total,
 }: {
-  form: ReturnType<typeof useForm<RelatorioFormData>>;
+  form: UseFormReturn<RelatorioFormData>;
   total: number;
 }) {
   const e = form.formState.errors;
@@ -487,7 +487,7 @@ function Step4({
   form,
   count,
 }: {
-  form: ReturnType<typeof useForm<RelatorioFormData>>;
+  form: UseFormReturn<RelatorioFormData>;
   count: number;
 }) {
   const err = form.formState.errors.historico?.message;
@@ -512,7 +512,7 @@ function Step4({
   );
 }
 
-function Step5({ form }: { form: ReturnType<typeof useForm<RelatorioFormData>> }) {
+function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   return (
     <div className="space-y-3">
       <div>
@@ -524,7 +524,7 @@ function Step5({ form }: { form: ReturnType<typeof useForm<RelatorioFormData>> }
   );
 }
 
-function Step7({ form }: { form: ReturnType<typeof useForm<RelatorioFormData>> }) {
+function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
   return (
     <div className="space-y-6">
@@ -740,6 +740,3 @@ function Step9({
   );
 }
 
-// Silence unused import warnings in strict mode
-export const _z = z;
-export const _mem = useMemo;
