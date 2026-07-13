@@ -437,7 +437,7 @@ export const registrarImpressaoAdmin = createServerFn({ method: "POST" })
     return { ok: true };
   });
 
-// ============= Estatísticas =============
+// ============= Estatísticas (via RPCs no banco) =============
 const estatisticasSchema = z.object({
   ano: z.string().optional().default(""),
   mes: z.string().optional().default(""),
@@ -449,83 +449,64 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => estatisticasSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
-    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // As RPCs no banco fazem a checagem de admin via has_role(auth.uid()).
+    // Precisamos usar o cliente autenticado do usuário (context.supabase).
+    const supabase = context.supabase;
+    const args = {
+      _ano: data.ano || null,
+      _mes: data.mes || null,
+      _tipo: data.tipo || null,
+      _opm: data.opm || null,
+    };
 
-    let q = supabaseAdmin
-      .from("relatorios")
-      .select(
-        "id, tipo_servico, opm, data_servico, total_efetivo, oficiais, pracas, viaturas_4_rodas, viaturas_2_rodas, enviado_em",
-      )
-      .limit(20000);
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const [porMes, porOpm, totais] = await Promise.all([
+      (supabase.rpc as any)("admin_estatisticas_por_mes", args),
+      (supabase.rpc as any)("admin_estatisticas_por_opm", { ...args, _limit: 10 }),
+      (supabase.rpc as any)("admin_estatisticas_totais", args),
+    ]);
 
-    if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
-    if (data.opm) q = q.ilike("opm", `%${data.opm}%`);
-    if (data.ano) {
-      const y = parseInt(data.ano, 10);
-      if (!isNaN(y)) {
-        if (data.mes) {
-          const m = parseInt(data.mes, 10);
-          const lastDay = new Date(y, m, 0).getDate();
-          q = q
-            .gte("data_servico", `${y}-${String(m).padStart(2, "0")}-01`)
-            .lte("data_servico", `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`);
-        } else {
-          q = q.gte("data_servico", `${y}-01-01`).lte("data_servico", `${y}-12-31`);
-        }
-      }
-    }
+    if (porMes.error) throw new Error(porMes.error.message);
+    if (porOpm.error) throw new Error(porOpm.error.message);
+    if (totais.error) throw new Error(totais.error.message);
 
-    const { data: rows, error } = await q;
-    if (error) throw new Error(error.message);
-    const registros = rows ?? [];
+    type MesRow = { mes: string; dejem: number; delegada: number; total: number };
+    type OpmRow = { opm: string; total: number };
+    type TotaisRow = {
+      total: number;
+      dejem: number;
+      delegada: number;
+      efetivo: number;
+      oficiais: number;
+      pracas: number;
+      viaturas4: number;
+      viaturas2: number;
+    };
 
-    // Agregações
-    const porMes = new Map<string, { mes: string; DEJEM: number; DELEGADA: number; total: number }>();
-    const porOpm = new Map<string, number>();
-    const porTipo = { DEJEM: 0, DELEGADA: 0 };
-    let totalEfetivo = 0;
-    let totalOficiais = 0;
-    let totalPracas = 0;
-    let totalViaturas4 = 0;
-    let totalViaturas2 = 0;
-
-    for (const r of registros) {
-      const tipo = (r.tipo_servico ?? "") as "DEJEM" | "DELEGADA";
-      if (tipo === "DEJEM" || tipo === "DELEGADA") porTipo[tipo] += 1;
-
-      const dt = r.data_servico ? String(r.data_servico) : "";
-      const mesKey = dt ? dt.slice(0, 7) : "sem-data";
-      const bucket = porMes.get(mesKey) ?? { mes: mesKey, DEJEM: 0, DELEGADA: 0, total: 0 };
-      if (tipo === "DEJEM" || tipo === "DELEGADA") bucket[tipo] += 1;
-      bucket.total += 1;
-      porMes.set(mesKey, bucket);
-
-      const opm = (r.opm ?? "").toString().trim() || "Não informado";
-      porOpm.set(opm, (porOpm.get(opm) ?? 0) + 1);
-
-      totalEfetivo += Number(r.total_efetivo ?? 0) || 0;
-      totalOficiais += Number(r.oficiais ?? 0) || 0;
-      totalPracas += Number(r.pracas ?? 0) || 0;
-      totalViaturas4 += Number(r.viaturas_4_rodas ?? 0) || 0;
-      totalViaturas2 += Number(r.viaturas_2_rodas ?? 0) || 0;
-    }
-
-    const seriePorMes = Array.from(porMes.values()).sort((a, b) => a.mes.localeCompare(b.mes));
-    const topOpm = Array.from(porOpm.entries())
-      .map(([opm, total]) => ({ opm, total }))
-      .sort((a, b) => b.total - a.total)
-      .slice(0, 10);
+    const seriePorMes = ((porMes.data ?? []) as MesRow[]).map((r) => ({
+      mes: r.mes,
+      DEJEM: Number(r.dejem ?? 0),
+      DELEGADA: Number(r.delegada ?? 0),
+      total: Number(r.total ?? 0),
+    }));
+    const topOpm = ((porOpm.data ?? []) as OpmRow[]).map((r) => ({
+      opm: r.opm,
+      total: Number(r.total ?? 0),
+    }));
+    const t = (totais.data?.[0] ?? {}) as Partial<TotaisRow>;
 
     return {
-      total: registros.length,
-      porTipo,
+      total: Number(t.total ?? 0),
+      porTipo: {
+        DEJEM: Number(t.dejem ?? 0),
+        DELEGADA: Number(t.delegada ?? 0),
+      },
       totais: {
-        efetivo: totalEfetivo,
-        oficiais: totalOficiais,
-        pracas: totalPracas,
-        viaturas4: totalViaturas4,
-        viaturas2: totalViaturas2,
+        efetivo: Number(t.efetivo ?? 0),
+        oficiais: Number(t.oficiais ?? 0),
+        pracas: Number(t.pracas ?? 0),
+        viaturas4: Number(t.viaturas4 ?? 0),
+        viaturas2: Number(t.viaturas2 ?? 0),
       },
       seriePorMes,
       topOpm,
