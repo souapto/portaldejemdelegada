@@ -90,6 +90,9 @@ function slugify(s: string) {
 
 function NovoRelatorio() {
   const navigate = useNavigate();
+  const [started, setStarted] = useState(false);
+  const [escalaId, setEscalaId] = useState("");
+  const [escalaError, setEscalaError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
