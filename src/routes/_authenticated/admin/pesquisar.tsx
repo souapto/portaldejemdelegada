@@ -1,5 +1,6 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
 import { Search } from "lucide-react";
 
 export const Route = createFileRoute("/_authenticated/admin/pesquisar")({
@@ -17,14 +18,16 @@ function Pesquisar() {
             </div>
             <div>
               <CardTitle>Pesquisar</CardTitle>
-              <CardDescription>Busca avançada por relatórios.</CardDescription>
+              <CardDescription>
+                Os filtros de código, OPM, tipo e período estão disponíveis diretamente na página de Relatórios Recebidos.
+              </CardDescription>
             </div>
           </div>
         </CardHeader>
         <CardContent>
-          <div className="border border-dashed rounded-lg p-8 text-center text-sm text-muted-foreground">
-            Filtros de pesquisa serão habilitados na próxima fase.
-          </div>
+          <Button asChild>
+            <Link to="/admin/relatorios">Ir para Relatórios Recebidos</Link>
+          </Button>
         </CardContent>
       </Card>
     </div>
