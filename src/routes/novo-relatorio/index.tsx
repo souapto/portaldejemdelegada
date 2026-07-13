@@ -748,8 +748,6 @@ function Step9({
         />
         <Row label="Número da Escala" value={values.numero_escala} />
         <Row label="OPM" value={values.opm} />
-        <Row label="Livro ID" value={values.livro_id} />
-        <Row label="Protocolo" value={values.protocolo} />
         <Row label="Data" value={values.data_servico} />
         <Row label="Horário" value={`${values.hora_inicio} – ${values.hora_termino}`} />
       </ReviewSection>
