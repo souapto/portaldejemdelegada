@@ -115,13 +115,38 @@ function NovoRelatorio() {
     mode: "onBlur",
   });
 
-  // Load draft
+  const [askContinue, setAskContinue] = useState(false);
+
+  // Ao abrir: pergunta se quer iniciar nova escala ou continuar rascunho existente
   useEffect(() => {
+    if (typeof window === "undefined") return;
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (raw) {
+      setAskContinue(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  function startNew() {
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      /* ignore */
+    }
+    form.reset(defaultRelatorio);
+    setEscalaId("");
+    setPdfFile(null);
+    setStep(0);
+    setMaxReached(0);
+    setAskContinue(false);
+  }
+
+  function continueDraft() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    setAskContinue(false);
+  }
 
   function handleStart(e: React.FormEvent) {
     e.preventDefault();
