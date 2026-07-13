@@ -14,8 +14,6 @@ export interface RelatorioPdfData {
   tipo_servico: "DJEM" | "DELEGADA";
   numero_escala: string;
   opm: string;
-  livro_id: string;
-  protocolo: string;
   data_servico: string; // yyyy-mm-dd
   hora_inicio: string; // HH:mm
   hora_termino: string; // HH:mm
@@ -28,8 +26,6 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
-  coordenador_posto: string;
-  coordenador_nome: string;
   enviado_em: string; // ISO
   equipe: Array<{
     posto_graduacao: string;
@@ -39,6 +35,7 @@ export interface RelatorioPdfData {
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
 }
+
 
 // ---------- Layout constants ----------
 
