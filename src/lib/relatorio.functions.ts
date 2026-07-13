@@ -4,6 +4,68 @@ import { z } from "zod";
 const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
 
+const previewSchema = z.object({
+  tipo_servico: z.enum(["DJEM", "DELEGADA"]),
+  numero_escala: z.string(),
+  opm: z.string(),
+  data_servico: z.string(),
+  hora_inicio: z.string(),
+  hora_termino: z.string(),
+  oficiais: z.number(),
+  pracas: z.number(),
+  viaturas_4_rodas: z.number(),
+  viaturas_2_rodas: z.number(),
+  historico: z.string(),
+  observacoes: z.string().nullable().optional(),
+  chefe_escala_posto: z.string(),
+  chefe_escala_nome: z.string(),
+  equipe: z.array(
+    z.object({
+      posto_graduacao: z.string(),
+      re: z.string(),
+      nome: z.string(),
+      telefone: z.string(),
+    }),
+  ),
+  distribuicao: z.array(
+    z.object({ viatura: z.string(), equipe: z.string(), local: z.string() }),
+  ),
+});
+
+export const previewRelatorioPdf = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => previewSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
+    const bytes = await generateRelatorioPdf({
+      codigo_relatorio: "PRÉ-VISUALIZAÇÃO",
+      tipo_servico: data.tipo_servico,
+      numero_escala: data.numero_escala,
+      opm: data.opm,
+      data_servico: data.data_servico,
+      hora_inicio: data.hora_inicio,
+      hora_termino: data.hora_termino,
+      oficiais: data.oficiais,
+      pracas: data.pracas,
+      total_efetivo: data.oficiais + data.pracas,
+      viaturas_4_rodas: data.viaturas_4_rodas,
+      viaturas_2_rodas: data.viaturas_2_rodas,
+      historico: data.historico,
+      observacoes: data.observacoes ?? null,
+      chefe_escala_posto: data.chefe_escala_posto,
+      chefe_escala_nome: data.chefe_escala_nome,
+      enviado_em: new Date().toISOString(),
+      equipe: data.equipe,
+      distribuicao: data.distribuicao,
+    });
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < bytes.length; i += chunk) {
+      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+    }
+    return { pdf_base64: btoa(binary) };
+  });
+
+
 export const gerarRelatorioPdf = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => gerarSchema.parse(input))
   .handler(async ({ data }) => {
