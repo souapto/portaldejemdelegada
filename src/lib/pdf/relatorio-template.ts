@@ -231,36 +231,26 @@ function drawInstitutionalHeader(ctx: Ctx) {
   drawTextInBox(page, "RELATÓRIO", x + c1w, y + H - 20, c2w, 16, bold, 13, "center");
   drawTextInBox(page, `OPM: ${data.opm}`, x + c1w, y + 6, c2w, 16, bold, 10, "center");
 
-  // Col 3: 2x2 grid — Nº PROTOCOLO / Nº FOLHA / LIVRO / ID
+  // Col 3: 2 rows — Nº FOLHA (n/total) / ID (numero_escala)
   const col3x = x + c1w + c2w;
-  const half = c3w / 2;
   const rowH = H / 2;
-  // top-left: Nº PROTOCOLO
-  rect(page, col3x, y + rowH, half, rowH);
-  drawTextInBox(page, "Nº PROTOCOLO", col3x, y + rowH + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.protocolo, col3x, y + rowH, half, rowH - 10, font, 8, "center");
-  // top-right: Nº FOLHA (n / total handled later)
-  rect(page, col3x + half, y + rowH, half, rowH);
-  drawTextInBox(page, "Nº FOLHA", col3x + half, y + rowH + rowH - 10, half, 10, bold, 6.5, "center");
+  rect(page, col3x, y + rowH, c3w, rowH);
+  drawTextInBox(page, "Nº FOLHA", col3x, y + rowH + rowH - 10, c3w, 10, bold, 6.5, "center");
   drawTextInBox(
     page,
     `${ctx.pageIndex} / ${ctx.totalPages}`,
-    col3x + half,
+    col3x,
     y + rowH,
-    half,
+    c3w,
     rowH - 10,
     font,
     8,
     "center",
   );
-  // bottom-left: LIVRO
-  rect(page, col3x, y, half, rowH);
-  drawTextInBox(page, "LIVRO", col3x, y + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.livro_id, col3x, y, half, rowH - 10, font, 8, "center");
-  // bottom-right: ID
-  rect(page, col3x + half, y, half, rowH);
-  drawTextInBox(page, "ID", col3x + half, y + rowH - 10, half, 10, bold, 6.5, "center");
-  drawTextInBox(page, data.numero_escala, col3x + half, y, half, rowH - 10, font, 8, "center");
+  rect(page, col3x, y, c3w, rowH);
+  drawTextInBox(page, "ID", col3x, y + rowH - 10, c3w, 10, bold, 6.5, "center");
+  drawTextInBox(page, data.numero_escala, col3x, y, c3w, rowH - 10, font, 8, "center");
+
 
   ctx.y = y - 2;
 }
