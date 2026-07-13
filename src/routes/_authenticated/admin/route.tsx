@@ -1,12 +1,11 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { FileStack, LayoutDashboard, Search, Users } from "lucide-react";
+import { FileStack, LayoutDashboard, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalShell, type NavItem } from "@/components/portal-shell";
 
 const items: NavItem[] = [
   { title: "Painel", url: "/admin", icon: LayoutDashboard },
-  { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack },
-  { title: "Pesquisar", url: "/admin/pesquisar", icon: Search },
+  { title: "Relatórios", url: "/admin/relatorios", icon: FileStack },
   { title: "Usuários", url: "/admin/usuarios", icon: Users },
 ];
 

@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 
 async function assertAdmin(userId: string) {
@@ -14,42 +15,210 @@ async function assertAdmin(userId: string) {
   if (!data) throw new Error("Acesso negado");
 }
 
-const listSchema = z.object({
-  search: z.string().trim().max(120).optional().default(""),
+type AdminAcao =
+  | "visualizar_lista"
+  | "visualizar_detalhes"
+  | "visualizar_pdf"
+  | "visualizar_escala"
+  | "baixar_relatorio_pdf"
+  | "baixar_escala_assinada"
+  | "imprimir"
+  | "exportar_pdf"
+  | "exportar_excel"
+  | "exportar_csv"
+  | "regerar_pdf";
+
+async function logAdminAction(input: {
+  adminId: string;
+  acao: AdminAcao;
+  relatorioId?: string | null;
+  metadata?: Record<string, unknown>;
+}) {
+  try {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const ip = (() => {
+      try {
+        return getRequestIP({ xForwardedFor: true }) ?? null;
+      } catch {
+        return null;
+      }
+    })();
+    const ua = (() => {
+      try {
+        return getRequestHeader("user-agent") ?? null;
+      } catch {
+        return null;
+      }
+    })();
+    await supabaseAdmin.from("admin_auditoria").insert({
+      admin_id: input.adminId,
+      acao: input.acao,
+      relatorio_id: input.relatorioId ?? null,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      metadata: (input.metadata ?? null) as any,
+      ip,
+      user_agent: ua,
+    });
+  } catch {
+    // Nunca quebrar a ação por falha de auditoria
+  }
+}
+
+// ============= Dashboard =============
+export const getAdminStats = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const now = new Date();
+    const startOfDay = new Date(now); startOfDay.setHours(0, 0, 0, 0);
+    const startOfWeek = new Date(now); startOfWeek.setDate(now.getDate() - 6); startOfWeek.setHours(0, 0, 0, 0);
+    const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+    const count = (query: ReturnType<typeof supabaseAdmin.from>) =>
+      query as unknown as Promise<{ count: number | null; error: { message: string } | null }>;
+
+    const [total, djem, delegada, mes, semana, hoje, ultimos] = await Promise.all([
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }) as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DJEM") as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DELEGADA") as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfMonth.toISOString()) as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfWeek.toISOString()) as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfDay.toISOString()) as never),
+      supabaseAdmin
+        .from("relatorios")
+        .select("id, codigo_relatorio, tipo_servico, opm, data_servico, chefe_escala_nome, chefe_escala_posto, enviado_em")
+        .order("enviado_em", { ascending: false, nullsFirst: false })
+        .limit(5),
+    ]);
+
+    if (ultimos.error) throw new Error(ultimos.error.message);
+
+    return {
+      hoje: hoje.count ?? 0,
+      semana: semana.count ?? 0,
+      mes: mes.count ?? 0,
+      total: total.count ?? 0,
+      djem: djem.count ?? 0,
+      delegada: delegada.count ?? 0,
+      ultimos: ultimos.data ?? [],
+    };
+  });
+
+// ============= Listagem =============
+const filtrosSchema = z.object({
+  search: z.string().trim().max(200).optional().default(""),
   tipo: z.enum(["TODOS", "DJEM", "DELEGADA"]).optional().default("TODOS"),
   dataInicio: z.string().optional().default(""),
   dataFim: z.string().optional().default(""),
-  limit: z.number().int().min(1).max(500).optional().default(200),
+  ano: z.string().optional().default(""),
+  mes: z.string().optional().default(""),
+  sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
+  page: z.number().int().min(1).optional().default(1),
+  pageSize: z.number().int().min(1).max(500).optional().default(20),
 });
 
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => listSchema.parse(input ?? {}))
+  .inputValidator((input: unknown) => filtrosSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
     let q = supabaseAdmin
       .from("relatorios")
       .select(
         "id, codigo_relatorio, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
-      )
-      .order("enviado_em", { ascending: false, nullsFirst: false })
-      .limit(data.limit);
+        { count: "exact" },
+      );
 
+    // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
     if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
     if (data.dataFim) q = q.lte("data_servico", data.dataFim);
-    if (data.search) {
-      const s = data.search.replace(/[%,()]/g, " ");
-      q = q.or(
-        `codigo_relatorio.ilike.%${s}%,opm.ilike.%${s}%,numero_escala.ilike.%${s}%,chefe_escala_nome.ilike.%${s}%`,
-      );
+    if (data.ano) {
+      const y = parseInt(data.ano, 10);
+      if (!isNaN(y)) {
+        if (data.mes) {
+          const m = parseInt(data.mes, 10);
+          const lastDay = new Date(y, m, 0).getDate();
+          q = q
+            .gte("data_servico", `${y}-${String(m).padStart(2, "0")}-01`)
+            .lte("data_servico", `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`);
+        } else {
+          q = q.gte("data_servico", `${y}-01-01`).lte("data_servico", `${y}-12-31`);
+        }
+      }
     }
-    const { data: rows, error } = await q;
+    if (data.search) {
+      const s = data.search.replace(/[%,()]/g, " ").trim();
+      if (s) {
+        q = q.or(
+          [
+            `codigo_relatorio.ilike.%${s}%`,
+            `numero_escala.ilike.%${s}%`,
+            `opm.ilike.%${s}%`,
+            `livro_id.ilike.%${s}%`,
+            `chefe_escala_nome.ilike.%${s}%`,
+          ].join(","),
+        );
+      }
+    }
+
+    // sort
+    switch (data.sort) {
+      case "antigos":
+        q = q.order("enviado_em", { ascending: true, nullsFirst: true });
+        break;
+      case "escala":
+        q = q.order("numero_escala", { ascending: true, nullsFirst: true });
+        break;
+      case "responsavel":
+        q = q.order("chefe_escala_nome", { ascending: true, nullsFirst: true });
+        break;
+      case "data":
+        q = q.order("data_servico", { ascending: false, nullsFirst: false });
+        break;
+      case "recentes":
+      default:
+        q = q.order("enviado_em", { ascending: false, nullsFirst: false });
+    }
+
+    const from = (data.page - 1) * data.pageSize;
+    const to = from + data.pageSize - 1;
+    q = q.range(from, to);
+
+    const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
-    return { relatorios: rows ?? [] };
+
+    // Log leve (uma vez a cada listagem, mas não polui detalhes)
+    void logAdminAction({
+      adminId: context.userId,
+      acao: "visualizar_lista",
+      metadata: {
+        search: data.search,
+        tipo: data.tipo,
+        dataInicio: data.dataInicio,
+        dataFim: data.dataFim,
+        ano: data.ano,
+        mes: data.mes,
+        sort: data.sort,
+        page: data.page,
+        pageSize: data.pageSize,
+        resultCount: rows?.length ?? 0,
+      },
+    });
+
+    return {
+      relatorios: rows ?? [],
+      total: count ?? 0,
+      page: data.page,
+      pageSize: data.pageSize,
+    };
   });
 
+// ============= Detalhes =============
 const detailSchema = z.object({ relatorioId: z.string().uuid() });
 
 export const getRelatorioAdmin = createServerFn({ method: "POST" })
@@ -66,15 +235,38 @@ export const getRelatorioAdmin = createServerFn({ method: "POST" })
     ]);
     if (rel.error) throw new Error(rel.error.message);
     if (!rel.data) throw new Error("Relatório não encontrado");
+
+    // Autor (opcional)
+    let autor: { nome: string | null; re: string | null; posto_graduacao: string | null } | null = null;
+    if (rel.data.usuario_id) {
+      const { data: p } = await supabaseAdmin
+        .from("profiles")
+        .select("nome, re, posto_graduacao")
+        .eq("id", rel.data.usuario_id)
+        .maybeSingle();
+      autor = p ?? null;
+    }
+
+    void logAdminAction({
+      adminId: context.userId,
+      acao: "visualizar_detalhes",
+      relatorioId: data.relatorioId,
+    });
+
     return {
       relatorio: rel.data,
       equipe: eq.data ?? [],
       distribuicao: dist.data ?? [],
       anexos: anx.data ?? [],
+      autor,
     };
   });
 
-const pdfSchema = z.object({ relatorioId: z.string().uuid() });
+// ============= PDF do relatório =============
+const pdfSchema = z.object({
+  relatorioId: z.string().uuid(),
+  intent: z.enum(["visualizar", "baixar"]).optional().default("baixar"),
+});
 
 export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -94,21 +286,39 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { data: exists } = await supabaseAdmin.storage
       .from("relatorios_pdf")
       .list("", { search: path });
+
+    let signedUrl: string;
     if (!exists || !exists.some((f) => f.name === path)) {
       const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
       const gen = await gerarRelatorioPdfById(data.relatorioId);
-      return { signed_url: gen.signed_url };
+      signedUrl = gen.signed_url;
+    } else {
+      const { data: signed, error: sErr } = await supabaseAdmin.storage
+        .from("relatorios_pdf")
+        .createSignedUrl(path, 300);
+      if (sErr) throw new Error(sErr.message);
+      signedUrl = signed.signedUrl;
     }
-    const { data: signed, error: sErr } = await supabaseAdmin.storage
-      .from("relatorios_pdf")
-      .createSignedUrl(path, 300);
-    if (sErr) throw new Error(sErr.message);
-    return { signed_url: signed.signedUrl };
+
+    void logAdminAction({
+      adminId: context.userId,
+      acao: data.intent === "visualizar" ? "visualizar_pdf" : "baixar_relatorio_pdf",
+      relatorioId: data.relatorioId,
+    });
+
+    return { signed_url: signedUrl };
   });
+
+// ============= Escala assinada =============
+const escalaSchema = z.object({
+  path: z.string().min(3).max(300),
+  relatorioId: z.string().uuid().optional(),
+  intent: z.enum(["visualizar", "baixar"]).optional().default("baixar"),
+});
 
 export const getEscalaPdfAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => z.object({ path: z.string().min(3).max(300) }).parse(input))
+  .inputValidator((input: unknown) => escalaSchema.parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -116,18 +326,114 @@ export const getEscalaPdfAdmin = createServerFn({ method: "POST" })
       .from("escalas_assinadas")
       .createSignedUrl(data.path, 300);
     if (error) throw new Error(error.message);
+
+    void logAdminAction({
+      adminId: context.userId,
+      acao: data.intent === "visualizar" ? "visualizar_escala" : "baixar_escala_assinada",
+      relatorioId: data.relatorioId ?? null,
+      metadata: { path: data.path },
+    });
+
     return { signed_url: signed.signedUrl };
   });
 
+// ============= Regerar PDF =============
 export const regenerarRelatorioPdf = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) => pdfSchema.parse(input))
+  .inputValidator((input: unknown) => z.object({ relatorioId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
-    return gerarRelatorioPdfById(data.relatorioId);
+    const res = await gerarRelatorioPdfById(data.relatorioId);
+    void logAdminAction({
+      adminId: context.userId,
+      acao: "regerar_pdf",
+      relatorioId: data.relatorioId,
+    });
+    return res;
   });
 
+// ============= Exportação =============
+const exportSchema = filtrosSchema.extend({
+  formato: z.enum(["pdf", "excel", "csv"]),
+});
+
+export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => exportSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    let q = supabaseAdmin
+      .from("relatorios")
+      .select(
+        "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em",
+      )
+      .limit(5000);
+
+    if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
+    if (data.dataFim) q = q.lte("data_servico", data.dataFim);
+    if (data.ano) {
+      const y = parseInt(data.ano, 10);
+      if (!isNaN(y)) {
+        if (data.mes) {
+          const m = parseInt(data.mes, 10);
+          const lastDay = new Date(y, m, 0).getDate();
+          q = q
+            .gte("data_servico", `${y}-${String(m).padStart(2, "0")}-01`)
+            .lte("data_servico", `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`);
+        } else {
+          q = q.gte("data_servico", `${y}-01-01`).lte("data_servico", `${y}-12-31`);
+        }
+      }
+    }
+    if (data.search) {
+      const s = data.search.replace(/[%,()]/g, " ").trim();
+      if (s) {
+        q = q.or(
+          [
+            `codigo_relatorio.ilike.%${s}%`,
+            `numero_escala.ilike.%${s}%`,
+            `opm.ilike.%${s}%`,
+            `livro_id.ilike.%${s}%`,
+            `chefe_escala_nome.ilike.%${s}%`,
+          ].join(","),
+        );
+      }
+    }
+    q = q.order("enviado_em", { ascending: false, nullsFirst: false });
+
+    const { data: rows, error } = await q;
+    if (error) throw new Error(error.message);
+
+    const acao: AdminAcao =
+      data.formato === "pdf" ? "exportar_pdf" : data.formato === "excel" ? "exportar_excel" : "exportar_csv";
+    void logAdminAction({
+      adminId: context.userId,
+      acao,
+      metadata: { filtros: { ...data }, total: rows?.length ?? 0 },
+    });
+
+    return { rows: rows ?? [] };
+  });
+
+// ============= Registro de auditoria (impressão) =============
+export const registrarImpressaoAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ relatorioId: z.string().uuid() }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "imprimir",
+      relatorioId: data.relatorioId,
+    });
+    return { ok: true };
+  });
+
+// ============= Usuários (mantido) =============
 export const listUsuariosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

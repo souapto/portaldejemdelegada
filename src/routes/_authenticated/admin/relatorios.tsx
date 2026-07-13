@@ -1,34 +1,55 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileStack, Loader2, RefreshCw, FileText, Paperclip, ExternalLink } from "lucide-react";
+import {
+  ArrowDownUp,
+  ChevronLeft,
+  ChevronRight,
+  Download,
+  Eye,
+  FileSpreadsheet,
+  FileStack,
+  FileText,
+  Filter as FilterIcon,
+  Loader2,
+  RefreshCw,
+  Search as SearchIcon,
+  X,
+} from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
-  Dialog,
-  DialogContent,
-  DialogDescription,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
+  Collapsible,
+  CollapsibleContent,
+  CollapsibleTrigger,
+} from "@/components/ui/collapsible";
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from "@/components/ui/dropdown-menu";
 import {
   listRelatoriosAdmin,
-  getRelatorioAdmin,
   getRelatorioPdfAdmin,
-  getEscalaPdfAdmin,
-  regenerarRelatorioPdf,
+  exportRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios")({
-  component: RelatoriosRecebidos,
+  component: RelatoriosPage,
 });
+
+type Tipo = "TODOS" | "DJEM" | "DELEGADA";
+type Sort = "recentes" | "antigos" | "escala" | "responsavel" | "data";
+type Periodo = "TODOS" | "HOJE" | "7D" | "30D" | "MES" | "ANO";
 
 function fmtDate(v?: string | null) {
   if (!v) return "—";
@@ -42,55 +63,126 @@ function fmtDateOnly(v?: string | null) {
   if (!v) return "—";
   return v.split("T")[0].split("-").reverse().join("/");
 }
+function fmtHora(v?: string | null) {
+  if (!v) return "—";
+  return v.slice(0, 5);
+}
+function toISO(d: Date) {
+  return d.toISOString().slice(0, 10);
+}
 
-function RelatoriosRecebidos() {
+function useDebounce<T>(value: T, delay = 300) {
+  const [v, setV] = useState(value);
+  useEffect(() => {
+    const t = setTimeout(() => setV(value), delay);
+    return () => clearTimeout(t);
+  }, [value, delay]);
+  return v;
+}
+
+const anos = (() => {
+  const y = new Date().getFullYear();
+  return Array.from({ length: 6 }, (_, i) => String(y - i));
+})();
+const meses = [
+  ["01", "Janeiro"], ["02", "Fevereiro"], ["03", "Março"], ["04", "Abril"],
+  ["05", "Maio"], ["06", "Junho"], ["07", "Julho"], ["08", "Agosto"],
+  ["09", "Setembro"], ["10", "Outubro"], ["11", "Novembro"], ["12", "Dezembro"],
+];
+
+function RelatoriosPage() {
   const listFn = useServerFn(listRelatoriosAdmin);
-  const getFn = useServerFn(getRelatorioAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
-  const escalaFn = useServerFn(getEscalaPdfAdmin);
-  const regenFn = useServerFn(regenerarRelatorioPdf);
+  const exportFn = useServerFn(exportRelatoriosAdmin);
 
   const [search, setSearch] = useState("");
-  const [tipo, setTipo] = useState<"TODOS" | "DJEM" | "DELEGADA">("TODOS");
+  const [tipo, setTipo] = useState<Tipo>("TODOS");
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
-  const [selectedId, setSelectedId] = useState<string | null>(null);
-  const [previewTab, setPreviewTab] = useState<"relatorio" | "escala">("relatorio");
-  const [relatorioUrl, setRelatorioUrl] = useState<string | null>(null);
-  const [escalaUrl, setEscalaUrl] = useState<string | null>(null);
-  const [loadingPreview, setLoadingPreview] = useState<"relatorio" | "escala" | null>(null);
+  const [periodo, setPeriodo] = useState<Periodo>("TODOS");
+  const [ano, setAno] = useState("");
+  const [mes, setMes] = useState("");
+  const [sort, setSort] = useState<Sort>("recentes");
+  const [page, setPage] = useState(1);
+  const [pageSize, setPageSize] = useState(20);
+  const [filtersOpen, setFiltersOpen] = useState(true);
+
+  const searchDebounced = useDebounce(search, 300);
+
+  // aplica período rápido
+  useEffect(() => {
+    if (periodo === "TODOS") return;
+    const now = new Date();
+    if (periodo === "HOJE") {
+      const t = toISO(now);
+      setDataInicio(t); setDataFim(t); setAno(""); setMes("");
+    } else if (periodo === "7D") {
+      const from = new Date(now); from.setDate(now.getDate() - 6);
+      setDataInicio(toISO(from)); setDataFim(toISO(now)); setAno(""); setMes("");
+    } else if (periodo === "30D") {
+      const from = new Date(now); from.setDate(now.getDate() - 29);
+      setDataInicio(toISO(from)); setDataFim(toISO(now)); setAno(""); setMes("");
+    } else if (periodo === "MES") {
+      const from = new Date(now.getFullYear(), now.getMonth(), 1);
+      const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
+      setDataInicio(toISO(from)); setDataFim(toISO(to)); setAno(""); setMes("");
+    } else if (periodo === "ANO") {
+      setDataInicio(""); setDataFim(""); setAno(String(now.getFullYear())); setMes("");
+    }
+    setPage(1);
+  }, [periodo]);
+
+  const filtros = useMemo(
+    () => ({
+      search: searchDebounced,
+      tipo,
+      dataInicio,
+      dataFim,
+      ano,
+      mes,
+      sort,
+    }),
+    [searchDebounced, tipo, dataInicio, dataFim, ano, mes, sort],
+  );
+
+  // volta pra pág 1 quando filtros mudam
+  useEffect(() => { setPage(1); }, [searchDebounced, tipo, dataInicio, dataFim, ano, mes, sort, pageSize]);
 
   const query = useQuery({
-    queryKey: ["admin-relatorios", search, tipo, dataInicio, dataFim],
-    queryFn: () => listFn({ data: { search, tipo, dataInicio, dataFim, limit: 200 } }),
-  });
-
-  const detail = useQuery({
-    queryKey: ["admin-relatorio", selectedId],
-    enabled: !!selectedId,
-    queryFn: () => getFn({ data: { relatorioId: selectedId! } }),
+    queryKey: ["admin-relatorios", filtros, page, pageSize],
+    queryFn: () => listFn({ data: { ...filtros, page, pageSize } }),
+    placeholderData: (prev) => prev,
   });
 
   const openPdf = useMutation({
-    mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId } }),
+    mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "baixar" } }),
     onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
   });
-  const openEscala = useMutation({
-    mutationFn: (path: string) => escalaFn({ data: { path } }),
-    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
-    onError: (e: Error) => toast.error(e.message || "Falha ao abrir escala"),
-  });
-  const regen = useMutation({
-    mutationFn: (relatorioId: string) => regenFn({ data: { relatorioId } }),
-    onSuccess: (res) => {
-      toast.success("PDF regerado");
-      window.open(res.signed_url, "_blank", "noopener,noreferrer");
+
+  const exportMut = useMutation({
+    mutationFn: (formato: "pdf" | "excel" | "csv") =>
+      exportFn({ data: { ...filtros, formato, page: 1, pageSize: 5000 } }),
+    onSuccess: async (res, formato) => {
+      if (formato === "csv") gerarCSV(res.rows);
+      else if (formato === "excel") await gerarXLSX(res.rows);
+      else await gerarPDF(res.rows, filtros);
+      toast.success(`Exportado (${res.rows.length} registros)`);
     },
-    onError: (e: Error) => toast.error(e.message || "Falha ao regerar"),
+    onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
   });
 
   const rows = query.data?.relatorios ?? [];
+  const total = query.data?.total ?? 0;
+  const totalPages = Math.max(1, Math.ceil(total / pageSize));
+
+  function limparFiltros() {
+    setSearch(""); setTipo("TODOS"); setDataInicio(""); setDataFim("");
+    setPeriodo("TODOS"); setAno(""); setMes(""); setSort("recentes"); setPage(1);
+  }
+
+  const hasFiltros =
+    !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
   return (
     <div className="max-w-7xl mx-auto space-y-4">
@@ -100,115 +192,231 @@ function RelatoriosRecebidos() {
             <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center">
               <FileStack className="h-5 w-5" />
             </div>
-            <div className="flex-1">
+            <div className="flex-1 min-w-0">
               <CardTitle>Relatórios Recebidos</CardTitle>
               <CardDescription>
-                Todos os relatórios enviados. Clique em uma linha para ver detalhes e baixar o PDF.
+                Consulta somente-leitura. Clique em uma linha para ver detalhes.
               </CardDescription>
             </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => query.refetch()}
-              disabled={query.isFetching}
-            >
-              {query.isFetching ? (
-                <Loader2 className="h-4 w-4 animate-spin" />
-              ) : (
-                <RefreshCw className="h-4 w-4" />
-              )}
-              <span className="ml-1">Atualizar</span>
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => query.refetch()}
+                disabled={query.isFetching}
+              >
+                {query.isFetching ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="h-4 w-4" />
+                )}
+                <span className="ml-1 hidden sm:inline">Atualizar</span>
+              </Button>
+              <DropdownMenu>
+                <DropdownMenuTrigger asChild>
+                  <Button size="sm" disabled={exportMut.isPending}>
+                    {exportMut.isPending ? (
+                      <Loader2 className="h-4 w-4 animate-spin" />
+                    ) : (
+                      <Download className="h-4 w-4" />
+                    )}
+                    <span className="ml-1">Exportar</span>
+                  </Button>
+                </DropdownMenuTrigger>
+                <DropdownMenuContent align="end">
+                  <DropdownMenuItem onClick={() => exportMut.mutate("pdf")}>
+                    <FileText className="h-4 w-4 mr-2" /> PDF
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => exportMut.mutate("excel")}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+                  </DropdownMenuItem>
+                  <DropdownMenuItem onClick={() => exportMut.mutate("csv")}>
+                    <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
+                  </DropdownMenuItem>
+                </DropdownMenuContent>
+              </DropdownMenu>
+            </div>
           </div>
         </CardHeader>
+
         <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 md:grid-cols-4 gap-3">
-            <Input
-              placeholder="Buscar código, OPM, escala, responsável…"
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-            />
-            <Select value={tipo} onValueChange={(v) => setTipo(v as typeof tipo)}>
-              <SelectTrigger>
+          <div className="flex items-center gap-2">
+            <div className="relative flex-1">
+              <SearchIcon className="h-4 w-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+              <Input
+                placeholder="Buscar por código, escala, nome, RE, OPM, livro…"
+                value={search}
+                onChange={(e) => setSearch(e.target.value)}
+                className="pl-9"
+              />
+            </div>
+            <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
+              <CollapsibleTrigger asChild>
+                <Button variant="outline" size="sm">
+                  <FilterIcon className="h-4 w-4" />
+                  <span className="ml-1 hidden sm:inline">Filtros</span>
+                  {hasFiltros ? <Badge className="ml-2" variant="secondary">Ativos</Badge> : null}
+                </Button>
+              </CollapsibleTrigger>
+            </Collapsible>
+            <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+              <SelectTrigger className="w-[180px]">
+                <ArrowDownUp className="h-4 w-4 mr-1 opacity-60" />
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
-                <SelectItem value="TODOS">Todos os tipos</SelectItem>
-                <SelectItem value="DJEM">DJEM</SelectItem>
-                <SelectItem value="DELEGADA">Delegada</SelectItem>
+                <SelectItem value="recentes">Mais recentes</SelectItem>
+                <SelectItem value="antigos">Mais antigos</SelectItem>
+                <SelectItem value="data">Data do serviço</SelectItem>
+                <SelectItem value="escala">Número da escala</SelectItem>
+                <SelectItem value="responsavel">Responsável</SelectItem>
               </SelectContent>
             </Select>
-            <Input type="date" value={dataInicio} onChange={(e) => setDataInicio(e.target.value)} />
-            <Input type="date" value={dataFim} onChange={(e) => setDataFim(e.target.value)} />
           </div>
+
+          <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
+            <CollapsibleContent>
+              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg border p-3 bg-muted/30">
+                <div>
+                  <Label className="text-xs">Tipo</Label>
+                  <Select value={tipo} onValueChange={(v) => setTipo(v as Tipo)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TODOS">Todos</SelectItem>
+                      <SelectItem value="DJEM">DJEM</SelectItem>
+                      <SelectItem value="DELEGADA">Delegada</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Período rápido</Label>
+                  <Select value={periodo} onValueChange={(v) => setPeriodo(v as Periodo)}>
+                    <SelectTrigger><SelectValue /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TODOS">Todos</SelectItem>
+                      <SelectItem value="HOJE">Hoje</SelectItem>
+                      <SelectItem value="7D">Últimos 7 dias</SelectItem>
+                      <SelectItem value="30D">Últimos 30 dias</SelectItem>
+                      <SelectItem value="MES">Mês atual</SelectItem>
+                      <SelectItem value="ANO">Ano atual</SelectItem>
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Data inicial</Label>
+                  <Input type="date" value={dataInicio} onChange={(e) => { setDataInicio(e.target.value); setPeriodo("TODOS"); }} />
+                </div>
+                <div>
+                  <Label className="text-xs">Data final</Label>
+                  <Input type="date" value={dataFim} onChange={(e) => { setDataFim(e.target.value); setPeriodo("TODOS"); }} />
+                </div>
+                <div>
+                  <Label className="text-xs">Ano</Label>
+                  <Select value={ano || "TODOS"} onValueChange={(v) => { setAno(v === "TODOS" ? "" : v); setPeriodo("TODOS"); }}>
+                    <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TODOS">Todos</SelectItem>
+                      {anos.map((y) => (
+                        <SelectItem key={y} value={y}>{y}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div>
+                  <Label className="text-xs">Mês</Label>
+                  <Select value={mes || "TODOS"} onValueChange={(v) => { setMes(v === "TODOS" ? "" : v); setPeriodo("TODOS"); }}>
+                    <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="TODOS">Todos</SelectItem>
+                      {meses.map(([v, l]) => (
+                        <SelectItem key={v} value={v}>{l}</SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </div>
+                <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
+                  <Button variant="ghost" size="sm" onClick={limparFiltros} disabled={!hasFiltros}>
+                    <X className="h-4 w-4 mr-1" /> Limpar filtros
+                  </Button>
+                </div>
+              </div>
+            </CollapsibleContent>
+          </Collapsible>
 
           <div className="rounded-lg border overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>
                   <TableHead>Código</TableHead>
+                  <TableHead>Nº Escala</TableHead>
                   <TableHead>Tipo</TableHead>
                   <TableHead>Data</TableHead>
                   <TableHead>OPM</TableHead>
-                  <TableHead>Chefe de Escala</TableHead>
-                  <TableHead className="text-right">Efetivo</TableHead>
+                  <TableHead>Responsável</TableHead>
                   <TableHead>Enviado em</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {query.isLoading ? (
-                  <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      <Loader2 className="inline h-4 w-4 animate-spin mr-2" />
-                      Carregando…
-                    </TableCell>
-                  </TableRow>
+                  Array.from({ length: 5 }).map((_, i) => (
+                    <TableRow key={i}>
+                      <TableCell colSpan={8}>
+                        <div className="h-6 rounded bg-muted animate-pulse" />
+                      </TableCell>
+                    </TableRow>
+                  ))
                 ) : rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-8 text-muted-foreground">
-                      Nenhum relatório encontrado.
+                    <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                      Nenhum relatório encontrado com os filtros atuais.
+                      {hasFiltros ? (
+                        <div className="mt-2">
+                          <Button size="sm" variant="ghost" onClick={limparFiltros}>Limpar filtros</Button>
+                        </div>
+                      ) : null}
                     </TableCell>
                   </TableRow>
                 ) : (
                   rows.map((r) => (
-                    <TableRow
-                      key={r.id}
-                      className="cursor-pointer"
-                      onClick={() => setSelectedId(r.id)}
-                    >
+                    <TableRow key={r.id} className="hover:bg-muted/40">
                       <TableCell className="font-mono text-xs">{r.codigo_relatorio}</TableCell>
+                      <TableCell>{r.numero_escala ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}>
                           {r.tipo_servico}
                         </Badge>
                       </TableCell>
                       <TableCell>{fmtDateOnly(r.data_servico)}</TableCell>
-                      <TableCell className="max-w-[200px] truncate">{r.opm}</TableCell>
+                      <TableCell className="max-w-[220px] truncate">{r.opm}</TableCell>
                       <TableCell className="max-w-[220px] truncate">
                         {r.chefe_escala_posto} {r.chefe_escala_nome}
                       </TableCell>
-                      <TableCell className="text-right">{r.total_efetivo ?? 0}</TableCell>
                       <TableCell className="text-xs text-muted-foreground">
                         {fmtDate(r.enviado_em)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="outline"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            openPdf.mutate(r.id);
-                          }}
-                          disabled={openPdf.isPending && openPdf.variables === r.id}
-                        >
-                          {openPdf.isPending && openPdf.variables === r.id ? (
-                            <Loader2 className="h-4 w-4 animate-spin" />
-                          ) : (
-                            <Download className="h-4 w-4" />
-                          )}
-                          <span className="ml-1 hidden md:inline">PDF</span>
-                        </Button>
+                        <div className="flex items-center justify-end gap-1">
+                          <Button asChild size="sm" variant="ghost">
+                            <Link to="/admin/relatorios/$id" params={{ id: r.id }}>
+                              <Eye className="h-4 w-4" />
+                              <span className="ml-1 hidden md:inline">Ver</span>
+                            </Link>
+                          </Button>
+                          <Button
+                            size="sm"
+                            variant="outline"
+                            onClick={() => openPdf.mutate(r.id)}
+                            disabled={openPdf.isPending && openPdf.variables === r.id}
+                          >
+                            {openPdf.isPending && openPdf.variables === r.id ? (
+                              <Loader2 className="h-4 w-4 animate-spin" />
+                            ) : (
+                              <Download className="h-4 w-4" />
+                            )}
+                            <span className="ml-1 hidden md:inline">PDF</span>
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -216,307 +424,151 @@ function RelatoriosRecebidos() {
               </TableBody>
             </Table>
           </div>
-          <p className="text-xs text-muted-foreground">{rows.length} relatório(s) exibido(s).</p>
+
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div className="text-xs text-muted-foreground">
+              {total === 0 ? "0 registros" : `${(page - 1) * pageSize + 1}–${Math.min(page * pageSize, total)} de ${total}`}
+            </div>
+            <div className="flex items-center gap-2">
+              <Label className="text-xs">Por página</Label>
+              <Select value={String(pageSize)} onValueChange={(v) => setPageSize(parseInt(v, 10))}>
+                <SelectTrigger className="w-[90px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {[20, 50, 100, 200].map((n) => (
+                    <SelectItem key={n} value={String(n)}>{n}</SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button size="icon" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+                <ChevronLeft className="h-4 w-4" />
+              </Button>
+              <div className="text-xs px-2 tabular-nums">{page} / {totalPages}</div>
+              <Button size="icon" variant="outline" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>
+                <ChevronRight className="h-4 w-4" />
+              </Button>
+            </div>
+          </div>
         </CardContent>
       </Card>
-
-      <Dialog
-        open={!!selectedId}
-        onOpenChange={(o) => {
-          if (!o) {
-            setSelectedId(null);
-            setRelatorioUrl(null);
-            setEscalaUrl(null);
-            setPreviewTab("relatorio");
-          }
-        }}
-      >
-        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Detalhes do Relatório</DialogTitle>
-            <DialogDescription>
-              {detail.data?.relatorio?.codigo_relatorio ?? "Carregando…"}
-            </DialogDescription>
-          </DialogHeader>
-          {detail.isLoading ? (
-            <div className="py-8 text-center text-muted-foreground">
-              <Loader2 className="inline h-4 w-4 animate-spin mr-2" />
-              Carregando…
-            </div>
-          ) : detail.data ? (
-            <div className="space-y-4 text-sm">
-              <div className="grid grid-cols-2 gap-3">
-                <Info label="Tipo" value={detail.data.relatorio.tipo_servico ?? ""} />
-                <Info label="Escala" value={detail.data.relatorio.numero_escala ?? ""} />
-                <Info label="OPM" value={detail.data.relatorio.opm ?? ""} />
-                <Info label="Data" value={fmtDateOnly(detail.data.relatorio.data_servico)} />
-                <Info
-                  label="Horário"
-                  value={`${detail.data.relatorio.hora_inicio} – ${detail.data.relatorio.hora_termino}`}
-                />
-                <Info label="Total Efetivo" value={String(detail.data.relatorio.total_efetivo ?? 0)} />
-                <Info label="Oficiais" value={String(detail.data.relatorio.oficiais ?? 0)} />
-                <Info label="Praças" value={String(detail.data.relatorio.pracas ?? 0)} />
-                <Info label="Vtr 4 rodas" value={String(detail.data.relatorio.viaturas_4_rodas ?? 0)} />
-                <Info label="Vtr 2 rodas" value={String(detail.data.relatorio.viaturas_2_rodas ?? 0)} />
-                <Info
-                  label="Chefe de Escala"
-                  value={`${detail.data.relatorio.chefe_escala_posto} ${detail.data.relatorio.chefe_escala_nome}`}
-                />
-                <Info label="Enviado em" value={fmtDate(detail.data.relatorio.enviado_em)} />
-              </div>
-
-              <div>
-                <div className="text-xs uppercase text-muted-foreground mb-1">Histórico</div>
-                <div className="rounded border p-2 whitespace-pre-wrap">
-                  {detail.data.relatorio.historico}
-                </div>
-              </div>
-              {detail.data.relatorio.observacoes && (
-                <div>
-                  <div className="text-xs uppercase text-muted-foreground mb-1">Observações</div>
-                  <div className="rounded border p-2 whitespace-pre-wrap">
-                    {detail.data.relatorio.observacoes}
-                  </div>
-                </div>
-              )}
-
-              <div>
-                <div className="text-xs uppercase text-muted-foreground mb-1">
-                  Equipe ({detail.data.equipe.length})
-                </div>
-                <div className="rounded border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Posto</TableHead>
-                        <TableHead>RE</TableHead>
-                        <TableHead>Nome</TableHead>
-                        <TableHead>Telefone</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detail.data.equipe.map((i, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell>{i.posto_graduacao ?? ""}</TableCell>
-                          <TableCell>{i.re ?? ""}</TableCell>
-                          <TableCell>{i.nome ?? ""}</TableCell>
-                          <TableCell>{i.telefone ?? ""}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-
-              <div>
-                <div className="text-xs uppercase text-muted-foreground mb-1">
-                  Distribuição ({detail.data.distribuicao.length})
-                </div>
-                <div className="rounded border">
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Viatura</TableHead>
-                        <TableHead>Equipe</TableHead>
-                        <TableHead>Local</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {detail.data.distribuicao.map((d, idx) => (
-                        <TableRow key={idx}>
-                          <TableCell>{d.viatura}</TableCell>
-                          <TableCell>{d.equipe}</TableCell>
-                          <TableCell>{d.local}</TableCell>
-                        </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
-                </div>
-              </div>
-
-              <PdfPreview
-                relatorioId={detail.data.relatorio.id}
-                escalaPath={
-                  detail.data.anexos.find((a) => a.tipo_arquivo === "escala_assinada")
-                    ?.caminho_storage ?? null
-                }
-                tab={previewTab}
-                setTab={setPreviewTab}
-                relatorioUrl={relatorioUrl}
-                setRelatorioUrl={setRelatorioUrl}
-                escalaUrl={escalaUrl}
-                setEscalaUrl={setEscalaUrl}
-                loading={loadingPreview}
-                setLoading={setLoadingPreview}
-                loadRelatorio={async (id) => (await pdfFn({ data: { relatorioId: id } })).signed_url}
-                loadEscala={async (p) => (await escalaFn({ data: { path: p } })).signed_url}
-              />
-
-              <div className="flex flex-wrap gap-2 pt-2 border-t">
-                <Button
-                  onClick={() => openPdf.mutate(detail.data!.relatorio.id)}
-                  disabled={openPdf.isPending}
-                >
-                  {openPdf.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <FileText className="h-4 w-4" />
-                  )}
-                  <span className="ml-1">Baixar PDF do Relatório</span>
-                </Button>
-                {detail.data.anexos
-                  .filter((a) => a.tipo_arquivo === "escala_assinada")
-                  .map((a) => (
-                    <Button
-                      key={a.id}
-                      variant="outline"
-                      onClick={() => openEscala.mutate(a.caminho_storage)}
-                      disabled={openEscala.isPending}
-                    >
-                      <Paperclip className="h-4 w-4" />
-                      <span className="ml-1">Baixar Escala Assinada</span>
-                    </Button>
-                  ))}
-                <Button
-                  variant="ghost"
-                  onClick={() => {
-                    regen.mutate(detail.data!.relatorio.id);
-                    setRelatorioUrl(null);
-                  }}
-                  disabled={regen.isPending}
-                >
-                  {regen.isPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
-                  ) : (
-                    <RefreshCw className="h-4 w-4" />
-                  )}
-                  <span className="ml-1">Regerar PDF</span>
-                </Button>
-              </div>
-            </div>
-          ) : detail.error ? (
-            <div className="text-sm text-destructive">
-              {(detail.error as Error).message}
-            </div>
-          ) : null}
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
 
-function Info({ label, value }: { label: string; value: string }) {
-  return (
-    <div>
-      <div className="text-xs uppercase text-muted-foreground">{label}</div>
-      <div className="font-medium">{value || "—"}</div>
-    </div>
-  );
+// ============= Helpers de exportação =============
+
+type ExportRow = {
+  codigo_relatorio: string | null;
+  tipo_servico: string | null;
+  numero_escala: string | null;
+  opm: string | null;
+  livro_id: string | null;
+  data_servico: string | null;
+  hora_inicio: string | null;
+  hora_termino: string | null;
+  oficiais: number | null;
+  pracas: number | null;
+  total_efetivo: number | null;
+  viaturas_4_rodas: number | null;
+  viaturas_2_rodas: number | null;
+  chefe_escala_posto: string | null;
+  chefe_escala_nome: string | null;
+  coordenador_posto: string | null;
+  coordenador_nome: string | null;
+  enviado_em: string | null;
+};
+
+const EXPORT_HEADERS: Array<[keyof ExportRow, string]> = [
+  ["codigo_relatorio", "Código"],
+  ["tipo_servico", "Tipo"],
+  ["numero_escala", "Nº Escala"],
+  ["data_servico", "Data"],
+  ["hora_inicio", "Início"],
+  ["hora_termino", "Término"],
+  ["opm", "OPM"],
+  ["livro_id", "Livro ID"],
+  ["oficiais", "Oficiais"],
+  ["pracas", "Praças"],
+  ["total_efetivo", "Total efetivo"],
+  ["viaturas_4_rodas", "Vtr 4 rodas"],
+  ["viaturas_2_rodas", "Vtr 2 rodas"],
+  ["chefe_escala_posto", "Chefe (posto)"],
+  ["chefe_escala_nome", "Chefe (nome)"],
+  ["coordenador_posto", "Coord. (posto)"],
+  ["coordenador_nome", "Coord. (nome)"],
+  ["enviado_em", "Enviado em"],
+];
+
+function gerarCSV(rows: ExportRow[]) {
+  const escape = (v: unknown) => {
+    if (v === null || v === undefined) return "";
+    const s = String(v).replace(/"/g, '""');
+    return /[",\n;]/.test(s) ? `"${s}"` : s;
+  };
+  const header = EXPORT_HEADERS.map(([, l]) => escape(l)).join(";");
+  const body = rows
+    .map((r) => EXPORT_HEADERS.map(([k]) => escape(r[k])).join(";"))
+    .join("\n");
+  const csv = "\uFEFF" + header + "\n" + body;
+  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorios-${Date.now()}.csv`);
 }
 
-interface PdfPreviewProps {
-  relatorioId: string;
-  escalaPath: string | null;
-  tab: "relatorio" | "escala";
-  setTab: (t: "relatorio" | "escala") => void;
-  relatorioUrl: string | null;
-  setRelatorioUrl: (v: string | null) => void;
-  escalaUrl: string | null;
-  setEscalaUrl: (v: string | null) => void;
-  loading: "relatorio" | "escala" | null;
-  setLoading: (v: "relatorio" | "escala" | null) => void;
-  loadRelatorio: (id: string) => Promise<string>;
-  loadEscala: (path: string) => Promise<string>;
+async function gerarXLSX(rows: ExportRow[]) {
+  const XLSX = await import("xlsx");
+  const data = rows.map((r) => {
+    const obj: Record<string, unknown> = {};
+    for (const [k, l] of EXPORT_HEADERS) obj[l] = r[k];
+    return obj;
+  });
+  const ws = XLSX.utils.json_to_sheet(data);
+  const wb = XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb, ws, "Relatorios");
+  XLSX.writeFile(wb, `relatorios-${Date.now()}.xlsx`);
 }
 
-function PdfPreview(props: PdfPreviewProps) {
-  const {
-    relatorioId,
-    escalaPath,
-    tab,
-    setTab,
-    relatorioUrl,
-    setRelatorioUrl,
-    escalaUrl,
-    setEscalaUrl,
-    loading,
-    setLoading,
-    loadRelatorio,
-    loadEscala,
-  } = props;
+async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>) {
+  const { jsPDF } = await import("jspdf");
+  const autoTableMod = await import("jspdf-autotable");
+  const doc = new jsPDF({ orientation: "landscape", unit: "pt" });
+  doc.setFontSize(14);
+  doc.text("Portal DJEM/Delegada — Relatórios", 40, 40);
+  doc.setFontSize(9);
+  const filtrosTxt = Object.entries(filtros)
+    .filter(([, v]) => v && v !== "TODOS" && v !== "recentes")
+    .map(([k, v]) => `${k}: ${v}`)
+    .join("  •  ");
+  if (filtrosTxt) doc.text(filtrosTxt, 40, 58);
+  doc.text(`Gerado em ${new Date().toLocaleString("pt-BR")} • ${rows.length} registros`, 40, filtrosTxt ? 72 : 58);
 
-  useEffect(() => {
-    if (tab === "relatorio" && !relatorioUrl && loading !== "relatorio") {
-      setLoading("relatorio");
-      loadRelatorio(relatorioId)
-        .then((url) => setRelatorioUrl(url))
-        .catch((e: Error) => toast.error(e.message || "Falha ao carregar PDF"))
-        .finally(() => setLoading(null));
-    }
-    if (tab === "escala" && escalaPath && !escalaUrl && loading !== "escala") {
-      setLoading("escala");
-      loadEscala(escalaPath)
-        .then((url) => setEscalaUrl(url))
-        .catch((e: Error) => toast.error(e.message || "Falha ao carregar escala"))
-        .finally(() => setLoading(null));
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab, relatorioId, escalaPath]);
+  const head = [EXPORT_HEADERS.map(([, l]) => l)];
+  const body = rows.map((r) => EXPORT_HEADERS.map(([k]) => {
+    const v = r[k];
+    if (v === null || v === undefined) return "";
+    if (k === "enviado_em") return fmtDate(String(v));
+    if (k === "data_servico") return fmtDateOnly(String(v));
+    if (k === "hora_inicio" || k === "hora_termino") return fmtHora(String(v));
+    return String(v);
+  }));
 
-  const currentUrl = tab === "relatorio" ? relatorioUrl : escalaUrl;
-
-  return (
-    <div className="rounded-lg border overflow-hidden">
-      <div className="flex items-center gap-2 border-b bg-muted/40 p-2">
-        <Button
-          size="sm"
-          variant={tab === "relatorio" ? "default" : "ghost"}
-          onClick={() => setTab("relatorio")}
-        >
-          <FileText className="h-4 w-4" />
-          <span className="ml-1">Relatório Gerado</span>
-        </Button>
-        <Button
-          size="sm"
-          variant={tab === "escala" ? "default" : "ghost"}
-          onClick={() => setTab("escala")}
-          disabled={!escalaPath}
-        >
-          <Paperclip className="h-4 w-4" />
-          <span className="ml-1">Escala Anexada</span>
-        </Button>
-        <div className="ml-auto">
-          {currentUrl && (
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() => window.open(currentUrl, "_blank", "noopener,noreferrer")}
-            >
-              <ExternalLink className="h-4 w-4" />
-              <span className="ml-1 hidden sm:inline">Abrir em nova aba</span>
-            </Button>
-          )}
-        </div>
-      </div>
-      <div className="bg-muted/20 h-[70vh] grid place-items-center">
-        {tab === "escala" && !escalaPath ? (
-          <p className="text-sm text-muted-foreground">Nenhuma escala anexada.</p>
-        ) : loading === tab || !currentUrl ? (
-          <div className="text-sm text-muted-foreground flex items-center gap-2">
-            <Loader2 className="h-4 w-4 animate-spin" />
-            Carregando pré-visualização…
-          </div>
-        ) : (
-          <iframe
-            key={currentUrl}
-            src={currentUrl}
-            title={tab === "relatorio" ? "Relatório" : "Escala assinada"}
-            className="w-full h-full bg-white"
-          />
-        )}
-      </div>
-    </div>
-  );
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  const autoTable = (autoTableMod as any).default ?? autoTableMod;
+  autoTable(doc, {
+    head,
+    body,
+    startY: filtrosTxt ? 82 : 68,
+    styles: { fontSize: 7, cellPadding: 3 },
+    headStyles: { fillColor: [30, 41, 59] },
+    theme: "grid",
+  });
+  doc.save(`relatorios-${Date.now()}.pdf`);
 }
 
+function downloadBlob(blob: Blob, filename: string) {
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement("a");
+  a.href = url;
+  a.download = filename;
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}

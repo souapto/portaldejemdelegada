@@ -1,0 +1,377 @@
+import { createFileRoute, Link } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQuery } from "@tanstack/react-query";
+import { useEffect, useState } from "react";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  Download,
+  ExternalLink,
+  Eye,
+  FileText,
+  Loader2,
+  Paperclip,
+  Printer,
+  RefreshCw,
+} from "lucide-react";
+
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import {
+  getRelatorioAdmin,
+  getRelatorioPdfAdmin,
+  getEscalaPdfAdmin,
+  regenerarRelatorioPdf,
+} from "@/lib/admin.functions";
+
+export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
+  component: RelatorioDetalhePage,
+});
+
+function fmtDate(v?: string | null) {
+  if (!v) return "—";
+  try { return new Date(v).toLocaleString("pt-BR"); } catch { return v; }
+}
+function fmtDateOnly(v?: string | null) {
+  if (!v) return "—";
+  return v.split("T")[0].split("-").reverse().join("/");
+}
+function fmtHora(v?: string | null) {
+  if (!v) return "—";
+  return v.slice(0, 5);
+}
+
+function RelatorioDetalhePage() {
+  const { id } = Route.useParams();
+  const getFn = useServerFn(getRelatorioAdmin);
+  const pdfFn = useServerFn(getRelatorioPdfAdmin);
+  const escalaFn = useServerFn(getEscalaPdfAdmin);
+  const regenFn = useServerFn(regenerarRelatorioPdf);
+
+  const query = useQuery({
+    queryKey: ["admin-relatorio", id],
+    queryFn: () => getFn({ data: { relatorioId: id } }),
+  });
+
+  const [tab, setTab] = useState<"relatorio" | "escala">("relatorio");
+  const [relatorioUrl, setRelatorioUrl] = useState<string | null>(null);
+  const [escalaUrl, setEscalaUrl] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState<"relatorio" | "escala" | null>(null);
+
+  const escalaAnexo = query.data?.anexos.find((a) => a.tipo_arquivo === "escala_assinada");
+
+  useEffect(() => {
+    let cancel = false;
+    async function load() {
+      if (!query.data) return;
+      if (tab === "relatorio" && !relatorioUrl) {
+        setLoadingPreview("relatorio");
+        try {
+          const res = await pdfFn({ data: { relatorioId: id, intent: "visualizar" } });
+          if (!cancel) setRelatorioUrl(res.signed_url);
+        } catch (e) {
+          toast.error((e as Error).message || "Falha ao carregar PDF");
+        } finally {
+          if (!cancel) setLoadingPreview(null);
+        }
+      } else if (tab === "escala" && escalaAnexo && !escalaUrl) {
+        setLoadingPreview("escala");
+        try {
+          const res = await escalaFn({
+            data: { path: escalaAnexo.caminho_storage, relatorioId: id, intent: "visualizar" },
+          });
+          if (!cancel) setEscalaUrl(res.signed_url);
+        } catch (e) {
+          toast.error((e as Error).message || "Falha ao carregar escala");
+        } finally {
+          if (!cancel) setLoadingPreview(null);
+        }
+      }
+    }
+    void load();
+    return () => { cancel = true; };
+  }, [tab, query.data, escalaAnexo, relatorioUrl, escalaUrl, id, pdfFn, escalaFn]);
+
+  const baixarPdf = useMutation({
+    mutationFn: () => pdfFn({ data: { relatorioId: id, intent: "baixar" } }),
+    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
+    onError: (e: Error) => toast.error(e.message || "Falha ao baixar PDF"),
+  });
+
+  const baixarEscala = useMutation({
+    mutationFn: (path: string) => escalaFn({ data: { path, relatorioId: id, intent: "baixar" } }),
+    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
+    onError: (e: Error) => toast.error(e.message || "Falha ao baixar escala"),
+  });
+
+  const regen = useMutation({
+    mutationFn: () => regenFn({ data: { relatorioId: id } }),
+    onSuccess: (res) => {
+      setRelatorioUrl(res.signed_url);
+      toast.success("PDF regerado");
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao regerar"),
+  });
+
+  if (query.isLoading) {
+    return (
+      <div className="max-w-5xl mx-auto py-16 text-center text-muted-foreground">
+        <Loader2 className="inline h-5 w-5 animate-spin mr-2" /> Carregando…
+      </div>
+    );
+  }
+  if (query.error) {
+    return (
+      <div className="max-w-5xl mx-auto py-16 text-center text-destructive">
+        {(query.error as Error).message}
+      </div>
+    );
+  }
+  if (!query.data) return null;
+
+  const { relatorio, equipe, distribuicao, autor } = query.data;
+
+  return (
+    <div className="max-w-6xl mx-auto space-y-4">
+      <div className="flex items-center justify-between gap-3 flex-wrap">
+        <div className="flex items-center gap-3 min-w-0">
+          <Button asChild variant="ghost" size="sm">
+            <Link to="/admin/relatorios"><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
+          </Button>
+          <div className="min-w-0">
+            <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
+              <span className="font-mono text-sm">{relatorio.codigo_relatorio}</span>
+              <Badge variant={relatorio.tipo_servico === "DJEM" ? "default" : "secondary"}>
+                {relatorio.tipo_servico}
+              </Badge>
+            </h2>
+            <p className="text-xs text-muted-foreground">Enviado {fmtDate(relatorio.enviado_em)}</p>
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <Button variant="outline" size="sm" onClick={() => baixarPdf.mutate()} disabled={baixarPdf.isPending}>
+            {baixarPdf.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
+            <span className="ml-1">Baixar Relatório</span>
+          </Button>
+          {escalaAnexo ? (
+            <Button variant="outline" size="sm" onClick={() => baixarEscala.mutate(escalaAnexo.caminho_storage)} disabled={baixarEscala.isPending}>
+              {baixarEscala.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
+              <span className="ml-1">Baixar Escala</span>
+            </Button>
+          ) : null}
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/relatorios/$id/imprimir" params={{ id }} target="_blank">
+              <Printer className="h-4 w-4" />
+              <span className="ml-1">Imprimir</span>
+            </Link>
+          </Button>
+          <Button variant="ghost" size="sm" onClick={() => regen.mutate()} disabled={regen.isPending}>
+            {regen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
+            <span className="ml-1 hidden md:inline">Regerar PDF</span>
+          </Button>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+        <div className="lg:col-span-2 space-y-4">
+          <Section title="Identificação">
+            <Info label="Nº Escala" value={relatorio.numero_escala} />
+            <Info label="OPM" value={relatorio.opm} />
+            <Info label="Livro ID" value={relatorio.livro_id} />
+            <Info label="Protocolo" value={relatorio.protocolo} />
+            <Info label="Data" value={fmtDateOnly(relatorio.data_servico)} />
+            <Info label="Horário" value={`${fmtHora(relatorio.hora_inicio)} – ${fmtHora(relatorio.hora_termino)}`} />
+          </Section>
+
+          <Section title="Efetivo">
+            <Info label="Oficiais" value={String(relatorio.oficiais ?? 0)} />
+            <Info label="Praças" value={String(relatorio.pracas ?? 0)} />
+            <Info label="Total" value={String(relatorio.total_efetivo ?? 0)} />
+            <Info label="Vtr 4 rodas" value={String(relatorio.viaturas_4_rodas ?? 0)} />
+            <Info label="Vtr 2 rodas" value={String(relatorio.viaturas_2_rodas ?? 0)} />
+          </Section>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Equipe ({equipe.length})</CardTitle></CardHeader>
+            <CardContent>
+              {equipe.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Sem integrantes cadastrados.</p>
+              ) : (
+                <div className="rounded border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Posto</TableHead>
+                        <TableHead>RE</TableHead>
+                        <TableHead>Nome</TableHead>
+                        <TableHead>Telefone</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {equipe.map((i, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell>{i.posto_graduacao ?? ""}</TableCell>
+                          <TableCell>{i.re ?? ""}</TableCell>
+                          <TableCell>{i.nome ?? ""}</TableCell>
+                          <TableCell>{i.telefone ?? ""}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Distribuição ({distribuicao.length})</CardTitle></CardHeader>
+            <CardContent>
+              {distribuicao.length === 0 ? (
+                <p className="text-sm text-muted-foreground">Sem distribuição cadastrada.</p>
+              ) : (
+                <div className="rounded border overflow-x-auto">
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Viatura</TableHead>
+                        <TableHead>Equipe</TableHead>
+                        <TableHead>Local</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {distribuicao.map((d, idx) => (
+                        <TableRow key={idx}>
+                          <TableCell>{d.viatura}</TableCell>
+                          <TableCell>{d.equipe}</TableCell>
+                          <TableCell>{d.local}</TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card>
+            <CardHeader><CardTitle className="text-base">Histórico</CardTitle></CardHeader>
+            <CardContent>
+              <div className="whitespace-pre-wrap text-sm rounded border p-3 bg-muted/30">
+                {relatorio.historico || "—"}
+              </div>
+            </CardContent>
+          </Card>
+
+          {relatorio.observacoes ? (
+            <Card>
+              <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+              <CardContent>
+                <div className="whitespace-pre-wrap text-sm rounded border p-3 bg-muted/30">
+                  {relatorio.observacoes}
+                </div>
+              </CardContent>
+            </Card>
+          ) : null}
+
+          <Section title="Responsáveis">
+            <Info label="Chefe de Escala" value={`${relatorio.chefe_escala_posto ?? ""} ${relatorio.chefe_escala_nome ?? ""}`.trim()} />
+            <Info label="Coordenador" value={`${relatorio.coordenador_posto ?? ""} ${relatorio.coordenador_nome ?? ""}`.trim()} />
+            {autor ? (
+              <Info label="Enviado por" value={`${autor.posto_graduacao ?? ""} ${autor.nome ?? ""} ${autor.re ? `(RE ${autor.re})` : ""}`.trim()} />
+            ) : null}
+          </Section>
+        </div>
+
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base flex items-center gap-2">
+                <Eye className="h-4 w-4" /> Pré-visualização
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3">
+              <Tabs value={tab} onValueChange={(v) => setTab(v as typeof tab)}>
+                <TabsList className="w-full">
+                  <TabsTrigger value="relatorio" className="flex-1">
+                    <FileText className="h-4 w-4 mr-1" /> Relatório
+                  </TabsTrigger>
+                  <TabsTrigger value="escala" className="flex-1" disabled={!escalaAnexo}>
+                    <Paperclip className="h-4 w-4 mr-1" /> Escala assinada
+                  </TabsTrigger>
+                </TabsList>
+                <TabsContent value="relatorio" className="mt-3">
+                  <PreviewBox
+                    url={relatorioUrl}
+                    loading={loadingPreview === "relatorio"}
+                    empty="Sem PDF disponível."
+                  />
+                </TabsContent>
+                <TabsContent value="escala" className="mt-3">
+                  {escalaAnexo ? (
+                    <PreviewBox
+                      url={escalaUrl}
+                      loading={loadingPreview === "escala"}
+                      empty="Sem escala anexada."
+                    />
+                  ) : (
+                    <p className="text-sm text-muted-foreground p-4 text-center">
+                      Nenhuma escala assinada foi anexada.
+                    </p>
+                  )}
+                </TabsContent>
+              </Tabs>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function Section({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <Card>
+      <CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader>
+      <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">{children}</CardContent>
+    </Card>
+  );
+}
+
+function Info({ label, value }: { label: string; value?: string | null }) {
+  return (
+    <div>
+      <div className="text-xs uppercase text-muted-foreground">{label}</div>
+      <div className="font-medium">{value && value.trim() ? value : "—"}</div>
+    </div>
+  );
+}
+
+function PreviewBox({ url, loading, empty }: { url: string | null; loading: boolean; empty: string }) {
+  if (loading) {
+    return (
+      <div className="h-[500px] grid place-items-center rounded border bg-muted/30 text-muted-foreground text-sm">
+        <div><Loader2 className="inline h-4 w-4 animate-spin mr-2" /> Carregando…</div>
+      </div>
+    );
+  }
+  if (!url) {
+    return (
+      <div className="h-[500px] grid place-items-center rounded border bg-muted/30 text-sm text-muted-foreground">
+        {empty}
+      </div>
+    );
+  }
+  return (
+    <div className="space-y-2">
+      <iframe title="Pré-visualização" src={url} className="w-full h-[500px] rounded border bg-background" />
+      <div className="text-right">
+        <Button size="sm" variant="ghost" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
+          <ExternalLink className="h-4 w-4 mr-1" /> Abrir em nova aba
+        </Button>
+      </div>
+    </div>
+  );
+}
