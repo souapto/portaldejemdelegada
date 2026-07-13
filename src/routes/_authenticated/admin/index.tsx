@@ -105,7 +105,7 @@ function AdminDashboard() {
           <StatCard label="7 dias" value={data?.semana ?? 0} loading={isLoading} icon={CalendarDays} accent="primary" index={1} />
           <StatCard label="Mês atual" value={data?.mes ?? 0} loading={isLoading} icon={CalendarRange} accent="primary" index={2} />
           <StatCard label="Total geral" value={data?.total ?? 0} loading={isLoading} icon={Layers} accent="default" index={3} />
-          <StatCard label="DJEM" value={data?.djem ?? 0} loading={isLoading} icon={ShieldCheck} accent="success" index={4} />
+          <StatCard label="DEJEM" value={data?.djem ?? 0} loading={isLoading} icon={ShieldCheck} accent="success" index={4} />
           <StatCard label="Delegada" value={data?.delegada ?? 0} loading={isLoading} icon={ShieldCheck} accent="warn" index={5} />
         </div>
       </section>
@@ -148,7 +148,7 @@ function AdminDashboard() {
                 >
                   <div className="flex min-w-0 flex-1 items-center gap-3">
                     <Badge
-                      variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}
+                      variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
                       className="shrink-0"
                     >
                       {r.tipo_servico}

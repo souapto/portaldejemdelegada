@@ -144,7 +144,7 @@ function RelatorioDetalhePage() {
           <div className="min-w-0">
             <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
               <span className="font-mono text-sm">{relatorio.codigo_relatorio}</span>
-              <Badge variant={relatorio.tipo_servico === "DJEM" ? "default" : "secondary"}>
+              <Badge variant={relatorio.tipo_servico === "DEJEM" ? "default" : "secondary"}>
                 {relatorio.tipo_servico}
               </Badge>
             </h2>
