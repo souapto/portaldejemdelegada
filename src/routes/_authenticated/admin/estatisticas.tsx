@@ -84,7 +84,7 @@ function EstatisticasPage() {
     [data],
   );
 
-  const COLORS = ["hsl(var(--primary))", "hsl(var(--accent))"];
+  const COLORS = ["var(--primary)", "oklch(0.65 0.18 30)"];
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
@@ -205,8 +205,8 @@ function EstatisticasPage() {
                         <YAxis allowDecimals={false} tick={{ fontSize: 12 }} />
                         <Tooltip />
                         <Legend />
-                        <Bar dataKey="DEJEM" stackId="a" fill="hsl(var(--primary))" />
-                        <Bar dataKey="DELEGADA" stackId="a" fill="hsl(var(--accent))" />
+                        <Bar dataKey="DEJEM" stackId="a" fill="var(--primary)" />
+                        <Bar dataKey="DELEGADA" stackId="a" fill="oklch(0.65 0.18 30)" />
                       </BarChart>
                     </ResponsiveContainer>
                   </div>
@@ -268,7 +268,7 @@ function EstatisticasPage() {
                       <Line
                         type="monotone"
                         dataKey="total"
-                        stroke="hsl(var(--primary))"
+                        stroke="var(--primary)"
                         strokeWidth={2}
                         dot={{ r: 3 }}
                       />
@@ -303,7 +303,7 @@ function EstatisticasPage() {
                         width={120}
                       />
                       <Tooltip />
-                      <Bar dataKey="total" fill="hsl(var(--primary))" />
+                      <Bar dataKey="total" fill="var(--primary)" />
                     </BarChart>
                   </ResponsiveContainer>
                 </div>

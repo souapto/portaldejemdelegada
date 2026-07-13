@@ -1,106 +1,91 @@
-# Fase 3 — Portal DEJEM/Delegada: Modernização e Escalabilidade
+# Robustez de longo prazo + Portabilidade fora da Lovable
 
-Escopo grande. Proponho entregar em blocos priorizados para manter estabilidade e permitir revisão incremental. Nada existente será quebrado — apenas adições e refatorações internas.
+## 1. Dependência da Lovable — o que existe hoje
 
----
+| Item | O que é | Impacto se sair da Lovable |
+|---|---|---|
+| `@lovable.dev/vite-tanstack-config` (vite.config.ts) | Wrapper que agrupa plugins do Vite (TanStack Start, Tailwind v4, path alias, alvo Cloudflare, injeção de env) | **Precisa ser desmontado** — substituir pelo `vite.config.ts` "cru" com os mesmos plugins |
+| `src/lib/lovable-error-reporting.ts` | Envia erros para `window.__lovableEvents` (só existe no preview da Lovable) | **Já é no-op fora da Lovable** — nada quebra, mas pode remover |
+| `src/server.ts` + `src/lib/error-capture.ts` | Wrapper SSR que preserva stack de erros | Portável, sem dependência da Lovable |
+| Alvo de build: Cloudflare Workers (via nitro) | Escolha do wrapper | Continua compatível com Cloudflare, Vercel Edge, Node adapter |
+| Supabase (`src/integrations/supabase/*`) | Cliente + tipos gerados | **Totalmente portável** — Supabase é open-source, self-hostável |
+| Storage buckets `relatorios_pdf`, `escalas_assinadas` | Supabase Storage | Portável |
+| `LOVABLE_API_KEY` | Provisionado pela Lovable (AI Gateway) | **Não é usado no código** — nenhuma dependência real |
 
-## Bloco 1 — Protocolo Digital + QR Code (fundação)
+**Conclusão:** ao migrar, o único trabalho real é reescrever `vite.config.ts` (~30 linhas) e configurar um projeto Supabase próprio (URL + chaves). O restante roda em qualquer host que suporte SSR.
 
-**Protocolo único** `PDJ-2026-000001` para todo relatório enviado.
+## 2. Estratégia de portabilidade
 
-- Migração:
-  - Nova sequência `protocolo_seq`.
-  - Nova coluna `relatorios.protocolo TEXT UNIQUE`.
-  - Função `gerar_protocolo()` (SECURITY DEFINER) → `PDJ-YYYY-NNNNNN`.
-  - Backfill dos relatórios existentes.
-  - Trigger `BEFORE INSERT` que preenche `protocolo` se nulo.
-- Server functions: retornar `protocolo` em list/detail/success.
-- UI: exibir protocolo em
-  - `/admin` (dashboard: últimos relatórios)
-  - `/admin/relatorios` (tabela + cards mobile)
-  - `/admin/relatorios/$id` (detalhe)
-  - `/novo-relatorio/sucesso` (tela de confirmação)
-  - Rodapé do PDF (template).
-- **QR Code**:
-  - Lib: `qrcode` (server-side, gera dataURL PNG).
-  - Rota pública de consulta: `/consulta/$protocolo` (somente leitura, mostra dados essenciais + status). Requer login como admin OU exibe apenas metadados públicos (código, data, OPM, tipo) para verificação de autenticidade. **Confirmar comportamento desejado abaixo.**
-  - QR aponta para `https://<host>/consulta/$protocolo`.
-  - Inserido no rodapé do PDF (`relatorio-template.ts`).
+**Nada disso quebra o funcionamento na Lovable hoje** — são preparações:
 
-## Bloco 2 — Notificações internas
+1. **Documentar migração:** criar `MIGRATION.md` com passo-a-passo:
+   - vite.config.ts alternativo (sem `@lovable.dev/vite-tanstack-config`)
+   - env vars necessárias (`.env.example`)
+   - export do Supabase (Cloud → Advanced → Export data)
+   - opções de host: Cloudflare Pages, Vercel, VPS com Node
+2. **Isolar código da Lovable:** `reportLovableError` já é seguro (verifica se o hook existe). Manter.
+3. **Criar `.env.example`** com todas as variáveis (`VITE_SUPABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL`).
+4. **Sem lock-in em AI Gateway:** o sistema não usa Lovable AI — nenhum trabalho necessário.
 
-- Tabela `notificacoes` (id, tipo, titulo, mensagem, relatorio_id, lida, criado_em, destinatario_role).
-- Trigger `AFTER INSERT` em `relatorios` → cria notificação `novo_relatorio` para role `administrador`.
-- Server fn: `listNotificacoes`, `marcarComoLida`, `contarNaoLidas`.
-- UI: sino no header do admin com badge de contador + painel dropdown.
-- **Arquitetura para futuras integrações** (sem implementar):
-  - Tabela `notificacao_canais` (email/whatsapp/teams — flags por usuário).
-  - Coluna `notificacoes.canais_enviados JSONB`.
-  - Stub de `dispatcher` em `src/lib/notifications/` com adapters vazios.
+## 3. Bugs / riscos de crescimento identificados
 
-## Bloco 3 — Pesquisa Global + Autocomplete
+### CRÍTICOS (afetam desempenho conforme o volume cresce)
 
-- **Pesquisa global**: campo no header admin.
-  - Server fn `pesquisaGlobal(q)` usando `ilike` OR em: `codigo_relatorio`, `protocolo`, `numero_escala`, `livro_id`, `opm`, `chefe_escala_nome`, `coordenador_nome`, `historico`, `observacoes`, `tipo_servico`.
-  - Também busca em `equipe.nome/re` e `distribuicao.local`.
-  - Debounce 250ms + resultados agrupados em popover.
-- **Autocomplete**: server fn `sugestoes(campo, q)` que retorna DISTINCT dos valores já usados (`opm`, `chefe_escala_nome`, `coordenador_nome`, `livro_id`, viaturas, locais). Componentes reutilizáveis `<AutocompleteInput />` aplicados no formulário `/novo-relatorio`.
+**A. Falta de índices no banco**
+Consultas admin usam `ilike '%texto%'` em ~9 colunas de `relatorios`. Com 10k+ registros isso vira full-scan. Além disso, ordenações e filtros por data não têm índice.
+- Adicionar índices: `enviado_em DESC`, `data_servico`, `tipo_servico`, `usuario_id`, `protocolo`, `codigo_relatorio`
+- Adicionar índice trigram (`pg_trgm`) em `opm`, `chefe_escala_nome`, `coordenador_nome` para acelerar `ilike`
+- Índices em `notificacoes(destinatario_role, lida, criado_em)` e `admin_auditoria(admin_id, criado_em)`
 
-## Bloco 4 — Estatísticas
+**B. Estatísticas puxam 20 mil linhas para o servidor Node e agregam em JS**
+`getAdminEstatisticas` faz `SELECT ... LIMIT 20000` e agrega em JavaScript. Passa de 20k relatórios e trava.
+- Trocar por funções SQL (`group by`) — cabe em uma migration com 3 RPCs (`estatisticas_por_mes`, `estatisticas_por_opm`, `estatisticas_totais`).
 
-- Nova rota `/admin/estatisticas` com:
-  - Filtros: ano, mês, tipo, OPM.
-  - Gráficos (Recharts, já em uso no shadcn): barras por mês, pizza por tipo, top OPMs.
-  - Cartões: total policiais empregados, viaturas, tempo médio entre `data_servico` e `enviado_em`.
-  - Exportação Excel/PDF/CSV reaproveitando `exportRelatoriosAdmin` + nova `exportEstatisticas`.
-- Server fn `getEstatisticas(filtros)` agregando via SQL.
+**C. `listUsuariosAdmin` carrega todos os relatórios para contar**
+Faz `select("usuario_id").from("relatorios")` sem limite para contar por usuário. Explode com o tempo.
+- Substituir por RPC com `count(*) group by usuario_id`.
 
-## Bloco 5 — Logs / Auditoria estendida
+### MÉDIOS (evitam problemas futuros)
 
-- Reaproveita `admin_auditoria` + nova tabela `sistema_logs` (nivel, categoria, mensagem, contexto JSONB, user_id, ip, ua, duracao_ms, criado_em).
-- Middleware server `withLogging` que envolve server fns críticas e mede tempo.
-- Eventos: login/logout (via `onAuthStateChange` → server fn `registrarEvento`), consultas, downloads, visualizações, erros.
-- Sem UI de visualização nesta fase — só coleta (preparação para dashboard futuro).
+**D. Sem política de retenção**
+`admin_auditoria`, `sistema_logs`, `notificacoes` crescem para sempre.
+- Adicionar índices e migration opcional com função `limpar_logs_antigos(dias int)` (não roda automático — o admin decide quando).
 
-## Bloco 6 — PWA
+**E. Notificações sem paginação**
+`listNotificacoes` retorna todas as notificações não lidas. Se acumular, degrada.
+- Limitar a 50 recentes + botão "carregar mais".
 
-- `vite-plugin-pwa` com `registerType: autoUpdate`, `injectRegister: null`.
-- Wrapper de registro guardado (bloqueia preview/dev/iframe/`?sw=off`).
-- Manifest: nome "Portal DEJEM/Delegada", theme color institucional, ícones 192/512/maskable, splash iOS.
-- Ícones gerados via imagegen.
-- `NetworkFirst` para navegação, `CacheFirst` para hashed assets, exclui `/~oauth` e `/api/public/*`.
+**F. Regeneração de PDF sem cache-busting explícito**
+Se um relatório for editado, o PDF em storage fica desatualizado até "Regerar PDF" manual.
+- Já existe botão manual — apenas documentar comportamento.
 
-## Bloco 7 — Desempenho e Modularização
+### BAIXOS (qualidade de código)
 
-- Paginação já existe em relatórios; adicionar em auditoria/notificações.
-- Lazy load das rotas admin pesadas (estatísticas).
-- Reorganizar `src/lib/` em módulos:
-  ```text
-  src/modules/
-    relatorios/     (schema, functions, pdf)
-    admin/          (functions, componentes)
-    notifications/  (functions, dispatcher stub)
-    estatisticas/   (functions)
-    auditoria/      (functions, logger)
-  ```
-  Manter re-exports em `src/lib/*` para não quebrar imports existentes.
-- Revisão: remover componentes órfãos, padronizar nomes (`camelCase` funções, `PascalCase` componentes), tipagem estrita.
+**G. Duplicação de filtros em `listRelatoriosAdmin` / `exportRelatoriosAdmin` / `getAdminEstatisticas`**
+Mesma lógica de "ano/mês/tipo/OPM" copiada em 3 lugares.
+- Extrair para helper `aplicarFiltrosRelatorios(query, filtros)` em `.server.ts`.
 
----
+**H. Cores dos gráficos usam `hsl(var(--primary))`**
+Tailwind v4 nesta stack usa tokens diretos em `styles.css` — precisa validar se `--primary` resolve dentro do Recharts (renderiza fora do escopo Tailwind).
+- Trocar por cores lidas via `getComputedStyle` ou tokens hex diretos.
 
-## Detalhes técnicos-chave
+## 4. Ordem de execução proposta
 
-- Migrações SQL separadas por bloco (mais fáceis de revisar/aprovar).
-- Todas as novas tabelas: `GRANT` + `RLS` + policies escopadas.
-- `qrcode` roda no worker (pure JS, compatível).
-- Rota `/consulta/$protocolo` — precisa decisão de acesso (ver pergunta).
-- Nenhuma alteração em fluxos existentes de envio/edição/exclusão.
-- Total estimado: ~8 migrações, ~15 arquivos novos, ~20 editados.
+**Bloco 1 — Robustez de banco (uma migration):**
+- Índices + `pg_trgm` + RPCs de estatísticas + RPC de contagem de usuários + função `limpar_logs_antigos`
 
----
+**Bloco 2 — Refatoração do backend:**
+- Trocar `getAdminEstatisticas` e `listUsuariosAdmin` para usar as RPCs
+- Extrair helper de filtros
+- Paginação em notificações
+- Corrigir cores dos gráficos
 
-## Antes de começar, 2 perguntas rápidas
+**Bloco 3 — Portabilidade:**
+- Criar `MIGRATION.md` + `.env.example` + `vite.config.portable.ts` (referência, não usado)
 
-1. **Rota `/consulta/$protocolo` (QR Code)**: deve ser **pública** (qualquer um com o QR vê os dados básicos do relatório — código, protocolo, data, OPM, tipo, chefe de escala) ou **restrita** (exige login)? Recomendo **pública com dados mínimos** para servir como verificação de autenticidade.
+**Sem alterações em:** fluxo de envio, edição, exclusão, PDF, auth, layouts existentes.
 
-2. **Ordem de execução**: prefere que eu entregue **tudo em uma rodada grande** (mais demorado, revisão pesada) ou **bloco por bloco** confirmando entre eles (mais seguro)? Recomendo bloco por bloco, começando pelos Blocos 1+2 (protocolo, QR, notificações) juntos, que são a base para os demais.
+## 5. Perguntas antes de executar
+
+1. **Retenção de logs** — quer que eu configure execução automática (via pg_cron) para apagar `sistema_logs`/`admin_auditoria` com mais de X dias, ou deixa como função manual que o admin roda quando quiser? *(Recomendo manual.)*
+2. **Executar os 3 blocos de uma vez** ou um por vez? *(Recomendo os 3, pois nenhum altera funcionalidade visível — só desempenho e organização.)*

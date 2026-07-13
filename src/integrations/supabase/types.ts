@@ -383,6 +383,55 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_contagem_relatorios_por_usuario: {
+        Args: never
+        Returns: {
+          total: number
+          usuario_id: string
+        }[]
+      }
+      admin_estatisticas_por_mes: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dejem: number
+          delegada: number
+          mes: string
+          total: number
+        }[]
+      }
+      admin_estatisticas_por_opm: {
+        Args: {
+          _ano?: string
+          _limit?: number
+          _mes?: string
+          _opm?: string
+          _tipo?: string
+        }
+        Returns: {
+          opm: string
+          total: number
+        }[]
+      }
+      admin_estatisticas_totais: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dejem: number
+          delegada: number
+          efetivo: number
+          oficiais: number
+          pracas: number
+          total: number
+          viaturas2: number
+          viaturas4: number
+        }[]
+      }
+      admin_limpar_logs_antigos: {
+        Args: { _dias?: number }
+        Returns: {
+          removidos: number
+          tabela: string
+        }[]
+      }
       gerar_codigo_relatorio: { Args: { _tipo: string }; Returns: string }
       gerar_protocolo: { Args: never; Returns: string }
       has_role: {
@@ -392,6 +441,8 @@ export type Database = {
         }
         Returns: boolean
       }
+      show_limit: { Args: never; Returns: number }
+      show_trgm: { Args: { "": string }; Returns: string[] }
     }
     Enums: {
       app_role: "usuario" | "administrador"
