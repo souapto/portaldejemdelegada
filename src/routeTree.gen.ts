@@ -12,12 +12,10 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
+import { Route as NovoRelatorioIndexRouteImport } from './routes/novo-relatorio/index'
+import { Route as NovoRelatorioSucessoRouteImport } from './routes/novo-relatorio/sucesso'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
-import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
-import { Route as AuthenticatedAppNovoRelatorioRouteImport } from './routes/_authenticated/app/novo-relatorio'
-import { Route as AuthenticatedAppMeusRelatoriosRouteImport } from './routes/_authenticated/app/meus-relatorios'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
 import { Route as AuthenticatedAdminRelatoriosRouteImport } from './routes/_authenticated/admin/relatorios'
 import { Route as AuthenticatedAdminPesquisarRouteImport } from './routes/_authenticated/admin/pesquisar'
@@ -36,38 +34,26 @@ const IndexRoute = IndexRouteImport.update({
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
-  id: '/app',
-  path: '/app',
-  getParentRoute: () => AuthenticatedRouteRoute,
+const NovoRelatorioIndexRoute = NovoRelatorioIndexRouteImport.update({
+  id: '/novo-relatorio/',
+  path: '/novo-relatorio/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const NovoRelatorioSucessoRoute = NovoRelatorioSucessoRouteImport.update({
+  id: '/novo-relatorio/sucesso',
+  path: '/novo-relatorio/sucesso',
+  getParentRoute: () => rootRouteImport,
 } as any)
 const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
   id: '/admin',
   path: '/admin',
   getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedAppRouteRoute,
-} as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
-const AuthenticatedAppNovoRelatorioRoute =
-  AuthenticatedAppNovoRelatorioRouteImport.update({
-    id: '/novo-relatorio',
-    path: '/novo-relatorio',
-    getParentRoute: () => AuthenticatedAppRouteRoute,
-  } as any)
-const AuthenticatedAppMeusRelatoriosRoute =
-  AuthenticatedAppMeusRelatoriosRouteImport.update({
-    id: '/meus-relatorios',
-    path: '/meus-relatorios',
-    getParentRoute: () => AuthenticatedAppRouteRoute,
-  } as any)
 const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
@@ -91,25 +77,22 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/app': typeof AuthenticatedAppRouteRouteWithChildren
+  '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/admin/pesquisar': typeof AuthenticatedAdminPesquisarRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
-  '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
-  '/app/novo-relatorio': typeof AuthenticatedAppNovoRelatorioRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
-  '/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/novo-relatorio': typeof NovoRelatorioIndexRoute
   '/admin/pesquisar': typeof AuthenticatedAdminPesquisarRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
-  '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
-  '/app/novo-relatorio': typeof AuthenticatedAppNovoRelatorioRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
-  '/app': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -117,14 +100,12 @@ export interface FileRoutesById {
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
-  '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
+  '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/_authenticated/admin/pesquisar': typeof AuthenticatedAdminPesquisarRoute
   '/_authenticated/admin/relatorios': typeof AuthenticatedAdminRelatoriosRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
-  '/_authenticated/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
-  '/_authenticated/app/novo-relatorio': typeof AuthenticatedAppNovoRelatorioRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
-  '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -132,45 +113,42 @@ export interface FileRouteTypes {
     | '/'
     | '/auth'
     | '/admin'
-    | '/app'
+    | '/novo-relatorio/sucesso'
+    | '/novo-relatorio/'
     | '/admin/pesquisar'
     | '/admin/relatorios'
     | '/admin/usuarios'
-    | '/app/meus-relatorios'
-    | '/app/novo-relatorio'
     | '/admin/'
-    | '/app/'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/auth'
+    | '/novo-relatorio/sucesso'
+    | '/novo-relatorio'
     | '/admin/pesquisar'
     | '/admin/relatorios'
     | '/admin/usuarios'
-    | '/app/meus-relatorios'
-    | '/app/novo-relatorio'
     | '/admin'
-    | '/app'
   id:
     | '__root__'
     | '/'
     | '/_authenticated'
     | '/auth'
     | '/_authenticated/admin'
-    | '/_authenticated/app'
+    | '/novo-relatorio/sucesso'
+    | '/novo-relatorio/'
     | '/_authenticated/admin/pesquisar'
     | '/_authenticated/admin/relatorios'
     | '/_authenticated/admin/usuarios'
-    | '/_authenticated/app/meus-relatorios'
-    | '/_authenticated/app/novo-relatorio'
     | '/_authenticated/admin/'
-    | '/_authenticated/app/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  NovoRelatorioSucessoRoute: typeof NovoRelatorioSucessoRoute
+  NovoRelatorioIndexRoute: typeof NovoRelatorioIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -196,12 +174,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/_authenticated/app': {
-      id: '/_authenticated/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
+    '/novo-relatorio/': {
+      id: '/novo-relatorio/'
+      path: '/novo-relatorio'
+      fullPath: '/novo-relatorio/'
+      preLoaderRoute: typeof NovoRelatorioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/novo-relatorio/sucesso': {
+      id: '/novo-relatorio/sucesso'
+      path: '/novo-relatorio/sucesso'
+      fullPath: '/novo-relatorio/sucesso'
+      preLoaderRoute: typeof NovoRelatorioSucessoRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin': {
       id: '/_authenticated/admin'
@@ -210,33 +195,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
       parentRoute: typeof AuthenticatedRouteRoute
     }
-    '/_authenticated/app/': {
-      id: '/_authenticated/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
-    }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/app/novo-relatorio': {
-      id: '/_authenticated/app/novo-relatorio'
-      path: '/novo-relatorio'
-      fullPath: '/app/novo-relatorio'
-      preLoaderRoute: typeof AuthenticatedAppNovoRelatorioRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
-    }
-    '/_authenticated/app/meus-relatorios': {
-      id: '/_authenticated/app/meus-relatorios'
-      path: '/meus-relatorios'
-      fullPath: '/app/meus-relatorios'
-      preLoaderRoute: typeof AuthenticatedAppMeusRelatoriosRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/admin/usuarios': {
       id: '/_authenticated/admin/usuarios'
@@ -282,31 +246,12 @@ const AuthenticatedAdminRouteRouteWithChildren =
     AuthenticatedAdminRouteRouteChildren,
   )
 
-interface AuthenticatedAppRouteRouteChildren {
-  AuthenticatedAppMeusRelatoriosRoute: typeof AuthenticatedAppMeusRelatoriosRoute
-  AuthenticatedAppNovoRelatorioRoute: typeof AuthenticatedAppNovoRelatorioRoute
-  AuthenticatedAppIndexRoute: typeof AuthenticatedAppIndexRoute
-}
-
-const AuthenticatedAppRouteRouteChildren: AuthenticatedAppRouteRouteChildren = {
-  AuthenticatedAppMeusRelatoriosRoute: AuthenticatedAppMeusRelatoriosRoute,
-  AuthenticatedAppNovoRelatorioRoute: AuthenticatedAppNovoRelatorioRoute,
-  AuthenticatedAppIndexRoute: AuthenticatedAppIndexRoute,
-}
-
-const AuthenticatedAppRouteRouteWithChildren =
-  AuthenticatedAppRouteRoute._addFileChildren(
-    AuthenticatedAppRouteRouteChildren,
-  )
-
 interface AuthenticatedRouteRouteChildren {
   AuthenticatedAdminRouteRoute: typeof AuthenticatedAdminRouteRouteWithChildren
-  AuthenticatedAppRouteRoute: typeof AuthenticatedAppRouteRouteWithChildren
 }
 
 const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
   AuthenticatedAdminRouteRoute: AuthenticatedAdminRouteRouteWithChildren,
-  AuthenticatedAppRouteRoute: AuthenticatedAppRouteRouteWithChildren,
 }
 
 const AuthenticatedRouteRouteWithChildren =
@@ -316,6 +261,8 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  NovoRelatorioSucessoRoute: NovoRelatorioSucessoRoute,
+  NovoRelatorioIndexRoute: NovoRelatorioIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

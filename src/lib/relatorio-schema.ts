@@ -1,0 +1,99 @@
+import { z } from "zod";
+
+export const tipoServicoSchema = z.enum(["DJEM", "DELEGADA"]);
+export type TipoServico = z.infer<typeof tipoServicoSchema>;
+
+export const integranteSchema = z.object({
+  posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
+  re: z.string().trim().min(1, "Obrigatório").max(20),
+  nome: z.string().trim().min(1, "Obrigatório").max(120),
+  telefone: z.string().trim().min(1, "Obrigatório").max(30),
+});
+export type Integrante = z.infer<typeof integranteSchema>;
+
+export const distribuicaoSchema = z.object({
+  viatura: z.string().trim().min(1, "Obrigatório").max(50),
+  equipe: z.string().trim().min(1, "Obrigatório").max(120),
+  local: z.string().trim().min(1, "Obrigatório").max(200),
+});
+export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
+
+export const step1Schema = z.object({
+  tipo_servico: tipoServicoSchema,
+  numero_escala: z.string().trim().min(1, "Obrigatório").max(50),
+  opm: z.string().trim().min(1, "Obrigatório").max(100),
+  livro_id: z.string().trim().min(1, "Obrigatório").max(50),
+  protocolo: z.string().trim().min(1, "Obrigatório").max(50),
+  data_servico: z.string().min(1, "Obrigatório"),
+  hora_inicio: z.string().min(1, "Obrigatório"),
+  hora_termino: z.string().min(1, "Obrigatório"),
+});
+
+export const step2Schema = z.object({
+  oficiais: z.coerce.number().int().min(0, "≥ 0"),
+  pracas: z.coerce.number().int().min(0, "≥ 0"),
+  viaturas_4_rodas: z.coerce.number().int().min(0, "≥ 0"),
+  viaturas_2_rodas: z.coerce.number().int().min(0, "≥ 0"),
+});
+
+export const step3Schema = z.object({
+  equipe: z.array(integranteSchema).min(1, "Adicione ao menos 1 integrante"),
+});
+
+export const step4Schema = z.object({
+  historico: z
+    .string()
+    .trim()
+    .min(50, "Mínimo 50 caracteres")
+    .max(10000, "Máximo 10.000 caracteres"),
+});
+
+export const step5Schema = z.object({
+  observacoes: z.string().trim().max(10000),
+});
+
+export const step6Schema = z.object({
+  distribuicao: z.array(distribuicaoSchema).min(1, "Adicione ao menos 1 equipe"),
+});
+
+export const step7Schema = z.object({
+  chefe_escala_posto: z.string().trim().min(1, "Obrigatório").max(50),
+  chefe_escala_nome: z.string().trim().min(1, "Obrigatório").max(120),
+  coordenador_posto: z.string().trim().min(1, "Obrigatório").max(50),
+  coordenador_nome: z.string().trim().min(1, "Obrigatório").max(120),
+});
+
+export const relatorioSchema = step1Schema
+  .merge(step2Schema)
+  .merge(step3Schema)
+  .merge(step4Schema)
+  .merge(step5Schema)
+  .merge(step6Schema)
+  .merge(step7Schema);
+
+export type RelatorioFormData = z.infer<typeof relatorioSchema>;
+
+export const defaultRelatorio: RelatorioFormData = {
+  tipo_servico: "DJEM",
+  numero_escala: "",
+  opm: "",
+  livro_id: "",
+  protocolo: "",
+  data_servico: "",
+  hora_inicio: "",
+  hora_termino: "",
+  oficiais: 0,
+  pracas: 0,
+  viaturas_4_rodas: 0,
+  viaturas_2_rodas: 0,
+  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "" }],
+  historico: "",
+  observacoes: "",
+  distribuicao: [{ viatura: "", equipe: "", local: "" }],
+  chefe_escala_posto: "",
+  chefe_escala_nome: "",
+  coordenador_posto: "",
+  coordenador_nome: "",
+};
+
+export const STORAGE_KEY = "djem:rascunho:v1";

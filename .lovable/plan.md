@@ -1,88 +1,85 @@
 
-# Portal DJEM/Delegada — Fase 1 (Estrutura Base)
+# Fase 2 — Formulário público de envio de relatório
 
-Escopo desta fase: autenticação, banco de dados, segurança (RLS), layout institucional com sidebar, e navegação por perfil. **Não** serão criados o formulário do relatório, geração de PDF nem upload de arquivos — apenas as páginas-esqueleto que os hospedarão depois.
+## 1. Mudança de acesso
 
-## 1. Backend (Lovable Cloud / Supabase)
+- Usuários comuns **não** têm mais login. Remover as telas `/app/*` e o fluxo de cadastro.
+- `/auth` fica apenas com **Login** (sem aba Cadastrar) — exclusivo do administrador.
+- `/` (index) passa a redirecionar para `/novo-relatorio` (público). Administradores logados que acessarem `/` vão para `/admin`.
+- Bloquear signup no cliente (aba removida) e desabilitar cadastros abertos em Auth Settings.
+- Manter `_authenticated/admin/*` protegido; remover `_authenticated/app/*` e o `PortalShell` do usuário.
 
-Habilitar Lovable Cloud e criar via migração:
+## 2. Banco de dados (migração)
 
-### Enum e tabela de perfis/roles
-- Enum `app_role` com valores `usuario`, `administrador`.
-- Tabela `user_roles (id, user_id → auth.users, role app_role, unique(user_id, role))`.
-- Função `has_role(_user_id, _role)` SECURITY DEFINER (padrão anti-recursão).
-- Tabela `profiles (id → auth.users, nome, re, posto_graduacao, perfil app_role, unidade, criado_em)`.
-  - Campo `perfil` mantido no profile por ser dado descritivo do policial (a autorização real usa `user_roles` + `has_role`).
-- Trigger `handle_new_user` em `auth.users` para criar `profiles` e `user_roles` (default `usuario`) no signup, lendo `raw_user_meta_data` (nome, re, posto_graduacao, unidade).
+Ajustes na tabela `relatorios`:
+- Adicionar `tipo_servico text NOT NULL CHECK (tipo_servico IN ('DJEM','DELEGADA'))`.
+- Adicionar `chefe_escala_posto`, `chefe_escala_nome`, `coordenador_posto`, `coordenador_nome` (text).
+- Adicionar `enviado_em timestamptz NOT NULL DEFAULT now()`.
+- Tornar `usuario_id` **nullable** (envio público) e remover default.
+- Tornar obrigatórios (NOT NULL) os campos da Etapa 1/2/4: `numero_escala`, `opm`, `livro_id`, `protocolo`, `data_servico`, `hora_inicio`, `hora_termino`, `oficiais`, `pracas`, `total_efetivo`, `historico`.
 
-### Tabelas de domínio
-- `relatorios` — todos os campos listados no pedido; `codigo_relatorio` gerado por default (ex.: `REL-` + sequência/ano) via sequence + trigger; `usuario_id` = `auth.uid()`.
-- `equipe (id, relatorio_id → relatorios ON DELETE CASCADE, posto_graduacao, re, nome, telefone)`.
-- `distribuicao (id, relatorio_id → ..., viatura, equipe, local)`.
-- `anexos (id, relatorio_id → ..., tipo_arquivo, caminho_storage, criado_em)` — tabela criada agora, uso na próxima fase.
+Nova função e sequences para código no formato `DJEM-YYYY-000001` / `DEL-YYYY-000001`:
+- Criar `relatorio_codigo_djem_seq` e `relatorio_codigo_del_seq`.
+- Substituir `gerar_codigo_relatorio()` por `gerar_codigo_relatorio(_tipo text)` que devolve o prefixo correto.
 
-### GRANTs e RLS
-Para cada tabela pública: `GRANT SELECT, INSERT, UPDATE, DELETE ... TO authenticated; GRANT ALL ... TO service_role;` e `ENABLE ROW LEVEL SECURITY`.
+Políticas RLS (form público):
+- `relatorios`, `equipe`, `distribuicao`, `anexos`: adicionar policy `INSERT` para `anon` e `authenticated` (WITH CHECK true). Manter SELECT/UPDATE/DELETE restritos ao admin (`has_role(auth.uid(),'administrador')`).
+- Ajustar GRANTs: `GRANT INSERT ON ... TO anon` nessas tabelas.
 
-Políticas:
-- `profiles`: usuário lê/atualiza o próprio; admin lê todos (`has_role(auth.uid(),'administrador')`).
-- `user_roles`: SELECT próprio + admin lê todos; INSERT/UPDATE/DELETE apenas admin.
-- `relatorios`: SELECT/INSERT/UPDATE/DELETE onde `usuario_id = auth.uid()`; SELECT adicional para admin em tudo. (Sem update/delete para admin — apenas consulta.)
-- `equipe`, `distribuicao`, `anexos`: acesso via join — usuário lê/escreve quando é dono do `relatorio_id` pai; admin lê todos. Uso de subquery `EXISTS (SELECT 1 FROM relatorios r WHERE r.id = relatorio_id AND (r.usuario_id = auth.uid() OR has_role(auth.uid(),'administrador')))`.
+Storage bucket `escalas_assinadas` (já existe, privado):
+- Adicionar policy de INSERT para `anon` + `authenticated` restrita ao prefixo `public/` (nome do arquivo gerado no cliente).
+- SELECT continua exclusivo do admin.
 
-### Storage
-Criar buckets **privados** `relatorios_pdf` e `escalas_assinadas` com políticas:
-- Usuário lê/insere objetos cujo prefixo do caminho seja `auth.uid()/...`.
-- Admin lê tudo.
-(Nada é enviado nesta fase — apenas os buckets e policies ficam prontos.)
+## 3. Formulário multi-etapa `/novo-relatorio` (rota pública)
 
-## 2. Frontend
+Novo arquivo `src/routes/novo-relatorio.tsx` + componentes em `src/components/relatorio/`.
 
-### Autenticação
-- Página pública `/auth` com abas Login e Cadastro (email/senha).
-  - Cadastro coleta: nome, RE, posto/graduação, unidade (grava em `raw_user_meta_data` para o trigger consumir).
-  - `emailRedirectTo: window.location.origin`.
-- Após login, redirect por perfil consultando `user_roles`:
-  - `administrador` → `/admin`
-  - `usuario` → `/app`
-- `onAuthStateChange` no `__root.tsx` para invalidar router/query.
-- Sign-out limpa cache e redireciona para `/auth`.
+Estrutura:
+- Layout público simples (header institucional com título, sem sidebar).
+- Barra de progresso (shadcn `Progress`) + stepper numerado (1..9) com indicação de etapa atual/concluídas; clicável para voltar.
+- Botões **Voltar** / **Próximo** em todas as etapas; **Enviar** só na etapa 9.
+- Validação por etapa via `react-hook-form` + `zod` (uma resolver por passo; avanço bloqueado até passar).
+- Persistência automática em `localStorage` (chave `djem:rascunho`) a cada mudança; restaurar ao abrir; limpar após sucesso.
+- Draft do arquivo PDF **não** é salvo em localStorage (só metadados: nome/tamanho); usuário reanexa se recarregar.
 
-### Rotas (TanStack Router — `src/routes/`)
-```
-__root.tsx                          (shell + providers)
-index.tsx                           (redireciona conforme sessão/perfil)
-auth.tsx                            (login/cadastro — público)
-_authenticated/route.tsx            (gate managed do integration)
-_authenticated/app/route.tsx        (layout usuário: sidebar + header)
-_authenticated/app/index.tsx        (dashboard usuário — boas-vindas)
-_authenticated/app/novo-relatorio.tsx   (placeholder “em breve”)
-_authenticated/app/meus-relatorios.tsx  (placeholder — lista vazia)
-_authenticated/admin/route.tsx      (layout admin + guarda de role)
-_authenticated/admin/index.tsx      (dashboard admin)
-_authenticated/admin/relatorios.tsx (placeholder)
-_authenticated/admin/pesquisar.tsx  (placeholder)
-_authenticated/admin/usuarios.tsx   (placeholder)
-```
-Guarda de admin: `beforeLoad` chama server fn `requireAdmin` (usa `requireSupabaseAuth` + `has_role`) e redireciona para `/app` se não for admin.
+Etapas (conforme pedido do usuário):
+1. **Identificação** — tipo de serviço (radio DJEM/Delegada), número escala, OPM, livro ID, protocolo, data, hora início/término.
+2. **Efetivo** — oficiais, praças, **total automático** (readonly), viaturas 4 rodas, viaturas 2 rodas.
+3. **Equipe** — tabela dinâmica (posto/grad., RE, nome, telefone) com Adicionar/Remover. Mínimo 1.
+4. **Histórico** — textarea, mínimo 50 caracteres, contador live.
+5. **Observações** — textarea (livre, opcional).
+6. **Distribuição do efetivo** — tabela dinâmica (viatura, equipe, local). Mínimo 1.
+7. **Responsáveis** — chefe de escala (posto + nome), coordenador operacional (posto + nome).
+8. **Anexos** — input file `accept=application/pdf`, tamanho ≤ 20 MB, obrigatório; exibir nome/tamanho após seleção.
+9. **Revisão** — resumo de todas as etapas em cards, com botão "Editar" que volta para a etapa correspondente. Botão **Enviar Relatório**.
 
-### Layout (shadcn)
-- Tema claro institucional; tokens ajustados em `src/styles.css` (azul-marinho institucional como primary, neutros em cinza).
-- `SidebarProvider` + `AppSidebar` distinto por perfil:
-  - Usuário: Novo Relatório, Meus Relatórios.
-  - Admin: Relatórios Recebidos, Pesquisar, Usuários.
-- Header fixo com título **Portal DJEM/Delegada**, `SidebarTrigger`, nome do usuário, badge de perfil e botão Sair.
-- Totalmente responsivo (sidebar colapsa em mobile — offcanvas).
+## 4. Envio
 
-### Metadata
-Atualizar `head()` do `__root.tsx`: title “Portal DJEM/Delegada”, description institucional, og/twitter equivalentes.
+Ordem no submit (client-side, usando `supabase` anônimo):
+1. Upload do PDF em `escalas_assinadas/public/<uuid>-<slug>.pdf`.
+2. Chamar RPC `gerar_codigo_relatorio(tipo)` para obter `codigo_relatorio`.
+3. `insert` em `relatorios` (retornando `id`).
+4. `insert` em `equipe` (bulk) e `distribuicao` (bulk).
+5. `insert` em `anexos` com `tipo_arquivo='escala_assinada'` e caminho do storage.
+6. Limpar rascunho do localStorage.
+7. Navegar para `/novo-relatorio/sucesso` passando `{ codigo, enviado_em }` via search params.
 
-## 3. Verificação final
-- Migração aplicada; conferir tabelas, enum, trigger, RLS e policies.
-- Testar signup → profile e role criados; login redireciona por perfil.
-- Usuário só vê os próprios `relatorios` (validar via query manual); admin vê todos.
-- Rotas admin bloqueadas para `usuario`.
-- Layout responsivo em mobile e desktop.
+Se qualquer passo falhar: toast de erro, manter rascunho, permitir retry.
 
-## Fora do escopo (próximas fases)
-Formulário completo do relatório, upload para os buckets, geração do PDF oficial, telas de listagem/pesquisa reais e detalhes de relatório.
+## 5. Tela de sucesso `/novo-relatorio/sucesso`
+
+- Ícone check + "Relatório enviado com sucesso".
+- Exibe **Código do Relatório**, **Data** e **Hora do Envio** (formatados pt-BR).
+- Botão **Novo Relatório** → volta a `/novo-relatorio` (rascunho já limpo).
+
+## 6. Verificações finais
+
+- Type-check limpo.
+- Envio anônimo cria linha em `relatorios` + filhos + arquivo no bucket.
+- Admin logado consegue ler as linhas (SELECT policy admin) — usuário anônimo não lê nada.
+- Login admin continua redirecionando para `/admin`.
+- Recarregar página no meio do formulário mantém o preenchimento (exceto PDF).
+
+## Fora do escopo
+
+Geração do PDF oficial do relatório e telas administrativas de consulta/pesquisa/detalhe.
