@@ -49,7 +49,7 @@ export const step4Schema = z.object({
 });
 
 export const step5Schema = z.object({
-  observacoes: z.string().trim().max(10000).optional().default(""),
+  observacoes: z.string().trim().max(10000),
 });
 
 export const step6Schema = z.object({
