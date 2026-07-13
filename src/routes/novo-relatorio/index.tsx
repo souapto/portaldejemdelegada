@@ -549,16 +549,16 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <Label>Tipo de Serviço</Label>
         <RadioGroup
           value={tipo}
-          onValueChange={(v) => form.setValue("tipo_servico", v as "DJEM" | "DELEGADA", { shouldValidate: true })}
+          onValueChange={(v) => form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true })}
           className="grid grid-cols-2 gap-3"
         >
           <label
-            htmlFor="tipo-djem"
+            htmlFor="tipo-dejem"
             className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${
-              tipo === "DJEM" ? "border-primary bg-primary/5" : ""
+              tipo === "DEJEM" ? "border-primary bg-primary/5" : ""
             }`}
           >
-            <RadioGroupItem id="tipo-djem" value="DJEM" />
+            <RadioGroupItem id="tipo-dejem" value="DEJEM" />
             <div>
               <div className="font-medium text-sm">DEJEM</div>
               <div className="text-xs text-muted-foreground">Delegação Especial</div>
@@ -844,7 +844,7 @@ function Step9({
       <ReviewSection title="1. Identificação" onEdit={() => onEdit(0)}>
         <Row
           label="Tipo de Serviço"
-          value={values.tipo_servico === "DJEM" ? "DEJEM" : "Atividade Delegada"}
+          value={values.tipo_servico === "DEJEM" ? "DEJEM" : "Atividade Delegada"}
         />
         <Row label="Número da Escala" value={values.numero_escala} />
         <Row label="OPM" value={values.opm} />

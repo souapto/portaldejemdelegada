@@ -24,7 +24,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
 
   const pdfBytes = await generateRelatorioPdf({
     codigo_relatorio: rel.codigo_relatorio,
-    tipo_servico: rel.tipo_servico as "DJEM" | "DELEGADA",
+    tipo_servico: rel.tipo_servico as "DEJEM" | "DELEGADA",
     numero_escala: rel.numero_escala ?? "",
     opm: rel.opm ?? "",
     data_servico: rel.data_servico ?? "",

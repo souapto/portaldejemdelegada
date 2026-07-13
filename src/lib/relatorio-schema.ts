@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const tipoServicoSchema = z.enum(["DJEM", "DELEGADA"]);
+export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"]);
 export type TipoServico = z.infer<typeof tipoServicoSchema>;
 
 export const integranteSchema = z.object({
@@ -72,7 +72,7 @@ export const relatorioSchema = step1Schema
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 
 export const defaultRelatorio: RelatorioFormData = {
-  tipo_servico: "DJEM",
+  tipo_servico: "DEJEM",
   numero_escala: "",
   opm: "",
   data_servico: "",
@@ -91,4 +91,4 @@ export const defaultRelatorio: RelatorioFormData = {
 };
 
 
-export const STORAGE_KEY = "djem:rascunho:v1";
+export const STORAGE_KEY = "dejem:rascunho:v1";

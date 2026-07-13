@@ -75,7 +75,7 @@ function ImprimirPage() {
 
       <div className="max-w-4xl mx-auto p-6 space-y-5">
         <header className="border-b pb-3">
-          <h1 className="text-lg font-bold">Portal DJEM/Delegada — Relatório de Serviço</h1>
+          <h1 className="text-lg font-bold">Portal DEJEM/Delegada — Relatório de Serviço</h1>
           <div className="text-xs text-slate-700 mt-1 flex justify-between">
             <span><b>Código:</b> {relatorio.codigo_relatorio}</span>
             <span><b>Tipo:</b> {relatorio.tipo_servico}</span>
@@ -169,7 +169,7 @@ function ImprimirPage() {
         </section>
 
         <footer className="text-[10px] text-slate-500 pt-4 border-t">
-          Impresso em {new Date().toLocaleString("pt-BR")} • Portal DJEM/Delegada
+          Impresso em {new Date().toLocaleString("pt-BR")} • Portal DEJEM/Delegada
         </footer>
       </div>
     </div>

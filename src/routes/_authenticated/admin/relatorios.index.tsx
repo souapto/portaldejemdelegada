@@ -47,7 +47,7 @@ export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
   component: RelatoriosPage,
 });
 
-type Tipo = "TODOS" | "DJEM" | "DELEGADA";
+type Tipo = "TODOS" | "DEJEM" | "DELEGADA";
 type Sort = "recentes" | "antigos" | "escala" | "responsavel" | "data";
 type Periodo = "TODOS" | "HOJE" | "7D" | "30D" | "MES" | "ANO";
 
@@ -291,7 +291,7 @@ function RelatoriosPage() {
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="TODOS">Todos</SelectItem>
-                      <SelectItem value="DJEM">DJEM</SelectItem>
+                      <SelectItem value="DEJEM">DEJEM</SelectItem>
                       <SelectItem value="DELEGADA">Delegada</SelectItem>
                     </SelectContent>
                   </Select>
@@ -380,7 +380,7 @@ function RelatoriosPage() {
                     <div className="min-w-0">
                       <div className="flex items-center gap-2">
                         <Badge
-                          variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}
+                          variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
                           className="shrink-0"
                         >
                           {r.tipo_servico}
@@ -473,7 +473,7 @@ function RelatoriosPage() {
                       <TableCell className="font-mono text-xs">{r.codigo_relatorio}</TableCell>
                       <TableCell>{r.numero_escala ?? "—"}</TableCell>
                       <TableCell>
-                        <Badge variant={r.tipo_servico === "DJEM" ? "default" : "secondary"}>
+                        <Badge variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}>
                           {r.tipo_servico}
                         </Badge>
                       </TableCell>
@@ -620,7 +620,7 @@ async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>) {
   const autoTableMod = await import("jspdf-autotable");
   const doc = new jsPDF({ orientation: "landscape", unit: "pt" });
   doc.setFontSize(14);
-  doc.text("Portal DJEM/Delegada — Relatórios", 40, 40);
+  doc.text("Portal DEJEM/Delegada — Relatórios", 40, 40);
   doc.setFontSize(9);
   const filtrosTxt = Object.entries(filtros)
     .filter(([, v]) => v && v !== "TODOS" && v !== "recentes")

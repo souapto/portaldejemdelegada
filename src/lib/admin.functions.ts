@@ -81,7 +81,7 @@ export const getAdminStats = createServerFn({ method: "GET" })
 
     const [total, djem, delegada, mes, semana, hoje, ultimos] = await Promise.all([
       count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }) as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DJEM") as never),
+      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DEJEM") as never),
       count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DELEGADA") as never),
       count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfMonth.toISOString()) as never),
       count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfWeek.toISOString()) as never),
@@ -109,7 +109,7 @@ export const getAdminStats = createServerFn({ method: "GET" })
 // ============= Listagem =============
 const filtrosSchema = z.object({
   search: z.string().trim().max(200).optional().default(""),
-  tipo: z.enum(["TODOS", "DJEM", "DELEGADA"]).optional().default("TODOS"),
+  tipo: z.enum(["TODOS", "DEJEM", "DELEGADA"]).optional().default("TODOS"),
   dataInicio: z.string().optional().default(""),
   dataFim: z.string().optional().default(""),
   ano: z.string().optional().default(""),

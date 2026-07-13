@@ -20,7 +20,7 @@ function base64ToBytes(b64: string): Uint8Array {
 
 export interface RelatorioPdfData {
   codigo_relatorio: string;
-  tipo_servico: "DJEM" | "DELEGADA";
+  tipo_servico: "DEJEM" | "DELEGADA";
   numero_escala: string;
   opm: string;
   data_servico: string; // yyyy-mm-dd
