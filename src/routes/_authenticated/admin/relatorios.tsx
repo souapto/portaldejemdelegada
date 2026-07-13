@@ -335,6 +335,24 @@ function RelatoriosRecebidos() {
                 </div>
               </div>
 
+              <PdfPreview
+                relatorioId={detail.data.relatorio.id}
+                escalaPath={
+                  detail.data.anexos.find((a) => a.tipo_arquivo === "escala_assinada")
+                    ?.caminho_storage ?? null
+                }
+                tab={previewTab}
+                setTab={setPreviewTab}
+                relatorioUrl={relatorioUrl}
+                setRelatorioUrl={setRelatorioUrl}
+                escalaUrl={escalaUrl}
+                setEscalaUrl={setEscalaUrl}
+                loading={loadingPreview}
+                setLoading={setLoadingPreview}
+                loadRelatorio={async (id) => (await pdfFn({ data: { relatorioId: id } })).signed_url}
+                loadEscala={async (p) => (await escalaFn({ data: { path: p } })).signed_url}
+              />
+
               <div className="flex flex-wrap gap-2 pt-2 border-t">
                 <Button
                   onClick={() => openPdf.mutate(detail.data!.relatorio.id)}
@@ -357,12 +375,15 @@ function RelatoriosRecebidos() {
                       disabled={openEscala.isPending}
                     >
                       <Paperclip className="h-4 w-4" />
-                      <span className="ml-1">Escala Assinada</span>
+                      <span className="ml-1">Baixar Escala Assinada</span>
                     </Button>
                   ))}
                 <Button
                   variant="ghost"
-                  onClick={() => regen.mutate(detail.data!.relatorio.id)}
+                  onClick={() => {
+                    regen.mutate(detail.data!.relatorio.id);
+                    setRelatorioUrl(null);
+                  }}
                   disabled={regen.isPending}
                 >
                   {regen.isPending ? (
