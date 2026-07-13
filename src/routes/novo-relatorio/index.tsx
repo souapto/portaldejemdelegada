@@ -90,6 +90,9 @@ function slugify(s: string) {
 
 function NovoRelatorio() {
   const navigate = useNavigate();
+  const [started, setStarted] = useState(false);
+  const [escalaId, setEscalaId] = useState("");
+  const [escalaError, setEscalaError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
   const [pdfFile, setPdfFile] = useState<File | null>(null);
@@ -105,9 +108,23 @@ function NovoRelatorio() {
 
   // Load draft
   useEffect(() => {
-    form.reset(loadDraft());
+    const draft = loadDraft();
+    form.reset(draft);
+    if (draft.numero_escala) setEscalaId(draft.numero_escala);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  function handleStart(e: React.FormEvent) {
+    e.preventDefault();
+    const v = escalaId.trim();
+    if (!v) {
+      setEscalaError("Informe o número/ID da escala para continuar.");
+      return;
+    }
+    setEscalaError(null);
+    form.setValue("numero_escala", v, { shouldValidate: false });
+    setStarted(true);
+  }
 
   // Save draft on change
   const watched = form.watch();
@@ -287,6 +304,41 @@ function NovoRelatorio() {
       </header>
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+        {!started ? (
+          <div className="max-w-md mx-auto mt-6 sm:mt-16">
+            <div className="mb-6 text-center">
+              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
+                Iniciar Relatório de Serviço
+              </h1>
+              <p className="text-sm text-muted-foreground mt-2">
+                Informe o número da escala para começar o preenchimento.
+              </p>
+            </div>
+            <Card>
+              <CardContent className="pt-6">
+                <form onSubmit={handleStart} className="space-y-4">
+                  <div className="space-y-1.5">
+                    <Label htmlFor="escala-id">Número / ID da Escala</Label>
+                    <Input
+                      id="escala-id"
+                      autoFocus
+                      value={escalaId}
+                      onChange={(ev) => setEscalaId(ev.target.value)}
+                      placeholder="Ex.: 12345/2026"
+                    />
+                    {escalaError && (
+                      <p className="text-xs text-destructive">{escalaError}</p>
+                    )}
+                  </div>
+                  <Button type="submit" className="w-full">
+                    Continuar <ArrowRight className="h-4 w-4 ml-2" />
+                  </Button>
+                </form>
+              </CardContent>
+            </Card>
+          </div>
+        ) : (
+          <>
         <div className="mb-6">
           <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
             Relatório de Serviço
@@ -295,6 +347,7 @@ function NovoRelatorio() {
             Preencha as etapas abaixo. Seus dados ficam salvos neste dispositivo até o envio.
           </p>
         </div>
+
 
         <div className="mb-6">
           <StepIndicator
@@ -360,6 +413,8 @@ function NovoRelatorio() {
             </Button>
           )}
         </div>
+          </>
+        )}
       </main>
     </div>
   );
