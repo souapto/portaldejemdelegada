@@ -194,7 +194,67 @@ function NovoRelatorio() {
     setPdfFile(f);
   }
 
+  async function handlePreview() {
+    const parsed = relatorioSchema.safeParse(form.getValues());
+    if (!parsed.success) {
+      toast.error("Existem campos inválidos. Revise as etapas.");
+      return;
+    }
+    if (!pdfFile) {
+      toast.error("PDF da escala assinada é obrigatório.");
+      setStep(7);
+      return;
+    }
+    setPreviewLoading(true);
+    try {
+      const v = parsed.data;
+      const { previewRelatorioPdf } = await import("@/lib/relatorio.functions");
+      const { pdf_base64 } = await previewRelatorioPdf({
+        data: {
+          tipo_servico: v.tipo_servico,
+          numero_escala: v.numero_escala,
+          opm: v.opm,
+          data_servico: v.data_servico,
+          hora_inicio: v.hora_inicio,
+          hora_termino: v.hora_termino,
+          oficiais: v.oficiais,
+          pracas: v.pracas,
+          viaturas_4_rodas: v.viaturas_4_rodas,
+          viaturas_2_rodas: v.viaturas_2_rodas,
+          historico: v.historico,
+          observacoes: v.observacoes || null,
+          chefe_escala_posto: v.chefe_escala_posto,
+          chefe_escala_nome: v.chefe_escala_nome,
+          equipe: v.equipe,
+          distribuicao: v.distribuicao,
+        },
+      });
+      const bin = atob(pdf_base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: "application/pdf" });
+      const url = URL.createObjectURL(blob);
+      if (previewUrl) URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(url);
+      setPreviewOpen(true);
+    } catch (err) {
+      const msg = err instanceof Error ? err.message : "Erro ao gerar pré-visualização";
+      toast.error(msg);
+    } finally {
+      setPreviewLoading(false);
+    }
+  }
+
+  function closePreview() {
+    setPreviewOpen(false);
+    if (previewUrl) {
+      URL.revokeObjectURL(previewUrl);
+      setPreviewUrl(null);
+    }
+  }
+
   async function onSubmit() {
+
     // Final validation
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
