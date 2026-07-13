@@ -378,18 +378,23 @@ function RelatoriosPage() {
                 >
                   <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
                     <div className="min-w-0">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-2 flex-wrap">
                         <Badge
                           variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
                           className="shrink-0"
                         >
                           {r.tipo_servico}
                         </Badge>
-                        <span className="font-mono text-xs text-muted-foreground">
-                          {r.codigo_relatorio}
-                        </span>
+                        {r.protocolo ? (
+                          <span className="font-mono text-xs text-primary font-semibold">
+                            {r.protocolo}
+                          </span>
+                        ) : null}
                       </div>
-                      <p className="mt-2 truncate text-sm font-semibold">
+                      <p className="mt-1 font-mono text-[10px] text-muted-foreground truncate">
+                        {r.codigo_relatorio}
+                      </p>
+                      <p className="mt-1 truncate text-sm font-semibold">
                         {r.opm}
                       </p>
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
@@ -437,6 +442,7 @@ function RelatoriosPage() {
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead>Protocolo</TableHead>
                   <TableHead>Código</TableHead>
                   <TableHead>Nº Escala</TableHead>
                   <TableHead>Tipo</TableHead>
@@ -451,14 +457,14 @@ function RelatoriosPage() {
                 {query.isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={8}>
+                      <TableCell colSpan={9}>
                         <div className="h-6 rounded bg-muted animate-pulse" />
                       </TableCell>
                     </TableRow>
                   ))
                 ) : rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={8} className="text-center py-10 text-muted-foreground">
+                    <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
                       Nenhum relatório encontrado com os filtros atuais.
                       {hasFiltros ? (
                         <div className="mt-2">
@@ -470,7 +476,10 @@ function RelatoriosPage() {
                 ) : (
                   rows.map((r) => (
                     <TableRow key={r.id} className="hover:bg-muted/40">
-                      <TableCell className="font-mono text-xs">{r.codigo_relatorio}</TableCell>
+                      <TableCell className="font-mono text-xs font-semibold text-primary">
+                        {r.protocolo ?? "—"}
+                      </TableCell>
+                      <TableCell className="font-mono text-xs text-muted-foreground">{r.codigo_relatorio}</TableCell>
                       <TableCell>{r.numero_escala ?? "—"}</TableCell>
                       <TableCell>
                         <Badge variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}>
