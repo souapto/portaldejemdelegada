@@ -54,7 +54,8 @@ async function logAdminAction(input: {
       admin_id: input.adminId,
       acao: input.acao,
       relatorio_id: input.relatorioId ?? null,
-      metadata: input.metadata ?? null,
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      metadata: (input.metadata ?? null) as any,
       ip,
       user_agent: ua,
     });
@@ -117,51 +118,6 @@ const filtrosSchema = z.object({
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(500).optional().default(20),
 });
-
-function applyFiltros(
-  q: ReturnType<ReturnType<typeof getBuilder>>,
-  d: z.infer<typeof filtrosSchema>,
-) {
-  if (d.tipo !== "TODOS") q = q.eq("tipo_servico", d.tipo);
-  if (d.dataInicio) q = q.gte("data_servico", d.dataInicio);
-  if (d.dataFim) q = q.lte("data_servico", d.dataFim);
-  if (d.ano) {
-    const y = parseInt(d.ano, 10);
-    if (!isNaN(y)) {
-      q = q.gte("data_servico", `${y}-01-01`).lte("data_servico", `${y}-12-31`);
-    }
-  }
-  if (d.mes && d.ano) {
-    const y = parseInt(d.ano, 10);
-    const m = parseInt(d.mes, 10);
-    if (!isNaN(y) && !isNaN(m)) {
-      const lastDay = new Date(y, m, 0).getDate();
-      q = q
-        .gte("data_servico", `${y}-${String(m).padStart(2, "0")}-01`)
-        .lte("data_servico", `${y}-${String(m).padStart(2, "0")}-${String(lastDay).padStart(2, "0")}`);
-    }
-  }
-  if (d.search) {
-    const s = d.search.replace(/[%,()]/g, " ").trim();
-    if (s) {
-      q = q.or(
-        [
-          `codigo_relatorio.ilike.%${s}%`,
-          `numero_escala.ilike.%${s}%`,
-          `opm.ilike.%${s}%`,
-          `livro_id.ilike.%${s}%`,
-          `chefe_escala_nome.ilike.%${s}%`,
-        ].join(","),
-      );
-    }
-  }
-  return q;
-}
-
-// helper para tipagem simples
-function getBuilder() {
-  return (q: unknown) => q as never;
-}
 
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
