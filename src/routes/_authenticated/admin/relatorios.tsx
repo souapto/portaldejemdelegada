@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileStack, Loader2, RefreshCw, FileText, Paperclip } from "lucide-react";
+import { Download, FileStack, Loader2, RefreshCw, FileText, Paperclip, ExternalLink } from "lucide-react";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
@@ -55,6 +55,10 @@ function RelatoriosRecebidos() {
   const [dataInicio, setDataInicio] = useState("");
   const [dataFim, setDataFim] = useState("");
   const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [previewTab, setPreviewTab] = useState<"relatorio" | "escala">("relatorio");
+  const [relatorioUrl, setRelatorioUrl] = useState<string | null>(null);
+  const [escalaUrl, setEscalaUrl] = useState<string | null>(null);
+  const [loadingPreview, setLoadingPreview] = useState<"relatorio" | "escala" | null>(null);
 
   const query = useQuery({
     queryKey: ["admin-relatorios", search, tipo, dataInicio, dataFim],
@@ -216,8 +220,18 @@ function RelatoriosRecebidos() {
         </CardContent>
       </Card>
 
-      <Dialog open={!!selectedId} onOpenChange={(o) => !o && setSelectedId(null)}>
-        <DialogContent className="max-w-3xl max-h-[85vh] overflow-y-auto">
+      <Dialog
+        open={!!selectedId}
+        onOpenChange={(o) => {
+          if (!o) {
+            setSelectedId(null);
+            setRelatorioUrl(null);
+            setEscalaUrl(null);
+            setPreviewTab("relatorio");
+          }
+        }}
+      >
+        <DialogContent className="max-w-5xl max-h-[92vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Detalhes do Relatório</DialogTitle>
             <DialogDescription>
@@ -321,6 +335,24 @@ function RelatoriosRecebidos() {
                 </div>
               </div>
 
+              <PdfPreview
+                relatorioId={detail.data.relatorio.id}
+                escalaPath={
+                  detail.data.anexos.find((a) => a.tipo_arquivo === "escala_assinada")
+                    ?.caminho_storage ?? null
+                }
+                tab={previewTab}
+                setTab={setPreviewTab}
+                relatorioUrl={relatorioUrl}
+                setRelatorioUrl={setRelatorioUrl}
+                escalaUrl={escalaUrl}
+                setEscalaUrl={setEscalaUrl}
+                loading={loadingPreview}
+                setLoading={setLoadingPreview}
+                loadRelatorio={async (id) => (await pdfFn({ data: { relatorioId: id } })).signed_url}
+                loadEscala={async (p) => (await escalaFn({ data: { path: p } })).signed_url}
+              />
+
               <div className="flex flex-wrap gap-2 pt-2 border-t">
                 <Button
                   onClick={() => openPdf.mutate(detail.data!.relatorio.id)}
@@ -343,12 +375,15 @@ function RelatoriosRecebidos() {
                       disabled={openEscala.isPending}
                     >
                       <Paperclip className="h-4 w-4" />
-                      <span className="ml-1">Escala Assinada</span>
+                      <span className="ml-1">Baixar Escala Assinada</span>
                     </Button>
                   ))}
                 <Button
                   variant="ghost"
-                  onClick={() => regen.mutate(detail.data!.relatorio.id)}
+                  onClick={() => {
+                    regen.mutate(detail.data!.relatorio.id);
+                    setRelatorioUrl(null);
+                  }}
                   disabled={regen.isPending}
                 >
                   {regen.isPending ? (
@@ -379,3 +414,109 @@ function Info({ label, value }: { label: string; value: string }) {
     </div>
   );
 }
+
+interface PdfPreviewProps {
+  relatorioId: string;
+  escalaPath: string | null;
+  tab: "relatorio" | "escala";
+  setTab: (t: "relatorio" | "escala") => void;
+  relatorioUrl: string | null;
+  setRelatorioUrl: (v: string | null) => void;
+  escalaUrl: string | null;
+  setEscalaUrl: (v: string | null) => void;
+  loading: "relatorio" | "escala" | null;
+  setLoading: (v: "relatorio" | "escala" | null) => void;
+  loadRelatorio: (id: string) => Promise<string>;
+  loadEscala: (path: string) => Promise<string>;
+}
+
+function PdfPreview(props: PdfPreviewProps) {
+  const {
+    relatorioId,
+    escalaPath,
+    tab,
+    setTab,
+    relatorioUrl,
+    setRelatorioUrl,
+    escalaUrl,
+    setEscalaUrl,
+    loading,
+    setLoading,
+    loadRelatorio,
+    loadEscala,
+  } = props;
+
+  useEffect(() => {
+    if (tab === "relatorio" && !relatorioUrl && loading !== "relatorio") {
+      setLoading("relatorio");
+      loadRelatorio(relatorioId)
+        .then((url) => setRelatorioUrl(url))
+        .catch((e: Error) => toast.error(e.message || "Falha ao carregar PDF"))
+        .finally(() => setLoading(null));
+    }
+    if (tab === "escala" && escalaPath && !escalaUrl && loading !== "escala") {
+      setLoading("escala");
+      loadEscala(escalaPath)
+        .then((url) => setEscalaUrl(url))
+        .catch((e: Error) => toast.error(e.message || "Falha ao carregar escala"))
+        .finally(() => setLoading(null));
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [tab, relatorioId, escalaPath]);
+
+  const currentUrl = tab === "relatorio" ? relatorioUrl : escalaUrl;
+
+  return (
+    <div className="rounded-lg border overflow-hidden">
+      <div className="flex items-center gap-2 border-b bg-muted/40 p-2">
+        <Button
+          size="sm"
+          variant={tab === "relatorio" ? "default" : "ghost"}
+          onClick={() => setTab("relatorio")}
+        >
+          <FileText className="h-4 w-4" />
+          <span className="ml-1">Relatório Gerado</span>
+        </Button>
+        <Button
+          size="sm"
+          variant={tab === "escala" ? "default" : "ghost"}
+          onClick={() => setTab("escala")}
+          disabled={!escalaPath}
+        >
+          <Paperclip className="h-4 w-4" />
+          <span className="ml-1">Escala Anexada</span>
+        </Button>
+        <div className="ml-auto">
+          {currentUrl && (
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() => window.open(currentUrl, "_blank", "noopener,noreferrer")}
+            >
+              <ExternalLink className="h-4 w-4" />
+              <span className="ml-1 hidden sm:inline">Abrir em nova aba</span>
+            </Button>
+          )}
+        </div>
+      </div>
+      <div className="bg-muted/20 h-[70vh] grid place-items-center">
+        {tab === "escala" && !escalaPath ? (
+          <p className="text-sm text-muted-foreground">Nenhuma escala anexada.</p>
+        ) : loading === tab || !currentUrl ? (
+          <div className="text-sm text-muted-foreground flex items-center gap-2">
+            <Loader2 className="h-4 w-4 animate-spin" />
+            Carregando pré-visualização…
+          </div>
+        ) : (
+          <iframe
+            key={currentUrl}
+            src={currentUrl}
+            title={tab === "relatorio" ? "Relatório" : "Escala assinada"}
+            className="w-full h-full bg-white"
+          />
+        )}
+      </div>
+    </div>
+  );
+}
+
