@@ -10,10 +10,10 @@ export const integranteSchema = z.object({
   telefone: z
     .string()
     .trim()
+    .max(30, "Telefone muito longo")
     .refine((v) => v.replace(/\D/g, "").length >= 10, {
       message: "Informe o telefone com DDD (mínimo 10 dígitos)",
-    })
-    .max(30, "Telefone muito longo"),
+    }),
   assinatura_png: z
     .string()
     .min(50, "Assinatura obrigatória")
