@@ -43,6 +43,20 @@ export const step1BaseSchema = z.object({
   data_servico: z.string().min(1, "Obrigatório"),
   hora_inicio: z.string().min(1, "Obrigatório"),
   hora_termino: z.string().min(1, "Obrigatório"),
+  mapa_forca: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "Apenas números")
+    .optional()
+    .default(""),
+  protocolo_resultado: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "Apenas números")
+    .optional()
+    .default(""),
 });
 
 export const step1Schema = step1BaseSchema
