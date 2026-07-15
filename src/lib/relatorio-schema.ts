@@ -89,7 +89,7 @@ export const defaultRelatorio: RelatorioFormData = {
   tipo_servico: "DEJEM",
   dejem_subtipo: "",
   numero_escala: "",
-  opm: "",
+  opm: "7°BPM/I",
   data_servico: "",
   hora_inicio: "",
   hora_termino: "",
