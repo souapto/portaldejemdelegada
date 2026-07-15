@@ -129,6 +129,7 @@ function NovoRelatorio() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
+  const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
 
   const form = useForm<RelatorioFormData>({
     resolver: zodResolver(relatorioSchema) as never,
