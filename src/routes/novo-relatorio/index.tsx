@@ -694,7 +694,7 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
               {subtipos.length === 0 ? (
                 <div className="px-2 py-1.5 text-xs text-muted-foreground">Carregando…</div>
               ) : (
-                subtipos.map((s) => (
+                subtipos.map((s: { id: string; nome: string }) => (
                   <SelectItem key={s.id} value={s.nome}>
                     {s.nome}
                   </SelectItem>
