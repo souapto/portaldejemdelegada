@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
+import { Clock, Download, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listEscalasAdmin,
@@ -159,6 +159,29 @@ function AdminEscalasPage() {
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
+  const ultimoPorGrupo = useMemo(() => {
+    const map = new Map<string, { nome: string; tipo: string; enviado_em: string; total: number }>();
+    const add = (key: string, nome: string, tipo: string, enviado_em: string) => {
+      const cur = map.get(key);
+      if (!cur || enviado_em > cur.enviado_em) {
+        map.set(key, { nome, tipo, enviado_em, total: (cur?.total ?? 0) + 1 });
+      } else {
+        cur.total += 1;
+      }
+    };
+    for (const e of escalas) {
+      if (e.tipo === "DELEGADA") {
+        add("__delegada__", "DELEGADA", "DELEGADA", e.enviado_em ?? "");
+      } else if (e.grupo_id && e.grupo_id !== "") {
+        const gNome = grupos.find((g) => g.id === e.grupo_id)?.nome ?? e.grupo_id;
+        add(e.grupo_id, gNome, "DEJEM", e.enviado_em ?? "");
+      } else {
+        add("__dejem_sem_grupo__", "DEJEM (sem grupo)", "DEJEM", e.enviado_em ?? "");
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1].enviado_em.localeCompare(a[1].enviado_em));
+  }, [escalas, grupos]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
@@ -231,6 +254,42 @@ function AdminEscalasPage() {
           onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
         />
       </div>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-4 w-4" /> Último envio por pasta/grupo
+          </CardTitle>
+          <CardDescription>
+            Visualize em verde a data/hora do upload mais recente de cada grupo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {ultimoPorGrupo.length === 0 ? (
+            <div className="text-sm text-muted-foreground">Nenhuma escala enviada ainda.</div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ultimoPorGrupo.map(([key, item]) => (
+                <div
+                  key={key}
+                  className="rounded-lg border border-green-500/30 bg-green-500/5 p-3 flex items-center justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium truncate">{item.nome}</div>
+                    <div className="text-xs text-muted-foreground">{item.total} arquivo(s)</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs text-muted-foreground">{item.tipo}</div>
+                    <div className="text-sm font-semibold text-green-700">
+                      {item.enviado_em ? fmtDate(item.enviado_em) : "—"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
 
 
       <Card>
