@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
+import { carregarRascunho, salvarRascunho, descartarRascunho } from "@/lib/rascunho.functions";
 
 import {
   defaultRelatorio,
