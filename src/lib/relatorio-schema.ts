@@ -7,23 +7,34 @@ export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"], {
 });
 export type TipoServico = z.infer<typeof tipoServicoSchema>;
 
-export const integranteSchema = z.object({
-  posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
-  re: z.string().trim().min(1, "Obrigatório").max(20),
-  nome: z.string().trim().min(1, "Obrigatório").max(120),
-  telefone: z
-    .string()
-    .trim()
-    .max(30, "Telefone muito longo")
-    .refine((v) => v.replace(/\D/g, "").length >= 10, {
-      message: "Informe o telefone com DDD (mínimo 10 dígitos)",
-    }),
-  assinatura_png: z
-    .string()
-    .min(50, "Assinatura obrigatória")
-    .max(200_000),
-  encarregado: z.boolean().optional().default(false),
-});
+export const integranteSchema = z
+  .object({
+    posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
+    re: z.string().trim().min(1, "Obrigatório").max(20),
+    nome: z.string().trim().min(1, "Obrigatório").max(120),
+    // Telefone e assinatura só são exigidos quando o integrante está PRESENTE.
+    telefone: z.string().trim().max(30, "Telefone muito longo"),
+    assinatura_png: z.string().max(200_000),
+    encarregado: z.boolean().optional().default(false),
+    ausente: z.boolean().optional().default(false),
+  })
+  .superRefine((v, ctx) => {
+    if (v.ausente) return;
+    if (v.telefone.replace(/\D/g, "").length < 10) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["telefone"],
+        message: "Informe o telefone com DDD (mínimo 10 dígitos)",
+      });
+    }
+    if (v.assinatura_png.length < 50) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["assinatura_png"],
+        message: "Assinatura obrigatória",
+      });
+    }
+  });
 export type Integrante = z.infer<typeof integranteSchema>;
 
 
@@ -81,12 +92,24 @@ export const step3Schema = z.object({
   equipe: z.array(integranteSchema).min(1, "Adicione ao menos 1 integrante"),
 });
 
-export const step4Schema = z.object({
-  historico: z
-    .string()
-    .trim()
-    .max(10000, "Máximo 10.000 caracteres"),
-});
+// Se houver qualquer integrante marcado como AUSENTE, o Processo SEI é obrigatório.
+export const step4Schema = z
+  .object({
+    historico: z.string().trim().max(10000, "Máximo 10.000 caracteres"),
+    processo_sei: z.string().trim().max(60).optional().default(""),
+    equipe: z.array(integranteSchema).optional().default([]),
+  })
+  .superRefine((v, ctx) => {
+    const temAusente = (v.equipe ?? []).some((m) => m.ausente);
+    if (temAusente && (!v.processo_sei || v.processo_sei.trim().length === 0)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["processo_sei"],
+        message:
+          "Como há integrante(s) marcado(s) como ausente, informe o número do Processo SEI da parte confeccionada.",
+      });
+    }
+  });
 
 export const step5Schema = z.object({
   observacoes: z.string().trim().max(10000),
@@ -118,12 +141,20 @@ export const stepMapaSchema = z.object({
 });
 
 export const relatorioSchema = step1BaseSchema
-  .merge(step2Schema)
-  .merge(step3Schema)
-  .merge(step4Schema)
-  .merge(step5Schema)
-  .merge(step6Schema)
-  .merge(step7Schema)
+  .extend({
+    oficiais: z.coerce.number().int().min(0),
+    pracas: z.coerce.number().int().min(0),
+    viaturas_4_rodas: z.coerce.number().int().min(0),
+    viaturas_2_rodas: z.coerce.number().int().min(0),
+    equipe: z.array(integranteSchema).min(1, "Adicione ao menos 1 integrante"),
+    historico: z.string().trim().max(10000),
+    processo_sei: z.string().trim().max(60).optional().default(""),
+    observacoes: z.string().trim().max(10000),
+    distribuicao: z.array(distribuicaoSchema).optional().default([]),
+    chefe_escala_posto: z.string().trim().min(1).max(50),
+    chefe_escala_nome: z.string().trim().min(1).max(120),
+    chefe_escala_assinatura: z.string().min(50),
+  })
   .refine(
     (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
     { path: ["tipo_servico"], message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)" },
@@ -139,7 +170,15 @@ export const relatorioSchema = step1BaseSchema
   .refine((v) => !!v.protocolo_resultado && /^\d+$/.test(v.protocolo_resultado), {
     path: ["protocolo_resultado"],
     message: "Informe o número do PROTOCOLO DE RESULTADO",
-  });
+  })
+  .refine(
+    (v) => !v.equipe.some((m) => m.ausente) || (v.processo_sei && v.processo_sei.trim().length > 0),
+    {
+      path: ["processo_sei"],
+      message:
+        "Como há integrante(s) ausente(s), informe o número do Processo SEI da parte confeccionada.",
+    },
+  );
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 // Após validação final, tipo_servico nunca é "".
@@ -161,8 +200,9 @@ export const defaultRelatorio: RelatorioFormData = {
   pracas: 0,
   viaturas_4_rodas: 0,
   viaturas_2_rodas: 0,
-  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "", encarregado: false }],
+  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "", encarregado: false, ausente: false }],
   historico: "",
+  processo_sei: "",
   observacoes: "",
   distribuicao: [{ viatura: "", equipe: "", local: "" }],
   chefe_escala_posto: "",

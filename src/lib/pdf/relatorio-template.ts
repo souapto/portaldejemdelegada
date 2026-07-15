@@ -38,6 +38,7 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   mapa_forca?: string | null;
   protocolo_resultado?: string | null;
+  processo_sei?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
   chefe_escala_assinatura?: string | null;
@@ -48,6 +49,7 @@ export interface RelatorioPdfData {
     nome: string;
     telefone: string;
     assinatura_png?: string | null;
+    ausente?: boolean;
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
   qr_png?: Uint8Array | null;
@@ -357,11 +359,17 @@ function drawEquipeTable(ctx: Ctx) {
     const y = ctx.y - rowH;
     let x = MARGIN;
     const vals = item
-      ? [item.posto_graduacao, item.re, item.nome, "", item.telefone]
+      ? [
+          item.posto_graduacao,
+          item.re,
+          item.ausente ? `${item.nome} (AUSENTE)` : item.nome,
+          "",
+          item.ausente ? "AUSENTE" : item.telefone,
+        ]
       : ["", "", "", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      if (c === 3 && sig) {
+      if (c === 3 && sig && !item?.ausente) {
         drawSignatureInCell(ctx.page, sig, x, y, widths[c], rowH);
       } else {
         drawTextInBox(
@@ -383,8 +391,10 @@ function drawEquipeTable(ctx: Ctx) {
 }
 
 function drawAvisoSEI(ctx: Ctx) {
-  const text =
+  const seiNumero = (ctx.data.processo_sei ?? "").toString().trim();
+  const base =
     "Havendo falta ou atraso na presente escala, deverá o policial mais antigo, confeccionar PARTE VIA SEI, trâmitando ao chefe do P3, MESA nº 607078340, constando o nome do faltoso, o ID da escala e o motivo pelo qual o militar não compareceu. Constar o nº do processo SEI, além de dar ciência do fato ao CFP. PROCESSO SEI Nº :";
+  const text = seiNumero ? `${base} ${seiNumero}` : base;
   const lines = wrap(ctx.font, text, CONTENT_W - 6, FONT_SIZE_SMALL);
   const lineH = 10;
   const H = lines.length * lineH + 4;

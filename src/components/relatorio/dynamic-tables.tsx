@@ -1,5 +1,5 @@
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { Check, Plus, Star, Trash2, UserPlus, Users } from "lucide-react";
+import { AlertTriangle, Check, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -58,6 +58,7 @@ export function EquipeStep({
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "equipe" });
   const errors = form.formState.errors.equipe;
   const equipe = form.watch("equipe");
+  const totalAusentes = (equipe ?? []).filter((m) => m.ausente).length;
 
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
@@ -76,6 +77,7 @@ export function EquipeStep({
           telefone: "",
           assinatura_png: "",
           encarregado: false,
+          ausente: false,
         });
       }
     });
@@ -102,6 +104,25 @@ export function EquipeStep({
     }
   }
 
+  function alternarAusente(index: number) {
+    const atual = !!form.getValues(`equipe.${index}.ausente` as const);
+    const novo = !atual;
+    form.setValue(`equipe.${index}.ausente` as const, novo, {
+      shouldDirty: true,
+      shouldValidate: true,
+    });
+    if (novo) {
+      // Ao marcar como ausente: limpa dados que não se aplicam e remove condição de encarregado.
+      form.setValue(`equipe.${index}.telefone` as const, "", { shouldDirty: true });
+      form.setValue(`equipe.${index}.assinatura_png` as const, "", { shouldDirty: true });
+      if (form.getValues(`equipe.${index}.encarregado` as const)) {
+        form.setValue(`equipe.${index}.encarregado` as const, false, { shouldDirty: true });
+      }
+    }
+    // Revalida a linha inteira após mudar o estado.
+    form.trigger(`equipe.${index}` as const);
+  }
+
   const jaAdicionados = new Set(
     (equipe ?? []).map((m) => (m.re || "").trim()).filter(Boolean),
   );
@@ -113,7 +134,23 @@ export function EquipeStep({
         e ter <span className="font-medium text-foreground">telefone informado</span>. Marque{" "}
         <span className="font-medium text-foreground">Encarregado da escala</span> em quem
         comanda a equipe — os dados dele serão usados no bloco do Chefe de Escala.
+        Se algum policial <span className="font-medium text-foreground">não compareceu</span>,
+        toque em <span className="font-medium text-foreground">AUSENTE</span> — telefone e
+        assinatura ficam dispensados.
       </div>
+
+      {totalAusentes > 0 && (
+        <div className="rounded-lg border border-destructive/40 bg-destructive/5 p-3 text-sm text-destructive flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0" />
+          <span>
+            {totalAusentes === 1
+              ? "1 integrante marcado como ausente."
+              : `${totalAusentes} integrantes marcados como ausentes.`}{" "}
+            Na próxima etapa <span className="font-semibold">(Histórico)</span> informe o número
+            do <span className="font-semibold">Processo SEI</span> da parte confeccionada.
+          </span>
+        </div>
+      )}
 
       {sugestoes.length > 0 ? (
         <div className="rounded-lg border bg-card p-3">
@@ -180,43 +217,78 @@ export function EquipeStep({
           const rowErr = errors?.[index];
           const currentSig = equipe?.[index]?.assinatura_png ?? "";
           const isEncarregado = !!equipe?.[index]?.encarregado;
+          const isAusente = !!equipe?.[index]?.ausente;
           return (
             <div
               key={field.id}
               className={`rounded-lg border p-3 bg-card space-y-3 ${
-                isEncarregado ? "border-primary/60 ring-2 ring-primary/20" : ""
+                isAusente
+                  ? "border-destructive/50 border-dashed bg-destructive/5"
+                  : isEncarregado
+                  ? "border-primary/60 ring-2 ring-primary/20"
+                  : ""
               }`}
             >
               <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 flex-wrap">
                   <span className="text-sm font-medium">Integrante {index + 1}</span>
-                  {isEncarregado && (
+                  {isEncarregado && !isAusente && (
                     <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
                       <Star className="h-3 w-3 fill-primary" /> Encarregado
                     </span>
                   )}
+                  {isAusente && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
+                      <UserX className="h-3 w-3" /> Ausente
+                    </span>
+                  )}
                 </div>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => fields.length > 1 && remove(index)}
-                  disabled={fields.length === 1}
-                  className="text-destructive hover:text-destructive"
-                >
-                  <Trash2 className="h-4 w-4" />
-                </Button>
+                <div className="flex items-center gap-1">
+                  <Button
+                    type="button"
+                    variant={isAusente ? "destructive" : "outline"}
+                    size="sm"
+                    onClick={() => alternarAusente(index)}
+                    className="h-8 text-xs"
+                    title={isAusente ? "Marcar como presente" : "Marcar como ausente"}
+                  >
+                    <UserX className="h-3.5 w-3.5 mr-1" />
+                    {isAusente ? "AUSENTE" : "Marcar ausente"}
+                  </Button>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="sm"
+                    onClick={() => fields.length > 1 && remove(index)}
+                    disabled={fields.length === 1}
+                    className="text-destructive hover:text-destructive"
+                  >
+                    <Trash2 className="h-4 w-4" />
+                  </Button>
+                </div>
               </div>
+
+              {isAusente && (
+                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                  Telefone e assinatura ficam dispensados para este integrante. Não esqueça de
+                  informar o <span className="font-semibold">Processo SEI</span> na etapa Histórico.
+                </div>
+              )}
 
               <label
                 htmlFor={`encarregado-${index}`}
-                className={`flex items-center gap-2 rounded-md border p-2 cursor-pointer transition ${
-                  isEncarregado ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+                className={`flex items-center gap-2 rounded-md border p-2 transition ${
+                  isAusente
+                    ? "opacity-50 cursor-not-allowed"
+                    : isEncarregado
+                    ? "border-primary bg-primary/5 cursor-pointer"
+                    : "hover:bg-muted/50 cursor-pointer"
                 }`}
               >
                 <Checkbox
                   id={`encarregado-${index}`}
-                  checked={isEncarregado}
+                  checked={isEncarregado && !isAusente}
+                  disabled={isAusente}
                   onCheckedChange={(v) => marcarEncarregado(index, v === true)}
                 />
                 <span className="text-sm">
@@ -273,14 +345,20 @@ export function EquipeStep({
                     <p className="text-xs text-destructive">{rowErr.nome.message}</p>
                   )}
                 </div>
-                <div className="space-y-1.5 sm:col-span-2">
+                <div className={`space-y-1.5 sm:col-span-2 ${isAusente ? "opacity-50" : ""}`}>
                   <Label>
-                    Telefone (DDD + telefone) <span className="text-destructive">*</span>
+                    Telefone (DDD + telefone){" "}
+                    {isAusente ? (
+                      <span className="text-muted-foreground text-xs">(dispensado — ausente)</span>
+                    ) : (
+                      <span className="text-destructive">*</span>
+                    )}
                   </Label>
                   <Input
                     type="tel"
                     inputMode="tel"
                     placeholder="(11) 99999-9999"
+                    disabled={isAusente}
                     {...form.register(`equipe.${index}.telefone` as const)}
                     onChange={(e) => {
                       const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
@@ -300,15 +378,25 @@ export function EquipeStep({
                       });
                     }}
                   />
-                  <p className="text-xs text-muted-foreground">Informe o DDD seguido do número (ex: 11 999999999).</p>
-                  {rowErr?.telefone && (
+                  {!isAusente && (
+                    <p className="text-xs text-muted-foreground">Informe o DDD seguido do número (ex: 11 999999999).</p>
+                  )}
+                  {!isAusente && rowErr?.telefone && (
                     <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
                   )}
                 </div>
-                <div className="sm:col-span-2">
+                <div className={`sm:col-span-2 ${isAusente ? "opacity-50 pointer-events-none select-none" : ""}`}>
                   <SignaturePad
-                    label="Assinatura do integrante *"
-                    helperText="Obrigatória — peça ao integrante para assinar aqui"
+                    label={
+                      isAusente
+                        ? "Assinatura do integrante (dispensada — ausente)"
+                        : "Assinatura do integrante *"
+                    }
+                    helperText={
+                      isAusente
+                        ? "Não é necessário assinar quando o integrante está ausente."
+                        : "Obrigatória — peça ao integrante para assinar aqui"
+                    }
                     value={currentSig}
                     onChange={(v) =>
                       form.setValue(`equipe.${index}.assinatura_png` as const, v, {
@@ -317,7 +405,7 @@ export function EquipeStep({
                       })
                     }
                   />
-                  {rowErr?.assinatura_png && (
+                  {!isAusente && rowErr?.assinatura_png && (
                     <p className="text-xs text-destructive mt-1">
                       {rowErr.assinatura_png.message}
                     </p>
@@ -339,6 +427,7 @@ export function EquipeStep({
             telefone: "",
             assinatura_png: "",
             encarregado: false,
+            ausente: false,
           })
         }
         className="w-full"

@@ -148,6 +148,7 @@ export type Database = {
       }
       equipe: {
         Row: {
+          ausente: boolean
           id: string
           nome: string | null
           posto_graduacao: string | null
@@ -156,6 +157,7 @@ export type Database = {
           telefone: string | null
         }
         Insert: {
+          ausente?: boolean
           id?: string
           nome?: string | null
           posto_graduacao?: string | null
@@ -164,6 +166,7 @@ export type Database = {
           telefone?: string | null
         }
         Update: {
+          ausente?: boolean
           id?: string
           nome?: string | null
           posto_graduacao?: string | null
@@ -382,6 +385,7 @@ export type Database = {
           oficiais: number | null
           opm: string | null
           pracas: number | null
+          processo_sei: string | null
           protocolo: string
           protocolo_resultado: string | null
           tipo_servico: string | null
@@ -412,6 +416,7 @@ export type Database = {
           oficiais?: number | null
           opm?: string | null
           pracas?: number | null
+          processo_sei?: string | null
           protocolo?: string
           protocolo_resultado?: string | null
           tipo_servico?: string | null
@@ -442,6 +447,7 @@ export type Database = {
           oficiais?: number | null
           opm?: string | null
           pracas?: number | null
+          processo_sei?: string | null
           protocolo?: string
           protocolo_resultado?: string | null
           tipo_servico?: string | null

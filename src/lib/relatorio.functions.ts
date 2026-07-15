@@ -16,6 +16,7 @@ const integranteInputSchema = z.object({
   nome: z.string(),
   telefone: z.string(),
   assinatura_png: z.string().max(200_000).optional().default(""),
+  ausente: z.boolean().optional().default(false),
 });
 
 const previewSchema = z.object({
@@ -28,6 +29,7 @@ const previewSchema = z.object({
   hora_termino: z.string(),
   mapa_forca: z.string().optional().default(""),
   protocolo_resultado: z.string().optional().default(""),
+  processo_sei: z.string().optional().default(""),
   oficiais: z.number(),
   pracas: z.number(),
   viaturas_4_rodas: z.number(),
@@ -77,6 +79,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       observacoes: data.observacoes ?? null,
       mapa_forca: data.mapa_forca || null,
       protocolo_resultado: data.protocolo_resultado || null,
+      processo_sei: data.processo_sei || null,
       chefe_escala_posto: data.chefe_escala_posto,
       chefe_escala_nome: data.chefe_escala_nome,
       chefe_escala_assinatura: data.chefe_escala_assinatura || null,
@@ -87,6 +90,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
         nome: m.nome,
         telefone: m.telefone,
         assinatura_png: m.assinatura_png || null,
+        ausente: !!m.ausente,
       })),
       distribuicao: data.distribuicao,
     });
@@ -158,6 +162,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         observacoes: values.observacoes || null,
         mapa_forca: values.mapa_forca || null,
         protocolo_resultado: values.protocolo_resultado || null,
+        processo_sei: values.processo_sei || null,
         chefe_escala_posto: values.chefe_escala_posto,
         chefe_escala_nome: values.chefe_escala_nome,
         usuario_id: null,
@@ -175,6 +180,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         re: integrante.re,
         nome: integrante.nome,
         telefone: integrante.telefone,
+        ausente: !!integrante.ausente,
         relatorio_id: relatorioId,
       })),
     );
@@ -226,6 +232,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       observacoes: values.observacoes || null,
       mapa_forca: values.mapa_forca || null,
       protocolo_resultado: values.protocolo_resultado || null,
+      processo_sei: values.processo_sei || null,
       chefe_escala_posto: values.chefe_escala_posto,
       chefe_escala_nome: values.chefe_escala_nome,
       chefe_escala_assinatura: values.chefe_escala_assinatura || null,
@@ -236,6 +243,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         nome: m.nome,
         telefone: m.telefone,
         assinatura_png: m.assinatura_png || null,
+        ausente: !!m.ausente,
       })),
       distribuicao: values.distribuicao,
       qr_png: qrPng,

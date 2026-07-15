@@ -90,6 +90,7 @@ function ImprimirPage() {
               <tr><th>Nº Escala</th><td>{relatorio.numero_escala ?? "—"}</td><th>OPM</th><td>{relatorio.opm ?? "—"}</td></tr>
               <tr><th>Data</th><td>{fmtDateOnly(relatorio.data_servico)}</td><th>Horário</th><td>{fmtHora(relatorio.hora_inicio)} – {fmtHora(relatorio.hora_termino)}</td></tr>
               <tr><th>Livro ID</th><td>{relatorio.livro_id ?? "—"}</td><th>Protocolo</th><td>{relatorio.protocolo ?? "—"}</td></tr>
+              <tr><th>Processo SEI</th><td colSpan={3}>{relatorio.processo_sei ?? "—"}</td></tr>
             </tbody>
           </table>
         </section>
@@ -114,14 +115,15 @@ function ImprimirPage() {
           <h2 className="font-semibold text-sm mb-1">Equipe</h2>
           {equipe.length === 0 ? <p className="text-xs text-slate-600">—</p> : (
             <table className="print-table">
-              <thead><tr><th>Posto</th><th>RE</th><th>Nome</th><th>Telefone</th></tr></thead>
+              <thead><tr><th>Posto</th><th>RE</th><th>Nome</th><th>Telefone</th><th>Situação</th></tr></thead>
               <tbody>
                 {equipe.map((i, idx) => (
                   <tr key={idx}>
                     <td>{i.posto_graduacao ?? ""}</td>
                     <td>{i.re ?? ""}</td>
                     <td>{i.nome ?? ""}</td>
-                    <td>{i.telefone ?? ""}</td>
+                    <td>{i.ausente ? "—" : (i.telefone ?? "")}</td>
+                    <td>{i.ausente ? "AUSENTE" : "Presente"}</td>
                   </tr>
                 ))}
               </tbody>

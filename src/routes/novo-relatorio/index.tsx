@@ -73,7 +73,7 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino", "mapa_forca"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
-  ["historico"],
+  ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado"],
@@ -405,6 +405,7 @@ function NovoRelatorio() {
           hora_termino: v.hora_termino,
           mapa_forca: v.mapa_forca || "",
           protocolo_resultado: v.protocolo_resultado || "",
+          processo_sei: v.processo_sei || "",
           oficiais: v.oficiais,
           pracas: v.pracas,
           viaturas_4_rodas: v.viaturas_4_rodas,
@@ -871,20 +872,51 @@ function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total:
 
 function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count: number }) {
   const err = form.formState.errors.historico?.message;
+  const seiErr = form.formState.errors.processo_sei?.message;
+  const equipe = form.watch("equipe") ?? [];
+  const ausentes = equipe.filter((m) => m.ausente);
   return (
-    <div className="space-y-3">
+    <div className="space-y-4">
       <div>
         <h3 className="font-semibold">Histórico das atividades desenvolvidas</h3>
         <p className="text-sm text-muted-foreground">
           Descreva as principais ocorrências e atividades do serviço.
         </p>
       </div>
-      <Textarea rows={10} {...form.register("historico")} />
-      <div className="flex justify-between text-xs">
-        <span className={err ? "text-destructive" : "text-muted-foreground"}>
-          {err ?? "Descreva as atividades do serviço"}
-        </span>
-        <span className="text-muted-foreground">{count} caracteres</span>
+
+      <div className="space-y-1.5 rounded-lg border p-3 bg-card">
+        <Label htmlFor="processo-sei">
+          Processo SEI Nº (parte via SEI){" "}
+          {ausentes.length > 0 && <span className="text-destructive">*</span>}
+        </Label>
+        <Input
+          id="processo-sei"
+          placeholder="Ex.: 2026-0.000.000/0000-00"
+          maxLength={60}
+          {...form.register("processo_sei")}
+        />
+        {ausentes.length > 0 ? (
+          <p className="text-xs text-destructive">
+            {ausentes.length === 1
+              ? "1 integrante marcado como ausente — informe o Processo SEI da parte confeccionada."
+              : `${ausentes.length} integrantes marcados como ausentes — informe o Processo SEI da parte confeccionada.`}
+          </p>
+        ) : (
+          <p className="text-xs text-muted-foreground">
+            Opcional. Se preencher, o número aparece no PDF em frente a &quot;PROCESSO SEI Nº :&quot;.
+          </p>
+        )}
+        {seiErr && <p className="text-xs text-destructive">{seiErr}</p>}
+      </div>
+
+      <div>
+        <Textarea rows={10} {...form.register("historico")} />
+        <div className="flex justify-between text-xs mt-1">
+          <span className={err ? "text-destructive" : "text-muted-foreground"}>
+            {err ?? "Descreva as atividades do serviço"}
+          </span>
+          <span className="text-muted-foreground">{count} caracteres</span>
+        </div>
       </div>
     </div>
   );

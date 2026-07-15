@@ -184,6 +184,7 @@ function RelatorioDetalhePage() {
             <Info label="Protocolo" value={relatorio.protocolo} />
             <Info label="Data" value={fmtDateOnly(relatorio.data_servico)} />
             <Info label="Horário" value={`${fmtHora(relatorio.hora_inicio)} – ${fmtHora(relatorio.hora_termino)}`} />
+            <Info label="Processo SEI" value={relatorio.processo_sei ?? "—"} />
           </Section>
 
           <Section title="Efetivo">
@@ -208,15 +209,23 @@ function RelatorioDetalhePage() {
                         <TableHead>RE</TableHead>
                         <TableHead>Nome</TableHead>
                         <TableHead>Telefone</TableHead>
+                        <TableHead>Situação</TableHead>
                       </TableRow>
                     </TableHeader>
                     <TableBody>
                       {equipe.map((i, idx) => (
-                        <TableRow key={idx}>
+                        <TableRow key={idx} className={i.ausente ? "bg-destructive/5" : undefined}>
                           <TableCell>{i.posto_graduacao ?? ""}</TableCell>
                           <TableCell>{i.re ?? ""}</TableCell>
                           <TableCell>{i.nome ?? ""}</TableCell>
-                          <TableCell>{i.telefone ?? ""}</TableCell>
+                          <TableCell>{i.ausente ? "—" : (i.telefone ?? "")}</TableCell>
+                          <TableCell>
+                            {i.ausente ? (
+                              <Badge variant="destructive">AUSENTE</Badge>
+                            ) : (
+                              <Badge variant="outline">Presente</Badge>
+                            )}
+                          </TableCell>
                         </TableRow>
                       ))}
                     </TableBody>
