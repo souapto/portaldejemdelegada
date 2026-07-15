@@ -1053,7 +1053,12 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="7. Chefe de Escala" onEdit={() => onEdit(6)}>
+      <ReviewSection title="7. Mapa Força / Protocolo" onEdit={() => onEdit(6)}>
+        <Row label="MAPA FORÇA SICOORDOP" value={values.mapa_forca} />
+        <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
+      </ReviewSection>
+
+      <ReviewSection title="8. Chefe de Escala" onEdit={() => onEdit(7)}>
         <Row label="Chefe" value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`} />
         <div className="pt-2">
           {values.chefe_escala_assinatura ? (
