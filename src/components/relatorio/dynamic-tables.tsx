@@ -15,9 +15,11 @@ export type SugestaoPolicial = {
 export function EquipeStep({
   form,
   sugestoes = [],
+  escalaBaixada = false,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   sugestoes?: SugestaoPolicial[];
+  escalaBaixada?: boolean;
 }) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "equipe" });
   const errors = form.formState.errors.equipe;
