@@ -192,8 +192,32 @@ function NovoRelatorio() {
     setAskContinue(false);
   }
 
-  function handleStart(e: React.FormEvent) {
+  const [baixandoEscala, setBaixandoEscala] = useState(false);
+  const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
+
+  async function handleStart(e: React.FormEvent) {
     e.preventDefault();
+    const v = escalaId.trim();
+    if (!v) {
+      setEscalaError("Informe o número/ID da escala para continuar.");
+      return;
+    }
+    setEscalaError(null);
+    form.setValue("numero_escala", v, { shouldValidate: false });
+    setBaixandoEscala(true);
+    try {
+      const res = await buscarEscalaFn({ data: { codigo: v } });
+      window.open(res.signed_url, "_blank");
+      toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
+      setStarted(true);
+    } catch (err) {
+      toast.error((err as Error).message);
+    } finally {
+      setBaixandoEscala(false);
+    }
+  }
+
+  function pularDownload() {
     const v = escalaId.trim();
     if (!v) {
       setEscalaError("Informe o número/ID da escala para continuar.");
@@ -203,6 +227,7 @@ function NovoRelatorio() {
     form.setValue("numero_escala", v, { shouldValidate: false });
     setStarted(true);
   }
+
 
   // Save draft on change
   const watched = form.watch();
