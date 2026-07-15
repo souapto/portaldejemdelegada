@@ -292,10 +292,12 @@ function AdminEscalasPage() {
                 ) : escalasFiltradas.length === 0 ? (
                   <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                 ) : (
-                  escalasFiltradas.map((e) => {
+                  escalasFiltradas.map((e, idx, arr) => {
                     const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
+                    // A lista já vem ordenada por enviado_em DESC; a primeira ocorrência de cada código é a mais recente.
+                    const isLatest = arr.findIndex((x) => x.codigo === e.codigo) === idx;
                     return (
-                    <TableRow key={e.id}>
+                    <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
                       <TableCell className="font-mono">{e.codigo}</TableCell>
                       <TableCell className="max-w-[380px] truncate">
                         <span className="inline-flex items-center gap-2">
@@ -321,7 +323,16 @@ function AdminEscalasPage() {
                         )}
                       </TableCell>
                       <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
-                      <TableCell>{fmtDate(e.enviado_em)}</TableCell>
+                      <TableCell>
+                        <span className={isLatest ? "inline-flex items-center gap-2 text-green-600 font-medium" : undefined}>
+                          {fmtDate(e.enviado_em)}
+                          {isLatest && (
+                            <Badge className="bg-green-500/15 text-green-700 hover:bg-green-500/20 border-green-500/30 font-normal" variant="outline">
+                              última versão
+                            </Badge>
+                          )}
+                        </span>
+                      </TableCell>
                       <TableCell className="text-right">
                         <div className="inline-flex gap-1">
                           <Button size="sm" variant="ghost" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
