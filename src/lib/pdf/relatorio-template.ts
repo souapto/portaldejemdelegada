@@ -178,19 +178,17 @@ function drawSignatureInCell(
   y: number,
   w: number,
   h: number,
-  valign: "center" | "bottom" = "center",
+  valign: "center" | "bottom" = "bottom",
 ) {
   const pad = 1;
-  // A imagem chega recortada no traço e com fundo transparente; por isso a
-  // escala agora é menor e a base fica ancorada na linha do campo.
-  const SIG_SCALE = 1.25;
-  const boxW = (w - pad * 2) * SIG_SCALE;
-  const boxH = (h - pad * 2) * SIG_SCALE;
+  // A assinatura precisa ficar contida dentro da célula (linha do policial),
+  // ancorada na linha inferior — logo abaixo do rótulo ASSINATURA. Sem
+  // upscale para não invadir a linha vizinha em escalas com mais/menos itens.
+  void valign;
+  const boxW = Math.max(w - pad * 2, 1);
+  const boxH = Math.max(h - pad * 2, 1);
   const scaled = sig.scaleToFit(boxW, boxH);
   const ix = x + (w - scaled.width) / 2;
-  // valign é mantido por compatibilidade — em ambos os casos ancoramos
-  // pela base na linha inferior da célula.
-  void valign;
   const iy = y + pad;
   page.drawImage(sig, {
     x: ix,
