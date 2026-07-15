@@ -72,13 +72,63 @@ function dataUrlToBytes(input: string): Uint8Array {
 }
 
 // Coordenadas medidas no PDF paisagem PMESP (referência 862.45 × 616.45 pt).
-// A célula "Assinatura" do "Comandante da Escala" tem um traço horizontal
-// impresso em top=314.7 (pdf-lib y = 616.45 - 314.7 = 301.75) indo de
-// x=569.4 até x=727.8. A assinatura deve pousar EM CIMA desse traço,
-// ocupando o espaço logo abaixo da palavra "Assinatura" (divisória em y=319).
+// Fallback caso não seja possível detectar dinamicamente a posição do
+// texto "Assinatura" (que se move conforme a quantidade de policiais).
 const CHEFE_SIG_BOX = { x: 569.4, y: 302, w: 158.4, h: 17 };
 const REF_W = 862.45;
 const REF_H = 616.45;
+
+/**
+ * Localiza dinamicamente a caixa da assinatura do "Comandante da Escala"
+ * na última página da escala. Como a tabela de policiais varia em altura,
+ * o texto "Assinatura" da seção do comandante fica em Y variável.
+ * Retorna a caixa (coord. pdf-lib, origem inferior esquerdo) ou null.
+ */
+async function detectChefeSigBox(
+  escalaBytes: Uint8Array,
+  pageWidth: number,
+  pageHeight: number,
+): Promise<{ x: number; y: number; w: number; h: number } | null> {
+  try {
+    const { getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(escalaBytes);
+    const lastPage = await pdf.getPage(pdf.numPages);
+    const content = await lastPage.getTextContent();
+    type Item = { str: string; x: number; y: number; w: number; h: number };
+    const items: Item[] = [];
+    for (const it of content.items as Array<{
+      str?: string;
+      transform?: number[];
+      width?: number;
+      height?: number;
+    }>) {
+      if (!it || typeof it.str !== "string" || !it.transform) continue;
+      items.push({
+        str: it.str.trim(),
+        x: it.transform[4],
+        y: it.transform[5],
+        w: it.width ?? 0,
+        h: it.height ?? 0,
+      });
+    }
+    // Pega a ocorrência de "Assinatura" com MENOR Y (mais para baixo na
+    // página) — é a da seção "Comandante da Escala", abaixo da tabela.
+    const candidatos = items.filter((i) => /^assinatura$/i.test(i.str));
+    if (candidatos.length === 0) return null;
+    const alvo = candidatos.reduce((a, b) => (b.y < a.y ? b : a));
+    const w = pageWidth * (CHEFE_SIG_BOX.w / REF_W);
+    const boxH = pageHeight * (CHEFE_SIG_BOX.h / REF_H);
+    const x = Math.max(0, alvo.x - 2);
+    // Assinatura entra logo abaixo do rótulo "Assinatura", cobrindo o
+    // espaço até (aprox.) o traço horizontal do campo.
+    const y = alvo.y - boxH - 1;
+    if (y < 0 || x + w > pageWidth + 1) return null;
+    return { x, y, w, h: boxH };
+  } catch (e) {
+    console.warn("[detectChefeSigBox] falhou, usando fallback fixo", e);
+    return null;
+  }
+}
 
 /**
  * Mescla o PDF da escala (se disponível) com o do relatório.
@@ -106,17 +156,20 @@ export async function mergeEscalaWithRelatorio(opts: {
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
           if (pw > ph) {
-            const box = {
+            const detected = await detectChefeSigBox(opts.escalaBytes, pw, ph);
+            const box = detected ?? {
               x: pw * (CHEFE_SIG_BOX.x / REF_W),
               y: ph * (CHEFE_SIG_BOX.y / REF_H),
               w: pw * (CHEFE_SIG_BOX.w / REF_W),
               h: ph * (CHEFE_SIG_BOX.h / REF_H),
             };
-            // Assinatura recortada e transparente, menor, ancorada pela base
-            // na linha do campo para parecer escrita diretamente no PDF.
-            const SIG_SCALE = 1.25;
+            // Assinatura contida na caixa (sem upscale), ancorada pela base
+            // na linha do campo, logo abaixo do rótulo "Assinatura".
             const pad = 1;
-            const scaled = png.scaleToFit((box.w - pad * 2) * SIG_SCALE, (box.h - pad * 2) * SIG_SCALE);
+            const scaled = png.scaleToFit(
+              Math.max(box.w - pad * 2, 1),
+              Math.max(box.h - pad * 2, 1),
+            );
             last.drawImage(png, {
               x: box.x + (box.w - scaled.width) / 2,
               y: box.y + pad,
