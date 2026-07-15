@@ -19,6 +19,7 @@ const submitSchema = z.object({
 
 const previewSchema = z.object({
   tipo_servico: z.enum(["DEJEM", "DELEGADA"]),
+  dejem_subtipo: z.string().optional().default(""),
   numero_escala: z.string(),
   opm: z.string(),
   data_servico: z.string(),
