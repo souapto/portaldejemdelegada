@@ -36,6 +36,8 @@ export interface RelatorioPdfData {
   viaturas_2_rodas: number;
   historico: string;
   observacoes: string | null;
+  mapa_forca?: string | null;
+  protocolo_resultado?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
   chefe_escala_assinatura?: string | null;
