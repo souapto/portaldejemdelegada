@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 /**
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
