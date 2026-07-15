@@ -1,40 +1,26 @@
-## Objetivo
+## Problema
 
-Coletar dois números no formulário e imprimi-los nos campos em branco já existentes no PDF (frente a "MAPA FORÇA SICOORDOP:" e "PROTOCOLO DE RESULTADO:").
+No PDF do relatório, as assinaturas da equipe estão sendo desenhadas maiores que a célula (fator `SIG_SCALE = 1.25` em `drawSignatureInCell`). Com isso, o traço "escapa" da linha do policial correspondente e invade a linha de cima/baixo, dando a impressão de que a assinatura está no lugar errado — o efeito muda conforme a quantidade de linhas/altura da escala.
 
-## Fluxo
+O mesmo helper também é usado na célula ASSINATURA do "Chefe de Escala", então a correção precisa funcionar nos dois casos.
 
-1. **Etapa 1 (Identificação)** — adicionar `mapa_forca` como campo **opcional** (aceita vazio).
-2. **Nova etapa antes do Chefe de Escala** — "MAPA FORÇA / PROTOCOLO":
-   - `mapa_forca` (obrigatório, somente dígitos, pré-preenchido se informado na etapa 1).
-   - `protocolo_resultado` (obrigatório, somente dígitos).
-   - Bloqueia avanço se algum estiver vazio ou não numérico.
-3. Etapa do Chefe de Escala e envio permanecem como estão.
+## Plano
 
-## Alterações técnicas
+1. **`src/lib/pdf/relatorio-template.ts` → `drawSignatureInCell`**
+   - Remover o `SIG_SCALE = 1.25` (a imagem passa a caber inteiramente dentro da célula da assinatura, sem transbordar para linhas vizinhas).
+   - Ancorar a base da assinatura na linha inferior da célula (a "linha" logo abaixo do rótulo ASSINATURA), com um pequeno padding. Manter o parâmetro `valign` só por compatibilidade.
+   - Centralizar horizontalmente dentro da coluna.
 
-- **`src/lib/relatorio-schema.ts`**
-  - Adicionar `mapa_forca` e `protocolo_resultado` ao `step1BaseSchema` como string opcional aceitando apenas dígitos.
-  - Novo `stepMapaSchema` exigindo ambos preenchidos (`.regex(/^\d+$/)`).
-  - Incluir no `relatorioSchema` final com `.refine` garantindo ambos obrigatórios antes do envio.
-  - Atualizar `defaultRelatorio` com valores `""`.
+2. **`drawEquipeTable`**
+   - Nenhuma mudança estrutural: cada assinatura continua sendo desenhada na célula da linha correspondente ao policial. Com o `SIG_SCALE` corrigido, ela deixa de invadir a linha seguinte.
 
-- **`src/routes/novo-relatorio/index.tsx`** (wizard)
-  - Etapa 1: novo input opcional "MAPA FORÇA SICOORDOP" (numérico).
-  - Inserir nova etapa "Mapa Força / Protocolo" antes da atual etapa do Chefe (renumerar etapas e ajustar `step-indicator`).
-  - Validar com `stepMapaSchema` antes de avançar.
+3. **`drawResponsavel` (Chefe de Escala)**
+   - Sem mudanças de layout: a célula ASSINATURA continua ao lado do nome/função, e a assinatura passa a ficar dentro dela.
 
-- **`src/lib/relatorio.functions.ts`**
-  - `previewSchema` e `submitRelatorio`: aceitar/persistir `mapa_forca` e `protocolo_resultado`.
-  - Insert em `relatorios` já mapeando para as colunas existentes (`mapa_forca`, `protocolo_resultado` — já no banco).
-  - Passar ambos para `generateRelatorioPdf`.
+4. **QA**
+   - Regenerar um PDF de teste (mentalmente) e revisar as regiões da tabela EQUIPE e do bloco CHEFE DE ESCALA para confirmar que a assinatura fica contida na linha correta.
 
-- **`src/lib/pdf/relatorio-template.ts`**
-  - Receber `mapa_forca` e `protocolo_resultado` e desenhá-los como texto sobre os espaços em branco existentes ao lado de "MAPA FORÇA SICOORDOP:" e "PROTOCOLO DE RESULTADO:" (ajuste de coordenadas nos rótulos já renderizados).
+## Nada muda
 
-- **`src/components/relatorio/step-indicator.tsx`** — adicionar rótulo da nova etapa.
-
-## Fora de escopo
-
-- Não altera banco (colunas já existem).
-- Não altera visualização admin nem consulta pública (dados aparecerão automaticamente no PDF).
+- Estrutura das seções, cabeçalho, rodapé, QR code, campos MAPA FORÇA / PROTOCOLO DE RESULTADO.
+- Nenhum campo do formulário, schema ou banco.
