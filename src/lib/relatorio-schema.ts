@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"]);
+// Aceita "" como estado inicial (nada selecionado) mas exige DEJEM/DELEGADA
+// para avançar da etapa 1.
+export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"], {
+  message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)",
+});
 export type TipoServico = z.infer<typeof tipoServicoSchema>;
 
 export const integranteSchema = z.object({
