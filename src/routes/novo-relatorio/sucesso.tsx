@@ -1,11 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
-import { CheckCircle2, Download, Eye, FilePlus2, Loader2, QrCode } from "lucide-react";
+import { CheckCircle2, FilePlus2, QrCode } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import { toast } from "sonner";
-import { getRelatorioPdfSignedUrl } from "@/lib/relatorio.functions";
 
 const searchSchema = z.object({
   codigo: z.string(),
