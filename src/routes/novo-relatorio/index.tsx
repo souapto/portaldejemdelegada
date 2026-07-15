@@ -138,6 +138,11 @@ function NovoRelatorio() {
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
+
+  const carregarRascunhoFn = useServerFn(carregarRascunho);
+  const salvarRascunhoFn = useServerFn(salvarRascunho);
+  const descartarRascunhoFn = useServerFn(descartarRascunho);
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
