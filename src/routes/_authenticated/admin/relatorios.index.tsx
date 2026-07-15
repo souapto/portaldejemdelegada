@@ -1,4 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { zodValidator, fallback } from "@tanstack/zod-adapter";
+import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -24,6 +26,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
@@ -35,6 +38,8 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
 import {
@@ -43,7 +48,21 @@ import {
   exportRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
+const searchSchema = z.object({
+  q: fallback(z.string(), "").default(""),
+  tipo: fallback(z.string(), "TODOS").default("TODOS"),
+  di: fallback(z.string(), "").default(""),
+  df: fallback(z.string(), "").default(""),
+  periodo: fallback(z.string(), "TODOS").default("TODOS"),
+  ano: fallback(z.string(), "").default(""),
+  mes: fallback(z.string(), "").default(""),
+  sort: fallback(z.string(), "recentes").default("recentes"),
+  page: fallback(z.number().int(), 1).default(1),
+  ps: fallback(z.number().int(), 20).default(20),
+});
+
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
+  validateSearch: zodValidator(searchSchema),
   component: RelatoriosPage,
 });
 
@@ -90,63 +109,89 @@ const meses = [
   ["09", "Setembro"], ["10", "Outubro"], ["11", "Novembro"], ["12", "Dezembro"],
 ];
 
+function normalizeTipo(v: string): Tipo {
+  return v === "DEJEM" || v === "DELEGADA" ? v : "TODOS";
+}
+function normalizeSort(v: string): Sort {
+  return (["recentes", "antigos", "escala", "responsavel", "data"] as const).includes(v as Sort)
+    ? (v as Sort)
+    : "recentes";
+}
+function normalizePeriodo(v: string): Periodo {
+  return (["HOJE", "7D", "30D", "MES", "ANO"] as const).includes(v as Periodo)
+    ? (v as Periodo)
+    : "TODOS";
+}
+
 function RelatoriosPage() {
   const listFn = useServerFn(listRelatoriosAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
 
-  const [search, setSearch] = useState("");
-  const [tipo, setTipo] = useState<Tipo>("TODOS");
-  const [dataInicio, setDataInicio] = useState("");
-  const [dataFim, setDataFim] = useState("");
-  const [periodo, setPeriodo] = useState<Periodo>("TODOS");
-  const [ano, setAno] = useState("");
-  const [mes, setMes] = useState("");
-  const [sort, setSort] = useState<Sort>("recentes");
-  const [page, setPage] = useState(1);
-  const [pageSize, setPageSize] = useState(20);
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const rawSearch = Route.useSearch();
+  const navigate = useNavigate({ from: Route.fullPath });
 
-  const searchDebounced = useDebounce(search, 300);
+  const search = rawSearch.q;
+  const tipo = normalizeTipo(rawSearch.tipo);
+  const dataInicio = rawSearch.di;
+  const dataFim = rawSearch.df;
+  const periodo = normalizePeriodo(rawSearch.periodo);
+  const ano = rawSearch.ano;
+  const mes = rawSearch.mes;
+  const sort = normalizeSort(rawSearch.sort);
+  const page = Math.max(1, rawSearch.page);
+  const pageSize = Math.max(10, Math.min(500, rawSearch.ps));
 
-  // aplica período rápido
+  // input local para busca (debounced)
+  const [searchInput, setSearchInput] = useState(search);
+  useEffect(() => { setSearchInput(search); }, [search]);
+  const searchDebounced = useDebounce(searchInput, 300);
   useEffect(() => {
-    if (periodo === "TODOS") return;
+    if (searchDebounced !== search) {
+      navigate({ search: (prev) => ({ ...prev, q: searchDebounced, page: 1 }), replace: true });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchDebounced]);
+
+  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+
+  function setField<K extends keyof z.infer<typeof searchSchema>>(k: K, v: z.infer<typeof searchSchema>[K], resetPage = true) {
+    navigate({
+      search: (prev) => ({ ...prev, [k]: v, ...(resetPage ? { page: 1 } : {}) }),
+      replace: true,
+    });
+  }
+
+  // aplica período rápido — recalcula datas
+  function aplicarPeriodo(p: Periodo) {
     const now = new Date();
-    if (periodo === "HOJE") {
+    if (p === "TODOS") {
+      navigate({ search: (prev) => ({ ...prev, periodo: "TODOS", di: "", df: "", ano: "", mes: "", page: 1 }), replace: true });
+      return;
+    }
+    if (p === "HOJE") {
       const t = toISO(now);
-      setDataInicio(t); setDataFim(t); setAno(""); setMes("");
-    } else if (periodo === "7D") {
+      navigate({ search: (prev) => ({ ...prev, periodo: p, di: t, df: t, ano: "", mes: "", page: 1 }), replace: true });
+    } else if (p === "7D") {
       const from = new Date(now); from.setDate(now.getDate() - 6);
-      setDataInicio(toISO(from)); setDataFim(toISO(now)); setAno(""); setMes("");
-    } else if (periodo === "30D") {
+      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
+    } else if (p === "30D") {
       const from = new Date(now); from.setDate(now.getDate() - 29);
-      setDataInicio(toISO(from)); setDataFim(toISO(now)); setAno(""); setMes("");
-    } else if (periodo === "MES") {
+      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
+    } else if (p === "MES") {
       const from = new Date(now.getFullYear(), now.getMonth(), 1);
       const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      setDataInicio(toISO(from)); setDataFim(toISO(to)); setAno(""); setMes("");
-    } else if (periodo === "ANO") {
-      setDataInicio(""); setDataFim(""); setAno(String(now.getFullYear())); setMes("");
+      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(to), ano: "", mes: "", page: 1 }), replace: true });
+    } else if (p === "ANO") {
+      navigate({ search: (prev) => ({ ...prev, periodo: p, di: "", df: "", ano: String(now.getFullYear()), mes: "", page: 1 }), replace: true });
     }
-    setPage(1);
-  }, [periodo]);
+  }
 
   const filtros = useMemo(
-    () => ({
-      search: searchDebounced,
-      tipo,
-      dataInicio,
-      dataFim,
-      ano,
-      mes,
-      sort,
-    }),
-    [searchDebounced, tipo, dataInicio, dataFim, ano, mes, sort],
+    () => ({ search, tipo, dataInicio, dataFim, ano, mes, sort }),
+    [search, tipo, dataInicio, dataFim, ano, mes, sort],
   );
-
-  // volta pra pág 1 quando filtros mudam
-  useEffect(() => { setPage(1); }, [searchDebounced, tipo, dataInicio, dataFim, ano, mes, sort, pageSize]);
 
   const query = useQuery({
     queryKey: ["admin-relatorios", filtros, page, pageSize],
@@ -161,13 +206,22 @@ function RelatoriosPage() {
   });
 
   const exportMut = useMutation({
-    mutationFn: (formato: "pdf" | "excel" | "csv") =>
-      exportFn({ data: { ...filtros, formato, page: 1, pageSize: 5000 } }),
-    onSuccess: async (res, formato) => {
-      if (formato === "csv") gerarCSV(res.rows);
-      else if (formato === "excel") await gerarXLSX(res.rows);
-      else await gerarPDF(res.rows, filtros);
-      toast.success(`Exportado (${res.rows.length} registros)`);
+    mutationFn: async (opts: { formato: "pdf" | "excel" | "csv"; scope: "filtros" | "selecao" }) => {
+      const res = await exportFn({ data: { ...filtros, formato: opts.formato, page: 1, pageSize: 5000 } });
+      const rows = opts.scope === "selecao"
+        ? res.rows.filter((r) => selected.has(r.id))
+        : res.rows;
+      return { rows, formato: opts.formato };
+    },
+    onSuccess: async ({ rows, formato }) => {
+      if (rows.length === 0) {
+        toast.error("Nenhum registro para exportar.");
+        return;
+      }
+      if (formato === "csv") gerarCSV(rows);
+      else if (formato === "excel") await gerarXLSX(rows);
+      else await gerarPDF(rows, filtros);
+      toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
   });
@@ -176,9 +230,38 @@ function RelatoriosPage() {
   const total = query.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
+  // limpar seleções que não estão mais na página atual — mantemos IDs entre páginas
+  const allPageSelected = rows.length > 0 && rows.every((r) => selected.has(r.id));
+  const somePageSelected = rows.some((r) => selected.has(r.id));
+
+  function toggleAllPage(v: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      for (const r of rows) {
+        if (v) next.add(r.id);
+        else next.delete(r.id);
+      }
+      return next;
+    });
+  }
+  function toggleOne(id: string, v: boolean) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (v) next.add(id);
+      else next.delete(id);
+      return next;
+    });
+  }
+
   function limparFiltros() {
-    setSearch(""); setTipo("TODOS"); setDataInicio(""); setDataFim("");
-    setPeriodo("TODOS"); setAno(""); setMes(""); setSort("recentes"); setPage(1);
+    navigate({
+      search: () => ({
+        q: "", tipo: "TODOS", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
+        sort: "recentes", page: 1, ps: pageSize,
+      }),
+      replace: true,
+    });
+    setSearchInput("");
   }
 
   const hasFiltros =
@@ -200,7 +283,7 @@ function RelatoriosPage() {
                 Relatórios Recebidos
               </CardTitle>
               <CardDescription className="truncate">
-                Consulta somente-leitura. Clique numa linha para ver detalhes.
+                Filtros ficam salvos na URL. Selecione linhas para exportar apenas o que interessa.
               </CardDescription>
             </div>
             <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
@@ -227,33 +310,62 @@ function RelatoriosPage() {
                       <Download className="h-4 w-4" />
                     )}
                     <span className="ml-1">Exportar</span>
+                    {selected.size > 0 && (
+                      <Badge variant="secondary" className="ml-2">{selected.size}</Badge>
+                    )}
                   </Button>
                 </DropdownMenuTrigger>
                 <DropdownMenuContent align="end">
-                  <DropdownMenuItem onClick={() => exportMut.mutate("pdf")}>
+                  <DropdownMenuLabel>Filtros atuais</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate("excel")}>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "filtros" })}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate("csv")}>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "filtros" })}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
                   </DropdownMenuItem>
+                  {selected.size > 0 && (
+                    <>
+                      <DropdownMenuSeparator />
+                      <DropdownMenuLabel>Apenas selecionados ({selected.size})</DropdownMenuLabel>
+                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
+                        <FileText className="h-4 w-4 mr-2" /> PDF
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "selecao" })}>
+                        <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+                      </DropdownMenuItem>
+                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "selecao" })}>
+                        <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
+                      </DropdownMenuItem>
+                    </>
+                  )}
                 </DropdownMenuContent>
               </DropdownMenu>
             </div>
           </div>
         </CardHeader>
 
-
         <CardContent className="space-y-4">
+          {selected.size > 0 && (
+            <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+              <span>
+                <strong>{selected.size}</strong> relatório(s) selecionado(s)
+              </span>
+              <Button size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                <X className="h-4 w-4 mr-1" /> Limpar seleção
+              </Button>
+            </div>
+          )}
+
           <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
             <div className="relative col-span-2 sm:col-span-1 sm:flex-1">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
                 placeholder="Buscar por código, escala, nome, RE, OPM, livro…"
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
+                value={searchInput}
+                onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
@@ -266,7 +378,7 @@ function RelatoriosPage() {
                 </Button>
               </CollapsibleTrigger>
             </Collapsible>
-            <Select value={sort} onValueChange={(v) => setSort(v as Sort)}>
+            <Select value={sort} onValueChange={(v) => setField("sort", v)}>
               <SelectTrigger className="w-full shrink-0 sm:w-[180px]">
                 <ArrowDownUp className="mr-1 h-4 w-4 opacity-60" />
                 <SelectValue />
@@ -281,13 +393,12 @@ function RelatoriosPage() {
             </Select>
           </div>
 
-
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg border p-3 bg-muted/30">
                 <div>
                   <Label className="text-xs">Tipo</Label>
-                  <Select value={tipo} onValueChange={(v) => setTipo(v as Tipo)}>
+                  <Select value={tipo} onValueChange={(v) => setField("tipo", v)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="TODOS">Todos</SelectItem>
@@ -298,7 +409,7 @@ function RelatoriosPage() {
                 </div>
                 <div>
                   <Label className="text-xs">Período rápido</Label>
-                  <Select value={periodo} onValueChange={(v) => setPeriodo(v as Periodo)}>
+                  <Select value={periodo} onValueChange={(v) => aplicarPeriodo(v as Periodo)}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="TODOS">Todos</SelectItem>
@@ -312,15 +423,26 @@ function RelatoriosPage() {
                 </div>
                 <div>
                   <Label className="text-xs">Data inicial</Label>
-                  <Input type="date" value={dataInicio} onChange={(e) => { setDataInicio(e.target.value); setPeriodo("TODOS"); }} />
+                  <Input
+                    type="date"
+                    value={dataInicio}
+                    onChange={(e) => navigate({ search: (prev) => ({ ...prev, di: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
+                  />
                 </div>
                 <div>
                   <Label className="text-xs">Data final</Label>
-                  <Input type="date" value={dataFim} onChange={(e) => { setDataFim(e.target.value); setPeriodo("TODOS"); }} />
+                  <Input
+                    type="date"
+                    value={dataFim}
+                    onChange={(e) => navigate({ search: (prev) => ({ ...prev, df: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
+                  />
                 </div>
                 <div>
                   <Label className="text-xs">Ano</Label>
-                  <Select value={ano || "TODOS"} onValueChange={(v) => { setAno(v === "TODOS" ? "" : v); setPeriodo("TODOS"); }}>
+                  <Select
+                    value={ano || "TODOS"}
+                    onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, ano: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
+                  >
                     <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="TODOS">Todos</SelectItem>
@@ -332,7 +454,10 @@ function RelatoriosPage() {
                 </div>
                 <div>
                   <Label className="text-xs">Mês</Label>
-                  <Select value={mes || "TODOS"} onValueChange={(v) => { setMes(v === "TODOS" ? "" : v); setPeriodo("TODOS"); }}>
+                  <Select
+                    value={mes || "TODOS"}
+                    onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, mes: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
+                  >
                     <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="TODOS">Todos</SelectItem>
@@ -369,15 +494,28 @@ function RelatoriosPage() {
                 ) : null}
               </div>
             ) : (
-              rows.map((r) => (
-                <Link
+              rows.map((r) => {
+                const isSel = selected.has(r.id);
+                return (
+                <div
                   key={r.id}
-                  to="/admin/relatorios/$id"
-                  params={{ id: r.id }}
-                  className="block rounded-xl border border-border/60 bg-card p-4 shadow-sm transition-all active:scale-[0.99] hover:border-primary/40 hover:shadow-[var(--shadow-elegant)]"
+                  className={[
+                    "rounded-xl border bg-card p-4 shadow-sm transition-all",
+                    isSel ? "border-primary/60 ring-1 ring-primary/30" : "border-border/60",
+                  ].join(" ")}
                 >
-                  <div className="grid grid-cols-[minmax(0,1fr)_auto] items-start gap-2">
-                    <div className="min-w-0">
+                  <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
+                    <Checkbox
+                      className="mt-1"
+                      checked={isSel}
+                      onCheckedChange={(v) => toggleOne(r.id, !!v)}
+                      aria-label="Selecionar"
+                    />
+                    <Link
+                      to="/admin/relatorios/$id"
+                      params={{ id: r.id }}
+                      className="min-w-0 block"
+                    >
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge
                           variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
@@ -400,7 +538,7 @@ function RelatoriosPage() {
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {r.chefe_escala_posto} {r.chefe_escala_nome}
                       </p>
-                    </div>
+                    </Link>
                     <div className="text-right text-xs">
                       <div className="font-medium">{fmtDateOnly(r.data_servico)}</div>
                       <div className="text-muted-foreground">
@@ -416,11 +554,7 @@ function RelatoriosPage() {
                       size="sm"
                       variant="outline"
                       className="h-8"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        openPdf.mutate(r.id);
-                      }}
+                      onClick={() => openPdf.mutate(r.id)}
                       disabled={openPdf.isPending && openPdf.variables === r.id}
                     >
                       {openPdf.isPending && openPdf.variables === r.id ? (
@@ -431,17 +565,24 @@ function RelatoriosPage() {
                       <span className="ml-1">PDF</span>
                     </Button>
                   </div>
-                </Link>
-              ))
+                </div>
+                );
+              })
             )}
           </div>
 
           {/* Desktop: table */}
           <div className="hidden overflow-x-auto rounded-lg border md:block">
-
             <Table>
               <TableHeader>
                 <TableRow>
+                  <TableHead className="w-10">
+                    <Checkbox
+                      checked={allPageSelected ? true : somePageSelected ? "indeterminate" : false}
+                      onCheckedChange={(v) => toggleAllPage(!!v)}
+                      aria-label="Selecionar todos da página"
+                    />
+                  </TableHead>
                   <TableHead>Protocolo</TableHead>
                   <TableHead>Código</TableHead>
                   <TableHead>Nº Escala</TableHead>
@@ -457,14 +598,14 @@ function RelatoriosPage() {
                 {query.isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={9}>
+                      <TableCell colSpan={10}>
                         <div className="h-6 rounded bg-muted animate-pulse" />
                       </TableCell>
                     </TableRow>
                   ))
                 ) : rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={9} className="text-center py-10 text-muted-foreground">
+                    <TableCell colSpan={10} className="text-center py-10 text-muted-foreground">
                       Nenhum relatório encontrado com os filtros atuais.
                       {hasFiltros ? (
                         <div className="mt-2">
@@ -474,8 +615,17 @@ function RelatoriosPage() {
                     </TableCell>
                   </TableRow>
                 ) : (
-                  rows.map((r) => (
-                    <TableRow key={r.id} className="hover:bg-muted/40">
+                  rows.map((r) => {
+                    const isSel = selected.has(r.id);
+                    return (
+                    <TableRow key={r.id} className={isSel ? "bg-primary/5" : "hover:bg-muted/40"}>
+                      <TableCell>
+                        <Checkbox
+                          checked={isSel}
+                          onCheckedChange={(v) => toggleOne(r.id, !!v)}
+                          aria-label="Selecionar"
+                        />
+                      </TableCell>
                       <TableCell className="font-mono text-xs font-semibold text-primary">
                         {r.protocolo ?? "—"}
                       </TableCell>
@@ -518,7 +668,8 @@ function RelatoriosPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -530,7 +681,7 @@ function RelatoriosPage() {
             </div>
             <div className="flex items-center gap-2">
               <Label className="text-xs">Por página</Label>
-              <Select value={String(pageSize)} onValueChange={(v) => setPageSize(parseInt(v, 10))}>
+              <Select value={String(pageSize)} onValueChange={(v) => setField("ps", parseInt(v, 10))}>
                 <SelectTrigger className="w-[90px]"><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {[20, 50, 100, 200].map((n) => (
@@ -538,11 +689,21 @@ function RelatoriosPage() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button size="icon" variant="outline" onClick={() => setPage((p) => Math.max(1, p - 1))} disabled={page <= 1}>
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => setField("page", Math.max(1, page - 1), false)}
+                disabled={page <= 1}
+              >
                 <ChevronLeft className="h-4 w-4" />
               </Button>
               <div className="text-xs px-2 tabular-nums">{page} / {totalPages}</div>
-              <Button size="icon" variant="outline" onClick={() => setPage((p) => Math.min(totalPages, p + 1))} disabled={page >= totalPages}>
+              <Button
+                size="icon"
+                variant="outline"
+                onClick={() => setField("page", Math.min(totalPages, page + 1), false)}
+                disabled={page >= totalPages}
+              >
                 <ChevronRight className="h-4 w-4" />
               </Button>
             </div>
@@ -556,6 +717,7 @@ function RelatoriosPage() {
 // ============= Helpers de exportação =============
 
 type ExportRow = {
+  id: string;
   codigo_relatorio: string | null;
   tipo_servico: string | null;
   numero_escala: string | null;
