@@ -310,6 +310,7 @@ function NovoRelatorio() {
       const { pdf_base64 } = await previewRelatorioPdf({
         data: {
           tipo_servico: v.tipo_servico,
+          dejem_subtipo: v.dejem_subtipo || "",
           numero_escala: v.numero_escala,
           opm: v.opm,
           data_servico: v.data_servico,
