@@ -385,9 +385,7 @@ function NovoRelatorio() {
       <header className="border-b bg-background sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/novo-relatorio" className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary grid place-items-center text-primary-foreground overflow-hidden">
-              <img src={logo7bc.url} alt="" className="h-5 w-5 object-contain" />
-            </div>
+            <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain" />
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
           <Button asChild variant="outline" size="sm">
