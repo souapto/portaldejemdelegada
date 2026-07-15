@@ -197,76 +197,46 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       return { policiais: [], comandante: null };
     }
 
-    // Normaliza — colapsa múltiplos espaços/quebras
-    const norm = text.replace(/\r/g, "\n");
-    const lines = norm.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
-
-    // Regex de RE PMESP: 5 a 7 dígitos + "-" + 1 dígito, ex: 250044-2
-    const reRe = /(\d{5,7}-[A-Z0-9])/;
-    // Regex de OPM (aparece após o nome), ex: 7.BPM/I 3.CIA PM, 7ºBPM/I - 3ª CIA PM
-    const opmRe = /(\d+\.?º?\s?\.?BPM[^\s].*?(?:CIA PM|CIA|BPM\/[A-Z]))|(\d+\.CIA PM)/i;
+    // O unpdf devolve o texto sem preservar colunas — vira uma única linha grande
+    // com os campos "quebrados" na ordem visual do PDF (títulos e valores misturados).
+    // Por isso o parser é global (regex sobre a string toda), não linha-a-linha.
+    const raw = text.replace(/\s+/g, " ");
 
     type Item = { posto_graduacao: string; re: string; nome: string; opm?: string };
     const policiais: Item[] = [];
     const seen = new Set<string>();
 
-    // Encontra bloco entre cabeçalho da tabela ("Nº Posto") e "Quantidade:"
-    const startIdx = lines.findIndex((l) => /Posto\s*\/?\s*Gradua/i.test(l));
-    const endIdx = lines.findIndex((l, i) => i > startIdx && /^Quantidade\s*:/i.test(l));
-    const range = startIdx >= 0
-      ? lines.slice(startIdx + 1, endIdx > startIdx ? endIdx : lines.length)
-      : lines;
+    // Cada linha da tabela vira o padrão:
+    //   [nº opcional] POSTO_PM  RE(99999-X)  NOME_MAIÚSCULAS  OPM(N.BPM/X ...)  HH:MM
+    // Ex.: "CABO PM 152083-A ALEXSANDER NOVAIS MARTINS DE OLIVE 55.BPM/I 2.CIA 08:00"
+    const rowRe =
+      /((?:\d+\s*[°º.]?\s*)?(?:[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]*?)\s?PM)\s+(\d{5,7}-[A-Z0-9])\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]+?)\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+\d+\.?ª?\s?CIA(?:\s+PM)?)?)\s+\d{1,2}:\d{2}/g;
 
-    for (const line of range) {
-      const m = line.match(reRe);
-      if (!m) continue;
-      const re = m[1];
-      const before = line.slice(0, m.index!).trim();
-      const after = line.slice(m.index! + re.length).trim();
-
-      // Antes do RE: começa com o número da ordem (opcional) + Posto/Graduação
-      const posto = before.replace(/^\d+\s+/, "").trim();
-      if (!posto) continue;
-
-      // Depois do RE: Nome ... OPM ... Horas
-      let nome = after;
-      let opm = "";
-      const opmMatch = after.match(opmRe);
-      if (opmMatch && opmMatch.index !== undefined) {
-        nome = after.slice(0, opmMatch.index).trim();
-        opm = after.slice(opmMatch.index).replace(/\s+\d{1,2}:\d{2}.*$/, "").trim();
-      } else {
-        // fallback: remove hora final e último token se parecer sigla
-        nome = nome.replace(/\s+\d{1,2}:\d{2}.*$/, "").trim();
-      }
-      // Se o "nome" ainda tiver OPM colado no final sem match, tenta cortar em " 7." ou similar
-      nome = nome.replace(/\s+\d+\.\s?BPM.*$/i, "").trim();
-
-      if (!nome || nome.length < 3) continue;
-      const key = `${re}|${nome.toUpperCase()}`;
+    let m: RegExpExecArray | null;
+    while ((m = rowRe.exec(raw)) !== null) {
+      // Remove número de ordem que às vezes gruda no início do posto ("1 SOLDADO PM" -> "SOLDADO PM")
+      const posto = m[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
+      const re = m[2];
+      const nome = m[3].replace(/\s+/g, " ").trim();
+      const opm = m[4].trim();
+      if (!posto || !nome || nome.length < 3) continue;
+      const key = re;
       if (seen.has(key)) continue;
       seen.add(key);
       policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
     }
 
-    // Comandante da Escala: pega bloco após esse rótulo e primeira linha com RE
-    let comandante: { posto_graduacao: string; re: string; nome: string } | null = null;
-    const cmdIdx = lines.findIndex((l) => /Comandante\s+da\s+Escala/i.test(l));
-    if (cmdIdx >= 0) {
-      for (let i = cmdIdx + 1; i < Math.min(cmdIdx + 6, lines.length); i++) {
-        const m = lines[i].match(reRe);
-        if (!m) continue;
-        const re = m[1];
-        const before = lines[i].slice(0, m.index!).trim();
-        const after = lines[i].slice(m.index! + re.length).trim();
-        const posto = before.replace(/^\d+\s+/, "").trim();
-        const nome = after.replace(/\s+\d{1,2}\/\d{1,2}\/\d{2,4}.*$/, "").trim();
-        if (posto && nome) {
-          comandante = { posto_graduacao: posto, re, nome };
+    // Comandante da Escala: no PDF aparece uma segunda ocorrência do mesmo policial.
+    // Como o unpdf embaralha as colunas ("CABO PM RE NOME_COLADO_NO_RE Nome Data ..."),
+    // simplesmente reaproveitamos o primeiro policial da tabela como comandante — que
+    // é o padrão nas escalas DEJEM/Delegada (CABO/SGT no topo comanda a equipe).
+    const comandante = policiais[0]
+      ? {
+          posto_graduacao: policiais[0].posto_graduacao,
+          re: policiais[0].re,
+          nome: policiais[0].nome,
         }
-        break;
-      }
-    }
+      : null;
 
     return { policiais, comandante };
   });
