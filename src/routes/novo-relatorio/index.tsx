@@ -433,7 +433,6 @@ function NovoRelatorio() {
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!askContinue && <TutorialBanner />}
-        {!askContinue && <BuscadorEscala />}
         {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
             <div className="mb-6 text-center">
@@ -441,32 +440,48 @@ function NovoRelatorio() {
                 Iniciar Relatório de Serviço
               </h1>
               <p className="text-sm text-muted-foreground mt-2">
-                Informe o número da escala para começar o preenchimento.
+                Digite o ID da sua escala. O PDF será baixado automaticamente e o preenchimento começa em seguida.
               </p>
             </div>
             <Card>
               <CardContent className="pt-6">
                 <form onSubmit={handleStart} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="escala-id">Número / ID da Escala</Label>
+                    <Label htmlFor="escala-id">ID da Escala</Label>
                     <Input
                       id="escala-id"
                       autoFocus
                       value={escalaId}
                       onChange={(ev) => setEscalaId(ev.target.value)}
-                      placeholder="Ex.: 12345/2026"
+                      placeholder="Ex.: 8585337"
+                      inputMode="numeric"
+                      autoComplete="off"
+                      disabled={baixandoEscala}
                     />
                     {escalaError && (
                       <p className="text-xs text-destructive">{escalaError}</p>
                     )}
                   </div>
-                  <Button type="submit" className="w-full">
-                    Continuar <ArrowRight className="h-4 w-4 ml-2" />
+                  <Button type="submit" className="w-full" disabled={baixandoEscala || !escalaId.trim()}>
+                    {baixandoEscala ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Buscando escala…</>
+                    ) : (
+                      <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-2" /></>
+                    )}
                   </Button>
+                  <button
+                    type="button"
+                    onClick={pularDownload}
+                    disabled={baixandoEscala}
+                    className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                  >
+                    Continuar sem baixar
+                  </button>
                 </form>
               </CardContent>
             </Card>
           </div>
+
         ) : (
           <>
         <div className="mb-6">
