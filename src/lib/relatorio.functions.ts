@@ -16,6 +16,7 @@ const integranteInputSchema = z.object({
   nome: z.string(),
   telefone: z.string(),
   assinatura_png: z.string().max(200_000).optional().default(""),
+  ausente: z.boolean().optional().default(false),
 });
 
 const previewSchema = z.object({
@@ -28,6 +29,7 @@ const previewSchema = z.object({
   hora_termino: z.string(),
   mapa_forca: z.string().optional().default(""),
   protocolo_resultado: z.string().optional().default(""),
+  processo_sei: z.string().optional().default(""),
   oficiais: z.number(),
   pracas: z.number(),
   viaturas_4_rodas: z.number(),
