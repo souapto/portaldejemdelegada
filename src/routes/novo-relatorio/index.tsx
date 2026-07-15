@@ -631,13 +631,25 @@ function Field({
 function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
   const tipo = form.watch("tipo_servico");
+  const subtipo = form.watch("dejem_subtipo");
+  const listarSubtiposFn = useServerFn(listarDejemSubtiposAtivos);
+  const { data: subtiposData } = useQuery({
+    queryKey: ["dejem-subtipos-ativos"],
+    queryFn: () => listarSubtiposFn({}),
+    staleTime: 60_000,
+    enabled: tipo === "DEJEM",
+  });
+  const subtipos = subtiposData?.subtipos ?? [];
   return (
     <div className="space-y-5">
       <div className="space-y-2">
         <Label>Tipo de Serviço</Label>
         <RadioGroup
           value={tipo}
-          onValueChange={(v) => form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true })}
+          onValueChange={(v) => {
+            form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true });
+            if (v !== "DEJEM") form.setValue("dejem_subtipo", "", { shouldValidate: true });
+          }}
           className="grid grid-cols-2 gap-3"
         >
           <label
@@ -666,6 +678,31 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
           </label>
         </RadioGroup>
       </div>
+
+      {tipo === "DEJEM" && (
+        <Field label="Categoria da escala DEJEM" error={e.dejem_subtipo?.message}>
+          <Select
+            value={subtipo || ""}
+            onValueChange={(v) => form.setValue("dejem_subtipo", v, { shouldValidate: true })}
+          >
+            <SelectTrigger>
+              <SelectValue placeholder="Selecione a categoria" />
+            </SelectTrigger>
+            <SelectContent>
+              {subtipos.length === 0 ? (
+                <div className="px-2 py-1.5 text-xs text-muted-foreground">Carregando…</div>
+              ) : (
+                subtipos.map((s) => (
+                  <SelectItem key={s.id} value={s.nome}>
+                    {s.nome}
+                  </SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+        </Field>
+      )}
+
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Número da Escala" error={e.numero_escala?.message}>
           <Input {...form.register("numero_escala")} />
