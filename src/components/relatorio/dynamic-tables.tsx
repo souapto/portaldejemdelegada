@@ -227,11 +227,40 @@ export function EquipeStep({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Posto/Graduação</Label>
-                  <Input {...form.register(`equipe.${index}.posto_graduacao` as const)} />
+                  {(() => {
+                    const current = equipe?.[index]?.posto_graduacao ?? "";
+                    const inList = GRADUACOES_PMESP.includes(current);
+                    return (
+                      <Select
+                        value={current}
+                        onValueChange={(v) =>
+                          form.setValue(`equipe.${index}.posto_graduacao` as const, v, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione a graduação" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {!inList && current && (
+                            <SelectItem value={current}>{current}</SelectItem>
+                          )}
+                          {GRADUACOES_PMESP.map((g) => (
+                            <SelectItem key={g} value={g}>
+                              {g}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    );
+                  })()}
                   {rowErr?.posto_graduacao && (
                     <p className="text-xs text-destructive">{rowErr.posto_graduacao.message}</p>
                   )}
                 </div>
+
                 <div className="space-y-1.5">
                   <Label>RE</Label>
                   <Input {...form.register(`equipe.${index}.re` as const)} />
