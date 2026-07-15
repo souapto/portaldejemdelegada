@@ -66,7 +66,7 @@ const STEP_SCHEMAS = [
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
+  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico"],
