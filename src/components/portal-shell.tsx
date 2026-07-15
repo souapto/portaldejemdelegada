@@ -25,6 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
 
@@ -111,10 +113,10 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
         </Sidebar>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center gap-3 border-b bg-background px-3 sm:px-4">
+          <header className="h-14 flex items-center gap-3 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-4">
             <SidebarTrigger />
-            <div className="flex items-center gap-2 min-w-0 flex-1">
-              <h1 className="text-sm sm:text-base font-semibold truncate">
+            <div className="flex min-w-0 flex-1 items-center gap-3">
+              <h1 className="truncate text-sm font-semibold sm:text-base">
                 Portal DEJEM/Delegada
               </h1>
               {data?.isAdmin ? (
@@ -126,8 +128,14 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
                   Policial
                 </Badge>
               )}
+              <Breadcrumbs
+                items={items}
+                rootHref={data?.isAdmin ? "/admin" : "/app"}
+                rootLabel={data?.isAdmin ? "Administração" : "Portal"}
+              />
             </div>
             {data?.isAdmin ? <NotificationBell /> : null}
+            <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
               <LogOut className="h-4 w-4 sm:mr-2" />
               <span className="hidden sm:inline">Sair</span>
