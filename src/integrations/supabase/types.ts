@@ -335,6 +335,30 @@ export type Database = {
         }
         Relationships: []
       }
+      relatorio_rascunhos: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          etapa: number
+          numero_escala: string
+          payload: Json
+        }
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          etapa?: number
+          numero_escala: string
+          payload: Json
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          etapa?: number
+          numero_escala?: string
+          payload?: Json
+        }
+        Relationships: []
+      }
       relatorios: {
         Row: {
           arquivo_nome: string | null
