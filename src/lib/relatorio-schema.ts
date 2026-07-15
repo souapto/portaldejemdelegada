@@ -1,6 +1,10 @@
 import { z } from "zod";
 
-export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"]);
+// Aceita "" como estado inicial (nada selecionado) mas exige DEJEM/DELEGADA
+// para avançar da etapa 1.
+export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"], {
+  message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)",
+});
 export type TipoServico = z.infer<typeof tipoServicoSchema>;
 
 export const integranteSchema = z.object({
@@ -31,7 +35,8 @@ export const distribuicaoSchema = z.object({
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
 export const step1BaseSchema = z.object({
-  tipo_servico: tipoServicoSchema,
+  // Aceita "" como estado inicial (rascunho), mas é validado abaixo.
+  tipo_servico: z.union([tipoServicoSchema, z.literal("")]),
   dejem_subtipo: z.string().trim().max(80),
   numero_escala: z.string().trim().min(1, "Obrigatório").max(50),
   opm: z.string().trim().min(1, "Obrigatório").max(100),
@@ -40,10 +45,15 @@ export const step1BaseSchema = z.object({
   hora_termino: z.string().min(1, "Obrigatório"),
 });
 
-export const step1Schema = step1BaseSchema.refine(
-  (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
-  { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
-);
+export const step1Schema = step1BaseSchema
+  .refine(
+    (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
+    { path: ["tipo_servico"], message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)" },
+  )
+  .refine(
+    (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
+    { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
+  );
 
 
 export const step2Schema = z.object({
@@ -89,14 +99,22 @@ export const relatorioSchema = step1BaseSchema
   .merge(step6Schema)
   .merge(step7Schema)
   .refine(
+    (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
+    { path: ["tipo_servico"], message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)" },
+  )
+  .refine(
     (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
     { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
   );
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
+// Após validação final, tipo_servico nunca é "".
+export type RelatorioFinal = Omit<RelatorioFormData, "tipo_servico"> & {
+  tipo_servico: TipoServico;
+};
 
 export const defaultRelatorio: RelatorioFormData = {
-  tipo_servico: "DEJEM",
+  tipo_servico: "",
   dejem_subtipo: "",
   numero_escala: "",
   opm: "7°BPM/I",
