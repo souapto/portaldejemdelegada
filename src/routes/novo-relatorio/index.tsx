@@ -394,6 +394,7 @@ function NovoRelatorio() {
         data: { relatorio: values },
       });
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(`${STORAGE_KEY}:progress`);
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
