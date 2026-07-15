@@ -184,6 +184,7 @@ function RelatorioDetalhePage() {
             <Info label="Protocolo" value={relatorio.protocolo} />
             <Info label="Data" value={fmtDateOnly(relatorio.data_servico)} />
             <Info label="Horário" value={`${fmtHora(relatorio.hora_inicio)} – ${fmtHora(relatorio.hora_termino)}`} />
+            <Info label="Processo SEI" value={relatorio.processo_sei ?? "—"} />
           </Section>
 
           <Section title="Efetivo">
