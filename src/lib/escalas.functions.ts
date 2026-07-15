@@ -211,8 +211,11 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     // Cada linha da tabela vira o padrão:
     //   [nº opcional] POSTO_PM  RE(99999-X)  NOME_MAIÚSCULAS  OPM(N.BPM/X ...)  HH:MM
     // Ex.: "CABO PM 152083-A ALEXSANDER NOVAIS MARTINS DE OLIVE 55.BPM/I 2.CIA 08:00"
+    // OPM começa em "N.BPM" / "N BPM" / "Nº BPM" e vai até o próximo delimitador
+    // (HH:MM, "Quantidade", "Comandante", fim de string). Assim cobrimos variações
+    // como "7.BPM/I EM", "55.BPM/I 2.CIA PM", "10.BPM/M", etc.
     const rowRe =
-      /((?:\d+\s*[°º.]?\s*)?(?:[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]*?)\s?PM)\s+(\d{5,7}-[A-Z0-9])\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]+?)\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+\d+\.?ª?\s?CIA(?:\s+PM)?)?)\s+\d{1,2}:\d{2}/g;
+      /((?:\d+\s*[°º.]?\s*)?(?:[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]*?)\s?PM)\s+(\d{5,7}-[A-Z0-9])\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]+?)\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+[A-Z0-9º.ª\/]+(?:\s+[A-Z0-9º.ª\/]+)*?)?)\s*(?=\d{1,2}:\d{2}|Quantidade|Comandante|$)/g;
 
     let m: RegExpExecArray | null;
     while ((m = rowRe.exec(raw)) !== null) {
