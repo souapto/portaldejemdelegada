@@ -1,26 +1,40 @@
-## Plano
+## Objetivo
 
-1. **Garantir transparência real da assinatura**
-   - Ajustar a exportação da assinatura para recortar somente a área desenhada, mantendo o PNG transparente.
-   - Evitar que partes vazias do canvas sejam salvas junto com a assinatura e virem um “retângulo” sobre o PDF.
+Coletar dois números no formulário e imprimi-los nos campos em branco já existentes no PDF (frente a "MAPA FORÇA SICOORDOP:" e "PROTOCOLO DE RESULTADO:").
 
-2. **Reduzir o tamanho da assinatura**
-   - Diminuir a escala atual usada no relatório e na escala anexada.
-   - Manter a assinatura maior que antes, mas sem exagero e sem cobrir informações do PDF.
+## Fluxo
 
-3. **Corrigir o alinhamento na linha**
-   - Desenhar a assinatura usando uma âncora consistente próxima à linha do campo.
-   - Ajustar separadamente:
-     - assinaturas dos integrantes no relatório;
-     - assinatura do chefe no relatório;
-     - assinatura do chefe na escala original anexada.
+1. **Etapa 1 (Identificação)** — adicionar `mapa_forca` como campo **opcional** (aceita vazio).
+2. **Nova etapa antes do Chefe de Escala** — "MAPA FORÇA / PROTOCOLO":
+   - `mapa_forca` (obrigatório, somente dígitos, pré-preenchido se informado na etapa 1).
+   - `protocolo_resultado` (obrigatório, somente dígitos).
+   - Bloqueia avanço se algum estiver vazio ou não numérico.
+3. Etapa do Chefe de Escala e envio permanecem como estão.
 
-4. **Compatibilidade com assinaturas antigas**
-   - Mesmo que uma assinatura antiga tenha fundo branco, tentar tratar/remover o branco ao inserir no PDF para reduzir o problema.
-   - Ainda assim, assinaturas refeitas após a correção ficarão melhores porque já serão salvas transparentes e recortadas.
+## Alterações técnicas
 
-5. **Verificação**
-   - Gerar/inspecionar o resultado visual do PDF após a alteração para confirmar:
-     - sem quadrado branco cobrindo texto/linha;
-     - assinatura menor;
-     - assinatura posicionada sobre a linha, como se tivesse sido feita direto no PDF.
+- **`src/lib/relatorio-schema.ts`**
+  - Adicionar `mapa_forca` e `protocolo_resultado` ao `step1BaseSchema` como string opcional aceitando apenas dígitos.
+  - Novo `stepMapaSchema` exigindo ambos preenchidos (`.regex(/^\d+$/)`).
+  - Incluir no `relatorioSchema` final com `.refine` garantindo ambos obrigatórios antes do envio.
+  - Atualizar `defaultRelatorio` com valores `""`.
+
+- **`src/routes/novo-relatorio/index.tsx`** (wizard)
+  - Etapa 1: novo input opcional "MAPA FORÇA SICOORDOP" (numérico).
+  - Inserir nova etapa "Mapa Força / Protocolo" antes da atual etapa do Chefe (renumerar etapas e ajustar `step-indicator`).
+  - Validar com `stepMapaSchema` antes de avançar.
+
+- **`src/lib/relatorio.functions.ts`**
+  - `previewSchema` e `submitRelatorio`: aceitar/persistir `mapa_forca` e `protocolo_resultado`.
+  - Insert em `relatorios` já mapeando para as colunas existentes (`mapa_forca`, `protocolo_resultado` — já no banco).
+  - Passar ambos para `generateRelatorioPdf`.
+
+- **`src/lib/pdf/relatorio-template.ts`**
+  - Receber `mapa_forca` e `protocolo_resultado` e desenhá-los como texto sobre os espaços em branco existentes ao lado de "MAPA FORÇA SICOORDOP:" e "PROTOCOLO DE RESULTADO:" (ajuste de coordenadas nos rótulos já renderizados).
+
+- **`src/components/relatorio/step-indicator.tsx`** — adicionar rótulo da nova etapa.
+
+## Fora de escopo
+
+- Não altera banco (colunas já existem).
+- Não altera visualização admin nem consulta pública (dados aparecerão automaticamente no PDF).
