@@ -162,6 +162,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         observacoes: values.observacoes || null,
         mapa_forca: values.mapa_forca || null,
         protocolo_resultado: values.protocolo_resultado || null,
+        processo_sei: values.processo_sei || null,
         chefe_escala_posto: values.chefe_escala_posto,
         chefe_escala_nome: values.chefe_escala_nome,
         usuario_id: null,
@@ -179,6 +180,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         re: integrante.re,
         nome: integrante.nome,
         telefone: integrante.telefone,
+        ausente: !!integrante.ausente,
         relatorio_id: relatorioId,
       })),
     );
