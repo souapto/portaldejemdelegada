@@ -130,6 +130,20 @@ function NovoRelatorio() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
+  const [confirmCancel, setConfirmCancel] = useState(false);
+
+  function cancelarPreenchimento() {
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    form.reset(defaultRelatorio);
+    setEscalaId("");
+    setEscalaError(null);
+    setStep(0);
+    setMaxReached(0);
+    setSugestoesEscala([]);
+    setStarted(false);
+    setConfirmCancel(false);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  }
 
   const form = useForm<RelatorioFormData>({
     resolver: zodResolver(relatorioSchema) as never,
