@@ -87,6 +87,33 @@ export type Database = {
           },
         ]
       }
+      dejem_subtipos: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          criado_por: string | null
+          id: string
+          nome: string
+          ordem: number
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
       distribuicao: {
         Row: {
           equipe: string | null
@@ -279,6 +306,7 @@ export type Database = {
           coordenador_posto: string | null
           criado_em: string
           data_servico: string | null
+          dejem_subtipo: string | null
           enviado_em: string
           historico: string | null
           hora_inicio: string | null
@@ -307,6 +335,7 @@ export type Database = {
           coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          dejem_subtipo?: string | null
           enviado_em?: string
           historico?: string | null
           hora_inicio?: string | null
@@ -335,6 +364,7 @@ export type Database = {
           coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          dejem_subtipo?: string | null
           enviado_em?: string
           historico?: string | null
           hora_inicio?: string | null
