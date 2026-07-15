@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
@@ -551,35 +552,9 @@ function NovoRelatorio() {
                   </p>
                 </DialogHeader>
                 <div className="flex-1 bg-muted overflow-hidden relative">
-                  {previewUrl && (
-                    <object
-                      data={previewUrl}
-                      type="application/pdf"
-                      className="w-full h-full"
-                      aria-label="Pré-visualização do PDF"
-                    >
-                      <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center">
-                        <FileText className="h-10 w-10 text-muted-foreground" />
-                        <p className="text-sm text-muted-foreground max-w-sm">
-                          Seu navegador (comum em celulares) não exibe PDF embutido.
-                          Use os botões abaixo para abrir ou baixar o arquivo.
-                        </p>
-                        <div className="flex flex-wrap gap-2 justify-center">
-                          <Button type="button" size="sm" onClick={() => window.open(previewUrl, "_blank", "noopener")}>
-                            Abrir em nova aba
-                          </Button>
-                          <a
-                            href={previewUrl}
-                            download="pre-visualizacao-relatorio.pdf"
-                            className="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 border border-input bg-background hover:bg-accent"
-                          >
-                            Baixar PDF
-                          </a>
-                        </div>
-                      </div>
-                    </object>
-                  )}
+                  {previewUrl && <PdfInlineViewer url={previewUrl} />}
                 </div>
+
                 <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
                   <div className="flex gap-2 flex-wrap">
                     <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
