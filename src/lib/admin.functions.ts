@@ -562,3 +562,100 @@ export const listUsuariosAdmin = createServerFn({ method: "POST" })
       })),
     };
   });
+
+// ============= ZIP em lote =============
+// Limite para evitar sobrecarga (~100 PDFs * ~1MB médio = ~100MB → base64 ~135MB).
+const ZIP_MAX = 100;
+
+const zipSchema = z.object({
+  ids: z.array(z.string().uuid()).min(1).max(ZIP_MAX),
+});
+
+export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => zipSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { zipSync } = await import("fflate");
+    const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
+
+    const { data: rels, error } = await supabaseAdmin
+      .from("relatorios")
+      .select("id, codigo_relatorio, arquivo_nome, data_servico")
+      .in("id", data.ids);
+    if (error) throw new Error(error.message);
+    if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");
+
+    const usedNames = new Set<string>();
+    const files: Record<string, Uint8Array> = {};
+    const skipped: string[] = [];
+
+    for (const r of rels) {
+      const path = `${r.codigo_relatorio}.pdf`;
+      let bytes: Uint8Array | null = null;
+
+      // 1) Tenta baixar do storage
+      const dl = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
+      if (dl.data) {
+        bytes = new Uint8Array(await dl.data.arrayBuffer());
+      } else {
+        // 2) Regenerar sob demanda se não existir
+        try {
+          await gerarRelatorioPdfById(r.id);
+          const retry = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
+          if (retry.data) bytes = new Uint8Array(await retry.data.arrayBuffer());
+        } catch {
+          // ignora — vai para skipped
+        }
+      }
+      if (!bytes) {
+        skipped.push(r.codigo_relatorio);
+        continue;
+      }
+
+      let name = sanitizeFilename(r.arquivo_nome || `${r.codigo_relatorio}.pdf`);
+      // Dedup: sufixo _1, _2 se colidir
+      if (usedNames.has(name)) {
+        const base = name.replace(/\.pdf$/i, "");
+        let n = 1;
+        while (usedNames.has(`${base}_${n}.pdf`)) n++;
+        name = `${base}_${n}.pdf`;
+      }
+      usedNames.add(name);
+      files[name] = bytes;
+    }
+
+    const includedCount = Object.keys(files).length;
+    if (includedCount === 0) throw new Error("Nenhum PDF pôde ser baixado");
+
+    const zipped = zipSync(files, { level: 6 });
+
+    // base64 encode em chunks
+    let binary = "";
+    const chunk = 0x8000;
+    for (let i = 0; i < zipped.length; i += chunk) {
+      binary += String.fromCharCode(...zipped.subarray(i, i + chunk));
+    }
+    const base64 = btoa(binary);
+
+    const today = new Date().toISOString().slice(0, 10);
+    const zipFilename = `escalas_${today}_${includedCount}.zip`;
+
+    void logAdminAction({
+      adminId: context.userId,
+      acao: "baixar_zip_relatorios",
+      metadata: {
+        solicitados: data.ids.length,
+        incluidos: includedCount,
+        ignorados: skipped,
+      },
+    });
+
+    return {
+      zip_base64: base64,
+      filename: zipFilename,
+      included: includedCount,
+      skipped,
+    };
+  });
