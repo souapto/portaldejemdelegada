@@ -156,17 +156,20 @@ export async function mergeEscalaWithRelatorio(opts: {
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
           if (pw > ph) {
-            const box = {
+            const detected = await detectChefeSigBox(opts.escalaBytes, pw, ph);
+            const box = detected ?? {
               x: pw * (CHEFE_SIG_BOX.x / REF_W),
               y: ph * (CHEFE_SIG_BOX.y / REF_H),
               w: pw * (CHEFE_SIG_BOX.w / REF_W),
               h: ph * (CHEFE_SIG_BOX.h / REF_H),
             };
-            // Assinatura recortada e transparente, menor, ancorada pela base
-            // na linha do campo para parecer escrita diretamente no PDF.
-            const SIG_SCALE = 1.25;
+            // Assinatura contida na caixa (sem upscale), ancorada pela base
+            // na linha do campo, logo abaixo do rótulo "Assinatura".
             const pad = 1;
-            const scaled = png.scaleToFit((box.w - pad * 2) * SIG_SCALE, (box.h - pad * 2) * SIG_SCALE);
+            const scaled = png.scaleToFit(
+              Math.max(box.w - pad * 2, 1),
+              Math.max(box.h - pad * 2, 1),
+            );
             last.drawImage(png, {
               x: box.x + (box.w - scaled.width) / 2,
               y: box.y + pad,
