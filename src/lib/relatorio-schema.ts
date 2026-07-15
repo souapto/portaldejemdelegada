@@ -99,14 +99,22 @@ export const relatorioSchema = step1BaseSchema
   .merge(step6Schema)
   .merge(step7Schema)
   .refine(
+    (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
+    { path: ["tipo_servico"], message: "Selecione o tipo de serviço (DEJEM ou DELEGADA)" },
+  )
+  .refine(
     (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
     { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
   );
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
+// Após validação final, tipo_servico nunca é "".
+export type RelatorioFinal = Omit<RelatorioFormData, "tipo_servico"> & {
+  tipo_servico: TipoServico;
+};
 
 export const defaultRelatorio: RelatorioFormData = {
-  tipo_servico: "DEJEM",
+  tipo_servico: "",
   dejem_subtipo: "",
   numero_escala: "",
   opm: "7°BPM/I",
