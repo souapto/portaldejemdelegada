@@ -79,6 +79,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       observacoes: data.observacoes ?? null,
       mapa_forca: data.mapa_forca || null,
       protocolo_resultado: data.protocolo_resultado || null,
+      processo_sei: data.processo_sei || null,
       chefe_escala_posto: data.chefe_escala_posto,
       chefe_escala_nome: data.chefe_escala_nome,
       chefe_escala_assinatura: data.chefe_escala_assinatura || null,
@@ -89,6 +90,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
         nome: m.nome,
         telefone: m.telefone,
         assinatura_png: m.assinatura_png || null,
+        ausente: !!m.ausente,
       })),
       distribuicao: data.distribuicao,
     });
