@@ -136,9 +136,8 @@ function normalizeSort(v: string): Sort {
     : "recentes";
 }
 function normalizePeriodo(v: string): Periodo {
-  return (["HOJE", "7D", "30D", "MES", "ANO"] as const).includes(v as Periodo)
-    ? (v as Periodo)
-    : "TODOS";
+  const allowed: readonly Periodo[] = ["TODOS", "HOJE", "7D", "30D", "MES", "ANO"];
+  return (allowed as readonly string[]).includes(v) ? (v as Periodo) : "TODOS";
 }
 
 function RelatoriosPage() {
@@ -166,7 +165,7 @@ function RelatoriosPage() {
   const searchDebounced = useDebounce(searchInput, 300);
   useEffect(() => {
     if (searchDebounced !== search) {
-      navigate({ search: (prev) => ({ ...prev, q: searchDebounced, page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, q: searchDebounced, page: 1 }), replace: true });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchDebounced]);
@@ -174,9 +173,9 @@ function RelatoriosPage() {
   const [filtersOpen, setFiltersOpen] = useState(true);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
-  function setField<K extends keyof z.infer<typeof searchSchema>>(k: K, v: z.infer<typeof searchSchema>[K], resetPage = true) {
+  function setField<K extends keyof RelatoriosSearch>(k: K, v: RelatoriosSearch[K], resetPage = true) {
     navigate({
-      search: (prev) => ({ ...prev, [k]: v, ...(resetPage ? { page: 1 } : {}) }),
+      search: (prev: RelatoriosSearch) => ({ ...prev, [k]: v, ...(resetPage ? { page: 1 } : {}) }),
       replace: true,
     });
   }
@@ -185,24 +184,24 @@ function RelatoriosPage() {
   function aplicarPeriodo(p: Periodo) {
     const now = new Date();
     if (p === "TODOS") {
-      navigate({ search: (prev) => ({ ...prev, periodo: "TODOS", di: "", df: "", ano: "", mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: "TODOS", di: "", df: "", ano: "", mes: "", page: 1 }), replace: true });
       return;
     }
     if (p === "HOJE") {
       const t = toISO(now);
-      navigate({ search: (prev) => ({ ...prev, periodo: p, di: t, df: t, ano: "", mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: t, df: t, ano: "", mes: "", page: 1 }), replace: true });
     } else if (p === "7D") {
       const from = new Date(now); from.setDate(now.getDate() - 6);
-      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
     } else if (p === "30D") {
       const from = new Date(now); from.setDate(now.getDate() - 29);
-      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(now), ano: "", mes: "", page: 1 }), replace: true });
     } else if (p === "MES") {
       const from = new Date(now.getFullYear(), now.getMonth(), 1);
       const to = new Date(now.getFullYear(), now.getMonth() + 1, 0);
-      navigate({ search: (prev) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(to), ano: "", mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: toISO(from), df: toISO(to), ano: "", mes: "", page: 1 }), replace: true });
     } else if (p === "ANO") {
-      navigate({ search: (prev) => ({ ...prev, periodo: p, di: "", df: "", ano: String(now.getFullYear()), mes: "", page: 1 }), replace: true });
+      navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: "", df: "", ano: String(now.getFullYear()), mes: "", page: 1 }), replace: true });
     }
   }
 
@@ -444,7 +443,7 @@ function RelatoriosPage() {
                   <Input
                     type="date"
                     value={dataInicio}
-                    onChange={(e) => navigate({ search: (prev) => ({ ...prev, di: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
+                    onChange={(e) => navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, di: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
                   />
                 </div>
                 <div>
@@ -452,14 +451,14 @@ function RelatoriosPage() {
                   <Input
                     type="date"
                     value={dataFim}
-                    onChange={(e) => navigate({ search: (prev) => ({ ...prev, df: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
+                    onChange={(e) => navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, df: e.target.value, periodo: "TODOS", page: 1 }), replace: true })}
                   />
                 </div>
                 <div>
                   <Label className="text-xs">Ano</Label>
                   <Select
                     value={ano || "TODOS"}
-                    onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, ano: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
+                    onValueChange={(v) => navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, ano: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
                   >
                     <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
@@ -474,7 +473,7 @@ function RelatoriosPage() {
                   <Label className="text-xs">Mês</Label>
                   <Select
                     value={mes || "TODOS"}
-                    onValueChange={(v) => navigate({ search: (prev) => ({ ...prev, mes: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
+                    onValueChange={(v) => navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, mes: v === "TODOS" ? "" : v, periodo: "TODOS", page: 1 }), replace: true })}
                   >
                     <SelectTrigger><SelectValue placeholder="Todos" /></SelectTrigger>
                     <SelectContent>
