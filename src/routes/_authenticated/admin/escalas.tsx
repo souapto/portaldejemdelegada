@@ -239,6 +239,17 @@ function AdminEscalasPage() {
                 className="pl-8"
               />
             </div>
+            <Select value={grupoFiltro} onValueChange={setGrupoFiltro}>
+              <SelectTrigger className="sm:w-56">
+                <SelectValue placeholder="Grupo (pasta)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TODOS">Todos os grupos</SelectItem>
+                {grupos.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Tabs value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
               <TabsList>
                 <TabsTrigger value="TODOS">Todos</TabsTrigger>
@@ -257,6 +268,7 @@ function AdminEscalasPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>Arquivo</TableHead>
                   <TableHead>Tipo</TableHead>
+                  <TableHead>Grupo</TableHead>
                   <TableHead>Tamanho</TableHead>
                   <TableHead>Enviado em</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
@@ -264,11 +276,13 @@ function AdminEscalasPage() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
                 ) : escalasFiltradas.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                 ) : (
-                  escalasFiltradas.map((e) => (
+                  escalasFiltradas.map((e) => {
+                    const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
+                    return (
                     <TableRow key={e.id}>
                       <TableCell className="font-mono">{e.codigo}</TableCell>
                       <TableCell className="max-w-[380px] truncate">
@@ -283,6 +297,16 @@ function AdminEscalasPage() {
                         ) : e.tipo === "DEJEM" ? (
                           <Badge variant="secondary">DEJEM</Badge>
                         ) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {grupoNome ? (
+                          <Badge variant="outline" className="font-normal">
+                            <FolderTree className="h-3 w-3 mr-1" />
+                            {grupoNome}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
                       <TableCell>{fmtDate(e.enviado_em)}</TableCell>
@@ -305,7 +329,8 @@ function AdminEscalasPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -323,6 +348,8 @@ function UploadCard({
   accent,
   inputRef,
   uploading,
+  disabled = false,
+  disabledHint,
   onChange,
 }: {
   tipo: Tipo;
@@ -331,9 +358,12 @@ function UploadCard({
   accent: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   uploading: boolean;
+  disabled?: boolean;
+  disabledHint?: string;
   onChange: (files: FileList | null) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
+  const blocked = uploading || disabled;
 
   function filterPdfs(list: FileList | File[]): FileList | null {
     const files = Array.from(list).filter(
