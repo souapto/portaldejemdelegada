@@ -2,8 +2,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send, Shield } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -384,14 +385,14 @@ function NovoRelatorio() {
       <header className="border-b bg-background sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/novo-relatorio" className="flex items-center gap-2">
-            <div className="h-8 w-8 rounded-lg bg-primary grid place-items-center text-primary-foreground">
-              <Shield className="h-4 w-4" />
+            <div className="h-8 w-8 rounded-lg bg-primary grid place-items-center text-primary-foreground overflow-hidden">
+              <img src={logo7bc.url} alt="" className="h-5 w-5 object-contain" />
             </div>
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
           <Button asChild variant="outline" size="sm">
             <Link to="/auth">
-              <Shield className="h-4 w-4 mr-1.5" /> Área do Administrador
+              <img src={logo7bc.url} alt="" className="h-4 w-4 mr-1.5 object-contain" /> Área do Administrador
             </Link>
           </Button>
         </div>
