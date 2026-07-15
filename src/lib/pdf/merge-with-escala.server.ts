@@ -70,12 +70,14 @@ function dataUrlToBytes(input: string): Uint8Array {
   return arr;
 }
 
-// Coordenadas medidas no PDF paisagem 862×616pt (escala PMESP).
-// A célula "Assinatura" da linha "Comandante da Escala" fica na parte inferior-direita.
-// Origem em pdf-lib é bottom-left.
-const CHEFE_SIG_BOX = { x: 620, y: 280, w: 230, h: 40 };
-const REF_W = 842;
-const REF_H = 595;
+// Coordenadas medidas no PDF paisagem PMESP (referência 862.45 × 616.45 pt).
+// A célula "Assinatura" do "Comandante da Escala" tem um traço horizontal
+// impresso em top=314.7 (pdf-lib y = 616.45 - 314.7 = 301.75) indo de
+// x=569.4 até x=727.8. A assinatura deve pousar EM CIMA desse traço,
+// ocupando o espaço logo abaixo da palavra "Assinatura" (divisória em y=319).
+const CHEFE_SIG_BOX = { x: 569.4, y: 302, w: 158.4, h: 17 };
+const REF_W = 862.45;
+const REF_H = 616.45;
 
 /**
  * Mescla o PDF da escala (se disponível) com o do relatório.
