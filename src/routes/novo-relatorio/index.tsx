@@ -288,6 +288,17 @@ function NovoRelatorio() {
     return () => clearTimeout(t);
   }, [watched]);
 
+  // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
+  useEffect(() => {
+    if (!started) return;
+    try {
+      localStorage.setItem(
+        `${STORAGE_KEY}:progress`,
+        JSON.stringify({ step, maxReached }),
+      );
+    } catch { /* ignore */ }
+  }, [step, maxReached, started]);
+
   const oficiais = Number(form.watch("oficiais")) || 0;
   const pracas = Number(form.watch("pracas")) || 0;
   const totalEfetivo = oficiais + pracas;
