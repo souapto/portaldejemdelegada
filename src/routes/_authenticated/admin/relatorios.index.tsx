@@ -44,6 +44,7 @@ import {
   listRelatoriosAdmin,
   getRelatorioPdfAdmin,
   exportRelatoriosAdmin,
+  zipRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
 type RelatoriosSearch = {
