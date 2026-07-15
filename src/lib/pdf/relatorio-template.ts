@@ -36,6 +36,8 @@ export interface RelatorioPdfData {
   viaturas_2_rodas: number;
   historico: string;
   observacoes: string | null;
+  mapa_forca?: string | null;
+  protocolo_resultado?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
   chefe_escala_assinatura?: string | null;
@@ -446,20 +448,45 @@ function drawHistorico(ctx: Ctx) {
   const mfH = 14;
   ensureSpace(ctx, mfH);
   y = ctx.y - mfH;
-  rect(ctx.page, MARGIN, y, CONTENT_W / 2, mfH);
-  drawTextInBox(ctx.page, "MAPA FORÇA SICOORDOP:", MARGIN, y, CONTENT_W / 2, mfH, ctx.bold, 8, "left");
-  rect(ctx.page, MARGIN + CONTENT_W / 2, y, CONTENT_W / 2, mfH);
-  drawTextInBox(
-    ctx.page,
-    "PROTOCOLO DE RESULTADO:",
-    MARGIN + CONTENT_W / 2,
-    y,
-    CONTENT_W / 2,
-    mfH,
-    ctx.bold,
-    8,
-    "left",
-  );
+  const half = CONTENT_W / 2;
+  const mfLabel = "MAPA FORÇA SICOORDOP:";
+  const prLabel = "PROTOCOLO DE RESULTADO:";
+  const mfVal = ctx.data.mapa_forca ? ` ${ctx.data.mapa_forca}` : "";
+  const prVal = ctx.data.protocolo_resultado ? ` ${ctx.data.protocolo_resultado}` : "";
+  rect(ctx.page, MARGIN, y, half, mfH);
+  const mfLabelW = textWidth(ctx.bold, safe(mfLabel), 8);
+  drawTextInBox(ctx.page, mfLabel, MARGIN, y, half, mfH, ctx.bold, 8, "left");
+  if (mfVal) {
+    drawTextInBox(
+      ctx.page,
+      mfVal.trim(),
+      MARGIN + 3 + mfLabelW + 4,
+      y,
+      half - (mfLabelW + 10),
+      mfH,
+      ctx.font,
+      9,
+      "left",
+      0,
+    );
+  }
+  rect(ctx.page, MARGIN + half, y, half, mfH);
+  const prLabelW = textWidth(ctx.bold, safe(prLabel), 8);
+  drawTextInBox(ctx.page, prLabel, MARGIN + half, y, half, mfH, ctx.bold, 8, "left");
+  if (prVal) {
+    drawTextInBox(
+      ctx.page,
+      prVal.trim(),
+      MARGIN + half + 3 + prLabelW + 4,
+      y,
+      half - (prLabelW + 10),
+      mfH,
+      ctx.font,
+      9,
+      "left",
+      0,
+    );
+  }
   ctx.y = y;
 }
 

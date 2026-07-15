@@ -43,6 +43,20 @@ export const step1BaseSchema = z.object({
   data_servico: z.string().min(1, "Obrigatório"),
   hora_inicio: z.string().min(1, "Obrigatório"),
   hora_termino: z.string().min(1, "Obrigatório"),
+  mapa_forca: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "Apenas números")
+    .optional()
+    .default(""),
+  protocolo_resultado: z
+    .string()
+    .trim()
+    .max(30)
+    .regex(/^\d*$/, "Apenas números")
+    .optional()
+    .default(""),
 });
 
 export const step1Schema = step1BaseSchema
@@ -90,6 +104,18 @@ export const step7Schema = z.object({
     .min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
 });
 
+export const stepMapaSchema = z.object({
+  mapa_forca: z
+    .string()
+    .trim()
+    .min(1, "Informe o número do MAPA FORÇA SICOORDOP")
+    .regex(/^\d+$/, "Apenas números"),
+  protocolo_resultado: z
+    .string()
+    .trim()
+    .min(1, "Informe o número do PROTOCOLO DE RESULTADO")
+    .regex(/^\d+$/, "Apenas números"),
+});
 
 export const relatorioSchema = step1BaseSchema
   .merge(step2Schema)
@@ -105,7 +131,15 @@ export const relatorioSchema = step1BaseSchema
   .refine(
     (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
     { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
-  );
+  )
+  .refine((v) => !!v.mapa_forca && /^\d+$/.test(v.mapa_forca), {
+    path: ["mapa_forca"],
+    message: "Informe o número do MAPA FORÇA SICOORDOP",
+  })
+  .refine((v) => !!v.protocolo_resultado && /^\d+$/.test(v.protocolo_resultado), {
+    path: ["protocolo_resultado"],
+    message: "Informe o número do PROTOCOLO DE RESULTADO",
+  });
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 // Após validação final, tipo_servico nunca é "".
@@ -121,6 +155,8 @@ export const defaultRelatorio: RelatorioFormData = {
   data_servico: "",
   hora_inicio: "",
   hora_termino: "",
+  mapa_forca: "",
+  protocolo_resultado: "",
   oficiais: 0,
   pracas: 0,
   viaturas_4_rodas: 0,

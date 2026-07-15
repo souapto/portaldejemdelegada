@@ -35,6 +35,7 @@ import {
   step5Schema,
   step6Schema,
   step7Schema,
+  stepMapaSchema,
   STORAGE_KEY,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
@@ -51,6 +52,7 @@ const STEP_LABELS = [
   "Histórico",
   "Observações",
   "Distribuição",
+  "Mapa Força",
   "Responsáveis",
   "Revisão",
 ];
@@ -62,16 +64,18 @@ const STEP_SCHEMAS = [
   step4Schema,
   step5Schema,
   step6Schema,
+  stepMapaSchema,
   step7Schema,
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
+  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino", "mapa_forca"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico"],
   ["observacoes"],
   ["distribuicao"],
+  ["mapa_forca", "protocolo_resultado"],
   ["chefe_escala_posto", "chefe_escala_nome", "chefe_escala_assinatura"],
 ];
 
@@ -342,6 +346,8 @@ function NovoRelatorio() {
           data_servico: v.data_servico,
           hora_inicio: v.hora_inicio,
           hora_termino: v.hora_termino,
+          mapa_forca: v.mapa_forca || "",
+          protocolo_resultado: v.protocolo_resultado || "",
           oficiais: v.oficiais,
           pracas: v.pracas,
           viaturas_4_rodas: v.viaturas_4_rodas,
@@ -512,8 +518,9 @@ function NovoRelatorio() {
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} />}
-                {step === 6 && <Step7 form={form} />}
-                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+                {step === 6 && <StepMapa form={form} />}
+                {step === 7 && <Step7 form={form} />}
+                {step === 8 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
               </CardContent>
             </Card>
 
@@ -717,6 +724,56 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             <Input type="time" {...form.register("hora_termino")} />
           </Field>
         </div>
+        <Field
+          label="MAPA FORÇA SICOORDOP (opcional)"
+          error={e.mapa_forca?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("mapa_forca")}
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Você poderá informar/atualizar este número na etapa "Mapa Força".
+          </p>
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+  const e = form.formState.errors;
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="font-semibold">MAPA FORÇA e PROTOCOLO DE RESULTADO</h3>
+        <p className="text-sm text-muted-foreground">
+          Informe os números do MAPA FORÇA SICOORDOP e do PROTOCOLO DE RESULTADO.
+          Ambos são obrigatórios e aparecerão no PDF do relatório.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field
+          label="MAPA FORÇA SICOORDOP *"
+          error={e.mapa_forca?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("mapa_forca")}
+          />
+        </Field>
+        <Field
+          label="PROTOCOLO DE RESULTADO *"
+          error={e.protocolo_resultado?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("protocolo_resultado")}
+          />
+        </Field>
       </div>
     </div>
   );
@@ -996,7 +1053,12 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="7. Chefe de Escala" onEdit={() => onEdit(6)}>
+      <ReviewSection title="7. Mapa Força / Protocolo" onEdit={() => onEdit(6)}>
+        <Row label="MAPA FORÇA SICOORDOP" value={values.mapa_forca} />
+        <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
+      </ReviewSection>
+
+      <ReviewSection title="8. Chefe de Escala" onEdit={() => onEdit(7)}>
         <Row label="Chefe" value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`} />
         <div className="pt-2">
           {values.chefe_escala_assinatura ? (
