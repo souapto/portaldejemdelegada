@@ -5,12 +5,23 @@ import { PDFDocument, degrees } from "pdf-lib";
  * Returns null if none is found or download fails.
  */
 export async function fetchEscalaBytes(numeroEscala: string): Promise<Uint8Array | null> {
+  const info = await fetchEscalaInfo(numeroEscala);
+  return info?.bytes ?? null;
+}
+
+/**
+ * Same as fetchEscalaBytes but also returns the original filename ("nome_arquivo")
+ * so we can preserve it when saving the merged final PDF.
+ */
+export async function fetchEscalaInfo(
+  numeroEscala: string,
+): Promise<{ bytes: Uint8Array; nomeArquivo: string | null } | null> {
   const codigo = numeroEscala.replace(/[^A-Za-z0-9]/g, "");
   if (!codigo) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
   const { data: row, error } = await supabaseAdmin
     .from("escalas")
-    .select("storage_path")
+    .select("storage_path, nome_arquivo")
     .eq("codigo", codigo)
     .order("enviado_em", { ascending: false })
     .limit(1)
@@ -20,7 +31,10 @@ export async function fetchEscalaBytes(numeroEscala: string): Promise<Uint8Array
     .from("escalas")
     .download(row.storage_path);
   if (dErr || !file) return null;
-  return new Uint8Array(await file.arrayBuffer());
+  return {
+    bytes: new Uint8Array(await file.arrayBuffer()),
+    nomeArquivo: row.nome_arquivo ?? null,
+  };
 }
 
 function dataUrlToBytes(input: string): Uint8Array {
