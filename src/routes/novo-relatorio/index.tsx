@@ -199,10 +199,31 @@ function NovoRelatorio() {
     form.setValue("numero_escala", v, { shouldValidate: false });
     setBaixandoEscala(true);
     try {
-      const res = await buscarEscalaFn({ data: { codigo: v } });
+      const [res, extrai] = await Promise.all([
+        buscarEscalaFn({ data: { codigo: v } }),
+        extrairFn({ data: { codigo: v } }).catch(() => ({ policiais: [], comandante: null })),
+      ]);
       window.open(res.signed_url, "_blank");
       preencherDaEscala(res.nome_arquivo);
-      toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      setSugestoesEscala(lista);
+      if (lista.length > 0) {
+        toast.success(`Escala baixada — ${lista.length} policial(is) identificado(s) na escala`);
+      } else {
+        toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
+      }
       setStarted(true);
     } catch (err) {
       toast.error((err as Error).message);
