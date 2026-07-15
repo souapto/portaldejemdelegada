@@ -33,7 +33,7 @@ export const salvarRascunho = createServerFn({ method: "POST" })
       .upsert(
         {
           numero_escala: data.numero_escala,
-          payload: data.payload,
+          payload: data.payload as never,
           etapa: data.etapa,
           atualizado_em: new Date().toISOString(),
         },
