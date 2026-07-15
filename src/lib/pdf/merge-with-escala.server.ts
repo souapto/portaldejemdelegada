@@ -1,4 +1,5 @@
 import { PDFDocument } from "pdf-lib";
+import { cleanSignaturePngBytes } from "../signature-png";
 
 /**
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
@@ -99,7 +100,7 @@ export async function mergeEscalaWithRelatorio(opts: {
       // Estampa a assinatura do chefe na última página (se coubermos).
       if (opts.chefeAssinaturaPng) {
         try {
-          const pngBytes = dataUrlToBytes(opts.chefeAssinaturaPng);
+          const pngBytes = cleanSignaturePngBytes(dataUrlToBytes(opts.chefeAssinaturaPng));
           const png = await escalaPdf.embedPng(pngBytes);
           const pages = escalaPdf.getPages();
           const last = pages[pages.length - 1];
@@ -111,11 +112,10 @@ export async function mergeEscalaWithRelatorio(opts: {
               w: pw * (CHEFE_SIG_BOX.w / REF_W),
               h: ph * (CHEFE_SIG_BOX.h / REF_H),
             };
-            // Assinatura em ~3x o tamanho da célula, ancorada pela BASE
-            // na linha inferior do campo (não pelo centro), para nunca
-            // ficar abaixo da linha.
-            const SIG_SCALE = 3;
-            const pad = 2;
+            // Assinatura recortada e transparente, menor, ancorada pela base
+            // na linha do campo para parecer escrita diretamente no PDF.
+            const SIG_SCALE = 1.25;
+            const pad = 1;
             const scaled = png.scaleToFit((box.w - pad * 2) * SIG_SCALE, (box.h - pad * 2) * SIG_SCALE);
             last.drawImage(png, {
               x: box.x + (box.w - scaled.width) / 2,
