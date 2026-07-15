@@ -24,6 +24,7 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { NotificationBell } from "@/components/admin/notification-bell";
+import { PortalBottomNav } from "@/components/portal-bottom-nav";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
 
@@ -132,8 +133,9 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
               <span className="hidden sm:inline">Sair</span>
             </Button>
           </header>
-          <main className="flex-1 p-4 sm:p-6">{children}</main>
+          <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6">{children}</main>
         </div>
+        <PortalBottomNav items={items.slice(0, 5)} />
       </div>
     </SidebarProvider>
   );
