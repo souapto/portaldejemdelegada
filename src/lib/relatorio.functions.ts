@@ -1,6 +1,8 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { relatorioSchema } from "@/lib/relatorio-schema";
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+
 
 const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
