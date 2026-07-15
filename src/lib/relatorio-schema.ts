@@ -69,7 +69,7 @@ export const step5Schema = z.object({
 });
 
 export const step6Schema = z.object({
-  distribuicao: z.array(distribuicaoSchema).min(1, "Adicione ao menos 1 equipe"),
+  distribuicao: z.array(distribuicaoSchema).optional().default([]),
 });
 
 export const step7Schema = z.object({
