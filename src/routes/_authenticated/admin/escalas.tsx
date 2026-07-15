@@ -204,224 +204,240 @@ function AdminEscalasPage() {
         </Button>
       </div>
 
-      <Card className="border-primary/30 bg-primary/5">
-        <CardHeader className="pb-3">
-          <CardTitle className="text-base flex items-center gap-2">
-            <FolderTree className="h-4 w-4" /> Grupo (pasta) para as escalas DEJEM
-          </CardTitle>
-          <CardDescription>
-            Escolha em qual pasta as próximas escalas DEJEM enviadas serão arquivadas. Crie ou
-            desative pastas em{" "}
-            <Link to="/admin/escala-grupos" className="underline">Grupos de Escalas</Link>.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <Select value={grupoDejem} onValueChange={setGrupoDejem}>
-            <SelectTrigger className="max-w-sm">
-              <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
-            </SelectTrigger>
-            <SelectContent>
-              {grupos.length === 0 ? (
-                <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                  Nenhum grupo cadastrado.
-                </div>
-              ) : (
-                grupos.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
-                ))
-              )}
-            </SelectContent>
-          </Select>
-        </CardContent>
-      </Card>
+      <Tabs defaultValue="enviar" className="w-full">
+        <TabsList className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex">
+          <TabsTrigger value="enviar" className="gap-2">
+            <UploadCloud className="h-4 w-4" /> Enviar
+          </TabsTrigger>
+          <TabsTrigger value="ultimos" className="gap-2">
+            <Clock className="h-4 w-4" /> Últimos envios
+          </TabsTrigger>
+          <TabsTrigger value="disponiveis" className="gap-2">
+            <FileText className="h-4 w-4" /> Disponíveis
+            <Badge variant="secondary" className="ml-1">{data?.total ?? 0}</Badge>
+          </TabsTrigger>
+        </TabsList>
 
-      <div className="grid gap-4 md:grid-cols-2">
-        <UploadCard
-          tipo="DEJEM"
-          icon={<ShieldCheck className="h-4 w-4" />}
-          exemplo="01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf"
-          accent="border-primary/30 bg-primary/5"
-          inputRef={dejemRef}
-          uploadingCount={uploading.DEJEM}
-          disabled={!grupoDejem}
-          disabledHint="Selecione o grupo (pasta) acima antes de enviar."
-          onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
-        />
-        <UploadCard
-          tipo="DELEGADA"
-          icon={<Siren className="h-4 w-4" />}
-          exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
-          accent="border-amber-500/30 bg-amber-500/5"
-          inputRef={delegadaRef}
-          uploadingCount={uploading.DELEGADA}
-          onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
-        />
-      </div>
-
-      <Card>
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Clock className="h-4 w-4" /> Último envio por pasta/grupo
-          </CardTitle>
-          <CardDescription>
-            Visualize em verde a data/hora do upload mais recente de cada grupo.
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          {ultimoPorGrupo.length === 0 ? (
-            <div className="text-sm text-muted-foreground">Nenhuma escala enviada ainda.</div>
-          ) : (
-            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-              {ultimoPorGrupo.map(([key, item]) => (
-                <div
-                  key={key}
-                  className="rounded-lg border border-green-500/30 bg-green-500/5 p-3 flex items-center justify-between"
-                >
-                  <div className="min-w-0">
-                    <div className="text-sm font-medium truncate">{item.nome}</div>
-                    <div className="text-xs text-muted-foreground">{item.total} arquivo(s)</div>
-                  </div>
-                  <div className="text-right shrink-0">
-                    <div className="text-xs text-muted-foreground">{item.tipo}</div>
-                    <div className="text-sm font-semibold text-green-700">
-                      {item.enviado_em ? fmtDate(item.enviado_em) : "—"}
+        <TabsContent value="enviar" className="space-y-4 mt-4">
+          <Card className="border-primary/30 bg-primary/5">
+            <CardHeader className="pb-3">
+              <CardTitle className="text-base flex items-center gap-2">
+                <FolderTree className="h-4 w-4" /> Grupo (pasta) para as escalas DEJEM
+              </CardTitle>
+              <CardDescription>
+                Escolha em qual pasta as próximas escalas DEJEM enviadas serão arquivadas. Crie ou
+                desative pastas em{" "}
+                <Link to="/admin/escala-grupos" className="underline">Grupos de Escalas</Link>.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Select value={grupoDejem} onValueChange={setGrupoDejem}>
+                <SelectTrigger className="max-w-sm">
+                  <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {grupos.length === 0 ? (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      Nenhum grupo cadastrado.
                     </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+                  ) : (
+                    grupos.map((g) => (
+                      <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                    ))
+                  )}
+                </SelectContent>
+              </Select>
+            </CardContent>
+          </Card>
 
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Escalas disponíveis</CardTitle>
-          <CardDescription>
-            Total: {data?.total ?? 0} • DEJEM: {totDejem} • DELEGADA: {totDelegada}
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
-            <div className="relative flex-1 max-w-md">
-              <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
-              <Input
-                value={search}
-                onChange={(e) => setSearch(e.target.value)}
-                placeholder="Buscar por ID ou nome do arquivo"
-                className="pl-8"
-              />
-            </div>
-            <Select value={grupoFiltro} onValueChange={setGrupoFiltro}>
-              <SelectTrigger className="sm:w-56">
-                <SelectValue placeholder="Grupo (pasta)" />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="TODOS">Todos os grupos</SelectItem>
-                {grupos.map((g) => (
-                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-            <Tabs value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
-              <TabsList>
-                <TabsTrigger value="TODOS">Todos</TabsTrigger>
-                <TabsTrigger value="DEJEM">DEJEM</TabsTrigger>
-                <TabsTrigger value="DELEGADA">DELEGADA</TabsTrigger>
-              </TabsList>
-              <TabsContent value="TODOS" />
-              <TabsContent value="DEJEM" />
-              <TabsContent value="DELEGADA" />
-            </Tabs>
+          <div className="grid gap-4 md:grid-cols-2">
+            <UploadCard
+              tipo="DEJEM"
+              icon={<ShieldCheck className="h-4 w-4" />}
+              exemplo="01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf"
+              accent="border-primary/30 bg-primary/5"
+              inputRef={dejemRef}
+              uploadingCount={uploading.DEJEM}
+              disabled={!grupoDejem}
+              disabledHint="Selecione o grupo (pasta) acima antes de enviar."
+              onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
+            />
+            <UploadCard
+              tipo="DELEGADA"
+              icon={<Siren className="h-4 w-4" />}
+              exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
+              accent="border-amber-500/30 bg-amber-500/5"
+              inputRef={delegadaRef}
+              uploadingCount={uploading.DELEGADA}
+              onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
+            />
           </div>
-          <div className="rounded-md border overflow-x-auto">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>ID</TableHead>
-                  <TableHead>Arquivo</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Grupo</TableHead>
-                  <TableHead>Tamanho</TableHead>
-                  <TableHead>Enviado em</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {isLoading ? (
-                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
-                ) : escalasFiltradas.length === 0 ? (
-                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
-                ) : (
-                  escalasFiltradas.map((e, idx, arr) => {
-                    const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
-                    // A lista já vem ordenada por enviado_em DESC; a primeira ocorrência de cada código é a mais recente.
-                    const isLatest = arr.findIndex((x) => x.codigo === e.codigo) === idx;
-                    return (
-                    <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
-                      <TableCell className="font-mono">{e.codigo}</TableCell>
-                      <TableCell className="max-w-[380px] truncate">
-                        <span className="inline-flex items-center gap-2">
-                          <FileText className="h-4 w-4 text-muted-foreground" />
-                          {e.nome_arquivo}
-                        </span>
-                      </TableCell>
-                      <TableCell>
-                        {e.tipo === "DELEGADA" ? (
-                          <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 border-amber-500/30" variant="outline">DELEGADA</Badge>
-                        ) : e.tipo === "DEJEM" ? (
-                          <Badge variant="secondary">DEJEM</Badge>
-                        ) : "—"}
-                      </TableCell>
-                      <TableCell>
-                        {grupoNome ? (
-                          <Badge variant="outline" className="font-normal">
-                            <FolderTree className="h-3 w-3 mr-1" />
-                            {grupoNome}
-                          </Badge>
-                        ) : (
-                          <span className="text-muted-foreground">—</span>
-                        )}
-                      </TableCell>
-                      <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
-                      <TableCell>
-                        <span className={isLatest ? "inline-flex items-center gap-2 text-green-600 font-medium" : undefined}>
-                          {fmtDate(e.enviado_em)}
-                          {isLatest && (
-                            <Badge className="bg-green-500/15 text-green-700 hover:bg-green-500/20 border-green-500/30 font-normal" variant="outline">
-                              última versão
-                            </Badge>
-                          )}
-                        </span>
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="inline-flex gap-1">
-                          <Button size="sm" variant="ghost" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
-                            <Download className="h-4 w-4" />
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="text-destructive"
-                            onClick={() => {
-                              if (confirm(`Excluir a escala "${e.nome_arquivo}"?`)) excluirMut.mutate(e.id);
-                            }}
-                            disabled={excluirMut.isPending}
-                          >
-                            <Trash2 className="h-4 w-4" />
-                          </Button>
+        </TabsContent>
+
+        <TabsContent value="ultimos" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Clock className="h-4 w-4" /> Último envio por pasta/grupo
+              </CardTitle>
+              <CardDescription>
+                Visualize em verde a data/hora do upload mais recente de cada grupo.
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              {ultimoPorGrupo.length === 0 ? (
+                <div className="text-sm text-muted-foreground">Nenhuma escala enviada ainda.</div>
+              ) : (
+                <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                  {ultimoPorGrupo.map(([key, item]) => (
+                    <div
+                      key={key}
+                      className="rounded-lg border border-green-500/30 bg-green-500/5 p-3 flex items-center justify-between"
+                    >
+                      <div className="min-w-0">
+                        <div className="text-sm font-medium truncate">{item.nome}</div>
+                        <div className="text-xs text-muted-foreground">{item.total} arquivo(s)</div>
+                      </div>
+                      <div className="text-right shrink-0">
+                        <div className="text-xs text-muted-foreground">{item.tipo}</div>
+                        <div className="text-sm font-semibold text-green-700">
+                          {item.enviado_em ? fmtDate(item.enviado_em) : "—"}
                         </div>
-                      </TableCell>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </TabsContent>
+
+        <TabsContent value="disponiveis" className="mt-4">
+          <Card>
+            <CardHeader>
+              <CardTitle>Escalas disponíveis</CardTitle>
+              <CardDescription>
+                Total: {data?.total ?? 0} • DEJEM: {totDejem} • DELEGADA: {totDelegada}
+              </CardDescription>
+            </CardHeader>
+            <CardContent>
+              <div className="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
+                <div className="relative flex-1 max-w-md">
+                  <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
+                  <Input
+                    value={search}
+                    onChange={(e) => setSearch(e.target.value)}
+                    placeholder="Buscar por ID ou nome do arquivo"
+                    className="pl-8"
+                  />
+                </div>
+                <Select value={grupoFiltro} onValueChange={setGrupoFiltro}>
+                  <SelectTrigger className="sm:w-56">
+                    <SelectValue placeholder="Grupo (pasta)" />
+                  </SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="TODOS">Todos os grupos</SelectItem>
+                    {grupos.map((g) => (
+                      <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
+                <Tabs value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
+                  <TabsList>
+                    <TabsTrigger value="TODOS">Todos</TabsTrigger>
+                    <TabsTrigger value="DEJEM">DEJEM</TabsTrigger>
+                    <TabsTrigger value="DELEGADA">DELEGADA</TabsTrigger>
+                  </TabsList>
+                </Tabs>
+              </div>
+              <div className="rounded-md border overflow-x-auto">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>ID</TableHead>
+                      <TableHead>Arquivo</TableHead>
+                      <TableHead>Tipo</TableHead>
+                      <TableHead>Grupo</TableHead>
+                      <TableHead>Tamanho</TableHead>
+                      <TableHead>Enviado em</TableHead>
+                      <TableHead className="text-right">Ações</TableHead>
                     </TableRow>
-                    );
-                  })
-                )}
-              </TableBody>
-            </Table>
-          </div>
-        </CardContent>
-      </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {isLoading ? (
+                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
+                    ) : escalasFiltradas.length === 0 ? (
+                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
+                    ) : (
+                      escalasFiltradas.map((e, idx, arr) => {
+                        const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
+                        const isLatest = arr.findIndex((x) => x.codigo === e.codigo) === idx;
+                        return (
+                        <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
+                          <TableCell className="font-mono">{e.codigo}</TableCell>
+                          <TableCell className="max-w-[380px] truncate">
+                            <span className="inline-flex items-center gap-2">
+                              <FileText className="h-4 w-4 text-muted-foreground" />
+                              {e.nome_arquivo}
+                            </span>
+                          </TableCell>
+                          <TableCell>
+                            {e.tipo === "DELEGADA" ? (
+                              <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 border-amber-500/30" variant="outline">DELEGADA</Badge>
+                            ) : e.tipo === "DEJEM" ? (
+                              <Badge variant="secondary">DEJEM</Badge>
+                            ) : "—"}
+                          </TableCell>
+                          <TableCell>
+                            {grupoNome ? (
+                              <Badge variant="outline" className="font-normal">
+                                <FolderTree className="h-3 w-3 mr-1" />
+                                {grupoNome}
+                              </Badge>
+                            ) : (
+                              <span className="text-muted-foreground">—</span>
+                            )}
+                          </TableCell>
+                          <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
+                          <TableCell>
+                            <span className={isLatest ? "inline-flex items-center gap-2 text-green-600 font-medium" : undefined}>
+                              {fmtDate(e.enviado_em)}
+                              {isLatest && (
+                                <Badge className="bg-green-500/15 text-green-700 hover:bg-green-500/20 border-green-500/30 font-normal" variant="outline">
+                                  última versão
+                                </Badge>
+                              )}
+                            </span>
+                          </TableCell>
+                          <TableCell className="text-right">
+                            <div className="inline-flex gap-1">
+                              <Button size="sm" variant="ghost" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
+                                <Download className="h-4 w-4" />
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="ghost"
+                                className="text-destructive"
+                                onClick={() => {
+                                  if (confirm(`Excluir a escala "${e.nome_arquivo}"?`)) excluirMut.mutate(e.id);
+                                }}
+                                disabled={excluirMut.isPending}
+                              >
+                                <Trash2 className="h-4 w-4" />
+                              </Button>
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                        );
+                      })
+                    )}
+                  </TableBody>
+                </Table>
+              </div>
+            </CardContent>
+          </Card>
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }

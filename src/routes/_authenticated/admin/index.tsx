@@ -24,7 +24,19 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
-import { getAdminStats } from "@/lib/admin.functions";
+import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
+import {
+  ResponsiveContainer,
+  BarChart,
+  Bar,
+  XAxis,
+  YAxis,
+  Tooltip,
+  CartesianGrid,
+  Legend,
+  LineChart,
+  Line,
+} from "recharts";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminDashboard,
@@ -41,10 +53,16 @@ function fmtDate(v?: string | null) {
 
 function AdminDashboard() {
   const statsFn = useServerFn(getAdminStats);
+  const estatFn = useServerFn(getAdminEstatisticas);
   const { data, isLoading } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: () => statsFn(),
     staleTime: 30_000,
+  });
+  const { data: estat, isLoading: loadingEstat } = useQuery({
+    queryKey: ["admin-estatisticas", "dashboard"],
+    queryFn: () => estatFn({ data: {} }),
+    staleTime: 60_000,
   });
 
   return (
@@ -183,25 +201,65 @@ function AdminDashboard() {
         </CardContent>
       </Card>
 
-      {/* Placeholder para futuros gráficos */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
-        {["Volume por período", "Distribuição por OPM"].map((title) => (
-          <Card
-            key={title}
-            className="border-dashed border-border/60 bg-muted/20"
-          >
-            <CardContent className="flex min-h-[160px] flex-col items-center justify-center gap-2 py-8 text-center">
-              <Badge variant="outline" className="text-xs">
-                Em breve
-              </Badge>
-              <p className="font-display text-sm font-semibold">{title}</p>
-              <p className="max-w-xs text-xs text-muted-foreground">
-                Este espaço está reservado para gráficos e indicadores
-                operacionais na próxima fase.
-              </p>
-            </CardContent>
-          </Card>
-        ))}
+      {/* Gráficos */}
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card className="border-border/60 shadow-[var(--shadow-card)]">
+          <CardHeader>
+            <CardTitle className="font-display text-base sm:text-lg">Volume por mês</CardTitle>
+            <CardDescription>DEJEM x DELEGADA ao longo do tempo.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loadingEstat ? (
+              <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando…
+              </div>
+            ) : !estat?.seriePorMes?.length ? (
+              <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+                Sem dados suficientes ainda.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={260}>
+                <LineChart data={estat.seriePorMes} margin={{ top: 5, right: 10, left: -10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                  <XAxis dataKey="mes" fontSize={11} />
+                  <YAxis fontSize={11} allowDecimals={false} />
+                  <Tooltip />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Line type="monotone" dataKey="DEJEM" stroke="hsl(var(--primary))" strokeWidth={2} dot={{ r: 3 }} />
+                  <Line type="monotone" dataKey="DELEGADA" stroke="hsl(38 92% 50%)" strokeWidth={2} dot={{ r: 3 }} />
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
+
+        <Card className="border-border/60 shadow-[var(--shadow-card)]">
+          <CardHeader>
+            <CardTitle className="font-display text-base sm:text-lg">Top 10 OPMs</CardTitle>
+            <CardDescription>Unidades com mais relatórios recebidos.</CardDescription>
+          </CardHeader>
+          <CardContent>
+            {loadingEstat ? (
+              <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Carregando…
+              </div>
+            ) : !estat?.topOpm?.length ? (
+              <div className="flex h-[260px] items-center justify-center text-sm text-muted-foreground">
+                Sem dados suficientes ainda.
+              </div>
+            ) : (
+              <ResponsiveContainer width="100%" height={260}>
+                <BarChart data={estat.topOpm} layout="vertical" margin={{ top: 5, right: 10, left: 10, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" opacity={0.3} />
+                  <XAxis type="number" fontSize={11} allowDecimals={false} />
+                  <YAxis type="category" dataKey="opm" fontSize={11} width={110} />
+                  <Tooltip />
+                  <Bar dataKey="total" fill="hsl(var(--primary))" radius={[0, 4, 4, 0]} />
+                </BarChart>
+              </ResponsiveContainer>
+            )}
+          </CardContent>
+        </Card>
       </div>
     </div>
   );
