@@ -24,6 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
+import { carregarRascunho, salvarRascunho, descartarRascunho } from "@/lib/rascunho.functions";
 
 import {
   defaultRelatorio,
@@ -137,9 +138,18 @@ function NovoRelatorio() {
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
+
+  const carregarRascunhoFn = useServerFn(carregarRascunho);
+  const salvarRascunhoFn = useServerFn(salvarRascunho);
+  const descartarRascunhoFn = useServerFn(descartarRascunho);
 
   function cancelarPreenchimento() {
+    const escalaAtual = form.getValues("numero_escala") || escalaId;
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    if (escalaAtual) {
+      descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
+    }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setEscalaError(null);
@@ -225,12 +235,48 @@ function NovoRelatorio() {
     }
   }
 
+  async function tentarRestaurarDaNuvem(numeroEscala: string): Promise<boolean> {
+    try {
+      setRestaurandoNuvem(true);
+      const { rascunho } = await carregarRascunhoFn({
+        data: { numero_escala: numeroEscala },
+      });
+      if (!rascunho) return false;
+      const payload = { ...defaultRelatorio, ...(rascunho.payload as Partial<RelatorioFormData>) };
+      payload.numero_escala = numeroEscala;
+      form.reset(payload);
+      const etapa = Math.min(Math.max(0, rascunho.etapa ?? 0), STEP_LABELS.length - 1);
+      setStep(etapa);
+      setMaxReached(etapa);
+      setStarted(true);
+      setAskContinue(false);
+      const quando = rascunho.atualizado_em
+        ? new Date(rascunho.atualizado_em).toLocaleString("pt-BR")
+        : "";
+      toast.success(
+        quando
+          ? `Rascunho recuperado da nuvem (atualizado em ${quando})`
+          : "Rascunho recuperado da nuvem",
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setRestaurandoNuvem(false);
+    }
+  }
+
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
     const v = escalaId.trim();
     if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
+
+    // 1. Tenta recuperar rascunho salvo na nuvem para este ID.
+    const restaurado = await tentarRestaurarDaNuvem(v);
+    if (restaurado) return;
+
     setBaixandoEscala(true);
     try {
       const [res, extrai] = await Promise.all([
@@ -266,31 +312,42 @@ function NovoRelatorio() {
     }
   }
 
-  function pularDownload() {
+  async function pularDownload() {
     const v = escalaId.trim();
     if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
+    const restaurado = await tentarRestaurarDaNuvem(v);
+    if (restaurado) return;
     setStarted(true);
   }
 
-  // Save draft on change (signatures excluded to keep localStorage small)
+  // Save draft on change (signatures excluded to keep payload small)
   const watched = form.watch();
   useEffect(() => {
     const t = setTimeout(() => {
+      const stripped = {
+        ...watched,
+        chefe_escala_assinatura: "",
+        equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+      };
       try {
-        const stripped = {
-          ...watched,
-          chefe_escala_assinatura: "",
-          equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
-        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
-      } catch {
-        /* ignore */
+      } catch { /* ignore */ }
+      // Backup na nuvem — apenas quando já iniciou e há número de escala.
+      const numeroEscala = (watched.numero_escala || "").trim();
+      if (started && numeroEscala) {
+        salvarRascunhoFn({
+          data: {
+            numero_escala: numeroEscala,
+            payload: stripped as unknown as Record<string, unknown>,
+            etapa: step,
+          },
+        }).catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
       }
-    }, 300);
+    }, 1500);
     return () => clearTimeout(t);
-  }, [watched]);
+  }, [watched, started, step, salvarRascunhoFn]);
 
   // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
   useEffect(() => {
@@ -401,6 +458,7 @@ function NovoRelatorio() {
       });
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(`${STORAGE_KEY}:progress`);
+      descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
@@ -453,7 +511,7 @@ function NovoRelatorio() {
                 Iniciar Relatório de Serviço
               </h1>
               <p className="text-sm text-muted-foreground mt-2">
-                Digite o ID da sua escala. O PDF será baixado automaticamente e o preenchimento começa em seguida.
+                Digite o ID da sua escala. Se você já tinha começado a preencher, o rascunho salvo na nuvem será recuperado automaticamente na etapa em que parou — mesmo em outro dispositivo.
               </p>
             </div>
             <Card>
@@ -473,8 +531,10 @@ function NovoRelatorio() {
                     />
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
-                  <Button type="submit" className="w-full" disabled={baixandoEscala || !escalaId.trim()}>
-                    {baixandoEscala ? (
+                  <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim()}>
+                    {restaurandoNuvem ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando rascunho na nuvem…</>
+                    ) : baixandoEscala ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Buscando escala…</>
                     ) : (
                       <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-2" /></>
@@ -497,7 +557,7 @@ function NovoRelatorio() {
             <div className="mb-6">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Preencha as etapas abaixo. Seus dados ficam salvos neste dispositivo até o envio.
+                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — se cair a internet ou fechar o navegador, digite o mesmo ID da escala para voltar aqui.
               </p>
             </div>
 
