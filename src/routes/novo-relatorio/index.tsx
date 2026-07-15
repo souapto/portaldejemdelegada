@@ -140,7 +140,11 @@ function NovoRelatorio() {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   function cancelarPreenchimento() {
+    const escalaAtual = form.getValues("numero_escala") || escalaId;
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    if (escalaAtual) {
+      descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
+    }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setEscalaError(null);
