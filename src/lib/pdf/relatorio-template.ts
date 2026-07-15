@@ -38,6 +38,7 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   mapa_forca?: string | null;
   protocolo_resultado?: string | null;
+  processo_sei?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
   chefe_escala_assinatura?: string | null;
@@ -48,6 +49,7 @@ export interface RelatorioPdfData {
     nome: string;
     telefone: string;
     assinatura_png?: string | null;
+    ausente?: boolean;
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
   qr_png?: Uint8Array | null;
