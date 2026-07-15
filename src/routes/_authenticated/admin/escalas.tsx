@@ -1,9 +1,9 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, Loader2, Search, Trash2, UploadCloud } from "lucide-react";
+import { Download, FileText, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listEscalasAdmin,
@@ -15,6 +15,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
+import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
   Table,
   TableBody,
@@ -27,6 +28,8 @@ import {
 export const Route = createFileRoute("/_authenticated/admin/escalas")({
   component: AdminEscalasPage,
 });
+
+type Tipo = "DEJEM" | "DELEGADA";
 
 function fmtBytes(n?: number | null) {
   if (!n && n !== 0) return "—";
@@ -45,12 +48,14 @@ function AdminEscalasPage() {
   const registrarFn = useServerFn(registrarEscalaUpload);
   const excluirFn = useServerFn(excluirEscalaAdmin);
   const [search, setSearch] = useState("");
-  const inputRef = useRef<HTMLInputElement>(null);
-  const [uploading, setUploading] = useState(false);
+  const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
+  const [uploading, setUploading] = useState<Tipo | null>(null);
+  const dejemRef = useRef<HTMLInputElement>(null);
+  const delegadaRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-escalas", search],
-    queryFn: () => listFn({ data: { search, page: 1, pageSize: 100 } }),
+    queryFn: () => listFn({ data: { search, page: 1, pageSize: 200 } }),
     staleTime: 15_000,
   });
 
@@ -63,23 +68,19 @@ function AdminEscalasPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  async function handleFiles(files: FileList | null) {
+  async function handleFiles(tipo: Tipo, files: FileList | null, ref: React.RefObject<HTMLInputElement | null>) {
     if (!files || files.length === 0) return;
-    setUploading(true);
+    setUploading(tipo);
     let ok = 0;
     let fail = 0;
     for (const file of Array.from(files)) {
       try {
         const codigo = parseCodigoDoNomeArquivo(file.name);
         if (!codigo) throw new Error(`Nome fora do padrão: ${file.name}`);
-        const tipoUpper = file.name.toUpperCase();
-        const tipo: "DEJEM" | "DELEGADA" | undefined = tipoUpper.includes("BTL")
-          || tipoUpper.includes("DELEGAD") ? "DELEGADA" : "DEJEM";
-        // caminho único no bucket para não sobrescrever versões antigas
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const storagePath = `${codigo}/${ts}_${rand}_${safeName}`;
+        const storagePath = `${tipo.toLowerCase()}/${codigo}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
           .from("escalas")
@@ -103,9 +104,9 @@ function AdminEscalasPage() {
         toast.error(`Falha em ${file.name}: ${(err as Error).message}`);
       }
     }
-    setUploading(false);
-    if (ok > 0) toast.success(`${ok} escala(s) enviadas`);
-    if (fail === 0 && inputRef.current) inputRef.current.value = "";
+    setUploading(null);
+    if (ok > 0) toast.success(`${ok} escala(s) de ${tipo} enviada(s)`);
+    if (fail === 0 && ref.current) ref.current.value = "";
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
   }
 
@@ -118,51 +119,52 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
+  const escalasFiltradas = useMemo(
+    () => (filtro === "TODOS" ? escalas : escalas.filter((e) => e.tipo === filtro)),
+    [escalas, filtro],
+  );
+  const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
+  const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
         <p className="text-sm text-muted-foreground">
-          Envie os PDFs das escalas. O sistema extrai automaticamente o ID e disponibiliza sempre a versão mais recente aos usuários.
+          Envie os PDFs separadamente por tipo de serviço. O sistema extrai automaticamente o ID do nome do arquivo e disponibiliza sempre a versão mais recente aos usuários.
         </p>
+      </div>
+
+      <div className="grid gap-4 md:grid-cols-2">
+        <UploadCard
+          tipo="DEJEM"
+          icon={<ShieldCheck className="h-4 w-4" />}
+          exemplo="01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf"
+          accent="border-primary/30 bg-primary/5"
+          inputRef={dejemRef}
+          uploading={uploading === "DEJEM"}
+          onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
+        />
+        <UploadCard
+          tipo="DELEGADA"
+          icon={<Siren className="h-4 w-4" />}
+          exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
+          accent="border-amber-500/30 bg-amber-500/5"
+          inputRef={delegadaRef}
+          uploading={uploading === "DELEGADA"}
+          onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
+        />
       </div>
 
       <Card>
         <CardHeader>
-          <CardTitle className="flex items-center gap-2"><UploadCloud className="h-4 w-4" /> Enviar escalas</CardTitle>
+          <CardTitle>Escalas disponíveis</CardTitle>
           <CardDescription>
-            Selecione um ou mais PDFs. O nome deve seguir o padrão <code className="rounded bg-muted px-1">DATA_ID_DESCRIÇÃO.pdf</code>
-            {" "}(ex: <code className="rounded bg-muted px-1">01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf</code>). Reenviar um arquivo com o mesmo ID substitui a versão exibida pela mais recente automaticamente.
+            Total: {data?.total ?? 0} • DEJEM: {totDejem} • DELEGADA: {totDelegada}
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
-            <input
-              ref={inputRef}
-              type="file"
-              accept="application/pdf,.pdf"
-              multiple
-              onChange={(e) => handleFiles(e.target.files)}
-              className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground file:cursor-pointer"
-              disabled={uploading}
-            />
-            {uploading && (
-              <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-                <Loader2 className="h-4 w-4 animate-spin" /> Enviando…
-              </span>
-            )}
-          </div>
-        </CardContent>
-      </Card>
-
-      <Card>
-        <CardHeader>
-          <CardTitle>Escalas disponíveis</CardTitle>
-          <CardDescription>Total: {data?.total ?? 0}</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="mb-3 flex items-center gap-2">
+          <div className="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
             <div className="relative flex-1 max-w-md">
               <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
               <Input
@@ -172,6 +174,16 @@ function AdminEscalasPage() {
                 className="pl-8"
               />
             </div>
+            <Tabs value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
+              <TabsList>
+                <TabsTrigger value="TODOS">Todos</TabsTrigger>
+                <TabsTrigger value="DEJEM">DEJEM</TabsTrigger>
+                <TabsTrigger value="DELEGADA">DELEGADA</TabsTrigger>
+              </TabsList>
+              <TabsContent value="TODOS" />
+              <TabsContent value="DEJEM" />
+              <TabsContent value="DELEGADA" />
+            </Tabs>
           </div>
           <div className="rounded-md border overflow-x-auto">
             <Table>
@@ -188,10 +200,10 @@ function AdminEscalasPage() {
               <TableBody>
                 {isLoading ? (
                   <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
-                ) : escalas.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Nenhuma escala enviada ainda.</TableCell></TableRow>
+                ) : escalasFiltradas.length === 0 ? (
+                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                 ) : (
-                  escalas.map((e) => (
+                  escalasFiltradas.map((e) => (
                     <TableRow key={e.id}>
                       <TableCell className="font-mono">{e.codigo}</TableCell>
                       <TableCell className="max-w-[380px] truncate">
@@ -200,7 +212,13 @@ function AdminEscalasPage() {
                           {e.nome_arquivo}
                         </span>
                       </TableCell>
-                      <TableCell>{e.tipo ? <Badge variant="secondary">{e.tipo}</Badge> : "—"}</TableCell>
+                      <TableCell>
+                        {e.tipo === "DELEGADA" ? (
+                          <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 border-amber-500/30" variant="outline">DELEGADA</Badge>
+                        ) : e.tipo === "DEJEM" ? (
+                          <Badge variant="secondary">DEJEM</Badge>
+                        ) : "—"}
+                      </TableCell>
                       <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
                       <TableCell>{fmtDate(e.enviado_em)}</TableCell>
                       <TableCell className="text-right">
@@ -230,5 +248,60 @@ function AdminEscalasPage() {
         </CardContent>
       </Card>
     </div>
+  );
+}
+
+function UploadCard({
+  tipo,
+  icon,
+  exemplo,
+  accent,
+  inputRef,
+  uploading,
+  onChange,
+}: {
+  tipo: Tipo;
+  icon: React.ReactNode;
+  exemplo: string;
+  accent: string;
+  inputRef: React.RefObject<HTMLInputElement | null>;
+  uploading: boolean;
+  onChange: (files: FileList | null) => void;
+}) {
+  return (
+    <Card className={accent}>
+      <CardHeader>
+        <CardTitle className="flex items-center gap-2">
+          <UploadCloud className="h-4 w-4" /> Enviar escalas — {tipo}
+        </CardTitle>
+        <CardDescription className="flex items-start gap-2">
+          <span className="mt-0.5">{icon}</span>
+          <span>
+            PDFs de <strong>{tipo}</strong>. Nome no padrão{" "}
+            <code className="rounded bg-muted px-1">DATA_ID_DESCRIÇÃO.pdf</code>
+            {" "}(ex: <code className="rounded bg-muted px-1">{exemplo}</code>).
+            Reenviar com o mesmo ID mantém o histórico e passa a servir a versão mais recente.
+          </span>
+        </CardDescription>
+      </CardHeader>
+      <CardContent>
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+          <input
+            ref={inputRef}
+            type="file"
+            accept="application/pdf,.pdf"
+            multiple
+            onChange={(e) => onChange(e.target.files)}
+            className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground file:cursor-pointer"
+            disabled={uploading}
+          />
+          {uploading && (
+            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" /> Enviando…
+            </span>
+          )}
+        </div>
+      </CardContent>
+    </Card>
   );
 }
