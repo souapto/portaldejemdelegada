@@ -75,6 +75,8 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       viaturas_2_rodas: data.viaturas_2_rodas,
       historico: data.historico,
       observacoes: data.observacoes ?? null,
+      mapa_forca: data.mapa_forca || null,
+      protocolo_resultado: data.protocolo_resultado || null,
       chefe_escala_posto: data.chefe_escala_posto,
       chefe_escala_nome: data.chefe_escala_nome,
       chefe_escala_assinatura: data.chefe_escala_assinatura || null,
