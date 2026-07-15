@@ -208,33 +208,66 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const policiais: Item[] = [];
     const seen = new Set<string>();
 
+    // ---- Estratégia 1 (padrão completo com OPM + delimitador) ----
     // Cada linha da tabela vira o padrão:
-    //   [nº opcional] POSTO_PM  RE(99999-X)  NOME_MAIÚSCULAS  OPM(N.BPM/X ...)  HH:MM
-    // Ex.: "CABO PM 152083-A ALEXSANDER NOVAIS MARTINS DE OLIVE 55.BPM/I 2.CIA 08:00"
-    // OPM começa em "N.BPM" / "N BPM" / "Nº BPM" e vai até o próximo delimitador
-    // (HH:MM, "Quantidade", "Comandante", fim de string). Assim cobrimos variações
-    // como "7.BPM/I EM", "55.BPM/I 2.CIA PM", "10.BPM/M", etc.
+    //   [nº opcional] POSTO_PM  RE(99999-X)  NOME_MAIÚSCULAS  OPM(N.BPM/X ...)  HH:MM|Quantidade|...
     const rowRe =
       /((?:\d+\s*[°º.]?\s*)?(?:[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]*?)\s?PM)\s+(\d{5,7}-[A-Z0-9])\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]+?)\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+[A-Z0-9º.ª\/]+(?:\s+[A-Z0-9º.ª\/]+)*?)?)\s*(?=\d{1,2}:\d{2}|Quantidade|Comandante|$)/g;
 
     let m: RegExpExecArray | null;
     while ((m = rowRe.exec(raw)) !== null) {
-      // Remove número de ordem que às vezes gruda no início do posto ("1 SOLDADO PM" -> "SOLDADO PM")
       const posto = m[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
       const re = m[2];
       const nome = m[3].replace(/\s+/g, " ").trim();
       const opm = m[4].trim();
       if (!posto || !nome || nome.length < 3) continue;
-      const key = re;
-      if (seen.has(key)) continue;
-      seen.add(key);
+      if (seen.has(re)) continue;
+      seen.add(re);
       policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
     }
 
+    // ---- Estratégia 2 (fallback ancorado no RE) ----
+    // Se o padrão completo não achou nada (ex.: escala com 1 policial só e
+    // OPM sem separador de horário logo após), buscamos cada RE e inferimos
+    // POSTO antes e NOME depois, com regras mais tolerantes.
+    if (policiais.length === 0) {
+      const reAnchor = /(\d{5,7}-[A-Z0-9])/g;
+      let a: RegExpExecArray | null;
+      while ((a = reAnchor.exec(raw)) !== null) {
+        const re = a[1];
+        if (seen.has(re)) continue;
+        // Olha para trás: última ocorrência de "<PALAVRAS_MAIÚSCULAS> PM"
+        // dentro dos ~80 caracteres anteriores.
+        const before = raw.slice(Math.max(0, a.index - 80), a.index);
+        const postoMatch = before.match(
+          /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
+        );
+        if (!postoMatch) continue;
+        const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
+
+        // Olha para frente: nome em maiúsculas até encontrar
+        // um marcador (dígitos, "Quantidade", "Comandante" ou outro RE).
+        const after = raw.slice(a.index + re.length);
+        const nomeMatch = after.match(
+          /^\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]{2,80}?)(?=\s+(?:\d|Quantidade|Comandante|Nome|Posto|RE|Data|Assinatura|$))/,
+        );
+        if (!nomeMatch) continue;
+        const nome = nomeMatch[1].replace(/\s+/g, " ").trim();
+        if (nome.length < 3) continue;
+
+        // Tenta extrair OPM logo após o nome.
+        const rest = after.slice(nomeMatch[0].length);
+        const opmMatch = rest.match(/^\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+[A-Z0-9º.ª\/]+){0,4})/);
+        const opm = opmMatch ? opmMatch[1].trim() : undefined;
+
+        seen.add(re);
+        policiais.push({ posto_graduacao: posto, re, nome, opm });
+      }
+    }
+
     // Comandante da Escala: no PDF aparece uma segunda ocorrência do mesmo policial.
-    // Como o unpdf embaralha as colunas ("CABO PM RE NOME_COLADO_NO_RE Nome Data ..."),
-    // simplesmente reaproveitamos o primeiro policial da tabela como comandante — que
-    // é o padrão nas escalas DEJEM/Delegada (CABO/SGT no topo comanda a equipe).
+    // Reaproveitamos o primeiro policial da tabela como comandante — padrão nas
+    // escalas DEJEM/Delegada (CABO/SGT no topo comanda a equipe).
     const comandante = policiais[0]
       ? {
           posto_graduacao: policiais[0].posto_graduacao,
@@ -242,6 +275,10 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
           nome: policiais[0].nome,
         }
       : null;
+
+    console.log(
+      `[extrairPoliciaisDaEscala] codigo=${codigo} textLen=${raw.length} policiais=${policiais.length}`,
+    );
 
     return { policiais, comandante };
   });
