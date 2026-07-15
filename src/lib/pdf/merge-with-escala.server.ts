@@ -87,6 +87,14 @@ export async function mergeEscalaWithRelatorio(opts: {
         }
       }
 
+      // Normalize every escala page to portrait orientation
+      escalaPdf.getPages().forEach((page) => {
+        const { width, height } = page.getSize();
+        if (width > height) {
+          page.setRotation(degrees(90));
+        }
+      });
+
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
       const copied = await merged.copyPages(src, src.getPageIndices());
