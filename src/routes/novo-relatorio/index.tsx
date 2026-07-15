@@ -491,10 +491,21 @@ function NovoRelatorio() {
               </CardContent>
             </Card>
 
-            <div className="flex items-center justify-between gap-3 mt-6">
-              <Button type="button" variant="outline" onClick={goBack} disabled={step === 0 || submitting}>
-                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
-              </Button>
+            <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+              <div className="flex items-center gap-2">
+                <Button type="button" variant="outline" onClick={goBack} disabled={step === 0 || submitting}>
+                  <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+                </Button>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10"
+                  onClick={() => setConfirmCancel(true)}
+                  disabled={submitting}
+                >
+                  Cancelar
+                </Button>
+              </div>
               {step < STEP_LABELS.length - 1 ? (
                 <Button type="button" onClick={goNext} disabled={submitting}>
                   Próximo <ArrowRight className="h-4 w-4 ml-2" />
@@ -509,6 +520,26 @@ function NovoRelatorio() {
                 </Button>
               )}
             </div>
+
+            <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
+              <DialogContent className="max-w-md">
+                <DialogHeader>
+                  <DialogTitle>Cancelar preenchimento?</DialogTitle>
+                </DialogHeader>
+                <p className="text-sm text-muted-foreground">
+                  Todos os dados preenchidos neste relatório serão descartados e você voltará para a tela inicial onde informa o ID da escala.
+                </p>
+                <DialogFooter className="gap-2 sm:gap-2">
+                  <Button variant="outline" onClick={() => setConfirmCancel(false)}>
+                    Continuar preenchendo
+                  </Button>
+                  <Button variant="destructive" onClick={cancelarPreenchimento}>
+                    Sim, cancelar
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
+
 
             <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
               <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
