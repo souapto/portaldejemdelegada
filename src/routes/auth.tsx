@@ -1,6 +1,6 @@
 import { createFileRoute, useNavigate, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
-import { Shield } from "lucide-react";
+import logo7bc from "@/assets/logo-7bc.png.asset.json";
 import { toast } from "sonner";
 
 import { supabase } from "@/integrations/supabase/client";
