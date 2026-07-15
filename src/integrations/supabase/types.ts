@@ -181,12 +181,40 @@ export type Database = {
           },
         ]
       }
+      escala_grupos: {
+        Row: {
+          ativo: boolean
+          criado_em: string
+          criado_por: string | null
+          id: string
+          nome: string
+          ordem: number
+        }
+        Insert: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          ativo?: boolean
+          criado_em?: string
+          criado_por?: string | null
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
       escalas: {
         Row: {
           codigo: string
           criado_em: string
           enviado_em: string
           enviado_por: string | null
+          grupo_id: string | null
           id: string
           nome_arquivo: string
           storage_path: string
@@ -198,6 +226,7 @@ export type Database = {
           criado_em?: string
           enviado_em?: string
           enviado_por?: string | null
+          grupo_id?: string | null
           id?: string
           nome_arquivo: string
           storage_path: string
@@ -209,13 +238,22 @@ export type Database = {
           criado_em?: string
           enviado_em?: string
           enviado_por?: string | null
+          grupo_id?: string | null
           id?: string
           nome_arquivo?: string
           storage_path?: string
           tamanho_bytes?: number | null
           tipo?: string | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "escalas_grupo_id_fkey"
+            columns: ["grupo_id"]
+            isOneToOne: false
+            referencedRelation: "escala_grupos"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       notificacoes: {
         Row: {

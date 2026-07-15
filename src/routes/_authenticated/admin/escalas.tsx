@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
+import { Download, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listEscalasAdmin,
@@ -11,11 +11,13 @@ import {
   excluirEscalaAdmin,
   parseCodigoDoNomeArquivo,
 } from "@/lib/escalas.functions";
+import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableBody,
@@ -47,9 +49,12 @@ function AdminEscalasPage() {
   const listFn = useServerFn(listEscalasAdmin);
   const registrarFn = useServerFn(registrarEscalaUpload);
   const excluirFn = useServerFn(excluirEscalaAdmin);
+  const listarGruposFn = useServerFn(listarEscalaGruposAtivos);
   const [search, setSearch] = useState("");
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
+  const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
   const [uploading, setUploading] = useState<Tipo | null>(null);
+  const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
@@ -58,6 +63,13 @@ function AdminEscalasPage() {
     queryFn: () => listFn({ data: { search, page: 1, pageSize: 200 } }),
     staleTime: 15_000,
   });
+
+  const { data: gruposData } = useQuery({
+    queryKey: ["escala-grupos-ativos"],
+    queryFn: () => listarGruposFn({}),
+    staleTime: 60_000,
+  });
+  const grupos = (gruposData?.grupos ?? []) as { id: string; nome: string; ordem: number }[];
 
   const excluirMut = useMutation({
     mutationFn: (id: string) => excluirFn({ data: { id } }),
@@ -70,6 +82,10 @@ function AdminEscalasPage() {
 
   async function handleFiles(tipo: Tipo, files: FileList | null, ref: React.RefObject<HTMLInputElement | null>) {
     if (!files || files.length === 0) return;
+    if (tipo === "DEJEM" && !grupoDejem) {
+      toast.error("Selecione o grupo (pasta) antes de enviar as escalas DEJEM.");
+      return;
+    }
     setUploading(tipo);
     let ok = 0;
     let fail = 0;
@@ -80,7 +96,8 @@ function AdminEscalasPage() {
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const storagePath = `${tipo.toLowerCase()}/${codigo}/${ts}_${rand}_${safeName}`;
+        const grupoSeg = tipo === "DEJEM" ? `${grupoDejem}/` : "";
+        const storagePath = `${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
           .from("escalas")
@@ -96,6 +113,7 @@ function AdminEscalasPage() {
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
+            grupo_id: tipo === "DEJEM" ? grupoDejem : null,
           },
         });
         ok++;
@@ -119,21 +137,65 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
-  const escalasFiltradas = useMemo(
-    () => (filtro === "TODOS" ? escalas : escalas.filter((e) => e.tipo === filtro)),
-    [escalas, filtro],
-  );
+  const escalasFiltradas = useMemo(() => {
+    return escalas.filter((e) => {
+      if (filtro !== "TODOS" && e.tipo !== filtro) return false;
+      if (grupoFiltro !== "TODOS" && e.grupo_id !== grupoFiltro) return false;
+      return true;
+    });
+  }, [escalas, filtro, grupoFiltro]);
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
-        <p className="text-sm text-muted-foreground">
-          Envie os PDFs separadamente por tipo de serviço. O sistema extrai automaticamente o ID do nome do arquivo e disponibiliza sempre a versão mais recente aos usuários.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
+          <p className="text-sm text-muted-foreground">
+            Envie os PDFs separadamente por tipo de serviço. As escalas DEJEM ficam organizadas
+            por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo e
+            disponibiliza sempre a versão mais recente aos usuários.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/admin/escala-grupos">
+            <FolderTree className="h-4 w-4 mr-2" />
+            Gerenciar grupos
+          </Link>
+        </Button>
       </div>
+
+      <Card className="border-primary/30 bg-primary/5">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <FolderTree className="h-4 w-4" /> Grupo (pasta) para as escalas DEJEM
+          </CardTitle>
+          <CardDescription>
+            Escolha em qual pasta as próximas escalas DEJEM enviadas serão arquivadas. Crie ou
+            desative pastas em{" "}
+            <Link to="/admin/escala-grupos" className="underline">Grupos de Escalas</Link>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select value={grupoDejem} onValueChange={setGrupoDejem}>
+            <SelectTrigger className="max-w-sm">
+              <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
+            </SelectTrigger>
+            <SelectContent>
+              {grupos.length === 0 ? (
+                <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                  Nenhum grupo cadastrado.
+                </div>
+              ) : (
+                grupos.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <UploadCard
@@ -143,6 +205,8 @@ function AdminEscalasPage() {
           accent="border-primary/30 bg-primary/5"
           inputRef={dejemRef}
           uploading={uploading === "DEJEM"}
+          disabled={!grupoDejem}
+          disabledHint="Selecione o grupo (pasta) acima antes de enviar."
           onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
         />
         <UploadCard
@@ -155,6 +219,7 @@ function AdminEscalasPage() {
           onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
         />
       </div>
+
 
       <Card>
         <CardHeader>
@@ -174,6 +239,17 @@ function AdminEscalasPage() {
                 className="pl-8"
               />
             </div>
+            <Select value={grupoFiltro} onValueChange={setGrupoFiltro}>
+              <SelectTrigger className="sm:w-56">
+                <SelectValue placeholder="Grupo (pasta)" />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TODOS">Todos os grupos</SelectItem>
+                {grupos.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <Tabs value={filtro} onValueChange={(v) => setFiltro(v as typeof filtro)}>
               <TabsList>
                 <TabsTrigger value="TODOS">Todos</TabsTrigger>
@@ -192,6 +268,7 @@ function AdminEscalasPage() {
                   <TableHead>ID</TableHead>
                   <TableHead>Arquivo</TableHead>
                   <TableHead>Tipo</TableHead>
+                  <TableHead>Grupo</TableHead>
                   <TableHead>Tamanho</TableHead>
                   <TableHead>Enviado em</TableHead>
                   <TableHead className="text-right">Ações</TableHead>
@@ -199,11 +276,13 @@ function AdminEscalasPage() {
               </TableHeader>
               <TableBody>
                 {isLoading ? (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
                 ) : escalasFiltradas.length === 0 ? (
-                  <TableRow><TableCell colSpan={6} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
+                  <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                 ) : (
-                  escalasFiltradas.map((e) => (
+                  escalasFiltradas.map((e) => {
+                    const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
+                    return (
                     <TableRow key={e.id}>
                       <TableCell className="font-mono">{e.codigo}</TableCell>
                       <TableCell className="max-w-[380px] truncate">
@@ -218,6 +297,16 @@ function AdminEscalasPage() {
                         ) : e.tipo === "DEJEM" ? (
                           <Badge variant="secondary">DEJEM</Badge>
                         ) : "—"}
+                      </TableCell>
+                      <TableCell>
+                        {grupoNome ? (
+                          <Badge variant="outline" className="font-normal">
+                            <FolderTree className="h-3 w-3 mr-1" />
+                            {grupoNome}
+                          </Badge>
+                        ) : (
+                          <span className="text-muted-foreground">—</span>
+                        )}
                       </TableCell>
                       <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
                       <TableCell>{fmtDate(e.enviado_em)}</TableCell>
@@ -240,7 +329,8 @@ function AdminEscalasPage() {
                         </div>
                       </TableCell>
                     </TableRow>
-                  ))
+                    );
+                  })
                 )}
               </TableBody>
             </Table>
@@ -258,6 +348,8 @@ function UploadCard({
   accent,
   inputRef,
   uploading,
+  disabled = false,
+  disabledHint,
   onChange,
 }: {
   tipo: Tipo;
@@ -266,9 +358,12 @@ function UploadCard({
   accent: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
   uploading: boolean;
+  disabled?: boolean;
+  disabledHint?: string;
   onChange: (files: FileList | null) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
+  const blocked = uploading || disabled;
 
   function filterPdfs(list: FileList | File[]): FileList | null {
     const files = Array.from(list).filter(
@@ -298,13 +393,13 @@ function UploadCard({
       </CardHeader>
       <CardContent>
         <div
-          onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
-          onDragEnter={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
+          onDragOver={(e) => { e.preventDefault(); if (!blocked) setDragOver(true); }}
+          onDragEnter={(e) => { e.preventDefault(); if (!blocked) setDragOver(true); }}
           onDragLeave={(e) => { e.preventDefault(); setDragOver(false); }}
           onDrop={(e) => {
             e.preventDefault();
             setDragOver(false);
-            if (uploading) return;
+            if (blocked) return;
             const files = filterPdfs(e.dataTransfer.files);
             if (!files) {
               toast.error("Arraste apenas arquivos PDF.");
@@ -312,14 +407,15 @@ function UploadCard({
             }
             onChange(files);
           }}
-          onClick={() => !uploading && inputRef.current?.click()}
+          onClick={() => !blocked && inputRef.current?.click()}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !uploading) inputRef.current?.click(); }}
+          aria-disabled={blocked}
+          onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !blocked) inputRef.current?.click(); }}
           className={[
             "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors",
             dragOver ? "border-primary bg-primary/10" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/40",
-            uploading ? "opacity-60 cursor-not-allowed" : "",
+            blocked ? "opacity-60 cursor-not-allowed" : "",
           ].join(" ")}
         >
           <input
@@ -329,12 +425,19 @@ function UploadCard({
             multiple
             onChange={(e) => onChange(e.target.files)}
             className="sr-only"
-            disabled={uploading}
+            disabled={blocked}
           />
           {uploading ? (
             <>
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <p className="text-sm text-muted-foreground">Enviando arquivos…</p>
+            </>
+          ) : disabled ? (
+            <>
+              <UploadCloud className="h-8 w-8 text-muted-foreground" />
+              <p className="text-sm font-medium text-muted-foreground">
+                {disabledHint ?? "Envio indisponível"}
+              </p>
             </>
           ) : (
             <>
