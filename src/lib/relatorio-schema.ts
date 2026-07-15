@@ -24,9 +24,9 @@ export type Integrante = z.infer<typeof integranteSchema>;
 
 
 export const distribuicaoSchema = z.object({
-  viatura: z.string().trim().min(1, "Obrigatório").max(50),
-  equipe: z.string().trim().min(1, "Obrigatório").max(120),
-  local: z.string().trim().min(1, "Obrigatório").max(200),
+  viatura: z.string().trim().max(50).optional().default(""),
+  equipe: z.string().trim().max(120).optional().default(""),
+  local: z.string().trim().max(200).optional().default(""),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
@@ -69,7 +69,7 @@ export const step5Schema = z.object({
 });
 
 export const step6Schema = z.object({
-  distribuicao: z.array(distribuicaoSchema).min(1, "Adicione ao menos 1 equipe"),
+  distribuicao: z.array(distribuicaoSchema).optional().default([]),
 });
 
 export const step7Schema = z.object({
