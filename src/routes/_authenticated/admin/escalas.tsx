@@ -255,6 +255,42 @@ function AdminEscalasPage() {
         />
       </div>
 
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Clock className="h-4 w-4" /> Último envio por pasta/grupo
+          </CardTitle>
+          <CardDescription>
+            Visualize em verde a data/hora do upload mais recente de cada grupo.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          {ultimoPorGrupo.length === 0 ? (
+            <div className="text-sm text-muted-foreground">Nenhuma escala enviada ainda.</div>
+          ) : (
+            <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+              {ultimoPorGrupo.map(([key, item]) => (
+                <div
+                  key={key}
+                  className="rounded-lg border border-green-500/30 bg-green-500/5 p-3 flex items-center justify-between"
+                >
+                  <div className="min-w-0">
+                    <div className="text-sm font-medium truncate">{item.nome}</div>
+                    <div className="text-xs text-muted-foreground">{item.total} arquivo(s)</div>
+                  </div>
+                  <div className="text-right shrink-0">
+                    <div className="text-xs text-muted-foreground">{item.tipo}</div>
+                    <div className="text-sm font-semibold text-green-700">
+                      {item.enviado_em ? fmtDate(item.enviado_em) : "—"}
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
 
       <Card>
         <CardHeader>
