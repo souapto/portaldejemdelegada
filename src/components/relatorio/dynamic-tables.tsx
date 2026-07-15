@@ -57,7 +57,7 @@ export function EquipeStep({
         da tabela de equipe no PDF final.
       </div>
 
-      {sugestoes.length > 0 && (
+      {sugestoes.length > 0 ? (
         <div className="rounded-lg border bg-card p-3">
           <div className="flex items-center gap-2 mb-2">
             <Users className="h-4 w-4 text-primary" />
@@ -86,6 +86,21 @@ export function EquipeStep({
               );
             })}
           </div>
+        </div>
+      ) : escalaBaixada ? (
+        <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs text-muted-foreground">
+          <div className="flex items-center gap-2 mb-1">
+            <Users className="h-4 w-4 text-muted-foreground" />
+            <span className="text-sm font-medium text-foreground">Sugestões da escala indisponíveis</span>
+          </div>
+          Não foi possível ler automaticamente a lista de policiais deste PDF
+          (pode ser uma escala digitalizada/escaneada, sem texto pesquisável).
+          Preencha os integrantes manualmente abaixo — os dados estão no PDF que você acabou de baixar.
+        </div>
+      ) : (
+        <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs text-muted-foreground">
+          Para receber sugestões automáticas dos policiais, volte ao início e informe o
+          ID da escala (a opção &quot;Continuar sem baixar&quot; pula a leitura da escala).
         </div>
       )}
 
