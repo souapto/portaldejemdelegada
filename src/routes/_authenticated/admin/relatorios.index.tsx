@@ -358,13 +358,13 @@ function RelatoriosPage() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={exportMut.isPending} className="flex-1 sm:flex-none">
-                    {exportMut.isPending ? (
+                  <Button size="sm" disabled={exportMut.isPending || zipMut.isPending} className="flex-1 sm:flex-none">
+                    {exportMut.isPending || zipMut.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Download className="h-4 w-4" />
                     )}
-                    <span className="ml-1">Exportar</span>
+                    <span className="ml-1">Baixar</span>
                     {selected.size > 0 && (
                       <Badge variant="secondary" className="ml-2">{selected.size}</Badge>
                     )}
