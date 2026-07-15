@@ -90,6 +90,7 @@ function ImprimirPage() {
               <tr><th>Nº Escala</th><td>{relatorio.numero_escala ?? "—"}</td><th>OPM</th><td>{relatorio.opm ?? "—"}</td></tr>
               <tr><th>Data</th><td>{fmtDateOnly(relatorio.data_servico)}</td><th>Horário</th><td>{fmtHora(relatorio.hora_inicio)} – {fmtHora(relatorio.hora_termino)}</td></tr>
               <tr><th>Livro ID</th><td>{relatorio.livro_id ?? "—"}</td><th>Protocolo</th><td>{relatorio.protocolo ?? "—"}</td></tr>
+              <tr><th>Processo SEI</th><td colSpan={3}>{relatorio.processo_sei ?? "—"}</td></tr>
             </tbody>
           </table>
         </section>
