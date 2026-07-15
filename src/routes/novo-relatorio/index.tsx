@@ -557,7 +557,7 @@ function NovoRelatorio() {
             <div className="mb-6">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Preencha as etapas abaixo. Seus dados ficam salvos neste dispositivo até o envio.
+                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — se cair a internet ou fechar o navegador, digite o mesmo ID da escala para voltar aqui.
               </p>
             </div>
 
