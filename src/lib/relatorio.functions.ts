@@ -98,8 +98,8 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     });
 
     return {
-      pdf_base64: bytesToBase64(merged),
-      merged_with_escala: Boolean(escalaBytes),
+      pdf_base64: bytesToBase64(merged.bytes),
+      merged_with_escala: merged.escalaIncluded,
     };
   });
 
@@ -241,7 +241,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const path = `${codigo}.pdf`;
     const { error: upErr } = await supabaseAdmin.storage
       .from("relatorios_pdf")
-      .upload(path, finalPdf, { contentType: "application/pdf", upsert: true });
+      .upload(path, finalPdf.bytes, { contentType: "application/pdf", upsert: true });
     if (upErr) throw new Error(`Falha ao salvar PDF: ${upErr.message}`);
 
     // 7. Register anexo

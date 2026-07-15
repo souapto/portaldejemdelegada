@@ -548,7 +548,7 @@ function NovoRelatorio() {
                   <p className="text-xs text-muted-foreground">
                     {mergedWithEscala
                       ? "Documento único: escala assinada pelo chefe + relatório com assinaturas."
-                      : "Escala não localizada por este ID — o PDF contém apenas o relatório assinado."}
+                      : "Não foi possível anexar a escala automaticamente — o PDF conterá o relatório assinado. Você pode enviar mesmo assim."}
                   </p>
                 </DialogHeader>
                 <div className="flex-1 bg-muted overflow-hidden relative">

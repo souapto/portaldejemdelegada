@@ -10,8 +10,9 @@ export async function fetchEscalaBytes(numeroEscala: string): Promise<Uint8Array
 }
 
 /**
- * Same as fetchEscalaBytes but also returns the original filename ("nome_arquivo")
- * so we can preserve it when saving the merged final PDF.
+ * Retorna metadados + bytes da escala mais recente para o `codigo` informado.
+ * Usa uma URL assinada + `fetch()` (mais confiável no runtime Worker do que
+ * `storage.download()`, que às vezes retorna erro silencioso).
  */
 export async function fetchEscalaInfo(
   numeroEscala: string,
@@ -26,15 +27,39 @@ export async function fetchEscalaInfo(
     .order("enviado_em", { ascending: false })
     .limit(1)
     .maybeSingle();
-  if (error || !row) return null;
-  const { data: file, error: dErr } = await supabaseAdmin.storage
-    .from("escalas")
-    .download(row.storage_path);
-  if (dErr || !file) return null;
-  return {
-    bytes: new Uint8Array(await file.arrayBuffer()),
-    nomeArquivo: row.nome_arquivo ?? null,
-  };
+  if (error) {
+    console.error("[fetchEscalaInfo] db error", codigo, error);
+    return null;
+  }
+  if (!row) {
+    console.warn("[fetchEscalaInfo] escala não cadastrada para codigo=", codigo);
+    return null;
+  }
+
+  // Tenta primeiro via URL assinada + fetch (funciona bem em workers).
+  try {
+    const { data: signed, error: sErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .createSignedUrl(row.storage_path, 120);
+    if (sErr || !signed?.signedUrl) throw sErr ?? new Error("sem signed url");
+    const resp = await fetch(signed.signedUrl);
+    if (!resp.ok) throw new Error(`fetch ${resp.status}`);
+    const buf = new Uint8Array(await resp.arrayBuffer());
+    return { bytes: buf, nomeArquivo: row.nome_arquivo ?? null };
+  } catch (e1) {
+    console.warn("[fetchEscalaInfo] fallback para storage.download", e1);
+    const { data: file, error: dErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .download(row.storage_path);
+    if (dErr || !file) {
+      console.error("[fetchEscalaInfo] download falhou", row.storage_path, dErr);
+      return null;
+    }
+    return {
+      bytes: new Uint8Array(await file.arrayBuffer()),
+      nomeArquivo: row.nome_arquivo ?? null,
+    };
+  }
 }
 
 function dataUrlToBytes(input: string): Uint8Array {
@@ -45,14 +70,6 @@ function dataUrlToBytes(input: string): Uint8Array {
   return arr;
 }
 
-/**
- * Position (in A4-portrait 595x842pt equivalents) where the "Comandante da Escala"
- * signature line lives on the escala PDF. Scaled proportionally to whatever
- * page size the real PDF has.
- *
- * Reference: the user marked the assinatura column with an X on the bottom-right
- * of the last row on the last page.
- */
 // Coordenadas medidas no PDF paisagem 862×616pt (escala PMESP).
 // A célula "Assinatura" da linha "Comandante da Escala" fica na parte inferior-direita.
 // Origem em pdf-lib é bottom-left.
@@ -61,24 +78,23 @@ const REF_W = 842;
 const REF_H = 595;
 
 /**
- * Merges the (optionally signed) escala PDF with the relatorio PDF into a
- * single document: escala pages first, then relatorio pages.
- *
- * The chefe's signature is stamped over the "Assinatura" cell of the
- * "Comandante da Escala" row on the LAST page of the escala.
+ * Mescla o PDF da escala (se disponível) com o do relatório.
+ * Retorna também `escalaIncluded` para o chamador saber se conseguiu de fato
+ * embutir a escala — assim as mensagens na UI ficam precisas.
  */
 export async function mergeEscalaWithRelatorio(opts: {
   escalaBytes: Uint8Array | null;
   relatorioBytes: Uint8Array;
   chefeAssinaturaPng?: string | null;
-}): Promise<Uint8Array> {
+}): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
   const merged = await PDFDocument.create();
+  let escalaIncluded = false;
 
   if (opts.escalaBytes && opts.escalaBytes.length > 0) {
     try {
       const escalaPdf = await PDFDocument.load(opts.escalaBytes, { ignoreEncryption: true });
 
-      // Stamp signature on the LAST page
+      // Estampa a assinatura do chefe na última página (se coubermos).
       if (opts.chefeAssinaturaPng) {
         try {
           const pngBytes = dataUrlToBytes(opts.chefeAssinaturaPng);
@@ -86,8 +102,6 @@ export async function mergeEscalaWithRelatorio(opts: {
           const pages = escalaPdf.getPages();
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
-          // Só estampa se a página for paisagem — caso contrário as coordenadas
-          // de referência não se aplicam e o resultado sairia fora do lugar.
           if (pw > ph) {
             const box = {
               x: pw * (CHEFE_SIG_BOX.x / REF_W),
@@ -103,25 +117,27 @@ export async function mergeEscalaWithRelatorio(opts: {
               height: scaled.height,
             });
           }
-        } catch {
-          // silently ignore signature failure — keep escala intact
+        } catch (e) {
+          console.warn("[mergeEscala] falha ao estampar assinatura", e);
         }
       }
 
-      // Mantém cada página da escala na orientação nativa (paisagem PMESP).
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
       const copied = await merged.copyPages(src, src.getPageIndices());
       copied.forEach((p) => merged.addPage(p));
-    } catch {
-      // if escala PDF is corrupt or unsupported, skip and continue with just the relatorio
+      escalaIncluded = copied.length > 0;
+    } catch (e) {
+      console.error("[mergeEscala] PDF da escala corrompido/ilegível — seguindo só com relatório", e);
     }
   }
 
-  // Append relatorio pages
+  // Adiciona sempre as páginas do relatório.
   const relPdf = await PDFDocument.load(opts.relatorioBytes);
   const relCopied = await merged.copyPages(relPdf, relPdf.getPageIndices());
   relCopied.forEach((p) => merged.addPage(p));
 
-  return await merged.save();
+  const bytes = await merged.save();
+  return { bytes, escalaIncluded };
 }
+
