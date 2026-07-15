@@ -102,7 +102,7 @@ export const defaultRelatorio: RelatorioFormData = {
   pracas: 0,
   viaturas_4_rodas: 0,
   viaturas_2_rodas: 0,
-  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "" }],
+  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "", encarregado: false }],
   historico: "",
   observacoes: "",
   distribuicao: [{ viatura: "", equipe: "", local: "" }],
