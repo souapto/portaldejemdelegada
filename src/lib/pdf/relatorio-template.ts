@@ -175,14 +175,17 @@ function drawSignatureInCell(
   y: number,
   w: number,
   h: number,
+  valign: "center" | "bottom" = "center",
 ) {
   const pad = 2;
   const boxW = w - pad * 2;
   const boxH = h - pad * 2;
   const scaled = sig.scaleToFit(boxW, boxH);
+  const ix = x + (w - scaled.width) / 2;
+  const iy = valign === "bottom" ? y + pad : y + (h - scaled.height) / 2;
   page.drawImage(sig, {
-    x: x + (w - scaled.width) / 2,
-    y: y + (h - scaled.height) / 2,
+    x: ix,
+    y: iy,
     width: scaled.width,
     height: scaled.height,
   });
@@ -570,7 +573,7 @@ function drawResponsavel(
     rect(ctx.page, x, y, widths[i], rowH);
     drawTextInBox(ctx.page, labels[i], x, y + rowH - 10, widths[i], 10, ctx.bold, 6.5, "left", 3);
     if (i === 3 && sig) {
-      drawSignatureInCell(ctx.page, sig, x, y, widths[i], rowH - 12);
+      drawSignatureInCell(ctx.page, sig, x, y, widths[i], rowH - 12, "bottom");
     } else {
       drawTextInBox(ctx.page, vals[i], x, y, widths[i], rowH - 12, ctx.font, FONT_SIZE_BODY, "center");
     }

@@ -75,10 +75,10 @@ export async function mergeEscalaWithRelatorio(opts: {
             w: pw * (CHEFE_SIG_BOX.w / REF_W),
             h: ph * (CHEFE_SIG_BOX.h / REF_H),
           };
-          const scaled = png.scaleToFit(box.w, box.h);
+          const scaled = png.scaleToFit(box.w - 4, box.h - 4);
           last.drawImage(png, {
             x: box.x + (box.w - scaled.width) / 2,
-            y: box.y + (box.h - scaled.height) / 2,
+            y: box.y + 2,
             width: scaled.width,
             height: scaled.height,
           });
