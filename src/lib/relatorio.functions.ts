@@ -137,7 +137,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       .insert({
         id: relatorioId,
         codigo_relatorio: codigo,
-        tipo_servico: values.tipo_servico,
+        tipo_servico: tipoServico,
         dejem_subtipo:
           values.tipo_servico === "DEJEM" ? values.dejem_subtipo || null : null,
         numero_escala: values.numero_escala,
@@ -205,7 +205,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const relatorioBytes = await generateRelatorioPdf({
       codigo_relatorio: codigo,
       protocolo,
-      tipo_servico: values.tipo_servico,
+      tipo_servico: tipoServico,
       numero_escala: values.numero_escala,
       opm: values.opm,
       data_servico: values.data_servico,
