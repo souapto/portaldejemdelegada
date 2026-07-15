@@ -53,7 +53,7 @@ function AdminEscalasPage() {
   const [search, setSearch] = useState("");
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
-  const [uploading, setUploading] = useState<Tipo | null>(null);
+  const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
@@ -82,21 +82,31 @@ function AdminEscalasPage() {
 
   async function handleFiles(tipo: Tipo, files: FileList | null, ref: React.RefObject<HTMLInputElement | null>) {
     if (!files || files.length === 0) return;
-    if (tipo === "DEJEM" && !grupoDejem) {
+    // Snapshot do grupo NO MOMENTO do clique — assim o admin pode trocar a pasta
+    // e disparar o próximo upload sem esperar o anterior terminar.
+    const grupoIdSnapshot = tipo === "DEJEM" ? grupoDejem : "";
+    if (tipo === "DEJEM" && !grupoIdSnapshot) {
       toast.error("Selecione o grupo (pasta) antes de enviar as escalas DEJEM.");
       return;
     }
-    setUploading(tipo);
+    const grupoNome = tipo === "DEJEM"
+      ? (grupos.find((g) => g.id === grupoIdSnapshot)?.nome ?? "")
+      : "";
+    const fileArr = Array.from(files);
+    // libera o input imediatamente para permitir novos envios em paralelo
+    if (ref.current) ref.current.value = "";
+    setUploading((u) => ({ ...u, [tipo]: u[tipo] + 1 }));
+
     let ok = 0;
     let fail = 0;
-    for (const file of Array.from(files)) {
+    for (const file of fileArr) {
       try {
         const codigo = parseCodigoDoNomeArquivo(file.name);
         if (!codigo) throw new Error(`Nome fora do padrão: ${file.name}`);
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const grupoSeg = tipo === "DEJEM" ? `${grupoDejem}/` : "";
+        const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot}/` : "";
         const storagePath = `${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
@@ -113,7 +123,7 @@ function AdminEscalasPage() {
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
-            grupo_id: tipo === "DEJEM" ? grupoDejem : null,
+            grupo_id: tipo === "DEJEM" ? grupoIdSnapshot : null,
           },
         });
         ok++;
@@ -122,9 +132,11 @@ function AdminEscalasPage() {
         toast.error(`Falha em ${file.name}: ${(err as Error).message}`);
       }
     }
-    setUploading(null);
-    if (ok > 0) toast.success(`${ok} escala(s) de ${tipo} enviada(s)`);
-    if (fail === 0 && ref.current) ref.current.value = "";
+    setUploading((u) => ({ ...u, [tipo]: Math.max(0, u[tipo] - 1) }));
+    if (ok > 0) {
+      const sufixo = tipo === "DEJEM" && grupoNome ? ` — ${grupoNome}` : "";
+      toast.success(`${ok} escala(s) de ${tipo}${sufixo} enviada(s)`);
+    }
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
   }
 
@@ -204,7 +216,7 @@ function AdminEscalasPage() {
           exemplo="01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf"
           accent="border-primary/30 bg-primary/5"
           inputRef={dejemRef}
-          uploading={uploading === "DEJEM"}
+          uploadingCount={uploading.DEJEM}
           disabled={!grupoDejem}
           disabledHint="Selecione o grupo (pasta) acima antes de enviar."
           onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
@@ -215,7 +227,7 @@ function AdminEscalasPage() {
           exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
           accent="border-amber-500/30 bg-amber-500/5"
           inputRef={delegadaRef}
-          uploading={uploading === "DELEGADA"}
+          uploadingCount={uploading.DELEGADA}
           onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
         />
       </div>
@@ -347,7 +359,7 @@ function UploadCard({
   exemplo,
   accent,
   inputRef,
-  uploading,
+  uploadingCount,
   disabled = false,
   disabledHint,
   onChange,
@@ -357,13 +369,17 @@ function UploadCard({
   exemplo: string;
   accent: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
-  uploading: boolean;
+  uploadingCount: number;
   disabled?: boolean;
   disabledHint?: string;
   onChange: (files: FileList | null) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
-  const blocked = uploading || disabled;
+  const uploading = uploadingCount > 0;
+  // Bloqueamos APENAS quando o card está "disabled" (ex.: sem grupo selecionado).
+  // Uploads em andamento NÃO bloqueiam novos envios — o admin pode trocar de
+  // grupo e enviar outro lote em paralelo.
+  const blocked = disabled;
 
   function filterPdfs(list: FileList | File[]): FileList | null {
     const files = Array.from(list).filter(
@@ -380,6 +396,12 @@ function UploadCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4" /> Enviar escalas — {tipo}
+          {uploading && (
+            <Badge variant="secondary" className="ml-auto gap-1 font-normal">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              {uploadingCount} lote(s) enviando…
+            </Badge>
+          )}
         </CardTitle>
         <CardDescription className="flex items-start gap-2">
           <span className="mt-0.5">{icon}</span>
@@ -427,12 +449,7 @@ function UploadCard({
             className="sr-only"
             disabled={blocked}
           />
-          {uploading ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Enviando arquivos…</p>
-            </>
-          ) : disabled ? (
+          {disabled ? (
             <>
               <UploadCloud className="h-8 w-8 text-muted-foreground" />
               <p className="text-sm font-medium text-muted-foreground">
@@ -446,7 +463,9 @@ function UploadCard({
                 Arraste os PDFs aqui ou <span className="text-primary underline">clique para selecionar</span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Selecione vários arquivos de uma vez — o sistema identifica o ID pelo nome e mantém sempre a versão mais recente.
+                {uploading
+                  ? "Você pode trocar de grupo e enviar outro lote — o anterior continua em segundo plano."
+                  : "Selecione vários arquivos de uma vez — o sistema identifica o ID pelo nome e mantém sempre a versão mais recente."}
               </p>
             </>
           )}
