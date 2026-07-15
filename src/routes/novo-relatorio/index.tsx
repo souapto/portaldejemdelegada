@@ -404,6 +404,7 @@ function NovoRelatorio() {
       </Dialog>
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
+        {!askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
             <div className="mb-6 text-center">
