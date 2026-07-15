@@ -1,6 +1,4 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { zodValidator, fallback } from "@tanstack/zod-adapter";
-import { z } from "zod";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
@@ -48,21 +46,41 @@ import {
   exportRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
-const searchSchema = z.object({
-  q: fallback(z.string(), "").default(""),
-  tipo: fallback(z.string(), "TODOS").default("TODOS"),
-  di: fallback(z.string(), "").default(""),
-  df: fallback(z.string(), "").default(""),
-  periodo: fallback(z.string(), "TODOS").default("TODOS"),
-  ano: fallback(z.string(), "").default(""),
-  mes: fallback(z.string(), "").default(""),
-  sort: fallback(z.string(), "recentes").default("recentes"),
-  page: fallback(z.number().int(), 1).default(1),
-  ps: fallback(z.number().int(), 20).default(20),
-});
+type RelatoriosSearch = {
+  q: string;
+  tipo: string;
+  di: string;
+  df: string;
+  periodo: string;
+  ano: string;
+  mes: string;
+  sort: string;
+  page: number;
+  ps: number;
+};
+
+function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
+  const str = (v: unknown, d: string) => (typeof v === "string" ? v : d);
+  const int = (v: unknown, d: number) => {
+    const n = typeof v === "number" ? v : typeof v === "string" ? parseInt(v, 10) : NaN;
+    return Number.isFinite(n) ? n : d;
+  };
+  return {
+    q: str(raw.q, ""),
+    tipo: str(raw.tipo, "TODOS"),
+    di: str(raw.di, ""),
+    df: str(raw.df, ""),
+    periodo: str(raw.periodo, "TODOS"),
+    ano: str(raw.ano, ""),
+    mes: str(raw.mes, ""),
+    sort: str(raw.sort, "recentes"),
+    page: int(raw.page, 1),
+    ps: int(raw.ps, 20),
+  };
+}
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
-  validateSearch: zodValidator(searchSchema),
+  validateSearch: (raw: Record<string, unknown>) => parseSearch(raw),
   component: RelatoriosPage,
 });
 
