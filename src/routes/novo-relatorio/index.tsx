@@ -19,7 +19,8 @@ import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tab
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { buscarEscalaPorCodigo } from "@/lib/escalas.functions";
+import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
+import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 
 import {
