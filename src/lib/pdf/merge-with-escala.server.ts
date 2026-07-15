@@ -53,9 +53,12 @@ function dataUrlToBytes(input: string): Uint8Array {
  * Reference: the user marked the assinatura column with an X on the bottom-right
  * of the last row on the last page.
  */
-const CHEFE_SIG_BOX = { x: 380, y: 200, w: 210, h: 55 };
-const REF_W = 595;
-const REF_H = 842;
+// Coordenadas medidas no PDF paisagem 862×616pt (escala PMESP).
+// A célula "Assinatura" da linha "Comandante da Escala" fica na parte inferior-direita.
+// Origem em pdf-lib é bottom-left.
+const CHEFE_SIG_BOX = { x: 620, y: 280, w: 230, h: 40 };
+const REF_W = 842;
+const REF_H = 595;
 
 /**
  * Merges the (optionally signed) escala PDF with the relatorio PDF into a
