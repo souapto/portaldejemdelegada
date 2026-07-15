@@ -173,7 +173,7 @@ function RelatoriosPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchDebounced]);
 
-  const [filtersOpen, setFiltersOpen] = useState(true);
+  const [filtersOpen, setFiltersOpen] = useState(false);
   const [selected, setSelected] = useState<Set<string>>(new Set());
 
   function setField<K extends keyof RelatoriosSearch>(k: K, v: RelatoriosSearch[K], resetPage = true) {
