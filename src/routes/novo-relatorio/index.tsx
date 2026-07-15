@@ -163,6 +163,31 @@ function NovoRelatorio() {
   const [baixandoEscala, setBaixandoEscala] = useState(false);
   const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
 
+  function preencherDaEscala(nomeArquivo: string) {
+    const meses: Record<string, string> = {
+      JAN: "01", FEV: "02", MAR: "03", ABR: "04", MAI: "05", JUN: "06",
+      JUL: "07", AGO: "08", SET: "09", OUT: "10", NOV: "11", DEZ: "12",
+    };
+    // Data: ex "01JUL26"
+    const mData = nomeArquivo.match(/^(\d{2})([A-Z]{3})(\d{2})_/i);
+    if (mData) {
+      const dia = mData[1];
+      const mes = meses[mData[2].toUpperCase()];
+      const ano = `20${mData[3]}`;
+      if (mes) {
+        form.setValue("data_servico", `${ano}-${mes}-${dia}`, { shouldValidate: false });
+      }
+    }
+    // Horário: ex "DAS 11H00 ÀS 19H00" (aceita H, h, : e acento opcional)
+    const mHora = nomeArquivo.match(/DAS\s+(\d{1,2})[H:h](\d{2}).*?(?:ÀS|AS)\s+(\d{1,2})[H:h](\d{2})/i);
+    if (mHora) {
+      const hi = `${mHora[1].padStart(2, "0")}:${mHora[2]}`;
+      const hf = `${mHora[3].padStart(2, "0")}:${mHora[4]}`;
+      form.setValue("hora_inicio", hi, { shouldValidate: false });
+      form.setValue("hora_termino", hf, { shouldValidate: false });
+    }
+  }
+
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
     const v = escalaId.trim();
@@ -173,6 +198,7 @@ function NovoRelatorio() {
     try {
       const res = await buscarEscalaFn({ data: { codigo: v } });
       window.open(res.signed_url, "_blank");
+      preencherDaEscala(res.nome_arquivo);
       toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
       setStarted(true);
     } catch (err) {
