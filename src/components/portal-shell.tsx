@@ -1,5 +1,6 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, Shield, type LucideIcon } from "lucide-react";
+import { LogOut, type LucideIcon } from "lucide-react";
+import logo7bc from "@/assets/logo-7bc.png.asset.json";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
@@ -59,8 +60,8 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
         <Sidebar collapsible="icon">
           <SidebarHeader className="border-b">
             <div className="flex items-center gap-2 px-2 py-2">
-              <div className="h-9 w-9 shrink-0 rounded-lg bg-primary grid place-items-center text-primary-foreground">
-                <Shield className="h-5 w-5" />
+              <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-background grid place-items-center">
+                <img src={logo7bc.url} alt="7º BC" className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
                 <p className="text-sm font-semibold leading-tight truncate">Portal DEJEM</p>
