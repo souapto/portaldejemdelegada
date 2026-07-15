@@ -723,11 +723,9 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
       <Textarea rows={10} {...form.register("historico")} />
       <div className="flex justify-between text-xs">
         <span className={err ? "text-destructive" : "text-muted-foreground"}>
-          {err ?? "Mínimo 50 caracteres"}
+          {err ?? "Descreva as atividades do serviço"}
         </span>
-        <span className={count < 50 ? "text-muted-foreground" : "text-primary font-medium"}>
-          {count} caracteres
-        </span>
+        <span className="text-muted-foreground">{count} caracteres</span>
       </div>
     </div>
   );

@@ -61,7 +61,6 @@ export const step4Schema = z.object({
   historico: z
     .string()
     .trim()
-    .min(50, "Mínimo 50 caracteres")
     .max(10000, "Máximo 10.000 caracteres"),
 });
 
