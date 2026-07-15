@@ -385,8 +385,10 @@ function drawEquipeTable(ctx: Ctx) {
 }
 
 function drawAvisoSEI(ctx: Ctx) {
-  const text =
+  const seiNumero = (ctx.data.processo_sei ?? "").toString().trim();
+  const base =
     "Havendo falta ou atraso na presente escala, deverá o policial mais antigo, confeccionar PARTE VIA SEI, trâmitando ao chefe do P3, MESA nº 607078340, constando o nome do faltoso, o ID da escala e o motivo pelo qual o militar não compareceu. Constar o nº do processo SEI, além de dar ciência do fato ao CFP. PROCESSO SEI Nº :";
+  const text = seiNumero ? `${base} ${seiNumero}` : base;
   const lines = wrap(ctx.font, text, CONTENT_W - 6, FONT_SIZE_SMALL);
   const lineH = 10;
   const H = lines.length * lineH + 4;
