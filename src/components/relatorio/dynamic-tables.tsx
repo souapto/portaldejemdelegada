@@ -72,6 +72,9 @@ export function EquipeStep({
       if (m?.nome) {
         form.setValue("chefe_escala_nome", m.nome, { shouldValidate: false });
       }
+      if (m?.assinatura_png && m.assinatura_png.length > 50) {
+        form.setValue("chefe_escala_assinatura", m.assinatura_png, { shouldValidate: false });
+      }
     }
   }
 
