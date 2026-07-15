@@ -86,32 +86,29 @@ export async function mergeEscalaWithRelatorio(opts: {
           const pages = escalaPdf.getPages();
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
-          const box = {
-            x: pw * (CHEFE_SIG_BOX.x / REF_W),
-            y: ph * (CHEFE_SIG_BOX.y / REF_H),
-            w: pw * (CHEFE_SIG_BOX.w / REF_W),
-            h: ph * (CHEFE_SIG_BOX.h / REF_H),
-          };
-          const scaled = png.scaleToFit(box.w - 4, box.h - 4);
-          last.drawImage(png, {
-            x: box.x + (box.w - scaled.width) / 2,
-            y: box.y + 2,
-            width: scaled.width,
-            height: scaled.height,
-          });
+          // Só estampa se a página for paisagem — caso contrário as coordenadas
+          // de referência não se aplicam e o resultado sairia fora do lugar.
+          if (pw > ph) {
+            const box = {
+              x: pw * (CHEFE_SIG_BOX.x / REF_W),
+              y: ph * (CHEFE_SIG_BOX.y / REF_H),
+              w: pw * (CHEFE_SIG_BOX.w / REF_W),
+              h: ph * (CHEFE_SIG_BOX.h / REF_H),
+            };
+            const scaled = png.scaleToFit(box.w - 4, box.h - 4);
+            last.drawImage(png, {
+              x: box.x + (box.w - scaled.width) / 2,
+              y: box.y + 2,
+              width: scaled.width,
+              height: scaled.height,
+            });
+          }
         } catch {
           // silently ignore signature failure — keep escala intact
         }
       }
 
-      // Normalize every escala page to portrait orientation
-      escalaPdf.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
-        if (width > height) {
-          page.setRotation(degrees(90));
-        }
-      });
-
+      // Mantém cada página da escala na orientação nativa (paisagem PMESP).
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
       const copied = await merged.copyPages(src, src.getPageIndices());
