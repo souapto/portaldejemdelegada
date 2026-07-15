@@ -22,6 +22,7 @@ type AdminAcao =
   | "visualizar_escala"
   | "baixar_relatorio_pdf"
   | "baixar_escala_assinada"
+  | "baixar_zip_relatorios"
   | "imprimir"
   | "exportar_pdf"
   | "exportar_excel"
