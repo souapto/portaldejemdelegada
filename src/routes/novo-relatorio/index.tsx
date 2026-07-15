@@ -724,6 +724,56 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             <Input type="time" {...form.register("hora_termino")} />
           </Field>
         </div>
+        <Field
+          label="MAPA FORÇA SICOORDOP (opcional)"
+          error={e.mapa_forca?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("mapa_forca")}
+          />
+          <p className="text-[11px] text-muted-foreground mt-1">
+            Você poderá informar/atualizar este número na etapa "Mapa Força".
+          </p>
+        </Field>
+      </div>
+    </div>
+  );
+}
+
+function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+  const e = form.formState.errors;
+  return (
+    <div className="space-y-5">
+      <div>
+        <h3 className="font-semibold">MAPA FORÇA e PROTOCOLO DE RESULTADO</h3>
+        <p className="text-sm text-muted-foreground">
+          Informe os números do MAPA FORÇA SICOORDOP e do PROTOCOLO DE RESULTADO.
+          Ambos são obrigatórios e aparecerão no PDF do relatório.
+        </p>
+      </div>
+      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+        <Field
+          label="MAPA FORÇA SICOORDOP *"
+          error={e.mapa_forca?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("mapa_forca")}
+          />
+        </Field>
+        <Field
+          label="PROTOCOLO DE RESULTADO *"
+          error={e.protocolo_resultado?.message}
+        >
+          <Input
+            inputMode="numeric"
+            placeholder="Somente números"
+            {...form.register("protocolo_resultado")}
+          />
+        </Field>
       </div>
     </div>
   );
