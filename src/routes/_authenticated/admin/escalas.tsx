@@ -186,22 +186,32 @@ function AdminEscalasPage() {
   }, [escalas, grupos]);
 
   return (
-    <div className="space-y-6">
-      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      {/* Page header */}
+      <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
-          <p className="text-sm text-muted-foreground">
+          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+            <UploadCloud className="h-3.5 w-3.5" />
+            Operacional
+          </div>
+          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Escalas</h1>
+          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
             Envie os PDFs separadamente por tipo de serviço. As escalas DEJEM ficam organizadas
             por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo e
             disponibiliza sempre a versão mais recente aos usuários.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link to="/admin/escala-grupos">
-            <FolderTree className="h-4 w-4 mr-2" />
-            Gerenciar grupos
-          </Link>
-        </Button>
+        <div className="flex items-center gap-2">
+          <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums">
+            {data?.total ?? 0} arquivo(s)
+          </span>
+          <Button asChild variant="outline" size="sm">
+            <Link to="/admin/escala-grupos">
+              <FolderTree className="h-4 w-4 mr-2" />
+              Gerenciar grupos
+            </Link>
+          </Button>
+        </div>
       </div>
 
       <Tabs defaultValue="enviar" className="w-full">
