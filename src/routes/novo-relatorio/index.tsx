@@ -18,6 +18,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
