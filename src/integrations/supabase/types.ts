@@ -154,6 +154,42 @@ export type Database = {
           },
         ]
       }
+      escalas: {
+        Row: {
+          codigo: string
+          criado_em: string
+          enviado_em: string
+          enviado_por: string | null
+          id: string
+          nome_arquivo: string
+          storage_path: string
+          tamanho_bytes: number | null
+          tipo: string | null
+        }
+        Insert: {
+          codigo: string
+          criado_em?: string
+          enviado_em?: string
+          enviado_por?: string | null
+          id?: string
+          nome_arquivo: string
+          storage_path: string
+          tamanho_bytes?: number | null
+          tipo?: string | null
+        }
+        Update: {
+          codigo?: string
+          criado_em?: string
+          enviado_em?: string
+          enviado_por?: string | null
+          id?: string
+          nome_arquivo?: string
+          storage_path?: string
+          tamanho_bytes?: number | null
+          tipo?: string | null
+        }
+        Relationships: []
+      }
       notificacoes: {
         Row: {
           canais_enviados: Json
