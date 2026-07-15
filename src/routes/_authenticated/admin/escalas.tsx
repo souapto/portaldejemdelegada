@@ -179,7 +179,10 @@ function AdminEscalasPage() {
         add("__dejem_sem_grupo__", "DEJEM (sem grupo)", "DEJEM", e.enviado_em ?? "");
       }
     }
-    return Array.from(map.entries()).sort((a, b) => b[1].enviado_em.localeCompare(a[1].enviado_em));
+    return Array.from(map.entries()).sort((a, b) => {
+      const dateCmp = b[1].enviado_em.localeCompare(a[1].enviado_em);
+      return dateCmp !== 0 ? dateCmp : a[1].nome.localeCompare(b[1].nome, "pt-BR");
+    });
   }, [escalas, grupos]);
 
   return (
