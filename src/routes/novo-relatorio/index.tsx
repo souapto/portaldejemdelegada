@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
