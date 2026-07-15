@@ -7,10 +7,15 @@ export const integranteSchema = z.object({
   posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
   re: z.string().trim().min(1, "Obrigatório").max(20),
   nome: z.string().trim().min(1, "Obrigatório").max(120),
-  telefone: z.string().trim().min(1, "Obrigatório").max(30),
-  assinatura_png: z.string().max(200_000),
+  telefone: z.string().trim().min(8, "Informe um telefone válido").max(30),
+  assinatura_png: z
+    .string()
+    .min(50, "Assinatura obrigatória")
+    .max(200_000),
+  encarregado: z.boolean().optional().default(false),
 });
 export type Integrante = z.infer<typeof integranteSchema>;
+
 
 export const distribuicaoSchema = z.object({
   viatura: z.string().trim().min(1, "Obrigatório").max(50),
@@ -97,7 +102,7 @@ export const defaultRelatorio: RelatorioFormData = {
   pracas: 0,
   viaturas_4_rodas: 0,
   viaturas_2_rodas: 0,
-  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "" }],
+  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "", encarregado: false }],
   historico: "",
   observacoes: "",
   distribuicao: [{ viatura: "", equipe: "", local: "" }],

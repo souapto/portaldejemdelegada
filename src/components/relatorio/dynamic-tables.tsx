@@ -1,8 +1,9 @@
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { Plus, Trash2, UserPlus, Users } from "lucide-react";
+import { Check, Plus, Star, Trash2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Checkbox } from "@/components/ui/checkbox";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
 
@@ -11,6 +12,15 @@ export type SugestaoPolicial = {
   re: string;
   nome: string;
 };
+
+function preserveScroll(fn: () => void) {
+  const y = typeof window !== "undefined" ? window.scrollY : 0;
+  fn();
+  if (typeof window !== "undefined") {
+    requestAnimationFrame(() => window.scrollTo({ top: y }));
+    setTimeout(() => window.scrollTo({ top: y }), 60);
+  }
+}
 
 export function EquipeStep({
   form,
@@ -26,22 +36,42 @@ export function EquipeStep({
   const equipe = form.watch("equipe");
 
   function adicionarDaEscala(p: SugestaoPolicial) {
-    // Se a primeira linha ainda estiver vazia, preenche ela; caso contrário, adiciona nova.
-    const first = equipe?.[0];
-    const primeiraVazia =
-      fields.length === 1 && first && !first.re?.trim() && !first.nome?.trim();
-    if (primeiraVazia) {
-      form.setValue("equipe.0.posto_graduacao", p.posto_graduacao, { shouldDirty: true });
-      form.setValue("equipe.0.re", p.re, { shouldDirty: true });
-      form.setValue("equipe.0.nome", p.nome, { shouldDirty: true });
-    } else {
-      append({
-        posto_graduacao: p.posto_graduacao,
-        re: p.re,
-        nome: p.nome,
-        telefone: "",
-        assinatura_png: "",
+    preserveScroll(() => {
+      const first = equipe?.[0];
+      const primeiraVazia =
+        fields.length === 1 && first && !first.re?.trim() && !first.nome?.trim();
+      if (primeiraVazia) {
+        form.setValue("equipe.0.posto_graduacao", p.posto_graduacao, { shouldDirty: true });
+        form.setValue("equipe.0.re", p.re, { shouldDirty: true });
+        form.setValue("equipe.0.nome", p.nome, { shouldDirty: true });
+      } else {
+        append({
+          posto_graduacao: p.posto_graduacao,
+          re: p.re,
+          nome: p.nome,
+          telefone: "",
+          assinatura_png: "",
+          encarregado: false,
+        });
+      }
+    });
+  }
+
+  function marcarEncarregado(index: number, checked: boolean) {
+    const lista = form.getValues("equipe") ?? [];
+    lista.forEach((_, i) => {
+      form.setValue(`equipe.${i}.encarregado` as const, checked && i === index, {
+        shouldDirty: true,
       });
+    });
+    if (checked) {
+      const m = lista[index];
+      if (m?.posto_graduacao) {
+        form.setValue("chefe_escala_posto", m.posto_graduacao, { shouldValidate: false });
+      }
+      if (m?.nome) {
+        form.setValue("chefe_escala_nome", m.nome, { shouldValidate: false });
+      }
     }
   }
 
@@ -52,18 +82,19 @@ export function EquipeStep({
   return (
     <div className="space-y-4">
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-        Cada integrante deve <span className="font-medium text-foreground">assinar na tela</span>.
-        A assinatura aparece na coluna <span className="font-medium text-foreground">Assinatura</span>{" "}
-        da tabela de equipe no PDF final.
+        Cada integrante deve <span className="font-medium text-foreground">assinar na tela</span>{" "}
+        e ter <span className="font-medium text-foreground">telefone informado</span>. Marque{" "}
+        <span className="font-medium text-foreground">Encarregado da escala</span> em quem
+        comanda a equipe — os dados dele serão usados no bloco do Chefe de Escala.
       </div>
 
       {sugestoes.length > 0 ? (
         <div className="rounded-lg border bg-card p-3">
-          <div className="flex items-center gap-2 mb-2">
+          <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Users className="h-4 w-4 text-primary" />
             <span className="text-sm font-medium">Sugestões da escala</span>
             <span className="text-xs text-muted-foreground">
-              (clique para adicionar — tudo editável)
+              (toque para adicionar — tudo editável)
             </span>
           </div>
           <div className="flex flex-wrap gap-2">
@@ -73,15 +104,28 @@ export function EquipeStep({
                 <button
                   key={`${p.re}-${p.nome}`}
                   type="button"
-                  onClick={() => adicionarDaEscala(p)}
-                  disabled={usado}
-                  className="group flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-primary/5 hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition"
-                  title={usado ? "Já adicionado" : "Adicionar à equipe"}
+                  onClick={() => !usado && adicionarDaEscala(p)}
+                  aria-pressed={usado}
+                  className={`group inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
+                    usado
+                      ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-900 dark:text-emerald-200 cursor-default"
+                      : "bg-background hover:bg-primary/5 hover:border-primary/40 active:scale-[0.98]"
+                  }`}
+                  title={usado ? "Já adicionado à equipe" : "Adicionar à equipe"}
                 >
-                  <UserPlus className="h-3.5 w-3.5 text-primary" />
+                  {usado ? (
+                    <Check className="h-3.5 w-3.5 text-emerald-600" />
+                  ) : (
+                    <UserPlus className="h-3.5 w-3.5 text-primary" />
+                  )}
                   <span className="font-medium">{p.posto_graduacao}</span>
                   <span className="text-muted-foreground">{p.re}</span>
                   <span>{p.nome}</span>
+                  {usado && (
+                    <span className="ml-1 rounded-full bg-emerald-600/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                      Adicionado
+                    </span>
+                  )}
                 </button>
               );
             })}
@@ -108,10 +152,23 @@ export function EquipeStep({
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
           const currentSig = equipe?.[index]?.assinatura_png ?? "";
+          const isEncarregado = !!equipe?.[index]?.encarregado;
           return (
-            <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
-              <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Integrante {index + 1}</span>
+            <div
+              key={field.id}
+              className={`rounded-lg border p-3 bg-card space-y-3 ${
+                isEncarregado ? "border-primary/60 ring-2 ring-primary/20" : ""
+              }`}
+            >
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-medium">Integrante {index + 1}</span>
+                  {isEncarregado && (
+                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                      <Star className="h-3 w-3 fill-primary" /> Encarregado
+                    </span>
+                  )}
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -123,6 +180,23 @@ export function EquipeStep({
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+
+              <label
+                htmlFor={`encarregado-${index}`}
+                className={`flex items-center gap-2 rounded-md border p-2 cursor-pointer transition ${
+                  isEncarregado ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+                }`}
+              >
+                <Checkbox
+                  id={`encarregado-${index}`}
+                  checked={isEncarregado}
+                  onCheckedChange={(v) => marcarEncarregado(index, v === true)}
+                />
+                <span className="text-sm">
+                  Marcar como <span className="font-medium">Encarregado da escala</span>
+                </span>
+              </label>
+
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Posto/Graduação</Label>
@@ -144,23 +218,36 @@ export function EquipeStep({
                   )}
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Telefone</Label>
-                  <Input {...form.register(`equipe.${index}.telefone` as const)} />
+                  <Label>
+                    Telefone <span className="text-destructive">*</span>
+                  </Label>
+                  <Input
+                    type="tel"
+                    inputMode="tel"
+                    placeholder="(11) 99999-0000"
+                    {...form.register(`equipe.${index}.telefone` as const)}
+                  />
                   {rowErr?.telefone && (
                     <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
                   )}
                 </div>
                 <div className="sm:col-span-2">
                   <SignaturePad
-                    label="Assinatura do integrante (opcional)"
-                    helperText="Peça ao integrante para assinar aqui"
+                    label="Assinatura do integrante *"
+                    helperText="Obrigatória — peça ao integrante para assinar aqui"
                     value={currentSig}
                     onChange={(v) =>
                       form.setValue(`equipe.${index}.assinatura_png` as const, v, {
                         shouldDirty: true,
+                        shouldValidate: true,
                       })
                     }
                   />
+                  {rowErr?.assinatura_png && (
+                    <p className="text-xs text-destructive mt-1">
+                      {rowErr.assinatura_png.message}
+                    </p>
+                  )}
                 </div>
               </div>
             </div>
@@ -171,7 +258,14 @@ export function EquipeStep({
         type="button"
         variant="outline"
         onClick={() =>
-          append({ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "" })
+          append({
+            posto_graduacao: "",
+            re: "",
+            nome: "",
+            telefone: "",
+            assinatura_png: "",
+            encarregado: false,
+          })
         }
         className="w-full"
       >
@@ -183,6 +277,7 @@ export function EquipeStep({
     </div>
   );
 }
+
 
 
 export function DistribuicaoStep({ form }: { form: UseFormReturn<RelatorioFormData> }) {
