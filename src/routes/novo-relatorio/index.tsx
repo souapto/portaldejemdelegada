@@ -551,15 +551,51 @@ function NovoRelatorio() {
                       : "Escala não localizada por este ID — o PDF contém apenas o relatório assinado."}
                   </p>
                 </DialogHeader>
-                <div className="flex-1 bg-muted overflow-hidden">
+                <div className="flex-1 bg-muted overflow-hidden relative">
                   {previewUrl && (
-                    <iframe src={previewUrl} title="Pré-visualização do PDF" className="w-full h-full border-0" />
+                    <object
+                      data={previewUrl}
+                      type="application/pdf"
+                      className="w-full h-full"
+                      aria-label="Pré-visualização do PDF"
+                    >
+                      <div className="flex flex-col items-center justify-center h-full gap-3 p-6 text-center">
+                        <FileText className="h-10 w-10 text-muted-foreground" />
+                        <p className="text-sm text-muted-foreground max-w-sm">
+                          Seu navegador (comum em celulares) não exibe PDF embutido.
+                          Use os botões abaixo para abrir ou baixar o arquivo.
+                        </p>
+                        <div className="flex flex-wrap gap-2 justify-center">
+                          <Button type="button" size="sm" onClick={() => window.open(previewUrl, "_blank", "noopener")}>
+                            Abrir em nova aba
+                          </Button>
+                          <a
+                            href={previewUrl}
+                            download="pre-visualizacao-relatorio.pdf"
+                            className="inline-flex items-center justify-center rounded-md text-sm font-medium h-9 px-3 border border-input bg-background hover:bg-accent"
+                          >
+                            Baixar PDF
+                          </a>
+                        </div>
+                      </div>
+                    </object>
                   )}
                 </div>
-                <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2">
-                  <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
-                    <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
-                  </Button>
+                <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
+                  <div className="flex gap-2 flex-wrap">
+                    <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
+                      <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+                    </Button>
+                    {previewUrl && (
+                      <Button
+                        type="button"
+                        variant="secondary"
+                        onClick={() => window.open(previewUrl, "_blank", "noopener")}
+                      >
+                        Abrir em nova aba
+                      </Button>
+                    )}
+                  </div>
                   <Button type="button" onClick={onSubmit} disabled={submitting}>
                     {submitting ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...</>
