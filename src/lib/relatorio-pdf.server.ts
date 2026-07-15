@@ -39,7 +39,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
   const [{ data: equipe, error: eqErr }, { data: distribuicao, error: dErr }] = await Promise.all([
     supabaseAdmin
       .from("equipe")
-      .select("posto_graduacao, re, nome, telefone")
+      .select("posto_graduacao, re, nome, telefone, ausente")
       .eq("relatorio_id", relatorioId),
     supabaseAdmin
       .from("distribuicao")
@@ -69,6 +69,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     viaturas_2_rodas: rel.viaturas_2_rodas ?? 0,
     historico: rel.historico ?? "",
     observacoes: rel.observacoes,
+    processo_sei: rel.processo_sei ?? null,
     chefe_escala_posto: rel.chefe_escala_posto ?? "",
     chefe_escala_nome: rel.chefe_escala_nome ?? "",
     enviado_em: rel.enviado_em ?? new Date().toISOString(),
@@ -77,6 +78,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
       re: integrante.re ?? "",
       nome: integrante.nome ?? "",
       telefone: integrante.telefone ?? "",
+      ausente: !!integrante.ausente,
     })),
     distribuicao: (distribuicao ?? []).map((item) => ({
       viatura: item.viatura ?? "",
