@@ -1,4 +1,4 @@
-import { PDFDocument, degrees } from "pdf-lib";
+import { PDFDocument } from "pdf-lib";
 
 /**
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
@@ -53,9 +53,12 @@ function dataUrlToBytes(input: string): Uint8Array {
  * Reference: the user marked the assinatura column with an X on the bottom-right
  * of the last row on the last page.
  */
-const CHEFE_SIG_BOX = { x: 380, y: 200, w: 210, h: 55 };
-const REF_W = 595;
-const REF_H = 842;
+// Coordenadas medidas no PDF paisagem 862×616pt (escala PMESP).
+// A célula "Assinatura" da linha "Comandante da Escala" fica na parte inferior-direita.
+// Origem em pdf-lib é bottom-left.
+const CHEFE_SIG_BOX = { x: 620, y: 280, w: 230, h: 40 };
+const REF_W = 842;
+const REF_H = 595;
 
 /**
  * Merges the (optionally signed) escala PDF with the relatorio PDF into a
@@ -83,32 +86,29 @@ export async function mergeEscalaWithRelatorio(opts: {
           const pages = escalaPdf.getPages();
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
-          const box = {
-            x: pw * (CHEFE_SIG_BOX.x / REF_W),
-            y: ph * (CHEFE_SIG_BOX.y / REF_H),
-            w: pw * (CHEFE_SIG_BOX.w / REF_W),
-            h: ph * (CHEFE_SIG_BOX.h / REF_H),
-          };
-          const scaled = png.scaleToFit(box.w - 4, box.h - 4);
-          last.drawImage(png, {
-            x: box.x + (box.w - scaled.width) / 2,
-            y: box.y + 2,
-            width: scaled.width,
-            height: scaled.height,
-          });
+          // Só estampa se a página for paisagem — caso contrário as coordenadas
+          // de referência não se aplicam e o resultado sairia fora do lugar.
+          if (pw > ph) {
+            const box = {
+              x: pw * (CHEFE_SIG_BOX.x / REF_W),
+              y: ph * (CHEFE_SIG_BOX.y / REF_H),
+              w: pw * (CHEFE_SIG_BOX.w / REF_W),
+              h: ph * (CHEFE_SIG_BOX.h / REF_H),
+            };
+            const scaled = png.scaleToFit(box.w - 4, box.h - 4);
+            last.drawImage(png, {
+              x: box.x + (box.w - scaled.width) / 2,
+              y: box.y + 2,
+              width: scaled.width,
+              height: scaled.height,
+            });
+          }
         } catch {
           // silently ignore signature failure — keep escala intact
         }
       }
 
-      // Normalize every escala page to portrait orientation
-      escalaPdf.getPages().forEach((page) => {
-        const { width, height } = page.getSize();
-        if (width > height) {
-          page.setRotation(degrees(90));
-        }
-      });
-
+      // Mantém cada página da escala na orientação nativa (paisagem PMESP).
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
       const copied = await merged.copyPages(src, src.getPageIndices());
