@@ -19,7 +19,8 @@ import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tab
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { buscarEscalaPorCodigo } from "@/lib/escalas.functions";
+import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
+import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 
 import {
@@ -128,6 +129,7 @@ function NovoRelatorio() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
+  const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
 
   const form = useForm<RelatorioFormData>({
     resolver: zodResolver(relatorioSchema) as never,
@@ -162,6 +164,7 @@ function NovoRelatorio() {
 
   const [baixandoEscala, setBaixandoEscala] = useState(false);
   const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
+  const extrairFn = useServerFn(extrairPoliciaisDaEscala);
 
   function preencherDaEscala(nomeArquivo: string) {
     const meses: Record<string, string> = {
@@ -196,10 +199,31 @@ function NovoRelatorio() {
     form.setValue("numero_escala", v, { shouldValidate: false });
     setBaixandoEscala(true);
     try {
-      const res = await buscarEscalaFn({ data: { codigo: v } });
+      const [res, extrai] = await Promise.all([
+        buscarEscalaFn({ data: { codigo: v } }),
+        extrairFn({ data: { codigo: v } }).catch(() => ({ policiais: [], comandante: null })),
+      ]);
       window.open(res.signed_url, "_blank");
       preencherDaEscala(res.nome_arquivo);
-      toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      setSugestoesEscala(lista);
+      if (lista.length > 0) {
+        toast.success(`Escala baixada — ${lista.length} policial(is) identificado(s) na escala`);
+      } else {
+        toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
+      }
       setStarted(true);
     } catch (err) {
       toast.error((err as Error).message);
@@ -444,7 +468,7 @@ function NovoRelatorio() {
               <CardContent className="pt-6">
                 {step === 0 && <Step1 form={form} />}
                 {step === 1 && <Step2 form={form} total={totalEfetivo} />}
-                {step === 2 && <EquipeStep form={form} />}
+                {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} />}
