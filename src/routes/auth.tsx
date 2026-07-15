@@ -54,8 +54,8 @@ function AuthPage() {
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-primary/5 via-background to-background px-4 py-10">
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6 text-center">
-          <div className="h-14 w-14 rounded-2xl bg-primary grid place-items-center text-primary-foreground shadow-lg mb-3">
-            <Shield className="h-7 w-7" />
+          <div className="h-16 w-16 rounded-2xl overflow-hidden bg-background grid place-items-center shadow-lg mb-3">
+            <img src={logo7bc.url} alt="7º BC" className="h-full w-full object-contain" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight">Portal DEJEM/Delegada</h1>
           <p className="text-sm text-muted-foreground mt-1">Acesso administrativo</p>
