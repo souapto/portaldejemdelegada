@@ -202,7 +202,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const lines = norm.split("\n").map((l) => l.replace(/\s+/g, " ").trim()).filter(Boolean);
 
     // Regex de RE PMESP: 5 a 7 dígitos + "-" + 1 dígito, ex: 250044-2
-    const reRe = /(\d{5,7}-\d)/;
+    const reRe = /(\d{5,7}-[A-Z0-9])/;
     // Regex de OPM (aparece após o nome), ex: 7.BPM/I 3.CIA PM, 7ºBPM/I - 3ª CIA PM
     const opmRe = /(\d+\.?º?\s?\.?BPM[^\s].*?(?:CIA PM|CIA|BPM\/[A-Z]))|(\d+\.CIA PM)/i;
 
