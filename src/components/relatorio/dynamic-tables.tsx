@@ -1,15 +1,51 @@
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { Plus, Trash2 } from "lucide-react";
+import { Plus, Trash2, UserPlus, Users } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
 
-export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+export type SugestaoPolicial = {
+  posto_graduacao: string;
+  re: string;
+  nome: string;
+};
+
+export function EquipeStep({
+  form,
+  sugestoes = [],
+}: {
+  form: UseFormReturn<RelatorioFormData>;
+  sugestoes?: SugestaoPolicial[];
+}) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "equipe" });
   const errors = form.formState.errors.equipe;
   const equipe = form.watch("equipe");
+
+  function adicionarDaEscala(p: SugestaoPolicial) {
+    // Se a primeira linha ainda estiver vazia, preenche ela; caso contrário, adiciona nova.
+    const first = equipe?.[0];
+    const primeiraVazia =
+      fields.length === 1 && first && !first.re?.trim() && !first.nome?.trim();
+    if (primeiraVazia) {
+      form.setValue("equipe.0.posto_graduacao", p.posto_graduacao, { shouldDirty: true });
+      form.setValue("equipe.0.re", p.re, { shouldDirty: true });
+      form.setValue("equipe.0.nome", p.nome, { shouldDirty: true });
+    } else {
+      append({
+        posto_graduacao: p.posto_graduacao,
+        re: p.re,
+        nome: p.nome,
+        telefone: "",
+        assinatura_png: "",
+      });
+    }
+  }
+
+  const jaAdicionados = new Set(
+    (equipe ?? []).map((m) => (m.re || "").trim()).filter(Boolean),
+  );
 
   return (
     <div className="space-y-4">
@@ -18,6 +54,39 @@ export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> })
         A assinatura aparece na coluna <span className="font-medium text-foreground">Assinatura</span>{" "}
         da tabela de equipe no PDF final.
       </div>
+
+      {sugestoes.length > 0 && (
+        <div className="rounded-lg border bg-card p-3">
+          <div className="flex items-center gap-2 mb-2">
+            <Users className="h-4 w-4 text-primary" />
+            <span className="text-sm font-medium">Sugestões da escala</span>
+            <span className="text-xs text-muted-foreground">
+              (clique para adicionar — tudo editável)
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {sugestoes.map((p) => {
+              const usado = jaAdicionados.has(p.re.trim());
+              return (
+                <button
+                  key={`${p.re}-${p.nome}`}
+                  type="button"
+                  onClick={() => adicionarDaEscala(p)}
+                  disabled={usado}
+                  className="group flex items-center gap-2 rounded-full border bg-background px-3 py-1.5 text-xs hover:bg-primary/5 hover:border-primary/40 disabled:opacity-40 disabled:cursor-not-allowed transition"
+                  title={usado ? "Já adicionado" : "Adicionar à equipe"}
+                >
+                  <UserPlus className="h-3.5 w-3.5 text-primary" />
+                  <span className="font-medium">{p.posto_graduacao}</span>
+                  <span className="text-muted-foreground">{p.re}</span>
+                  <span>{p.nome}</span>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      )}
+
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
@@ -97,6 +166,7 @@ export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> })
     </div>
   );
 }
+
 
 export function DistribuicaoStep({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const { fields, append, remove } = useFieldArray({
