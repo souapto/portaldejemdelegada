@@ -393,13 +393,13 @@ function UploadCard({
       </CardHeader>
       <CardContent>
         <div
-          onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
-          onDragEnter={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
+          onDragOver={(e) => { e.preventDefault(); if (!blocked) setDragOver(true); }}
+          onDragEnter={(e) => { e.preventDefault(); if (!blocked) setDragOver(true); }}
           onDragLeave={(e) => { e.preventDefault(); setDragOver(false); }}
           onDrop={(e) => {
             e.preventDefault();
             setDragOver(false);
-            if (uploading) return;
+            if (blocked) return;
             const files = filterPdfs(e.dataTransfer.files);
             if (!files) {
               toast.error("Arraste apenas arquivos PDF.");
@@ -407,14 +407,15 @@ function UploadCard({
             }
             onChange(files);
           }}
-          onClick={() => !uploading && inputRef.current?.click()}
+          onClick={() => !blocked && inputRef.current?.click()}
           role="button"
           tabIndex={0}
-          onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !uploading) inputRef.current?.click(); }}
+          aria-disabled={blocked}
+          onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !blocked) inputRef.current?.click(); }}
           className={[
             "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors",
             dragOver ? "border-primary bg-primary/10" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/40",
-            uploading ? "opacity-60 cursor-not-allowed" : "",
+            blocked ? "opacity-60 cursor-not-allowed" : "",
           ].join(" ")}
         >
           <input
@@ -424,12 +425,19 @@ function UploadCard({
             multiple
             onChange={(e) => onChange(e.target.files)}
             className="sr-only"
-            disabled={uploading}
+            disabled={blocked}
           />
           {uploading ? (
             <>
               <Loader2 className="h-6 w-6 animate-spin text-primary" />
               <p className="text-sm text-muted-foreground">Enviando arquivos…</p>
+            </>
+          ) : disabled ? (
+            <>
+              <UploadCloud className="h-8 w-8 text-muted-foreground" />
+              <p className="text-sm font-medium text-muted-foreground">
+                {disabledHint ?? "Envio indisponível"}
+              </p>
             </>
           ) : (
             <>
