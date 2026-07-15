@@ -703,10 +703,10 @@ function RelatoriosPage() {
           </div>
 
           {/* Desktop: table */}
-          <div className="hidden overflow-x-auto rounded-lg border md:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">
             <Table>
-              <TableHeader>
-                <TableRow>
+              <TableHeader className="bg-muted/40">
+                <TableRow className="border-b border-border/60 hover:bg-transparent">
                   <TableHead className="w-10">
                     <Checkbox
                       checked={allPageSelected ? true : somePageSelected ? "indeterminate" : false}
@@ -714,42 +714,53 @@ function RelatoriosPage() {
                       aria-label="Selecionar todos da página"
                     />
                   </TableHead>
-                  <TableHead>Protocolo</TableHead>
-                  <TableHead>Código</TableHead>
-                  <TableHead>Nº Escala</TableHead>
-                  <TableHead>Tipo</TableHead>
-                  <TableHead>Data</TableHead>
-                  <TableHead>OPM</TableHead>
-                  <TableHead>Responsável</TableHead>
-                  <TableHead>Enviado em</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Protocolo</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tipo</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Data</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OPM</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Responsável</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Enviado</TableHead>
+                  <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {query.isLoading ? (
                   Array.from({ length: 5 }).map((_, i) => (
                     <TableRow key={i}>
-                      <TableCell colSpan={10}>
+                      <TableCell colSpan={8}>
                         <div className="h-6 rounded bg-muted animate-pulse" />
                       </TableCell>
                     </TableRow>
                   ))
                 ) : rows.length === 0 ? (
                   <TableRow>
-                    <TableCell colSpan={10} className="text-center py-10 text-muted-foreground">
-                      Nenhum relatório encontrado com os filtros atuais.
-                      {hasFiltros ? (
-                        <div className="mt-2">
-                          <Button size="sm" variant="ghost" onClick={limparFiltros}>Limpar filtros</Button>
+                    <TableCell colSpan={8} className="py-16 text-center">
+                      <div className="mx-auto flex max-w-sm flex-col items-center gap-3 text-muted-foreground">
+                        <div className="grid h-14 w-14 place-items-center rounded-full bg-muted">
+                          <SearchIcon className="h-6 w-6 opacity-50" />
                         </div>
-                      ) : null}
+                        <div className="text-sm">
+                          Nenhum relatório encontrado com os filtros atuais.
+                        </div>
+                        {hasFiltros ? (
+                          <Button size="sm" variant="outline" onClick={limparFiltros}>
+                            <X className="h-4 w-4 mr-1" /> Limpar filtros
+                          </Button>
+                        ) : null}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ) : (
                   rows.map((r) => {
                     const isSel = selected.has(r.id);
                     return (
-                    <TableRow key={r.id} className={isSel ? "bg-primary/5" : "hover:bg-muted/40"}>
+                    <TableRow
+                      key={r.id}
+                      className={[
+                        "group border-b border-border/40 transition-colors",
+                        isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
+                      ].join(" ")}
+                    >
                       <TableCell>
                         <Checkbox
                           checked={isSel}
@@ -757,35 +768,58 @@ function RelatoriosPage() {
                           aria-label="Selecionar"
                         />
                       </TableCell>
-                      <TableCell className="font-mono text-xs font-semibold text-primary">
-                        {r.protocolo ?? "—"}
-                      </TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{r.codigo_relatorio}</TableCell>
-                      <TableCell>{r.numero_escala ?? "—"}</TableCell>
                       <TableCell>
-                        <Badge variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}>
+                        <Link
+                          to="/admin/relatorios/$id"
+                          params={{ id: r.id }}
+                          className="block leading-tight"
+                        >
+                          <div className="font-mono text-xs font-semibold text-primary">
+                            {r.protocolo ?? "—"}
+                          </div>
+                          <div className="font-mono text-[10px] text-muted-foreground/80">
+                            {r.codigo_relatorio}
+                          </div>
+                          {r.numero_escala ? (
+                            <div className="mt-0.5 text-[10px] text-muted-foreground">
+                              Escala {r.numero_escala}
+                            </div>
+                          ) : null}
+                        </Link>
+                      </TableCell>
+                      <TableCell>
+                        <Badge
+                          variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
+                          className={
+                            r.tipo_servico === "DEJEM"
+                              ? ""
+                              : "border-warning/30 bg-warning/15 text-warning-foreground"
+                          }
+                        >
                           {r.tipo_servico}
                         </Badge>
                       </TableCell>
-                      <TableCell>{fmtDateOnly(r.data_servico)}</TableCell>
-                      <TableCell className="max-w-[220px] truncate">{r.opm}</TableCell>
-                      <TableCell className="max-w-[220px] truncate">
-                        {r.chefe_escala_posto} {r.chefe_escala_nome}
+                      <TableCell className="tabular-nums">{fmtDateOnly(r.data_servico)}</TableCell>
+                      <TableCell className="max-w-[220px] truncate font-medium">{r.opm}</TableCell>
+                      <TableCell className="max-w-[240px] truncate text-sm">
+                        <span className="text-muted-foreground">{r.chefe_escala_posto}</span>{" "}
+                        {r.chefe_escala_nome}
                       </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {fmtDate(r.enviado_em)}
+                      <TableCell className="text-xs text-muted-foreground tabular-nums">
+                        {relTime(r.enviado_em)}
                       </TableCell>
                       <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button asChild size="sm" variant="ghost">
+                        <div className="flex items-center justify-end gap-1 opacity-70 transition-opacity group-hover:opacity-100">
+                          <Button asChild size="sm" variant="ghost" className="h-8 px-2">
                             <Link to="/admin/relatorios/$id" params={{ id: r.id }}>
                               <Eye className="h-4 w-4" />
-                              <span className="ml-1 hidden md:inline">Ver</span>
+                              <span className="ml-1 hidden lg:inline">Ver</span>
                             </Link>
                           </Button>
                           <Button
                             size="sm"
                             variant="outline"
+                            className="h-8 px-2"
                             onClick={() => openPdf.mutate(r.id)}
                             disabled={openPdf.isPending && openPdf.variables === r.id}
                           >
@@ -794,7 +828,7 @@ function RelatoriosPage() {
                             ) : (
                               <Download className="h-4 w-4" />
                             )}
-                            <span className="ml-1 hidden md:inline">PDF</span>
+                            <span className="ml-1 hidden lg:inline">PDF</span>
                           </Button>
                         </div>
                       </TableCell>
@@ -805,6 +839,7 @@ function RelatoriosPage() {
               </TableBody>
             </Table>
           </div>
+
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div className="text-xs text-muted-foreground">
