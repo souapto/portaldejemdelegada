@@ -108,7 +108,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
-    const { fetchEscalaBytes, mergeEscalaWithRelatorio } = await import(
+    const { fetchEscalaInfo, mergeEscalaWithRelatorio } = await import(
       "@/lib/pdf/merge-with-escala.server"
     );
     const QRCode = (await import("qrcode")).default;
