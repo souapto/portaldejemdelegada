@@ -164,6 +164,7 @@ function NovoRelatorio() {
 
   const [baixandoEscala, setBaixandoEscala] = useState(false);
   const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
+  const extrairFn = useServerFn(extrairPoliciaisDaEscala);
 
   function preencherDaEscala(nomeArquivo: string) {
     const meses: Record<string, string> = {
