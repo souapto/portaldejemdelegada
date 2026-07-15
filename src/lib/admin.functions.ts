@@ -280,13 +280,16 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rel, error } = await supabaseAdmin
       .from("relatorios")
-      .select("codigo_relatorio")
+      .select("codigo_relatorio, arquivo_nome")
       .eq("id", data.relatorioId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
     const path = `${rel.codigo_relatorio}.pdf`;
+    // Use original escala filename when present, otherwise the código
+    const downloadName = sanitizeFilename(rel.arquivo_nome || `${rel.codigo_relatorio}.pdf`);
+
     const { data: exists } = await supabaseAdmin.storage
       .from("relatorios_pdf")
       .list("", { search: path });
@@ -297,9 +300,10 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       const gen = await gerarRelatorioPdfById(data.relatorioId);
       signedUrl = gen.signed_url;
     } else {
+      const opts = data.intent === "baixar" ? { download: downloadName } : undefined;
       const { data: signed, error: sErr } = await supabaseAdmin.storage
         .from("relatorios_pdf")
-        .createSignedUrl(path, 300);
+        .createSignedUrl(path, 300, opts);
       if (sErr) throw new Error(sErr.message);
       signedUrl = signed.signedUrl;
     }
@@ -310,8 +314,17 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       relatorioId: data.relatorioId,
     });
 
-    return { signed_url: signedUrl };
+    return { signed_url: signedUrl, filename: downloadName };
   });
+
+function sanitizeFilename(name: string): string {
+  const cleaned = name
+    .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+    .replace(/\s+/g, " ")
+    .trim();
+  const withExt = /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
+  return withExt.slice(0, 180);
+}
 
 // ============= Escala assinada =============
 const escalaSchema = z.object({
