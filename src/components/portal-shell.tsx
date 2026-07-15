@@ -25,6 +25,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
+import { ThemeToggle } from "@/components/theme-toggle";
+import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
 
