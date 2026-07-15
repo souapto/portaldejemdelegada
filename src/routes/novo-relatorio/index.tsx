@@ -511,7 +511,7 @@ function NovoRelatorio() {
                 Iniciar Relatório de Serviço
               </h1>
               <p className="text-sm text-muted-foreground mt-2">
-                Digite o ID da sua escala. O PDF será baixado automaticamente e o preenchimento começa em seguida.
+                Digite o ID da sua escala. Se você já tinha começado a preencher, o rascunho salvo na nuvem será recuperado automaticamente na etapa em que parou — mesmo em outro dispositivo.
               </p>
             </div>
             <Card>
