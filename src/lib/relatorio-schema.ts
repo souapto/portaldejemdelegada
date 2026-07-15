@@ -20,7 +20,7 @@ export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
 export const step1BaseSchema = z.object({
   tipo_servico: tipoServicoSchema,
-  dejem_subtipo: z.string().trim().max(80).optional().default(""),
+  dejem_subtipo: z.string().trim().max(80).default(""),
   numero_escala: z.string().trim().min(1, "Obrigatório").max(50),
   opm: z.string().trim().min(1, "Obrigatório").max(100),
   data_servico: z.string().min(1, "Obrigatório"),
