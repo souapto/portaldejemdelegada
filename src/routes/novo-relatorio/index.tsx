@@ -135,7 +135,7 @@ function NovoRelatorio() {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   function cancelarPreenchimento() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setEscalaError(null);
@@ -163,7 +163,7 @@ function NovoRelatorio() {
   }, []);
 
   function startNew() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setStep(0);
@@ -175,6 +175,20 @@ function NovoRelatorio() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
+    // Retoma a etapa em que o usuário parou (se salva).
+    let savedStep = 0;
+    let savedMax = 0;
+    try {
+      const raw = localStorage.getItem(`${STORAGE_KEY}:progress`);
+      if (raw) {
+        const p = JSON.parse(raw) as { step?: number; maxReached?: number };
+        if (typeof p.step === "number") savedStep = p.step;
+        if (typeof p.maxReached === "number") savedMax = p.maxReached;
+      }
+    } catch { /* ignore */ }
+    setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
+    setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
+    setStarted(true);
     setAskContinue(false);
   }
 
@@ -274,6 +288,17 @@ function NovoRelatorio() {
     return () => clearTimeout(t);
   }, [watched]);
 
+  // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
+  useEffect(() => {
+    if (!started) return;
+    try {
+      localStorage.setItem(
+        `${STORAGE_KEY}:progress`,
+        JSON.stringify({ step, maxReached }),
+      );
+    } catch { /* ignore */ }
+  }, [step, maxReached, started]);
+
   const oficiais = Number(form.watch("oficiais")) || 0;
   const pracas = Number(form.watch("pracas")) || 0;
   const totalEfetivo = oficiais + pracas;
@@ -369,6 +394,7 @@ function NovoRelatorio() {
         data: { relatorio: values },
       });
       localStorage.removeItem(STORAGE_KEY);
+      localStorage.removeItem(`${STORAGE_KEY}:progress`);
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
