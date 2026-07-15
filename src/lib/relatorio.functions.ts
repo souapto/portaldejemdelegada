@@ -229,12 +229,13 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       qr_png: qrPng,
     });
 
-    const escalaBytes = await fetchEscalaBytes(values.numero_escala);
+    const escalaInfo = await fetchEscalaInfo(values.numero_escala);
     const finalPdf = await mergeEscalaWithRelatorio({
-      escalaBytes,
+      escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: values.chefe_escala_assinatura || null,
     });
+    const arquivoNome = escalaInfo?.nomeArquivo ?? null;
 
     // 6. Save final PDF as the relatorio artifact
     const path = `${codigo}.pdf`;
