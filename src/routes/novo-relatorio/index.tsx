@@ -806,6 +806,34 @@ function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
       : undefined;
   const selectedValue = selectedIdx !== undefined ? selectedIdx.toString() : "";
 
+  // Pré-seleciona automaticamente o Encarregado como Chefe de Escala
+  // e reaproveita a assinatura dele — evita assinar duas vezes.
+  const encarregado = useMemo(
+    () => equipe.find((m) => m.encarregado && m.nome.trim() && m.posto_graduacao.trim()),
+    [equipe],
+  );
+  useEffect(() => {
+    if (!encarregado) return;
+    if (!chefeNome || !chefePosto) {
+      form.setValue("chefe_escala_nome", encarregado.nome, { shouldValidate: true });
+      form.setValue("chefe_escala_posto", encarregado.posto_graduacao, { shouldValidate: true });
+    }
+    const isEncarregadoSelecionado =
+      (!chefeNome && !chefePosto) ||
+      (chefeNome === encarregado.nome && chefePosto === encarregado.posto_graduacao);
+    if (
+      isEncarregadoSelecionado &&
+      !chefeAssinatura &&
+      encarregado.assinatura_png &&
+      encarregado.assinatura_png.length > 50
+    ) {
+      form.setValue("chefe_escala_assinatura", encarregado.assinatura_png, {
+        shouldValidate: true,
+      });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encarregado?.nome, encarregado?.posto_graduacao, encarregado?.assinatura_png]);
+
   function onSelectChefe(v: string) {
     const item = options.find((o) => o.idx.toString() === v);
     if (!item) return;
