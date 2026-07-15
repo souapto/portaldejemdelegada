@@ -8,7 +8,7 @@ export const integranteSchema = z.object({
   re: z.string().trim().min(1, "Obrigatório").max(20),
   nome: z.string().trim().min(1, "Obrigatório").max(120),
   telefone: z.string().trim().min(1, "Obrigatório").max(30),
-  assinatura_png: z.string().optional().default(""),
+  assinatura_png: z.string().max(200_000).default(""),
 });
 export type Integrante = z.infer<typeof integranteSchema>;
 
