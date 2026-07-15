@@ -648,9 +648,9 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   return (
     <div className="space-y-5">
       <div className="space-y-2">
-        <Label>Tipo de Serviço</Label>
+        <Label>Tipo de Serviço <span className="text-destructive">*</span></Label>
         <RadioGroup
-          value={tipo}
+          value={tipo || ""}
           onValueChange={(v) => {
             form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true });
             if (v !== "DEJEM") form.setValue("dejem_subtipo", "", { shouldValidate: true });
@@ -672,6 +672,12 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             </div>
           </label>
         </RadioGroup>
+        {!tipo && (
+          <p className="text-xs text-muted-foreground">Selecione DEJEM ou Delegada para continuar.</p>
+        )}
+        {e.tipo_servico?.message && (
+          <p className="text-xs text-destructive">{e.tipo_servico.message}</p>
+        )}
       </div>
 
       {tipo === "DEJEM" && (
