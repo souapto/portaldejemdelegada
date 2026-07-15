@@ -135,7 +135,7 @@ function NovoRelatorio() {
   const [confirmCancel, setConfirmCancel] = useState(false);
 
   function cancelarPreenchimento() {
-    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setEscalaError(null);
