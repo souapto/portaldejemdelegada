@@ -4,8 +4,32 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Checkbox } from "@/components/ui/checkbox";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
+
+const GRADUACOES_PMESP = [
+  "Sd PM",
+  "Cb PM",
+  "3º Sgt PM",
+  "2º Sgt PM",
+  "1º Sgt PM",
+  "Sub Ten PM",
+  "Asp Of PM",
+  "2º Ten PM",
+  "1º Ten PM",
+  "Cap PM",
+  "Maj PM",
+  "Ten Cel PM",
+  "Cel PM",
+];
+
 
 export type SugestaoPolicial = {
   posto_graduacao: string;
@@ -203,11 +227,40 @@ export function EquipeStep({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Posto/Graduação</Label>
-                  <Input {...form.register(`equipe.${index}.posto_graduacao` as const)} />
+                  {(() => {
+                    const current = equipe?.[index]?.posto_graduacao ?? "";
+                    const inList = GRADUACOES_PMESP.includes(current);
+                    return (
+                      <Select
+                        value={current}
+                        onValueChange={(v) =>
+                          form.setValue(`equipe.${index}.posto_graduacao` as const, v, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          })
+                        }
+                      >
+                        <SelectTrigger>
+                          <SelectValue placeholder="Selecione a graduação" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          {!inList && current && (
+                            <SelectItem value={current}>{current}</SelectItem>
+                          )}
+                          {GRADUACOES_PMESP.map((g) => (
+                            <SelectItem key={g} value={g}>
+                              {g}
+                            </SelectItem>
+                          ))}
+                        </SelectContent>
+                      </Select>
+                    );
+                  })()}
                   {rowErr?.posto_graduacao && (
                     <p className="text-xs text-destructive">{rowErr.posto_graduacao.message}</p>
                   )}
                 </div>
+
                 <div className="space-y-1.5">
                   <Label>RE</Label>
                   <Input {...form.register(`equipe.${index}.re` as const)} />
