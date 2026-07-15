@@ -1,0 +1,1 @@
+ALTER TABLE public.relatorios ADD COLUMN IF NOT EXISTS arquivo_nome text;

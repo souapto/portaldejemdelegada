@@ -108,7 +108,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
-    const { fetchEscalaBytes, mergeEscalaWithRelatorio } = await import(
+    const { fetchEscalaInfo, mergeEscalaWithRelatorio } = await import(
       "@/lib/pdf/merge-with-escala.server"
     );
     const QRCode = (await import("qrcode")).default;
@@ -229,12 +229,13 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       qr_png: qrPng,
     });
 
-    const escalaBytes = await fetchEscalaBytes(values.numero_escala);
+    const escalaInfo = await fetchEscalaInfo(values.numero_escala);
     const finalPdf = await mergeEscalaWithRelatorio({
-      escalaBytes,
+      escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: values.chefe_escala_assinatura || null,
     });
+    const arquivoNome = escalaInfo?.nomeArquivo ?? null;
 
     // 6. Save final PDF as the relatorio artifact
     const path = `${codigo}.pdf`;
@@ -250,6 +251,14 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       caminho_storage: path,
     });
     if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
+
+    // 8. Persist original filename of the escala so admin downloads keep it
+    if (arquivoNome) {
+      await supabaseAdmin
+        .from("relatorios")
+        .update({ arquivo_nome: arquivoNome })
+        .eq("id", relatorioId);
+    }
 
     return { codigo, protocolo, enviado_em: enviadoEm };
   });

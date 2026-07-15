@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Download,
   Eye,
+  FileArchive,
   FileSpreadsheet,
   FileStack,
   FileText,
@@ -44,6 +45,7 @@ import {
   listRelatoriosAdmin,
   getRelatorioPdfAdmin,
   exportRelatoriosAdmin,
+  zipRelatoriosAdmin,
 } from "@/lib/admin.functions";
 
 type RelatoriosSearch = {
@@ -144,6 +146,7 @@ function RelatoriosPage() {
   const listFn = useServerFn(listRelatoriosAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
+  const zipFn = useServerFn(zipRelatoriosAdmin);
 
   const rawSearch = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
@@ -243,6 +246,41 @@ function RelatoriosPage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
   });
 
+  const zipMut = useMutation({
+    mutationFn: async (opts: { scope: "filtros" | "selecao" }) => {
+      let ids: string[];
+      if (opts.scope === "selecao") {
+        ids = Array.from(selected);
+      } else {
+        const res = await exportFn({ data: { ...filtros, formato: "csv", page: 1, pageSize: 5000 } });
+        ids = res.rows.map((r) => r.id);
+      }
+      if (ids.length === 0) throw new Error("Nenhum relatório para baixar");
+      if (ids.length > 100) throw new Error(`Máximo de 100 PDFs por ZIP. Selecionados: ${ids.length}. Refine o filtro.`);
+      return await zipFn({ data: { ids } });
+    },
+    onSuccess: (res) => {
+      const bin = atob(res.zip_base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (res.skipped.length > 0) {
+        toast.warning(`ZIP baixado (${res.included} PDFs). ${res.skipped.length} não puderam ser incluídos.`);
+      } else {
+        toast.success(`ZIP baixado com ${res.included} PDF(s).`);
+      }
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
+  });
+
   const rows = query.data?.relatorios ?? [];
   const total = query.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
@@ -320,20 +358,36 @@ function RelatoriosPage() {
               </Button>
               <DropdownMenu>
                 <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={exportMut.isPending} className="flex-1 sm:flex-none">
-                    {exportMut.isPending ? (
+                  <Button size="sm" disabled={exportMut.isPending || zipMut.isPending} className="flex-1 sm:flex-none">
+                    {exportMut.isPending || zipMut.isPending ? (
                       <Loader2 className="h-4 w-4 animate-spin" />
                     ) : (
                       <Download className="h-4 w-4" />
                     )}
-                    <span className="ml-1">Exportar</span>
+                    <span className="ml-1">Baixar</span>
                     {selected.size > 0 && (
                       <Badge variant="secondary" className="ml-2">{selected.size}</Badge>
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Filtros atuais</DropdownMenuLabel>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel>PDFs das escalas (nome original)</DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => zipMut.mutate({ scope: "filtros" })}
+                    disabled={zipMut.isPending}
+                  >
+                    <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP (filtro atual)
+                  </DropdownMenuItem>
+                  {selected.size > 0 && (
+                    <DropdownMenuItem
+                      onClick={() => zipMut.mutate({ scope: "selecao" })}
+                      disabled={zipMut.isPending}
+                    >
+                      <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP dos selecionados ({selected.size})
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
                   </DropdownMenuItem>
@@ -346,7 +400,7 @@ function RelatoriosPage() {
                   {selected.size > 0 && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel>Apenas selecionados ({selected.size})</DropdownMenuLabel>
+                      <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
                       <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
                         <FileText className="h-4 w-4 mr-2" /> PDF
                       </DropdownMenuItem>

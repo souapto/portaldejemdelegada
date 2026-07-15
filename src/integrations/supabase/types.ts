@@ -337,6 +337,7 @@ export type Database = {
       }
       relatorios: {
         Row: {
+          arquivo_nome: string | null
           chefe_escala_nome: string | null
           chefe_escala_posto: string | null
           codigo_relatorio: string
@@ -366,6 +367,7 @@ export type Database = {
           viaturas_4_rodas: number | null
         }
         Insert: {
+          arquivo_nome?: string | null
           chefe_escala_nome?: string | null
           chefe_escala_posto?: string | null
           codigo_relatorio: string
@@ -395,6 +397,7 @@ export type Database = {
           viaturas_4_rodas?: number | null
         }
         Update: {
+          arquivo_nome?: string | null
           chefe_escala_nome?: string | null
           chefe_escala_posto?: string | null
           codigo_relatorio?: string
