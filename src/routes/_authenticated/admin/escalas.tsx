@@ -49,9 +49,12 @@ function AdminEscalasPage() {
   const listFn = useServerFn(listEscalasAdmin);
   const registrarFn = useServerFn(registrarEscalaUpload);
   const excluirFn = useServerFn(excluirEscalaAdmin);
+  const listarGruposFn = useServerFn(listarEscalaGruposAtivos);
   const [search, setSearch] = useState("");
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
+  const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
   const [uploading, setUploading] = useState<Tipo | null>(null);
+  const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +63,13 @@ function AdminEscalasPage() {
     queryFn: () => listFn({ data: { search, page: 1, pageSize: 200 } }),
     staleTime: 15_000,
   });
+
+  const { data: gruposData } = useQuery({
+    queryKey: ["escala-grupos-ativos"],
+    queryFn: () => listarGruposFn({}),
+    staleTime: 60_000,
+  });
+  const grupos = (gruposData?.grupos ?? []) as { id: string; nome: string; ordem: number }[];
 
   const excluirMut = useMutation({
     mutationFn: (id: string) => excluirFn({ data: { id } }),
@@ -72,6 +82,10 @@ function AdminEscalasPage() {
 
   async function handleFiles(tipo: Tipo, files: FileList | null, ref: React.RefObject<HTMLInputElement | null>) {
     if (!files || files.length === 0) return;
+    if (tipo === "DEJEM" && !grupoDejem) {
+      toast.error("Selecione o grupo (pasta) antes de enviar as escalas DEJEM.");
+      return;
+    }
     setUploading(tipo);
     let ok = 0;
     let fail = 0;
@@ -82,7 +96,8 @@ function AdminEscalasPage() {
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const storagePath = `${tipo.toLowerCase()}/${codigo}/${ts}_${rand}_${safeName}`;
+        const grupoSeg = tipo === "DEJEM" ? `${grupoDejem}/` : "";
+        const storagePath = `${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
           .from("escalas")
@@ -98,6 +113,7 @@ function AdminEscalasPage() {
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
+            grupo_id: tipo === "DEJEM" ? grupoDejem : null,
           },
         });
         ok++;
@@ -121,21 +137,65 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
-  const escalasFiltradas = useMemo(
-    () => (filtro === "TODOS" ? escalas : escalas.filter((e) => e.tipo === filtro)),
-    [escalas, filtro],
-  );
+  const escalasFiltradas = useMemo(() => {
+    return escalas.filter((e) => {
+      if (filtro !== "TODOS" && e.tipo !== filtro) return false;
+      if (grupoFiltro !== "TODOS" && e.grupo_id !== grupoFiltro) return false;
+      return true;
+    });
+  }, [escalas, filtro, grupoFiltro]);
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
   return (
     <div className="space-y-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
-        <p className="text-sm text-muted-foreground">
-          Envie os PDFs separadamente por tipo de serviço. O sistema extrai automaticamente o ID do nome do arquivo e disponibiliza sempre a versão mais recente aos usuários.
-        </p>
+      <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
+        <div>
+          <h1 className="text-2xl font-semibold tracking-tight">Escalas</h1>
+          <p className="text-sm text-muted-foreground">
+            Envie os PDFs separadamente por tipo de serviço. As escalas DEJEM ficam organizadas
+            por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo e
+            disponibiliza sempre a versão mais recente aos usuários.
+          </p>
+        </div>
+        <Button asChild variant="outline" size="sm">
+          <Link to="/admin/escala-grupos">
+            <FolderTree className="h-4 w-4 mr-2" />
+            Gerenciar grupos
+          </Link>
+        </Button>
       </div>
+
+      <Card className="border-primary/30 bg-primary/5">
+        <CardHeader className="pb-3">
+          <CardTitle className="text-base flex items-center gap-2">
+            <FolderTree className="h-4 w-4" /> Grupo (pasta) para as escalas DEJEM
+          </CardTitle>
+          <CardDescription>
+            Escolha em qual pasta as próximas escalas DEJEM enviadas serão arquivadas. Crie ou
+            desative pastas em{" "}
+            <Link to="/admin/escala-grupos" className="underline">Grupos de Escalas</Link>.
+          </CardDescription>
+        </CardHeader>
+        <CardContent>
+          <Select value={grupoDejem} onValueChange={setGrupoDejem}>
+            <SelectTrigger className="max-w-sm">
+              <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
+            </SelectTrigger>
+            <SelectContent>
+              {grupos.length === 0 ? (
+                <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                  Nenhum grupo cadastrado.
+                </div>
+              ) : (
+                grupos.map((g) => (
+                  <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                ))
+              )}
+            </SelectContent>
+          </Select>
+        </CardContent>
+      </Card>
 
       <div className="grid gap-4 md:grid-cols-2">
         <UploadCard
@@ -145,6 +205,8 @@ function AdminEscalasPage() {
           accent="border-primary/30 bg-primary/5"
           inputRef={dejemRef}
           uploading={uploading === "DEJEM"}
+          disabled={!grupoDejem}
+          disabledHint="Selecione o grupo (pasta) acima antes de enviar."
           onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
         />
         <UploadCard
@@ -157,6 +219,7 @@ function AdminEscalasPage() {
           onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
         />
       </div>
+
 
       <Card>
         <CardHeader>
