@@ -10,7 +10,8 @@ import {
 import { BRASAO_PMESP_BASE64 } from "./assets/brasao-pmesp";
 
 function base64ToBytes(b64: string): Uint8Array {
-  const bin = atob(b64);
+  const clean = b64.replace(/^data:image\/(png|jpeg|jpg);base64,/, "");
+  const bin = atob(clean);
   const arr = new Uint8Array(bin.length);
   for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
   return arr;
@@ -36,12 +37,14 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
+  chefe_escala_assinatura?: string | null;
   enviado_em: string; // ISO
   equipe: Array<{
     posto_graduacao: string;
     re: string;
     nome: string;
     telefone: string;
+    assinatura_png?: string | null;
   }>;
   distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
   qr_png?: Uint8Array | null;
@@ -76,6 +79,8 @@ interface Ctx {
   pageIndex: number;
   totalPages: number;
   brasao: PDFImage;
+  equipeSigs: Array<PDFImage | null>;
+  chefeSig: PDFImage | null;
 }
 
 function rect(page: PDFPage, x: number, y: number, w: number, h: number, fill?: RGB) {
@@ -163,24 +168,24 @@ function drawTextInBox(
   page.drawText(t, { x: tx, y: ty, font, size, color });
 }
 
-// Draw a labeled cell: small label at top-left, value centered
-function drawLabeledCell(
+function drawSignatureInCell(
   page: PDFPage,
+  sig: PDFImage,
   x: number,
   y: number,
   w: number,
   h: number,
-  label: string,
-  value: string,
-  font: PDFFont,
-  bold: PDFFont,
-  labelBg: RGB = GRAY_FILL,
 ) {
-  const labelH = 11;
-  rect(page, x, y + h - labelH, w, labelH, labelBg);
-  drawTextInBox(page, label, x, y + h - labelH, w, labelH, bold, FONT_SIZE_SMALL, "center");
-  rect(page, x, y, w, h - labelH);
-  drawTextInBox(page, value, x, y, w, h - labelH, font, FONT_SIZE_BODY, "center");
+  const pad = 2;
+  const boxW = w - pad * 2;
+  const boxH = h - pad * 2;
+  const scaled = sig.scaleToFit(boxW, boxH);
+  page.drawImage(sig, {
+    x: x + (w - scaled.width) / 2,
+    y: y + (h - scaled.height) / 2,
+    width: scaled.width,
+    height: scaled.height,
+  });
 }
 
 // ---------- Page management ----------
@@ -222,14 +227,11 @@ function drawInstitutionalHeader(ctx: Ctx) {
   const H = 46;
   const x = MARGIN;
   const y = ctx.y - H;
-  // 3 columns: 40% / 35% / 25%
   const c1w = CONTENT_W * 0.4;
   const c2w = CONTENT_W * 0.35;
   const c3w = CONTENT_W - c1w - c2w;
 
-  // Col 1: institutional title
   rect(page, x, y, c1w, H);
-  // Brasão da PMESP
   const brasaoW = 42;
   const brasaoH = H - 6;
   const imgDims = ctx.brasao.scaleToFit(brasaoW - 4, brasaoH);
@@ -245,12 +247,10 @@ function drawInstitutionalHeader(ctx: Ctx) {
   drawTextInBox(page, "DO", textX, y + H - 30, textW, 14, bold, 10, "center");
   drawTextInBox(page, "ESTADO DE SÃO PAULO", textX, y + H - 44, textW, 14, bold, 10, "center");
 
-  // Col 2: RELATÓRIO + OPM
   rect(page, x + c1w, y, c2w, H);
   drawTextInBox(page, "RELATÓRIO", x + c1w, y + H - 20, c2w, 16, bold, 13, "center");
   drawTextInBox(page, `OPM: ${data.opm}`, x + c1w, y + 6, c2w, 16, bold, 10, "center");
 
-  // Col 3: 2 rows — Nº FOLHA (n/total) / ID (numero_escala)
   const col3x = x + c1w + c2w;
   const rowH = H / 2;
   rect(page, col3x, y + rowH, c3w, rowH);
@@ -322,7 +322,7 @@ function drawEquipeTable(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 16;
+  const rowH = 20;
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
@@ -343,6 +343,7 @@ function drawEquipeTable(ctx: Ctx) {
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
     const item = ctx.data.equipe[i];
+    const sig = ctx.equipeSigs[i] ?? null;
     const y = ctx.y - rowH;
     let x = MARGIN;
     const vals = item
@@ -350,17 +351,21 @@ function drawEquipeTable(ctx: Ctx) {
       : ["", "", "", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      drawTextInBox(
-        ctx.page,
-        vals[c],
-        x,
-        y,
-        widths[c],
-        rowH,
-        ctx.font,
-        FONT_SIZE_BODY,
-        c === 2 ? "left" : "center",
-      );
+      if (c === 3 && sig) {
+        drawSignatureInCell(ctx.page, sig, x, y, widths[c], rowH);
+      } else {
+        drawTextInBox(
+          ctx.page,
+          vals[c],
+          x,
+          y,
+          widths[c],
+          rowH,
+          ctx.font,
+          FONT_SIZE_BODY,
+          c === 2 ? "left" : "center",
+        );
+      }
       x += widths[c];
     }
     ctx.y = y;
@@ -411,7 +416,6 @@ function drawHistorico(ctx: Ctx) {
   }
   ctx.y = y;
 
-  // Historico body
   const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
   const lineH = 12;
   const minLines = Math.max(bodyLines.length, 6);
@@ -429,7 +433,6 @@ function drawHistorico(ctx: Ctx) {
   }
   ctx.y = y;
 
-  // Mapa força line
   const mfH = 14;
   ensureSpace(ctx, mfH);
   y = ctx.y - mfH;
@@ -451,7 +454,6 @@ function drawHistorico(ctx: Ctx) {
 }
 
 function drawDistribuicao(ctx: Ctx) {
-  // Centered title
   const titleH = 14;
   ensureSpace(ctx, titleH);
   const ty = ctx.y - titleH;
@@ -544,9 +546,16 @@ function drawAlteracoesBox(ctx: Ctx) {
   ctx.y = by;
 }
 
-function drawResponsavel(ctx: Ctx, titulo: string, posto: string, nome: string, funcao: string) {
+function drawResponsavel(
+  ctx: Ctx,
+  titulo: string,
+  posto: string,
+  nome: string,
+  funcao: string,
+  sig: PDFImage | null,
+) {
   const titleH = 12;
-  const rowH = 26;
+  const rowH = 32;
   ensureSpace(ctx, titleH + rowH);
   const ty = ctx.y - titleH;
   rect(ctx.page, MARGIN, ty, CONTENT_W, titleH, GRAY_FILL);
@@ -559,9 +568,12 @@ function drawResponsavel(ctx: Ctx, titulo: string, posto: string, nome: string, 
   let x = MARGIN;
   for (let i = 0; i < 4; i++) {
     rect(ctx.page, x, y, widths[i], rowH);
-    // small label at top
     drawTextInBox(ctx.page, labels[i], x, y + rowH - 10, widths[i], 10, ctx.bold, 6.5, "left", 3);
-    drawTextInBox(ctx.page, vals[i], x, y, widths[i], rowH - 12, ctx.font, FONT_SIZE_BODY, "center");
+    if (i === 3 && sig) {
+      drawSignatureInCell(ctx.page, sig, x, y, widths[i], rowH - 12);
+    } else {
+      drawTextInBox(ctx.page, vals[i], x, y, widths[i], rowH - 12, ctx.font, FONT_SIZE_BODY, "center");
+    }
     x += widths[i];
   }
   ctx.y = y;
@@ -575,6 +587,28 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
   const bold = await pdf.embedFont(StandardFonts.HelveticaBold);
   const brasao = await pdf.embedPng(base64ToBytes(BRASAO_PMESP_BASE64));
 
+  // Preload signatures (base64 PNG data URLs)
+  const equipeSigs: Array<PDFImage | null> = [];
+  for (const m of data.equipe) {
+    if (m.assinatura_png && m.assinatura_png.length > 20) {
+      try {
+        equipeSigs.push(await pdf.embedPng(base64ToBytes(m.assinatura_png)));
+      } catch {
+        equipeSigs.push(null);
+      }
+    } else {
+      equipeSigs.push(null);
+    }
+  }
+  let chefeSig: PDFImage | null = null;
+  if (data.chefe_escala_assinatura && data.chefe_escala_assinatura.length > 20) {
+    try {
+      chefeSig = await pdf.embedPng(base64ToBytes(data.chefe_escala_assinatura));
+    } catch {
+      chefeSig = null;
+    }
+  }
+
   const page = pdf.addPage([A4.w, A4.h]);
   const ctx: Ctx = {
     pdf,
@@ -586,6 +620,8 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     pageIndex: 1,
     totalPages: 1,
     brasao,
+    equipeSigs,
+    chefeSig,
   };
 
   drawInstitutionalHeader(ctx);
@@ -602,16 +638,15 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     data.chefe_escala_posto,
     data.chefe_escala_nome,
     "Chefe de Escala",
+    chefeSig,
   );
 
-  // Now that all pages are added, draw footer on each with correct totals.
   const pages = pdf.getPages();
   ctx.totalPages = pages.length;
   for (let i = 0; i < pages.length; i++) {
     ctx.page = pages[i];
     ctx.pageIndex = i + 1;
     drawFooter(ctx);
-    // Overwrite the "Nº FOLHA" cell (now spanning full c3w column) with correct n/total.
     const c1w = CONTENT_W * 0.4;
     const c2w = CONTENT_W * 0.35;
     const c3w = CONTENT_W - c1w - c2w;
@@ -639,7 +674,6 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     );
   }
 
-  // QR Code de autenticidade (no rodapé da última página)
   if (data.qr_png && data.qr_png.length > 0) {
     try {
       const qrImg = await pdf.embedPng(data.qr_png);
