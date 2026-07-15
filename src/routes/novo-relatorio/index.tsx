@@ -458,6 +458,7 @@ function NovoRelatorio() {
       });
       localStorage.removeItem(STORAGE_KEY);
       localStorage.removeItem(`${STORAGE_KEY}:progress`);
+      descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
