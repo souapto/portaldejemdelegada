@@ -22,27 +22,6 @@ function SucessoPage() {
   const data = dt.toLocaleDateString("pt-BR");
   const hora = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
-  const [signedUrl, setSignedUrl] = useState<string | null>(null);
-  const [loading, setLoading] = useState(true);
-
-  useEffect(() => {
-    let cancelled = false;
-    setLoading(true);
-    getRelatorioPdfSignedUrl({ data: { codigo } })
-      .then((r) => {
-        if (!cancelled) setSignedUrl(r.signed_url);
-      })
-      .catch((e) => {
-        toast.error(e instanceof Error ? e.message : "Falha ao carregar PDF");
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false);
-      });
-    return () => {
-      cancelled = true;
-    };
-  }, [codigo]);
-
   return (
     <div className="min-h-screen bg-muted/30 grid place-items-center px-4 py-10">
       <Card className="w-full max-w-md shadow-xl">
@@ -93,31 +72,9 @@ function SucessoPage() {
             </div>
           </div>
 
-          <div className="grid grid-cols-2 gap-2">
-            <Button
-              variant="outline"
-              disabled={loading || !signedUrl}
-              onClick={() => signedUrl && window.open(signedUrl, "_blank", "noopener")}
-            >
-              {loading ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Eye className="h-4 w-4 mr-2" />}
-              Visualizar
-            </Button>
-            <Button
-              variant="outline"
-              disabled={loading || !signedUrl}
-              asChild={!!signedUrl}
-            >
-              {signedUrl ? (
-                <a href={signedUrl} download={`${codigo}.pdf`}>
-                  <Download className="h-4 w-4 mr-2" /> Baixar
-                </a>
-              ) : (
-                <span>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Baixar
-                </span>
-              )}
-            </Button>
-          </div>
+          <p className="text-xs text-muted-foreground">
+            O documento já foi registrado. A visualização do PDF está disponível apenas durante a confirmação do envio.
+          </p>
 
           <Button asChild className="w-full">
             <Link to="/novo-relatorio">
