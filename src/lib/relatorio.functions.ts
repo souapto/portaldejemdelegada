@@ -26,6 +26,8 @@ const previewSchema = z.object({
   data_servico: z.string(),
   hora_inicio: z.string(),
   hora_termino: z.string(),
+  mapa_forca: z.string().optional().default(""),
+  protocolo_resultado: z.string().optional().default(""),
   oficiais: z.number(),
   pracas: z.number(),
   viaturas_4_rodas: z.number(),
