@@ -359,7 +359,13 @@ function drawEquipeTable(ctx: Ctx) {
     const y = ctx.y - rowH;
     let x = MARGIN;
     const vals = item
-      ? [item.posto_graduacao, item.re, item.nome, "", item.telefone]
+      ? [
+          item.posto_graduacao,
+          item.re,
+          item.ausente ? `${item.nome} (AUSENTE)` : item.nome,
+          "",
+          item.ausente ? "AUSENTE" : item.telefone,
+        ]
       : ["", "", "", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
