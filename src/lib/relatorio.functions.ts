@@ -291,3 +291,20 @@ export const getRelatorioPdfSignedUrl = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     return { signed_url: signed.signedUrl };
   });
+
+// Lista os relatórios do próprio usuário autenticado
+export const listarMeusRelatorios = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async ({ context }) => {
+    const { data, error } = await context.supabase
+      .from("relatorios")
+      .select(
+        "id, protocolo, codigo_relatorio, tipo_servico, dejem_subtipo, opm, data_servico, hora_inicio, hora_termino, total_efetivo, enviado_em, criado_em",
+      )
+      .eq("usuario_id", context.userId)
+      .order("enviado_em", { ascending: false })
+      .limit(200);
+    if (error) throw new Error(error.message);
+    return { relatorios: data ?? [] };
+  });
+
