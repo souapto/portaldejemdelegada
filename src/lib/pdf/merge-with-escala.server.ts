@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, degrees } from "pdf-lib";
 
 /**
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
@@ -86,6 +86,14 @@ export async function mergeEscalaWithRelatorio(opts: {
           // silently ignore signature failure — keep escala intact
         }
       }
+
+      // Normalize every escala page to portrait orientation
+      escalaPdf.getPages().forEach((page) => {
+        const { width, height } = page.getSize();
+        if (width > height) {
+          page.setRotation(degrees(90));
+        }
+      });
 
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
