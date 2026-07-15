@@ -531,8 +531,10 @@ function NovoRelatorio() {
                     />
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
-                  <Button type="submit" className="w-full" disabled={baixandoEscala || !escalaId.trim()}>
-                    {baixandoEscala ? (
+                  <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim()}>
+                    {restaurandoNuvem ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando rascunho na nuvem…</>
+                    ) : baixandoEscala ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Buscando escala…</>
                     ) : (
                       <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-2" /></>
