@@ -159,6 +159,29 @@ function AdminEscalasPage() {
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
+  const ultimoPorGrupo = useMemo(() => {
+    const map = new Map<string, { nome: string; tipo: string; enviado_em: string; total: number }>();
+    const add = (key: string, nome: string, tipo: string, enviado_em: string) => {
+      const cur = map.get(key);
+      if (!cur || enviado_em > cur.enviado_em) {
+        map.set(key, { nome, tipo, enviado_em, total: (cur?.total ?? 0) + 1 });
+      } else {
+        cur.total += 1;
+      }
+    };
+    for (const e of escalas) {
+      if (e.tipo === "DELEGADA") {
+        add("__delegada__", "DELEGADA", "DELEGADA", e.enviado_em ?? "");
+      } else if (e.grupo_id && e.grupo_id !== "") {
+        const gNome = grupos.find((g) => g.id === e.grupo_id)?.nome ?? e.grupo_id;
+        add(e.grupo_id, gNome, "DEJEM", e.enviado_em ?? "");
+      } else {
+        add("__dejem_sem_grupo__", "DEJEM (sem grupo)", "DEJEM", e.enviado_em ?? "");
+      }
+    }
+    return Array.from(map.entries()).sort((a, b) => b[1].enviado_em.localeCompare(a[1].enviado_em));
+  }, [escalas, grupos]);
+
   return (
     <div className="space-y-6">
       <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
