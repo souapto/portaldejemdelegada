@@ -268,6 +268,18 @@ function UploadCard({
   uploading: boolean;
   onChange: (files: FileList | null) => void;
 }) {
+  const [dragOver, setDragOver] = useState(false);
+
+  function filterPdfs(list: FileList | File[]): FileList | null {
+    const files = Array.from(list).filter(
+      (f) => f.type === "application/pdf" || /\.pdf$/i.test(f.name),
+    );
+    if (files.length === 0) return null;
+    const dt = new DataTransfer();
+    files.forEach((f) => dt.items.add(f));
+    return dt.files;
+  }
+
   return (
     <Card className={accent}>
       <CardHeader>
@@ -285,23 +297,59 @@ function UploadCard({
         </CardDescription>
       </CardHeader>
       <CardContent>
-        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+        <div
+          onDragOver={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
+          onDragEnter={(e) => { e.preventDefault(); if (!uploading) setDragOver(true); }}
+          onDragLeave={(e) => { e.preventDefault(); setDragOver(false); }}
+          onDrop={(e) => {
+            e.preventDefault();
+            setDragOver(false);
+            if (uploading) return;
+            const files = filterPdfs(e.dataTransfer.files);
+            if (!files) {
+              toast.error("Arraste apenas arquivos PDF.");
+              return;
+            }
+            onChange(files);
+          }}
+          onClick={() => !uploading && inputRef.current?.click()}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !uploading) inputRef.current?.click(); }}
+          className={[
+            "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors",
+            dragOver ? "border-primary bg-primary/10" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/40",
+            uploading ? "opacity-60 cursor-not-allowed" : "",
+          ].join(" ")}
+        >
           <input
             ref={inputRef}
             type="file"
             accept="application/pdf,.pdf"
             multiple
             onChange={(e) => onChange(e.target.files)}
-            className="block w-full text-sm file:mr-3 file:rounded-md file:border-0 file:bg-primary file:px-3 file:py-2 file:text-primary-foreground file:cursor-pointer"
+            className="sr-only"
             disabled={uploading}
           />
-          {uploading && (
-            <span className="inline-flex items-center gap-2 text-sm text-muted-foreground">
-              <Loader2 className="h-4 w-4 animate-spin" /> Enviando…
-            </span>
+          {uploading ? (
+            <>
+              <Loader2 className="h-6 w-6 animate-spin text-primary" />
+              <p className="text-sm text-muted-foreground">Enviando arquivos…</p>
+            </>
+          ) : (
+            <>
+              <UploadCloud className={`h-8 w-8 ${dragOver ? "text-primary" : "text-muted-foreground"}`} />
+              <p className="text-sm font-medium">
+                Arraste os PDFs aqui ou <span className="text-primary underline">clique para selecionar</span>
+              </p>
+              <p className="text-xs text-muted-foreground">
+                Selecione vários arquivos de uma vez — o sistema identifica o ID pelo nome e mantém sempre a versão mais recente.
+              </p>
+            </>
           )}
         </div>
       </CardContent>
     </Card>
   );
 }
+
