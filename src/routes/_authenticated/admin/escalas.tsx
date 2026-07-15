@@ -1,9 +1,9 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Download, FileText, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
+import { Download, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listEscalasAdmin,
@@ -11,11 +11,13 @@ import {
   excluirEscalaAdmin,
   parseCodigoDoNomeArquivo,
 } from "@/lib/escalas.functions";
+import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import {
   Table,
   TableBody,

@@ -20,6 +20,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
 import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
 import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
+import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
 import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
@@ -82,6 +83,12 @@ const AuthenticatedAdminEscalasRoute =
     path: '/escalas',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminEscalaGruposRoute =
+  AuthenticatedAdminEscalaGruposRouteImport.update({
+    id: '/escala-grupos',
+    path: '/escala-grupos',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminDejemSubtiposRoute =
   AuthenticatedAdminDejemSubtiposRouteImport.update({
     id: '/dejem-subtipos',
@@ -115,6 +122,7 @@ export interface FileRoutesByFullPath {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
+  '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -130,6 +138,7 @@ export interface FileRoutesByTo {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
+  '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -148,6 +157,7 @@ export interface FileRoutesById {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/_authenticated/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
+  '/_authenticated/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/_authenticated/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/_authenticated/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
@@ -166,6 +176,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
     | '/admin/dejem-subtipos'
+    | '/admin/escala-grupos'
     | '/admin/escalas'
     | '/admin/estatisticas'
     | '/admin/usuarios'
@@ -181,6 +192,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio'
     | '/admin/dejem-subtipos'
+    | '/admin/escala-grupos'
     | '/admin/escalas'
     | '/admin/estatisticas'
     | '/admin/usuarios'
@@ -198,6 +210,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
     | '/_authenticated/admin/dejem-subtipos'
+    | '/_authenticated/admin/escala-grupos'
     | '/_authenticated/admin/escalas'
     | '/_authenticated/admin/estatisticas'
     | '/_authenticated/admin/usuarios'
@@ -295,6 +308,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminEscalasRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/escala-grupos': {
+      id: '/_authenticated/admin/escala-grupos'
+      path: '/escala-grupos'
+      fullPath: '/admin/escala-grupos'
+      preLoaderRoute: typeof AuthenticatedAdminEscalaGruposRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/dejem-subtipos': {
       id: '/_authenticated/admin/dejem-subtipos'
       path: '/dejem-subtipos'
@@ -343,6 +363,7 @@ const AuthenticatedAdminRelatoriosIdRouteWithChildren =
 
 interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminDejemSubtiposRoute: typeof AuthenticatedAdminDejemSubtiposRoute
+  AuthenticatedAdminEscalaGruposRoute: typeof AuthenticatedAdminEscalaGruposRoute
   AuthenticatedAdminEscalasRoute: typeof AuthenticatedAdminEscalasRoute
   AuthenticatedAdminEstatisticasRoute: typeof AuthenticatedAdminEstatisticasRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
@@ -354,6 +375,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
     AuthenticatedAdminDejemSubtiposRoute: AuthenticatedAdminDejemSubtiposRoute,
+    AuthenticatedAdminEscalaGruposRoute: AuthenticatedAdminEscalaGruposRoute,
     AuthenticatedAdminEscalasRoute: AuthenticatedAdminEscalasRoute,
     AuthenticatedAdminEstatisticasRoute: AuthenticatedAdminEstatisticasRoute,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
