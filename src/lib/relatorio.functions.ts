@@ -98,8 +98,8 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     });
 
     return {
-      pdf_base64: bytesToBase64(merged),
-      merged_with_escala: Boolean(escalaBytes),
+      pdf_base64: bytesToBase64(merged.bytes),
+      merged_with_escala: merged.escalaIncluded,
     };
   });
 
