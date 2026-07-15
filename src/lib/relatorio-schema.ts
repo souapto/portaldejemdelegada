@@ -67,18 +67,23 @@ export const step7Schema = z.object({
 });
 
 
-export const relatorioSchema = step1Schema
+export const relatorioSchema = step1BaseSchema
   .merge(step2Schema)
   .merge(step3Schema)
   .merge(step4Schema)
   .merge(step5Schema)
   .merge(step6Schema)
-  .merge(step7Schema);
+  .merge(step7Schema)
+  .refine(
+    (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
+    { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
+  );
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 
 export const defaultRelatorio: RelatorioFormData = {
   tipo_servico: "DEJEM",
+  dejem_subtipo: "",
   numero_escala: "",
   opm: "",
   data_servico: "",
