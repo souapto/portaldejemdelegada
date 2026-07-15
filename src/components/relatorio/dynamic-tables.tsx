@@ -3,17 +3,25 @@ import { Plus, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { SignaturePad } from "@/components/relatorio/signature-pad";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
 
 export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const { fields, append, remove } = useFieldArray({ control: form.control, name: "equipe" });
   const errors = form.formState.errors.equipe;
+  const equipe = form.watch("equipe");
 
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
+        Cada integrante deve <span className="font-medium text-foreground">assinar na tela</span>.
+        A assinatura aparece na coluna <span className="font-medium text-foreground">Assinatura</span>{" "}
+        da tabela de equipe no PDF final.
+      </div>
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
+          const currentSig = equipe?.[index]?.assinatura_png ?? "";
           return (
             <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
               <div className="flex items-center justify-between">
@@ -56,6 +64,18 @@ export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> })
                     <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
                   )}
                 </div>
+                <div className="sm:col-span-2">
+                  <SignaturePad
+                    label="Assinatura do integrante (opcional)"
+                    helperText="Peça ao integrante para assinar aqui"
+                    value={currentSig}
+                    onChange={(v) =>
+                      form.setValue(`equipe.${index}.assinatura_png` as const, v, {
+                        shouldDirty: true,
+                      })
+                    }
+                  />
+                </div>
               </div>
             </div>
           );
@@ -64,7 +84,9 @@ export function EquipeStep({ form }: { form: UseFormReturn<RelatorioFormData> })
       <Button
         type="button"
         variant="outline"
-        onClick={() => append({ posto_graduacao: "", re: "", nome: "", telefone: "" })}
+        onClick={() =>
+          append({ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "" })
+        }
         className="w-full"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Integrante

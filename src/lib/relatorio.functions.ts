@@ -6,15 +6,14 @@ const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
 const submitSchema = z.object({
   relatorio: relatorioSchema,
-  escalaPath: z
-    .string()
-    .trim()
-    .min(8)
-    .max(300)
-    .refine(
-      (path) => path.startsWith("public/") && path.endsWith(".pdf") && !path.includes("..") && !path.includes("//"),
-      "Caminho do PDF inválido",
-    ),
+});
+
+const integranteInputSchema = z.object({
+  posto_graduacao: z.string(),
+  re: z.string(),
+  nome: z.string(),
+  telefone: z.string(),
+  assinatura_png: z.string().max(200_000).optional().default(""),
 });
 
 const previewSchema = z.object({
@@ -33,24 +32,31 @@ const previewSchema = z.object({
   observacoes: z.string().nullable().optional(),
   chefe_escala_posto: z.string(),
   chefe_escala_nome: z.string(),
-  equipe: z.array(
-    z.object({
-      posto_graduacao: z.string(),
-      re: z.string(),
-      nome: z.string(),
-      telefone: z.string(),
-    }),
-  ),
+  chefe_escala_assinatura: z.string().max(200_000).optional().default(""),
+  equipe: z.array(integranteInputSchema),
   distribuicao: z.array(
     z.object({ viatura: z.string(), equipe: z.string(), local: z.string() }),
   ),
 });
 
+function bytesToBase64(bytes: Uint8Array): string {
+  let binary = "";
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
 export const previewRelatorioPdf = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => previewSchema.parse(input))
   .handler(async ({ data }) => {
     const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
-    const bytes = await generateRelatorioPdf({
+    const { fetchEscalaBytes, mergeEscalaWithRelatorio } = await import(
+      "@/lib/pdf/merge-with-escala.server"
+    );
+
+    const relatorioBytes = await generateRelatorioPdf({
       codigo_relatorio: "PRÉ-VISUALIZAÇÃO",
       tipo_servico: data.tipo_servico,
       numero_escala: data.numero_escala,
@@ -67,42 +73,67 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       observacoes: data.observacoes ?? null,
       chefe_escala_posto: data.chefe_escala_posto,
       chefe_escala_nome: data.chefe_escala_nome,
+      chefe_escala_assinatura: data.chefe_escala_assinatura || null,
       enviado_em: new Date().toISOString(),
-      equipe: data.equipe,
+      equipe: data.equipe.map((m) => ({
+        posto_graduacao: m.posto_graduacao,
+        re: m.re,
+        nome: m.nome,
+        telefone: m.telefone,
+        assinatura_png: m.assinatura_png || null,
+      })),
       distribuicao: data.distribuicao,
     });
-    let binary = "";
-    const chunk = 0x8000;
-    for (let i = 0; i < bytes.length; i += chunk) {
-      binary += String.fromCharCode(...bytes.subarray(i, i + chunk));
-    }
-    return { pdf_base64: btoa(binary) };
+
+    const escalaBytes = data.numero_escala
+      ? await fetchEscalaBytes(data.numero_escala)
+      : null;
+
+    const merged = await mergeEscalaWithRelatorio({
+      escalaBytes,
+      relatorioBytes,
+      chefeAssinaturaPng: data.chefe_escala_assinatura || null,
+    });
+
+    return {
+      pdf_base64: bytesToBase64(merged),
+      merged_with_escala: Boolean(escalaBytes),
+    };
   });
 
 export const submitRelatorio = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => submitSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
+    const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
+    const { fetchEscalaBytes, mergeEscalaWithRelatorio } = await import(
+      "@/lib/pdf/merge-with-escala.server"
+    );
+    const QRCode = (await import("qrcode")).default;
 
     const values = data.relatorio;
     const relatorioId = crypto.randomUUID();
     const enviadoEm = new Date().toISOString();
 
+    // 1. Reserve código
     const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
       "gerar_codigo_relatorio",
       { _tipo: values.tipo_servico },
     );
-    if (codigoErr || !codigoData) throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
+    if (codigoErr || !codigoData) {
+      throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
+    }
     const codigo = codigoData as string;
 
+    // 2. Insert relatorio row
     const { data: insertedRel, error: relErr } = await supabaseAdmin
       .from("relatorios")
       .insert({
         id: relatorioId,
         codigo_relatorio: codigo,
         tipo_servico: values.tipo_servico,
-        dejem_subtipo: values.tipo_servico === "DEJEM" ? (values.dejem_subtipo || null) : null,
+        dejem_subtipo:
+          values.tipo_servico === "DEJEM" ? values.dejem_subtipo || null : null,
         numero_escala: values.numero_escala,
         opm: values.opm,
         data_servico: values.data_servico,
@@ -125,24 +156,98 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
     const protocolo = insertedRel?.protocolo ?? null;
 
-    const { error: eqErr } = await supabaseAdmin
-      .from("equipe")
-      .insert(values.equipe.map((integrante) => ({ ...integrante, relatorio_id: relatorioId })));
+    // 3. Insert equipe (strip signature — DB column doesn't exist)
+    const { error: eqErr } = await supabaseAdmin.from("equipe").insert(
+      values.equipe.map((integrante) => ({
+        posto_graduacao: integrante.posto_graduacao,
+        re: integrante.re,
+        nome: integrante.nome,
+        telefone: integrante.telefone,
+        relatorio_id: relatorioId,
+      })),
+    );
     if (eqErr) throw new Error(`Falha ao salvar equipe: ${eqErr.message}`);
 
+    // 4. Insert distribuição
     const { error: dErr } = await supabaseAdmin
       .from("distribuicao")
       .insert(values.distribuicao.map((item) => ({ ...item, relatorio_id: relatorioId })));
     if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);
 
+    // 5. Generate merged final PDF (escala + relatorio, both signed)
+    let qrPng: Uint8Array | null = null;
+    if (protocolo) {
+      try {
+        const siteUrl =
+          process.env.SITE_URL ||
+          process.env.PUBLIC_SITE_URL ||
+          "https://portaldejemdelegada.lovable.app";
+        const dataUrl = await QRCode.toDataURL(
+          `${siteUrl}/consulta/${encodeURIComponent(protocolo)}`,
+          { errorCorrectionLevel: "M", margin: 1, width: 300 },
+        );
+        const b64 = dataUrl.replace(/^data:image\/png;base64,/, "");
+        const bin = atob(b64);
+        const arr = new Uint8Array(bin.length);
+        for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+        qrPng = arr;
+      } catch {
+        qrPng = null;
+      }
+    }
+
+    const relatorioBytes = await generateRelatorioPdf({
+      codigo_relatorio: codigo,
+      protocolo,
+      tipo_servico: values.tipo_servico,
+      numero_escala: values.numero_escala,
+      opm: values.opm,
+      data_servico: values.data_servico,
+      hora_inicio: values.hora_inicio,
+      hora_termino: values.hora_termino,
+      oficiais: values.oficiais,
+      pracas: values.pracas,
+      total_efetivo: values.oficiais + values.pracas,
+      viaturas_4_rodas: values.viaturas_4_rodas,
+      viaturas_2_rodas: values.viaturas_2_rodas,
+      historico: values.historico,
+      observacoes: values.observacoes || null,
+      chefe_escala_posto: values.chefe_escala_posto,
+      chefe_escala_nome: values.chefe_escala_nome,
+      chefe_escala_assinatura: values.chefe_escala_assinatura || null,
+      enviado_em: enviadoEm,
+      equipe: values.equipe.map((m) => ({
+        posto_graduacao: m.posto_graduacao,
+        re: m.re,
+        nome: m.nome,
+        telefone: m.telefone,
+        assinatura_png: m.assinatura_png || null,
+      })),
+      distribuicao: values.distribuicao,
+      qr_png: qrPng,
+    });
+
+    const escalaBytes = await fetchEscalaBytes(values.numero_escala);
+    const finalPdf = await mergeEscalaWithRelatorio({
+      escalaBytes,
+      relatorioBytes,
+      chefeAssinaturaPng: values.chefe_escala_assinatura || null,
+    });
+
+    // 6. Save final PDF as the relatorio artifact
+    const path = `${codigo}.pdf`;
+    const { error: upErr } = await supabaseAdmin.storage
+      .from("relatorios_pdf")
+      .upload(path, finalPdf, { contentType: "application/pdf", upsert: true });
+    if (upErr) throw new Error(`Falha ao salvar PDF: ${upErr.message}`);
+
+    // 7. Register anexo
     const { error: anErr } = await supabaseAdmin.from("anexos").insert({
       relatorio_id: relatorioId,
-      tipo_arquivo: "escala_assinada",
-      caminho_storage: data.escalaPath,
+      tipo_arquivo: "relatorio_pdf",
+      caminho_storage: path,
     });
-    if (anErr) throw new Error(`Falha ao salvar anexo: ${anErr.message}`);
-
-    await gerarRelatorioPdfById(relatorioId);
+    if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
     return { codigo, protocolo, enviado_em: enviadoEm };
   });
