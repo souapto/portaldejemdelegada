@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
+import { BuscadorEscala } from "@/components/relatorio/buscador-escala";
 import {
   defaultRelatorio,
   relatorioSchema,
