@@ -116,8 +116,7 @@ function SignatureModal({
       ctx.lineJoin = "round";
       ctx.strokeStyle = "#0f172a";
       ctx.lineWidth = 3;
-      ctx.fillStyle = "#ffffff";
-      ctx.fillRect(0, 0, rect.width, rect.height);
+      ctx.clearRect(0, 0, rect.width, rect.height);
       hasStroke.current = false;
       setEmpty(true);
       if (initialValue) {
