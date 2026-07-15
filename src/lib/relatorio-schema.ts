@@ -18,14 +18,20 @@ export const distribuicaoSchema = z.object({
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
-export const step1Schema = z.object({
+export const step1BaseSchema = z.object({
   tipo_servico: tipoServicoSchema,
+  dejem_subtipo: z.string().trim().max(80),
   numero_escala: z.string().trim().min(1, "Obrigatório").max(50),
   opm: z.string().trim().min(1, "Obrigatório").max(100),
   data_servico: z.string().min(1, "Obrigatório"),
   hora_inicio: z.string().min(1, "Obrigatório"),
   hora_termino: z.string().min(1, "Obrigatório"),
 });
+
+export const step1Schema = step1BaseSchema.refine(
+  (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
+  { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
+);
 
 
 export const step2Schema = z.object({
@@ -61,18 +67,23 @@ export const step7Schema = z.object({
 });
 
 
-export const relatorioSchema = step1Schema
+export const relatorioSchema = step1BaseSchema
   .merge(step2Schema)
   .merge(step3Schema)
   .merge(step4Schema)
   .merge(step5Schema)
   .merge(step6Schema)
-  .merge(step7Schema);
+  .merge(step7Schema)
+  .refine(
+    (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
+    { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
+  );
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 
 export const defaultRelatorio: RelatorioFormData = {
   tipo_servico: "DEJEM",
+  dejem_subtipo: "",
   numero_escala: "",
   opm: "",
   data_servico: "",
