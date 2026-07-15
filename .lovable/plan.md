@@ -1,81 +1,142 @@
+# Redesign profissional do Painel do Administrador
 
-# Plano: Segurança + Bugs + Modernização do Layout
-
-## Parte 1 — Correções de Segurança (prioridade máxima)
-
-### 1.1 CRÍTICO: Relatórios públicos para todo o mundo
-A política **"Consulta pública de relatório por protocolo"** na tabela `relatorios` está com `USING (true)` para `anon` e `authenticated`. Isso significa que **qualquer pessoa na internet pode ler TODOS os relatórios**, incluindo nomes, RE, telefones, dados operacionais.
-
-**Correção:** substituir por uma função `SECURITY DEFINER` `buscar_relatorio_por_protocolo(_protocolo text)` que retorna 1 único relatório apenas quando o protocolo bate exatamente. Remover a policy `USING (true)` e conceder `EXECUTE` da função a `anon`. Assim a consulta pública continua funcionando (quem tem o protocolo consulta), mas ninguém consegue listar todos.
-
-### 1.2 Upload público no bucket `escalas_assinadas`
-Política atual permite `anon` fazer INSERT em qualquer arquivo dentro de `public/`. Restringir INSERT apenas a `authenticated` e validar `owner = auth.uid()`.
-
-### 1.3 SECURITY DEFINER functions expostas
-Revogar `EXECUTE ... FROM PUBLIC` das funções administrativas (`admin_estatisticas_*`, `admin_contagem_*`, `admin_limpar_logs_antigos`) e conceder somente para `authenticated` (a checagem `has_role` interna já bloqueia não-admins, mas a exposição a `anon` é desnecessária).
-
-### 1.4 Extensão `pg_trgm` em `public`
-Warning informativo — mover para schema `extensions` é opcional/arriscado em produção. **Recomendo ignorar** (não altera segurança prática).
-
-### 1.5 Ativar Leaked Password Protection (HIBP)
-Ligar via `configure_auth` para bloquear senhas vazadas em cadastros.
+Análise das telas atuais (`/admin`, `/admin/relatorios`, `/admin/escalas`, `/admin/estatisticas`, `/admin/usuarios`) e o que um designer sênior mudaria — organizado por prioridade de impacto.
 
 ---
 
-## Parte 2 — Bugs identificados
+## Diagnóstico rápido do que está travando hoje
 
-1. **Escalas — reset do input em falha:** hoje `ref.current.value = ""` só limpa quando `fail === 0`. Se um arquivo falhar, o input fica travado com os anteriores selecionados — corrigir para sempre limpar após o batch.
-2. **Escalas — grupo obrigatório sem feedback claro:** ao tentar upload de DEJEM sem selecionar pasta, hoje só desabilita o dropzone. Adicionar toast explicativo.
-3. **Notificações — sem policy de INSERT:** trigger `notificar_novo_relatorio` funciona porque é SECURITY DEFINER, mas falta validar `destinatario_role` para evitar entrega errada. Adicionar CHECK ou trigger de validação.
-4. **Rotas duplicadas de `/`:** verificar se `src/routes/index.tsx` e `_authenticated/index.tsx` coexistem (risco descrito nos padrões TanStack).
-5. **Card "Último envio por grupo":** ordenar grupos por nome quando datas empatam (hoje ordem indefinida).
+**Dashboard** — cards de indicadores todos iguais em peso visual, hero azul chapado ocupa 30% da tela sem entregar informação, "Últimos relatórios" é uma lista genérica sem destaque para o que importa (chegou hoje? é urgente?).
 
----
+**Relatórios** — filtros sempre expandidos consomem 40% do espaço vertical; tabela tem 8 colunas competindo pela atenção; ações ("Ver", "PDF") estão pequenas e repetidas em cada linha; badge "DEJEM/DELEGADA" sem cor codificada.
 
-## Parte 3 — Modernização de Layout (foco em usabilidade)
+**Escalas** — dois cards lado a lado idênticos (DEJEM/DELEGADA); o card desabilitado (esquerda) parece quebrado, não intencional.
 
-### 3.1 Design system unificado
-- Definir paleta institucional em `src/styles.css` (tokens semânticos: `--primary` azul PMESP, `--accent` dourado, superfícies com leve elevação).
-- Tipografia: fonte display para títulos + Inter para corpo.
-- Modo escuro coerente (já existe base, mas revisar contraste em cards).
+**Estatísticas** — KPIs em cards planos, gráfico de pizza gigante ao lado de gráfico de barras minúsculo, hierarquia inexistente.
 
-### 3.2 Experiência do USUÁRIO comum
-- **Dashboard inicial simplificado:** 3 grandes cards de ação — "Novo Relatório", "Meus Relatórios", "Consultar Escala" — com ícones grandes, sem menus escondidos.
-- **Wizard de novo relatório em passos:** 1) Tipo de serviço, 2) Data/OPM, 3) Efetivo/Viaturas, 4) Equipe, 5) Histórico + anexos, 6) Revisão. Barra de progresso no topo.
-- **Auto-save de rascunho** em `localStorage` para não perder dados se recarregar.
-- **Chips visuais** para seleção de tipo (DEJEM/DELEGADA) com ícone grande em vez de dropdown.
-- **Toast persistente** ao enviar mostrando o protocolo + botão "Copiar" e "Ver PDF".
-
-### 3.3 Experiência do ADMIN
-- **Sidebar fixa** (colapsável no mobile) com seções: Dashboard, Relatórios, Escalas, Grupos, Usuários, Estatísticas, Logs.
-- **Dashboard admin com KPIs:** total do mês, DEJEM vs DELEGADA, top 5 OPM, gráfico de barras por mês (Recharts).
-- **Página de Escalas reorganizada em abas:** "Enviar" | "Disponíveis" | "Últimos envios por pasta". Reduz scroll infinito.
-- **Tabela de relatórios com filtros persistentes** (URL search params) — data, tipo, OPM, status; export CSV/XLSX.
-- **Ações em lote** (aprovar/arquivar múltiplos relatórios).
-- **Badges de status coloridas** consistentes em todo o app.
-
-### 3.4 Componentes globais
-- Header com breadcrumbs em todas as páginas internas.
-- Command palette (⌘K) para navegação rápida do admin.
-- Empty states ilustrados (nada de "Nenhum dado" seco).
-- Skeleton loaders em vez de spinners nas tabelas.
-- Feedback tátil: toasts padronizados (sucesso verde, erro vermelho, info azul).
-
-### 3.5 Mobile-first
-- Tabelas viram cards em telas <768px.
-- Bottom navigation para usuário comum no mobile (Início / Novo / Meus / Perfil).
-- Botões com área de toque mínima 44px.
+**Geral** — paleta azul-royal sozinha, sem tokens de sucesso/alerta consistentes; tipografia default (uma família só); espaçamento uniforme demais (tudo respira igual = nada se destaca).
 
 ---
 
-## Ordem sugerida de execução
-1. **Segurança primeiro** (itens 1.1 a 1.3 + 1.5) — 1 migration + `configure_auth`.
-2. **Bugs 2.1 a 2.5** — pequenos ajustes pontuais.
-3. **Modernização em fases:**
-   - Fase A: design system + dashboard usuário + wizard novo relatório.
-   - Fase B: sidebar admin + dashboard KPIs + página escalas em abas.
-   - Fase C: filtros persistentes, ações em lote, command palette, mobile refinements.
+## O que muda (por área)
+
+### 1. Sistema de design (base para tudo)
+
+- **Paleta expandida com significado semântico**
+  - `primary` continua azul institucional (autoridade PMESP)
+  - Adicionar `success` (verde) para "recente/OK", `warning` (âmbar) para "pendente/atenção", `danger` (vermelho) só para erros
+  - `surface-elevated` (branco puro com sombra suave) vs. `surface-muted` (fundo cinza-quente) para criar profundidade em vez do cinza-branco chapado atual
+- **Tipografia com hierarquia real**
+  - Display serif para títulos de página (ex.: `Instrument Serif` ou `Libre Baskerville`) — dá peso institucional
+  - Sans geométrica para UI (`Inter` → trocar por `Geist` ou `IBM Plex Sans`)
+  - Fonte tabular (`font-variant-numeric: tabular-nums`) em números de KPI, códigos e horas
+- **Sombras e bordas**
+  - Sombra suave (`0 1px 3px rgba(0,0,0,0.04), 0 8px 24px -8px rgba(15,30,60,0.08)`) em vez de bordas
+  - Bordas só onde separam grupos, não em cada card
+- **Radius consistente**: `rounded-xl` (12px) em cards, `rounded-lg` (8px) em botões/inputs, `rounded-full` só em badges/avatares
+
+### 2. Sidebar
+
+- Trocar o "A" azul redondo no rodapé por avatar com iniciais reais + nome + `RE` em segunda linha, com menu de conta (perfil / trocar unidade / sair) ao clicar
+- Agrupar itens: **Operacional** (Relatórios, Escalas) / **Configuração** (Grupos, Categorias, Usuários) / **Análise** (Estatísticas)
+- Indicador ativo mais forte (barra vertical à esquerda + fundo `primary/8`)
+- Badge de contagem ao lado de "Relatórios" mostrando quantos chegaram hoje
+
+### 3. Dashboard (`/admin`)
+
+**Hero enxuto**: substituir o card azul gigante por um cabeçalho de página com saudação curta ("Bom dia, Administrador") + data por extenso + um único botão primário "Ver relatórios de hoje".
+
+**Bento de KPIs** com peso diferenciado:
+```text
+┌─────────────────────┬───────────┬───────────┐
+│  HOJE               │  7 DIAS   │  MÊS      │
+│  3 relatórios       │  5        │  5        │
+│  +2 em relação a    │           │           │
+│  ontem  ▲           │  minigrf  │  minigrf  │
+├─────────────────────┼───────────┴───────────┤
+│  Últimos recebidos  │  Efetivo do mês       │
+│  (feed com destaque │  12 militares         │
+│   temporal e OPM)   │  breakdown of/pr      │
+└─────────────────────┴───────────────────────┘
+```
+- KPI principal ("Hoje") é 2x maior, com número em display serif + variação vs. período anterior (seta e cor)
+- Sparkline embutida nos cards secundários (últimos 7 dias)
+- Feed "Últimos recebidos" com timestamp relativo ("há 12 min"), badge de tipo colorido, e ação principal inline
+
+### 4. Relatórios (`/admin/relatorios`)
+
+**Cabeçalho compacto e "sticky"**: título + contagem total + botão "Baixar" na mesma linha.
+
+**Barra de filtros em uma linha só** (sempre visível, sem colapsar):
+```text
+[🔍 Buscar...........] [Hoje | 7d | Mês | Ano ▾] [Tipo ▾] [OPM ▾] [Mais filtros] [Ordenar ▾]
+```
+- Chips de período em vez de dropdown ("Hoje" é 1 clique, hoje são 3)
+- Filtros ativos aparecem como chips removíveis abaixo (ex.: `Tipo: DEJEM ×` `OPM: 7°BPM/I ×`)
+- Painel "Mais filtros" abre em `Sheet` lateral (não empurra a tabela)
+
+**Tabela redesenhada**:
+- Coluna "Protocolo" e "Código" fundidas em uma célula com duas linhas (protocolo grande, código em texto muted)
+- Coluna "OPM" ganha cor de fundo suave por unidade (uma cor consistente por OPM ajuda o olho)
+- Coluna "Enviado em" mostra "hoje 14:32" / "ontem 09:15" / "12/jul 16:40" em vez de timestamp completo
+- Linha inteira clicável (abre detalhes); botões inline só no hover (menos ruído)
+- Zebra sutil em vez de borda entre linhas
+
+**Densidade selecionável**: toggle "Confortável / Compacto" no canto superior direito.
+
+**Empty state ilustrado** quando filtro não retorna nada (não só "Nenhum resultado").
+
+### 5. Escalas (`/admin/escalas`)
+
+- Card único de upload com **seletor de tipo integrado** (radio DEJEM/DELEGADA no topo) em vez de dois cards duplicados
+- Área de drop maior, com estado visual claro (borda tracejada → borda sólida azul ao arrastar)
+- **Lista lateral** das últimas 5 escalas enviadas por tipo (feedback imediato de "acabou de subir")
+- Tab "Disponíveis" ganha busca dominante + agrupamento visual por grupo/pasta em vez de tabela plana
+
+### 6. Estatísticas (`/admin/estatisticas`)
+
+- KPIs no topo com **comparação vs. período anterior** (ex.: "5 relatórios ▲ +25% vs. mês passado")
+- Gráficos redimensionados para pesos coerentes: barras (volume) grande à esquerda, pizza (distribuição) pequena à direita
+- Adicionar **heatmap por dia do mês** — mostra visualmente os dias mais movimentados (padrão de operação)
+- Ranking top OPMs em formato de barras horizontais com valores à direita, não tabela
+
+### 7. Micro-melhorias transversais
+
+- **Notificações** (sino no header): dropdown com últimos eventos em vez de só contador
+- **Breadcrumb** trocando "Portal DEJEM/Delegada > Administrador" chapado por breadcrumb navegável real
+- **Toasts** com ícone colorido + ação de desfazer quando aplicável
+- **Skeleton loaders** em vez de spinners genéricos
+- **Estados de foco** visíveis (ring azul em todos os elementos interativos — hoje só alguns têm)
+- **Modo escuro** já preparado nos tokens (opcional para uso noturno em plantão)
 
 ---
 
-**Quer que eu implemente tudo de uma vez, ou prefere começar por uma parte específica (ex.: só segurança agora, layout depois)?**
+## Ordem de implementação sugerida
+
+1. **Fase 1 — Base** (invisible mas destrava tudo): tokens de cor semânticos, tipografia (importar fontes), sombras/radius padronizados. Impacto imediato em todas as telas.
+2. **Fase 2 — Dashboard**: bento de KPIs, sparklines, hero enxuto.
+3. **Fase 3 — Relatórios**: filtros em linha única + chips, tabela nova, densidade.
+4. **Fase 4 — Escalas + Estatísticas**: unificação de cards, gráficos rebalanceados, heatmap.
+5. **Fase 5 — Polish**: sidebar reorganizada, notificações, skeletons, foco.
+
+Cada fase é entregável independente — pode aprovar 1 e ver rodando antes de seguir.
+
+---
+
+## Detalhes técnicos
+
+- Tudo dentro do stack atual (Tailwind v4 + shadcn + Recharts) — sem nova dependência pesada
+- Fontes via `<link>` no `__root.tsx` (Instrument Serif + Geist do Google Fonts)
+- Sparklines com `Recharts` já instalado (`<LineChart>` mini)
+- Sheet lateral: `@/components/ui/sheet` (já vem no shadcn)
+- Chips removíveis: badge + botão X, componente reutilizável em `src/components/ui/filter-chip.tsx`
+- Heatmap: matriz CSS Grid pintada por intensidade (sem lib nova)
+- Densidade: variável CSS `--row-height` alternada por classe no `<table>`
+
+Zero migração de banco. Toda mudança é frontend/CSS.
+
+## O que quero confirmar antes de começar
+
+- Prefere manter a **paleta atual** (azul institucional PMESP) e só adicionar semantics, ou topa refinar o azul para um tom mais moderno?
+- Aceita a **tipografia serif nos títulos** (dá peso institucional/oficial, combina com PM), ou prefere manter tudo sans?
+- Começamos pela **Fase 1 (base) + Fase 2 (dashboard)** para ver o impacto rápido, ou prefere outra ordem?
