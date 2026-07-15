@@ -9,6 +9,7 @@ import {
   ChevronRight,
   Download,
   Eye,
+  FileArchive,
   FileSpreadsheet,
   FileStack,
   FileText,
