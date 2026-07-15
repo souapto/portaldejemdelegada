@@ -216,7 +216,7 @@ function AdminEscalasPage() {
           exemplo="01JUL26_8585337_DAS 11H00 ÀS 19H00.pdf"
           accent="border-primary/30 bg-primary/5"
           inputRef={dejemRef}
-          uploading={uploading === "DEJEM"}
+          uploadingCount={uploading.DEJEM}
           disabled={!grupoDejem}
           disabledHint="Selecione o grupo (pasta) acima antes de enviar."
           onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
@@ -227,7 +227,7 @@ function AdminEscalasPage() {
           exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
           accent="border-amber-500/30 bg-amber-500/5"
           inputRef={delegadaRef}
-          uploading={uploading === "DELEGADA"}
+          uploadingCount={uploading.DELEGADA}
           onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
         />
       </div>
