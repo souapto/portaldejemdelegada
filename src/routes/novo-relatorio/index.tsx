@@ -235,12 +235,48 @@ function NovoRelatorio() {
     }
   }
 
+  async function tentarRestaurarDaNuvem(numeroEscala: string): Promise<boolean> {
+    try {
+      setRestaurandoNuvem(true);
+      const { rascunho } = await carregarRascunhoFn({
+        data: { numero_escala: numeroEscala },
+      });
+      if (!rascunho) return false;
+      const payload = { ...defaultRelatorio, ...(rascunho.payload as Partial<RelatorioFormData>) };
+      payload.numero_escala = numeroEscala;
+      form.reset(payload);
+      const etapa = Math.min(Math.max(0, rascunho.etapa ?? 0), STEP_LABELS.length - 1);
+      setStep(etapa);
+      setMaxReached(etapa);
+      setStarted(true);
+      setAskContinue(false);
+      const quando = rascunho.atualizado_em
+        ? new Date(rascunho.atualizado_em).toLocaleString("pt-BR")
+        : "";
+      toast.success(
+        quando
+          ? `Rascunho recuperado da nuvem (atualizado em ${quando})`
+          : "Rascunho recuperado da nuvem",
+      );
+      return true;
+    } catch {
+      return false;
+    } finally {
+      setRestaurandoNuvem(false);
+    }
+  }
+
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
     const v = escalaId.trim();
     if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
+
+    // 1. Tenta recuperar rascunho salvo na nuvem para este ID.
+    const restaurado = await tentarRestaurarDaNuvem(v);
+    if (restaurado) return;
+
     setBaixandoEscala(true);
     try {
       const [res, extrai] = await Promise.all([
@@ -276,31 +312,42 @@ function NovoRelatorio() {
     }
   }
 
-  function pularDownload() {
+  async function pularDownload() {
     const v = escalaId.trim();
     if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
+    const restaurado = await tentarRestaurarDaNuvem(v);
+    if (restaurado) return;
     setStarted(true);
   }
 
-  // Save draft on change (signatures excluded to keep localStorage small)
+  // Save draft on change (signatures excluded to keep payload small)
   const watched = form.watch();
   useEffect(() => {
     const t = setTimeout(() => {
+      const stripped = {
+        ...watched,
+        chefe_escala_assinatura: "",
+        equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+      };
       try {
-        const stripped = {
-          ...watched,
-          chefe_escala_assinatura: "",
-          equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
-        };
         localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
-      } catch {
-        /* ignore */
+      } catch { /* ignore */ }
+      // Backup na nuvem — apenas quando já iniciou e há número de escala.
+      const numeroEscala = (watched.numero_escala || "").trim();
+      if (started && numeroEscala) {
+        salvarRascunhoFn({
+          data: {
+            numero_escala: numeroEscala,
+            payload: stripped as unknown as Record<string, unknown>,
+            etapa: step,
+          },
+        }).catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
       }
-    }, 300);
+    }, 1500);
     return () => clearTimeout(t);
-  }, [watched]);
+  }, [watched, started, step, salvarRascunhoFn]);
 
   // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
   useEffect(() => {
