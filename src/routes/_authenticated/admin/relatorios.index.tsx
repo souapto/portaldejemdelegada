@@ -370,8 +370,24 @@ function RelatoriosPage() {
                     )}
                   </Button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end">
-                  <DropdownMenuLabel>Filtros atuais</DropdownMenuLabel>
+                <DropdownMenuContent align="end" className="w-64">
+                  <DropdownMenuLabel>PDFs das escalas (nome original)</DropdownMenuLabel>
+                  <DropdownMenuItem
+                    onClick={() => zipMut.mutate({ scope: "filtros" })}
+                    disabled={zipMut.isPending}
+                  >
+                    <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP (filtro atual)
+                  </DropdownMenuItem>
+                  {selected.size > 0 && (
+                    <DropdownMenuItem
+                      onClick={() => zipMut.mutate({ scope: "selecao" })}
+                      disabled={zipMut.isPending}
+                    >
+                      <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP dos selecionados ({selected.size})
+                    </DropdownMenuItem>
+                  )}
+                  <DropdownMenuSeparator />
+                  <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
                   </DropdownMenuItem>
@@ -384,7 +400,7 @@ function RelatoriosPage() {
                   {selected.size > 0 && (
                     <>
                       <DropdownMenuSeparator />
-                      <DropdownMenuLabel>Apenas selecionados ({selected.size})</DropdownMenuLabel>
+                      <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
                       <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
                         <FileText className="h-4 w-4 mr-2" /> PDF
                       </DropdownMenuItem>
