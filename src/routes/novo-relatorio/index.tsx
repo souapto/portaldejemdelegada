@@ -175,6 +175,20 @@ function NovoRelatorio() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
+    // Retoma a etapa em que o usuário parou (se salva).
+    let savedStep = 0;
+    let savedMax = 0;
+    try {
+      const raw = localStorage.getItem(`${STORAGE_KEY}:progress`);
+      if (raw) {
+        const p = JSON.parse(raw) as { step?: number; maxReached?: number };
+        if (typeof p.step === "number") savedStep = p.step;
+        if (typeof p.maxReached === "number") savedMax = p.maxReached;
+      }
+    } catch { /* ignore */ }
+    setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
+    setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
+    setStarted(true);
     setAskContinue(false);
   }
 
