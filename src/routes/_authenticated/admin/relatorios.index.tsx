@@ -98,6 +98,23 @@ function fmtDate(v?: string | null) {
     return v;
   }
 }
+function relTime(v?: string | null) {
+  if (!v) return "—";
+  try {
+    const d = new Date(v);
+    const diff = (Date.now() - d.getTime()) / 1000;
+    if (diff < 60) return "agora";
+    if (diff < 3600) return `há ${Math.floor(diff / 60)} min`;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const y = new Date(today); y.setDate(y.getDate() - 1);
+    const hh = d.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
+    if (d >= today) return `hoje ${hh}`;
+    if (d >= y) return `ontem ${hh}`;
+    return d.toLocaleDateString("pt-BR", { day: "2-digit", month: "short" }) + ` ${hh}`;
+  } catch {
+    return v;
+  }
+}
 function fmtDateOnly(v?: string | null) {
   if (!v) return "—";
   return v.split("T")[0].split("-").reverse().join("/");
