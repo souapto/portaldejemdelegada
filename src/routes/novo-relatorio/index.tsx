@@ -1,12 +1,10 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send, Shield, Upload } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send, Shield } from "lucide-react";
 import { toast } from "sonner";
 
-
-import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -16,9 +14,9 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "@/components/ui/dialog";
 
-
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
+import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo } from "@/lib/escalas.functions";
@@ -51,7 +49,6 @@ const STEP_LABELS = [
   "Observações",
   "Distribuição",
   "Responsáveis",
-  "Anexos",
   "Revisão",
 ];
 
@@ -72,26 +69,14 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["historico"],
   ["observacoes"],
   ["distribuicao"],
-  ["chefe_escala_posto", "chefe_escala_nome"],
+  ["chefe_escala_posto", "chefe_escala_nome", "chefe_escala_assinatura"],
 ];
 
 const TUTORIAL_STEPS = [
-  {
-    number: 1,
-    text: "Para preencher o relatório, siga as instruções abaixo.",
-  },
-  {
-    number: 2,
-    text: "Coloque o ID de sua escala e baixe o PDF de sua escala.",
-  },
-  {
-    number: 3,
-    text: "Após isso, utilize o app Gov.br para assinar esse documento e anexe-o no final.",
-  },
-  {
-    number: 4,
-    text: "Siga o passo a passo e preencha os dados a seguir.",
-  },
+  { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
+  { number: 2, text: "Preencha as etapas do relatório." },
+  { number: 3, text: "Cada policial assina na tela; o chefe assina no final." },
+  { number: 4, text: "Confirme o PDF unificado (escala + relatório) e envie." },
 ];
 
 function TutorialBanner() {
@@ -131,16 +116,6 @@ function loadDraft(): RelatorioFormData {
   }
 }
 
-function slugify(s: string) {
-  return s
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-zA-Z0-9]+/g, "-")
-    .replace(/^-|-$/g, "")
-    .toLowerCase()
-    .slice(0, 60);
-}
-
 function NovoRelatorio() {
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
@@ -148,42 +123,31 @@ function NovoRelatorio() {
   const [escalaError, setEscalaError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
-  const [pdfFile, setPdfFile] = useState<File | null>(null);
-  const [pdfError, setPdfError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-
+  const [mergedWithEscala, setMergedWithEscala] = useState(false);
 
   const form = useForm<RelatorioFormData>({
-    resolver: zodResolver(relatorioSchema),
+    resolver: zodResolver(relatorioSchema) as never,
     defaultValues: defaultRelatorio,
     mode: "onBlur",
   });
 
   const [askContinue, setAskContinue] = useState(false);
 
-  // Ao abrir: pergunta se quer iniciar nova escala ou continuar rascunho existente
   useEffect(() => {
     if (typeof window === "undefined") return;
     const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) {
-      setAskContinue(true);
-    }
+    if (raw) setAskContinue(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   function startNew() {
-    try {
-      localStorage.removeItem(STORAGE_KEY);
-    } catch {
-      /* ignore */
-    }
+    try { localStorage.removeItem(STORAGE_KEY); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
-    setPdfFile(null);
     setStep(0);
     setMaxReached(0);
     setAskContinue(false);
@@ -202,10 +166,7 @@ function NovoRelatorio() {
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
     const v = escalaId.trim();
-    if (!v) {
-      setEscalaError("Informe o número/ID da escala para continuar.");
-      return;
-    }
+    if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
     setBaixandoEscala(true);
@@ -223,22 +184,23 @@ function NovoRelatorio() {
 
   function pularDownload() {
     const v = escalaId.trim();
-    if (!v) {
-      setEscalaError("Informe o número/ID da escala para continuar.");
-      return;
-    }
+    if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
     setEscalaError(null);
     form.setValue("numero_escala", v, { shouldValidate: false });
     setStarted(true);
   }
 
-
-  // Save draft on change
+  // Save draft on change (signatures excluded to keep localStorage small)
   const watched = form.watch();
   useEffect(() => {
     const t = setTimeout(() => {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+        const stripped = {
+          ...watched,
+          chefe_escala_assinatura: "",
+          equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
       } catch {
         /* ignore */
       }
@@ -258,12 +220,6 @@ function NovoRelatorio() {
       const ok = await form.trigger(fields as never);
       if (!ok) return;
     }
-    if (step === 7) {
-      if (!pdfFile) {
-        setPdfError("Envie o PDF da escala assinada");
-        return;
-      }
-    }
     const next = Math.min(step + 1, STEP_LABELS.length - 1);
     setStep(next);
     setMaxReached((m) => Math.max(m, next));
@@ -275,39 +231,18 @@ function NovoRelatorio() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  function handleFile(f: File | null) {
-    setPdfError(null);
-    if (!f) {
-      setPdfFile(null);
-      return;
-    }
-    if (f.type !== "application/pdf") {
-      setPdfError("Apenas arquivos PDF são aceitos.");
-      return;
-    }
-    if (f.size > 20 * 1024 * 1024) {
-      setPdfError("O arquivo excede 20 MB.");
-      return;
-    }
-    setPdfFile(f);
-  }
-
   async function handlePreview() {
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
-      toast.error("Existem campos inválidos. Revise as etapas.");
-      return;
-    }
-    if (!pdfFile) {
-      toast.error("PDF da escala assinada é obrigatório.");
-      setStep(7);
+      const firstErr = parsed.error.issues[0];
+      toast.error(firstErr?.message ?? "Existem campos inválidos. Revise as etapas.");
       return;
     }
     setPreviewLoading(true);
     try {
       const v = parsed.data;
       const { previewRelatorioPdf } = await import("@/lib/relatorio.functions");
-      const { pdf_base64 } = await previewRelatorioPdf({
+      const { pdf_base64, merged_with_escala } = await previewRelatorioPdf({
         data: {
           tipo_servico: v.tipo_servico,
           dejem_subtipo: v.dejem_subtipo || "",
@@ -324,6 +259,7 @@ function NovoRelatorio() {
           observacoes: v.observacoes || null,
           chefe_escala_posto: v.chefe_escala_posto,
           chefe_escala_nome: v.chefe_escala_nome,
+          chefe_escala_assinatura: v.chefe_escala_assinatura,
           equipe: v.equipe,
           distribuicao: v.distribuicao,
         },
@@ -335,6 +271,7 @@ function NovoRelatorio() {
       const url = URL.createObjectURL(blob);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
       setPreviewUrl(url);
+      setMergedWithEscala(merged_with_escala);
       setPreviewOpen(true);
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao gerar pré-visualização";
@@ -353,39 +290,19 @@ function NovoRelatorio() {
   }
 
   async function onSubmit() {
-
-    // Final validation
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
       toast.error("Existem campos inválidos. Revise as etapas.");
       return;
     }
-    if (!pdfFile) {
-      toast.error("PDF da escala assinada é obrigatório.");
-      setStep(7);
-      return;
-    }
     setSubmitting(true);
     const values = parsed.data;
     try {
-      // 1. Upload PDF
-      const safeName = `${crypto.randomUUID()}-${slugify(pdfFile.name.replace(/\.pdf$/i, ""))}.pdf`;
-      const path = `public/${safeName}`;
-      const { error: upErr } = await supabase.storage
-        .from("escalas_assinadas")
-        .upload(path, pdfFile, { contentType: "application/pdf", upsert: false });
-      if (upErr) throw new Error(`Falha no upload: ${upErr.message}`);
-
-      // 2. Save report and generate official PDF securely on the backend.
       const { submitRelatorio } = await import("@/lib/relatorio.functions");
       const { codigo, enviado_em: enviadoEm, protocolo } = await submitRelatorio({
-        data: { relatorio: values, escalaPath: path },
+        data: { relatorio: values },
       });
-
-      // 3. Clear draft
       localStorage.removeItem(STORAGE_KEY);
-
-      // 4. Navigate to success
       navigate({
         to: "/novo-relatorio/sucesso",
         search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
@@ -422,13 +339,10 @@ function NovoRelatorio() {
             <DialogTitle>Iniciar nova escala?</DialogTitle>
           </DialogHeader>
           <p className="text-sm text-muted-foreground">
-            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova
-            escala com os campos em branco ou continuar de onde parou?
+            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova escala com os campos em branco ou continuar de onde parou?
           </p>
           <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={continueDraft}>
-              Continuar rascunho
-            </Button>
+            <Button variant="outline" onClick={continueDraft}>Continuar rascunho</Button>
             <Button onClick={startNew}>Iniciar nova escala</Button>
           </DialogFooter>
         </DialogContent>
@@ -461,9 +375,7 @@ function NovoRelatorio() {
                       autoComplete="off"
                       disabled={baixandoEscala}
                     />
-                    {escalaError && (
-                      <p className="text-xs text-destructive">{escalaError}</p>
-                    )}
+                    {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
                   <Button type="submit" className="w-full" disabled={baixandoEscala || !escalaId.trim()}>
                     {baixandoEscala ? (
@@ -484,128 +396,87 @@ function NovoRelatorio() {
               </CardContent>
             </Card>
           </div>
-
         ) : (
           <>
-        <div className="mb-6">
-          <h1 className="text-xl sm:text-2xl font-bold tracking-tight">
-            Relatório de Serviço
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            Preencha as etapas abaixo. Seus dados ficam salvos neste dispositivo até o envio.
-          </p>
-        </div>
-
-
-        <div className="mb-6">
-          <StepIndicator
-            steps={STEP_LABELS}
-            current={step}
-            maxReached={maxReached}
-            onSelect={(i) => setStep(i)}
-          />
-        </div>
-
-        <Card>
-          <CardContent className="pt-6">
-            {step === 0 && <Step1 form={form} />}
-            {step === 1 && <Step2 form={form} total={totalEfetivo} />}
-            {step === 2 && <EquipeStep form={form} />}
-            {step === 3 && <Step4 form={form} count={historico.length} />}
-            {step === 4 && <Step5 form={form} />}
-            {step === 5 && <DistribuicaoStep form={form} />}
-            {step === 6 && <Step7 form={form} />}
-            {step === 7 && (
-              <Step8
-                pdfFile={pdfFile}
-                pdfError={pdfError}
-                inputRef={fileInputRef}
-                onChange={handleFile}
-              />
-            )}
-            {step === 8 && (
-              <Step9
-                values={form.getValues()}
-                pdfFile={pdfFile}
-                total={totalEfetivo}
-                onEdit={(i) => setStep(i)}
-              />
-            )}
-          </CardContent>
-        </Card>
-
-        <div className="flex items-center justify-between gap-3 mt-6">
-          <Button
-            type="button"
-            variant="outline"
-            onClick={goBack}
-            disabled={step === 0 || submitting}
-          >
-            <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
-          </Button>
-          {step < STEP_LABELS.length - 1 ? (
-            <Button type="button" onClick={goNext} disabled={submitting}>
-              Próximo <ArrowRight className="h-4 w-4 ml-2" />
-            </Button>
-          ) : (
-            <Button type="button" onClick={handlePreview} disabled={submitting || previewLoading}>
-              {previewLoading ? (
-                <>
-                  <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Gerando prévia...
-                </>
-              ) : (
-                <>
-                  <FileText className="h-4 w-4 mr-2" /> Pré-visualizar PDF
-                </>
-              )}
-            </Button>
-          )}
-        </div>
-
-        <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
-          <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-            <DialogHeader className="px-6 py-4 border-b">
-              <DialogTitle>Pré-visualização do Relatório</DialogTitle>
-              <p className="text-xs text-muted-foreground">
-                Confira o documento antes de enviar. Você ainda pode voltar e editar.
+            <div className="mb-6">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Preencha as etapas abaixo. Seus dados ficam salvos neste dispositivo até o envio.
               </p>
-            </DialogHeader>
-            <div className="flex-1 bg-muted overflow-hidden">
-              {previewUrl && (
-                <iframe
-                  src={previewUrl}
-                  title="Pré-visualização do PDF"
-                  className="w-full h-full border-0"
-                />
+            </div>
+
+            <div className="mb-6">
+              <StepIndicator
+                steps={STEP_LABELS}
+                current={step}
+                maxReached={maxReached}
+                onSelect={(i) => setStep(i)}
+              />
+            </div>
+
+            <Card>
+              <CardContent className="pt-6">
+                {step === 0 && <Step1 form={form} />}
+                {step === 1 && <Step2 form={form} total={totalEfetivo} />}
+                {step === 2 && <EquipeStep form={form} />}
+                {step === 3 && <Step4 form={form} count={historico.length} />}
+                {step === 4 && <Step5 form={form} />}
+                {step === 5 && <DistribuicaoStep form={form} />}
+                {step === 6 && <Step7 form={form} />}
+                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+              </CardContent>
+            </Card>
+
+            <div className="flex items-center justify-between gap-3 mt-6">
+              <Button type="button" variant="outline" onClick={goBack} disabled={step === 0 || submitting}>
+                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
+              </Button>
+              {step < STEP_LABELS.length - 1 ? (
+                <Button type="button" onClick={goNext} disabled={submitting}>
+                  Próximo <ArrowRight className="h-4 w-4 ml-2" />
+                </Button>
+              ) : (
+                <Button type="button" onClick={handlePreview} disabled={submitting || previewLoading}>
+                  {previewLoading ? (
+                    <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Gerando prévia...</>
+                  ) : (
+                    <><FileText className="h-4 w-4 mr-2" /> Pré-visualizar PDF</>
+                  )}
+                </Button>
               )}
             </div>
-            <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2">
-              <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
-                <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
-              </Button>
-              <Button
-                type="button"
-                onClick={async () => {
-                  await onSubmit();
-                }}
-                disabled={submitting}
-              >
-                {submitting ? (
-                  <>
-                    <Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...
-                  </>
-                ) : (
-                  <>
-                    <Send className="h-4 w-4 mr-2" /> Confirmar e enviar
-                  </>
-                )}
-              </Button>
-            </DialogFooter>
-          </DialogContent>
-        </Dialog>
+
+            <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
+              <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
+                <DialogHeader className="px-6 py-4 border-b">
+                  <DialogTitle>Pré-visualização do PDF final</DialogTitle>
+                  <p className="text-xs text-muted-foreground">
+                    {mergedWithEscala
+                      ? "Documento único: escala assinada pelo chefe + relatório com assinaturas."
+                      : "Escala não localizada por este ID — o PDF contém apenas o relatório assinado."}
+                  </p>
+                </DialogHeader>
+                <div className="flex-1 bg-muted overflow-hidden">
+                  {previewUrl && (
+                    <iframe src={previewUrl} title="Pré-visualização do PDF" className="w-full h-full border-0" />
+                  )}
+                </div>
+                <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2">
+                  <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
+                    <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+                  </Button>
+                  <Button type="button" onClick={onSubmit} disabled={submitting}>
+                    {submitting ? (
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...</>
+                    ) : (
+                      <><Send className="h-4 w-4 mr-2" /> Confirmar e enviar</>
+                    )}
+                  </Button>
+                </DialogFooter>
+              </DialogContent>
+            </Dialog>
           </>
         )}
-
       </main>
     </div>
   );
@@ -655,24 +526,14 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
           }}
           className="grid grid-cols-2 gap-3"
         >
-          <label
-            htmlFor="tipo-dejem"
-            className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${
-              tipo === "DEJEM" ? "border-primary bg-primary/5" : ""
-            }`}
-          >
+          <label htmlFor="tipo-dejem" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DEJEM" ? "border-primary bg-primary/5" : ""}`}>
             <RadioGroupItem id="tipo-dejem" value="DEJEM" />
             <div>
               <div className="font-medium text-sm">DEJEM</div>
               <div className="text-xs text-muted-foreground">Delegação Especial</div>
             </div>
           </label>
-          <label
-            htmlFor="tipo-del"
-            className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${
-              tipo === "DELEGADA" ? "border-primary bg-primary/5" : ""
-            }`}
-          >
+          <label htmlFor="tipo-del" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DELEGADA" ? "border-primary bg-primary/5" : ""}`}>
             <RadioGroupItem id="tipo-del" value="DELEGADA" />
             <div>
               <div className="font-medium text-sm">Delegada</div>
@@ -684,10 +545,7 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 
       {tipo === "DEJEM" && (
         <Field label="Categoria da escala DEJEM" error={e.dejem_subtipo?.message}>
-          <Select
-            value={subtipo || ""}
-            onValueChange={(v) => form.setValue("dejem_subtipo", v, { shouldValidate: true })}
-          >
+          <Select value={subtipo || ""} onValueChange={(v) => form.setValue("dejem_subtipo", v, { shouldValidate: true })}>
             <SelectTrigger>
               <SelectValue placeholder="Selecione a categoria" />
             </SelectTrigger>
@@ -696,9 +554,7 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
                 <div className="px-2 py-1.5 text-xs text-muted-foreground">Carregando…</div>
               ) : (
                 subtipos.map((s: { id: string; nome: string }) => (
-                  <SelectItem key={s.id} value={s.nome}>
-                    {s.nome}
-                  </SelectItem>
+                  <SelectItem key={s.id} value={s.nome}>{s.nome}</SelectItem>
                 ))
               )}
             </SelectContent>
@@ -716,7 +572,6 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <Field label="Data do Serviço" error={e.data_servico?.message}>
           <Input type="date" {...form.register("data_servico")} />
         </Field>
-
         <div className="grid grid-cols-2 gap-3">
           <Field label="Hora Início" error={e.hora_inicio?.message}>
             <Input type="time" {...form.register("hora_inicio")} />
@@ -730,13 +585,7 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   );
 }
 
-function Step2({
-  form,
-  total,
-}: {
-  form: UseFormReturn<RelatorioFormData>;
-  total: number;
-}) {
+function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total: number }) {
   const e = form.formState.errors;
   return (
     <div className="space-y-5">
@@ -750,9 +599,7 @@ function Step2({
       </div>
       <div className="rounded-lg border bg-primary/5 p-4 flex items-center justify-between">
         <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">
-            Total do Efetivo
-          </div>
+          <div className="text-xs uppercase tracking-wide text-muted-foreground">Total do Efetivo</div>
           <div className="text-2xl font-bold text-primary">{total}</div>
         </div>
       </div>
@@ -768,13 +615,7 @@ function Step2({
   );
 }
 
-function Step4({
-  form,
-  count,
-}: {
-  form: UseFormReturn<RelatorioFormData>;
-  count: number;
-}) {
+function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count: number }) {
   const err = form.formState.errors.historico?.message;
   return (
     <div className="space-y-3">
@@ -814,15 +655,34 @@ function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const equipe = form.watch("equipe") ?? [];
   const chefeNome = form.watch("chefe_escala_nome");
   const chefePosto = form.watch("chefe_escala_posto");
+  const chefeAssinatura = form.watch("chefe_escala_assinatura") ?? "";
 
-  const options = equipe
-    .map((i, idx) => ({ ...i, idx }))
-    .filter((i) => i.nome.trim() && i.posto_graduacao.trim());
+  const options = useMemo(
+    () =>
+      equipe
+        .map((i, idx) => ({ ...i, idx }))
+        .filter((i) => i.nome.trim() && i.posto_graduacao.trim()),
+    [equipe],
+  );
 
-  const selectedValue =
+  const selectedIdx =
     chefeNome && chefePosto
-      ? options.find((o) => o.nome === chefeNome && o.posto_graduacao === chefePosto)?.idx.toString() ?? ""
-      : "";
+      ? options.find((o) => o.nome === chefeNome && o.posto_graduacao === chefePosto)?.idx
+      : undefined;
+  const selectedValue = selectedIdx !== undefined ? selectedIdx.toString() : "";
+
+  function onSelectChefe(v: string) {
+    const item = options.find((o) => o.idx.toString() === v);
+    if (!item) return;
+    form.setValue("chefe_escala_nome", item.nome, { shouldValidate: true });
+    form.setValue("chefe_escala_posto", item.posto_graduacao, { shouldValidate: true });
+    // Se este integrante já assinou na etapa Equipe, aproveita a assinatura
+    if (item.assinatura_png && item.assinatura_png.length > 50) {
+      form.setValue("chefe_escala_assinatura", item.assinatura_png, { shouldValidate: true });
+    } else if (!chefeAssinatura) {
+      form.setValue("chefe_escala_assinatura", "", { shouldValidate: true });
+    }
+  }
 
   return (
     <div className="space-y-6">
@@ -831,16 +691,7 @@ function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <p className="text-sm text-muted-foreground">
           Selecione um integrante da equipe cadastrada na etapa anterior.
         </p>
-        <Select
-          value={selectedValue}
-          onValueChange={(v) => {
-            const item = options.find((o) => o.idx.toString() === v);
-            if (item) {
-              form.setValue("chefe_escala_nome", item.nome, { shouldValidate: true });
-              form.setValue("chefe_escala_posto", item.posto_graduacao, { shouldValidate: true });
-            }
-          }}
-        >
+        <Select value={selectedValue} onValueChange={onSelectChefe}>
           <SelectTrigger>
             <SelectValue placeholder={options.length ? "Selecione o Chefe de Escala" : "Cadastre integrantes na etapa Equipe"} />
           </SelectTrigger>
@@ -858,62 +709,24 @@ function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
           </p>
         )}
       </div>
-    </div>
-  );
-}
 
-
-function Step8({
-  pdfFile,
-  pdfError,
-  inputRef,
-  onChange,
-}: {
-  pdfFile: File | null;
-  pdfError: string | null;
-  inputRef: React.RefObject<HTMLInputElement | null>;
-  onChange: (f: File | null) => void;
-}) {
-  return (
-    <div className="space-y-4">
-      <div>
-        <h3 className="font-semibold">Escala Assinada (PDF)</h3>
-        <p className="text-sm text-muted-foreground">
-          Envie o PDF da escala assinada. Máximo 20 MB.
-        </p>
-      </div>
-      <div
-        role="button"
-        tabIndex={0}
-        onClick={() => inputRef.current?.click()}
-        onKeyDown={(e) => (e.key === "Enter" || e.key === " ") && inputRef.current?.click()}
-        className="border-2 border-dashed rounded-lg p-8 text-center cursor-pointer hover:bg-accent/50 transition-colors"
-      >
-        <Upload className="h-8 w-8 mx-auto text-muted-foreground mb-2" />
-        <p className="text-sm font-medium">
-          {pdfFile ? "Alterar arquivo" : "Clique para selecionar o PDF"}
-        </p>
-        <p className="text-xs text-muted-foreground mt-1">Apenas .pdf, até 20 MB</p>
-        <input
-          ref={inputRef}
-          type="file"
-          accept="application/pdf"
-          className="hidden"
-          onChange={(e) => onChange(e.target.files?.[0] ?? null)}
-        />
-      </div>
-      {pdfFile && (
-        <div className="flex items-center gap-3 rounded-lg border p-3 bg-primary/5">
-          <FileText className="h-5 w-5 text-primary flex-shrink-0" />
-          <div className="min-w-0 flex-1">
-            <div className="text-sm font-medium truncate">{pdfFile.name}</div>
-            <div className="text-xs text-muted-foreground">
-              {(pdfFile.size / (1024 * 1024)).toFixed(2)} MB
-            </div>
-          </div>
+      <div className="rounded-lg border p-4 bg-card space-y-3">
+        <div>
+          <h4 className="text-sm font-semibold">Assinatura do Chefe de Escala</h4>
+          <p className="text-xs text-muted-foreground">
+            Esta assinatura será aplicada <span className="font-medium text-foreground">na escala baixada</span> (campo do Comandante da Escala) e também <span className="font-medium text-foreground">no relatório</span>.
+          </p>
         </div>
-      )}
-      {pdfError && <p className="text-sm text-destructive">{pdfError}</p>}
+        <SignaturePad
+          value={chefeAssinatura}
+          onChange={(v) => form.setValue("chefe_escala_assinatura", v, { shouldValidate: true })}
+          height={160}
+          helperText="Chefe: assine aqui com dedo, caneta ou mouse"
+        />
+        {e.chefe_escala_assinatura?.message && (
+          <p className="text-xs text-destructive">{e.chefe_escala_assinatura.message}</p>
+        )}
+      </div>
     </div>
   );
 }
@@ -951,29 +764,25 @@ function Row({ label, value }: { label: string; value: React.ReactNode }) {
 
 function Step9({
   values,
-  pdfFile,
   total,
   onEdit,
 }: {
   values: RelatorioFormData;
-  pdfFile: File | null;
   total: number;
   onEdit: (step: number) => void;
 }) {
+  const assinadosCount = values.equipe.filter((m) => (m.assinatura_png ?? "").length > 50).length;
   return (
     <div className="space-y-4">
       <div>
         <h3 className="font-semibold">Revisão Final</h3>
         <p className="text-sm text-muted-foreground">
-          Confira as informações antes de enviar. Você pode voltar a qualquer etapa.
+          Confira as informações antes de gerar a prévia. Você pode voltar a qualquer etapa.
         </p>
       </div>
 
       <ReviewSection title="1. Identificação" onEdit={() => onEdit(0)}>
-        <Row
-          label="Tipo de Serviço"
-          value={values.tipo_servico === "DEJEM" ? "DEJEM" : "Atividade Delegada"}
-        />
+        <Row label="Tipo de Serviço" value={values.tipo_servico === "DEJEM" ? "DEJEM" : "Atividade Delegada"} />
         <Row label="Número da Escala" value={values.numero_escala} />
         <Row label="OPM" value={values.opm} />
         <Row label="Data" value={values.data_servico} />
@@ -991,13 +800,19 @@ function Step9({
       <ReviewSection title="3. Equipe" onEdit={() => onEdit(2)}>
         <div className="space-y-2">
           {values.equipe.map((m, i) => (
-            <div key={i} className="text-xs bg-muted rounded p-2">
-              <div className="font-medium">
-                {m.posto_graduacao} {m.re} — {m.nome}
+            <div key={i} className="text-xs bg-muted rounded p-2 flex items-center justify-between gap-3">
+              <div>
+                <div className="font-medium">{m.posto_graduacao} {m.re} — {m.nome}</div>
+                <div className="text-muted-foreground">{m.telefone}</div>
               </div>
-              <div className="text-muted-foreground">{m.telefone}</div>
+              <span className={`text-[10px] px-2 py-0.5 rounded-full ${((m.assinatura_png ?? "").length > 50) ? "bg-primary/10 text-primary" : "bg-muted-foreground/10 text-muted-foreground"}`}>
+                {((m.assinatura_png ?? "").length > 50) ? "Assinado" : "Sem assinatura"}
+              </span>
             </div>
           ))}
+          <p className="text-xs text-muted-foreground mt-2">
+            {assinadosCount} de {values.equipe.length} integrantes com assinatura digital.
+          </p>
         </div>
       </ReviewSection>
 
@@ -1019,28 +834,29 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="7. Responsáveis" onEdit={() => onEdit(6)}>
-        <Row
-          label="Chefe de Escala"
-          value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`}
-        />
-
+      <ReviewSection title="7. Chefe de Escala" onEdit={() => onEdit(6)}>
+        <Row label="Chefe" value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`} />
+        <div className="pt-2">
+          {values.chefe_escala_assinatura ? (
+            <div className="inline-flex items-center gap-2 text-xs">
+              <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5">Assinatura capturada ✓</span>
+              <img
+                src={values.chefe_escala_assinatura}
+                alt="Assinatura do chefe"
+                className="h-10 w-auto rounded border bg-white"
+              />
+            </div>
+          ) : (
+            <span className="text-xs text-destructive">Assinatura do chefe pendente</span>
+          )}
+        </div>
       </ReviewSection>
 
-      <ReviewSection title="8. Anexo" onEdit={() => onEdit(7)}>
-        {pdfFile ? (
-          <div className="flex items-center gap-2 text-xs">
-            <FileText className="h-4 w-4 text-primary" />
-            <span className="truncate">{pdfFile.name}</span>
-            <span className="text-muted-foreground">
-              ({(pdfFile.size / (1024 * 1024)).toFixed(2)} MB)
-            </span>
-          </div>
-        ) : (
-          <span className="text-destructive text-xs">Nenhum arquivo anexado</span>
-        )}
-      </ReviewSection>
+      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
+        Ao clicar em <span className="font-medium text-foreground">Pré-visualizar PDF</span>, o sistema
+        gera um único documento contendo a escala (com sua assinatura no campo do Comandante) e o relatório
+        preenchido com todas as assinaturas capturadas.
+      </div>
     </div>
   );
 }
-
