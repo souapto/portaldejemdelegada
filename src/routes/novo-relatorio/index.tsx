@@ -468,7 +468,7 @@ function NovoRelatorio() {
               <CardContent className="pt-6">
                 {step === 0 && <Step1 form={form} />}
                 {step === 1 && <Step2 form={form} total={totalEfetivo} />}
-                {step === 2 && <EquipeStep form={form} />}
+                {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} />}
