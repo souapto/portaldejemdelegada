@@ -1,18 +1,26 @@
-## Problema
+## Plano
 
-A assinatura capturada gera um PNG com **fundo branco opaco**. Quando ela é desenhada no PDF (agora 3× maior), esse retângulo branco cobre a linha de assinatura e o texto embaixo.
+1. **Garantir transparência real da assinatura**
+   - Ajustar a exportação da assinatura para recortar somente a área desenhada, mantendo o PNG transparente.
+   - Evitar que partes vazias do canvas sejam salvas junto com a assinatura e virem um “retângulo” sobre o PDF.
 
-Causa: em `src/components/relatorio/signature-pad.tsx` o canvas é preenchido com `#ffffff` antes do traço (linhas 119‑120 e 175‑176 do `clear`), então `toDataURL("image/png")` exporta com fundo branco em vez de transparente.
+2. **Reduzir o tamanho da assinatura**
+   - Diminuir a escala atual usada no relatório e na escala anexada.
+   - Manter a assinatura maior que antes, mas sem exagero e sem cobrir informações do PDF.
 
-## Correção
+3. **Corrigir o alinhamento na linha**
+   - Desenhar a assinatura usando uma âncora consistente próxima à linha do campo.
+   - Ajustar separadamente:
+     - assinaturas dos integrantes no relatório;
+     - assinatura do chefe no relatório;
+     - assinatura do chefe na escala original anexada.
 
-Editar `src/components/relatorio/signature-pad.tsx`:
+4. **Compatibilidade com assinaturas antigas**
+   - Mesmo que uma assinatura antiga tenha fundo branco, tentar tratar/remover o branco ao inserir no PDF para reduzir o problema.
+   - Ainda assim, assinaturas refeitas após a correção ficarão melhores porque já serão salvas transparentes e recortadas.
 
-1. Remover os dois `ctx.fillStyle = "#ffffff"; ctx.fillRect(...)` (na inicialização do canvas e no `clear`). O canvas já começa transparente; o fundo branco visual continua vindo do wrapper `bg-white` do container.
-2. Manter tudo o mais igual — traço preto sobre transparente exporta PNG com alpha, então no PDF só aparece o traço da assinatura, sem quadrado branco tampando a linha.
-
-Nenhuma mudança necessária em `relatorio-template.ts` nem em `merge-with-escala.server.ts` — o escalonamento 3× continua igual, mas sem fundo opaco não haverá mais o "quadrado" cobrindo a linha.
-
-## Verificação
-
-Após aplicar: assinar novamente (assinaturas antigas salvas em rascunho ainda terão fundo branco — refazer), gerar um relatório e conferir que a linha de assinatura aparece atrás do traço em ambos os PDFs (relatório e escala mesclada).
+5. **Verificação**
+   - Gerar/inspecionar o resultado visual do PDF após a alteração para confirmar:
+     - sem quadrado branco cobrindo texto/linha;
+     - assinatura menor;
+     - assinatura posicionada sobre a linha, como se tivesse sido feita direto no PDF.

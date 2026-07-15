@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Eraser, PenLine, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
+import { cleanSignaturePngDataUrl } from "@/lib/signature-png";
 
 type Props = {
   value: string;
@@ -126,7 +127,7 @@ function SignatureModal({
           hasStroke.current = true;
           setEmpty(false);
         };
-        img.src = initialValue;
+        img.src = cleanSignaturePngDataUrl(initialValue);
       }
     });
     return () => cancelAnimationFrame(id);
@@ -179,7 +180,7 @@ function SignatureModal({
   function confirm() {
     const cvs = canvasRef.current;
     if (!cvs || !hasStroke.current) return;
-    onConfirm(cvs.toDataURL("image/png"));
+    onConfirm(cleanSignaturePngDataUrl(cvs.toDataURL("image/png")));
   }
 
   return (

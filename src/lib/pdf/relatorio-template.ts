@@ -7,6 +7,7 @@ import {
   rgb,
   type RGB,
 } from "pdf-lib";
+import { cleanSignaturePngBytes } from "../signature-png";
 import { BRASAO_PMESP_BASE64 } from "./assets/brasao-pmesp";
 
 function base64ToBytes(b64: string): Uint8Array {
@@ -177,12 +178,10 @@ function drawSignatureInCell(
   h: number,
   valign: "center" | "bottom" = "center",
 ) {
-  const pad = 2;
-  // Assinatura renderizada em ~3x o tamanho da célula, ancorada pela BASE
-  // no fundo da célula (onde fica a linha), estendendo-se para cima.
-  // Isso mantém o traço sempre sobre/acima da linha, mesmo quando o
-  // usuário assina na parte inferior do quadro de captura.
-  const SIG_SCALE = 3;
+  const pad = 1;
+  // A imagem chega recortada no traço e com fundo transparente; por isso a
+  // escala agora é menor e a base fica ancorada na linha do campo.
+  const SIG_SCALE = 1.25;
   const boxW = (w - pad * 2) * SIG_SCALE;
   const boxH = (h - pad * 2) * SIG_SCALE;
   const scaled = sig.scaleToFit(boxW, boxH);
@@ -603,7 +602,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
   for (const m of data.equipe) {
     if (m.assinatura_png && m.assinatura_png.length > 20) {
       try {
-        equipeSigs.push(await pdf.embedPng(base64ToBytes(m.assinatura_png)));
+        equipeSigs.push(await pdf.embedPng(cleanSignaturePngBytes(base64ToBytes(m.assinatura_png))));
       } catch {
         equipeSigs.push(null);
       }
@@ -614,7 +613,7 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
   let chefeSig: PDFImage | null = null;
   if (data.chefe_escala_assinatura && data.chefe_escala_assinatura.length > 20) {
     try {
-      chefeSig = await pdf.embedPng(base64ToBytes(data.chefe_escala_assinatura));
+      chefeSig = await pdf.embedPng(cleanSignaturePngBytes(base64ToBytes(data.chefe_escala_assinatura)));
     } catch {
       chefeSig = null;
     }
