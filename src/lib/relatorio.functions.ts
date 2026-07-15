@@ -252,6 +252,14 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
     if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
+    // 8. Persist original filename of the escala so admin downloads keep it
+    if (arquivoNome) {
+      await supabaseAdmin
+        .from("relatorios")
+        .update({ arquivo_nome: arquivoNome })
+        .eq("id", relatorioId);
+    }
+
     return { codigo, protocolo, enviado_em: enviadoEm };
   });
 
