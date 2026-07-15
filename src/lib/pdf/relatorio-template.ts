@@ -369,7 +369,7 @@ function drawEquipeTable(ctx: Ctx) {
       : ["", "", "", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      if (c === 3 && sig) {
+      if (c === 3 && sig && !item?.ausente) {
         drawSignatureInCell(ctx.page, sig, x, y, widths[c], rowH);
       } else {
         drawTextInBox(
