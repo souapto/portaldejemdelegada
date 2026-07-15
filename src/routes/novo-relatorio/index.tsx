@@ -770,8 +770,7 @@ function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         <SignaturePad
           value={chefeAssinatura}
           onChange={(v) => form.setValue("chefe_escala_assinatura", v, { shouldValidate: true })}
-          height={160}
-          helperText="Chefe: assine aqui com dedo, caneta ou mouse"
+          helperText="Chefe: toque em Assinar para abrir o quadro"
         />
         {e.chefe_escala_assinatura?.message && (
           <p className="text-xs text-destructive">{e.chefe_escala_assinatura.message}</p>

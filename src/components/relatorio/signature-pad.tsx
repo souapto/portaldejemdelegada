@@ -1,79 +1,137 @@
-import { useEffect, useRef } from "react";
-import { Eraser } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { Eraser, PenLine, Check, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
+import { Dialog, DialogContent } from "@/components/ui/dialog";
 
 type Props = {
   value: string;
   onChange: (dataUrl: string) => void;
   label?: string;
-  height?: number;
   helperText?: string;
 };
 
 /**
- * Signature capture (canvas). Emits a PNG data URL on stroke end.
- * Works with mouse, touch and pen via Pointer Events.
+ * Signature capture. Shows a small preview + "Assinar" button.
+ * Clicking opens a large modal with a big canvas for comfortable signing
+ * (mouse, touch, pen via Pointer Events).
  */
-export function SignaturePad({ value, onChange, label, height = 130, helperText }: Props) {
+export function SignaturePad({ value, onChange, label, helperText }: Props) {
+  const [open, setOpen] = useState(false);
+
+  return (
+    <div className="space-y-1.5">
+      {label && <div className="text-xs font-medium">{label}</div>}
+
+      <div className="rounded-md border bg-white p-2 flex items-center gap-3">
+        <div className="flex-1 min-h-[72px] flex items-center justify-center">
+          {value ? (
+            <img
+              src={value}
+              alt="Assinatura"
+              className="max-h-20 object-contain"
+            />
+          ) : (
+            <span className="text-xs text-muted-foreground">
+              {helperText ?? "Nenhuma assinatura capturada"}
+            </span>
+          )}
+        </div>
+        <div className="flex flex-col gap-1.5">
+          <Button
+            type="button"
+            size="sm"
+            onClick={() => setOpen(true)}
+            className="h-9"
+          >
+            <PenLine className="h-4 w-4 mr-1.5" />
+            {value ? "Refazer" : "Assinar"}
+          </Button>
+          {value && (
+            <Button
+              type="button"
+              size="sm"
+              variant="ghost"
+              onClick={() => onChange("")}
+              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+            >
+              <Eraser className="h-3 w-3 mr-1" /> Apagar
+            </Button>
+          )}
+        </div>
+      </div>
+
+      <div className="flex items-center justify-between text-[11px]">
+        <span className={value ? "text-primary font-medium" : "text-muted-foreground"}>
+          {value ? "Assinado ✓" : "Toque em Assinar para abrir o quadro"}
+        </span>
+      </div>
+
+      <SignatureModal
+        open={open}
+        initialValue={value}
+        onCancel={() => setOpen(false)}
+        onConfirm={(v) => {
+          onChange(v);
+          setOpen(false);
+        }}
+        title={label ?? "Assinatura"}
+      />
+    </div>
+  );
+}
+
+function SignatureModal({
+  open,
+  initialValue,
+  onCancel,
+  onConfirm,
+  title,
+}: {
+  open: boolean;
+  initialValue: string;
+  onCancel: () => void;
+  onConfirm: (dataUrl: string) => void;
+  title: string;
+}) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const drawing = useRef(false);
   const hasStroke = useRef(false);
-  const lastValueRef = useRef<string>("");
+  const [empty, setEmpty] = useState(!initialValue);
 
-  // Initialize / resize canvas
+  // (Re)initialize canvas whenever the modal opens
   useEffect(() => {
-    const cvs = canvasRef.current;
-    if (!cvs) return;
-    const ctx = cvs.getContext("2d");
-    if (!ctx) return;
-    const rect = cvs.getBoundingClientRect();
-    const dpr = window.devicePixelRatio || 1;
-    cvs.width = Math.max(1, Math.floor(rect.width * dpr));
-    cvs.height = Math.max(1, Math.floor(rect.height * dpr));
-    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-    ctx.lineCap = "round";
-    ctx.lineJoin = "round";
-    ctx.strokeStyle = "#0f172a";
-    ctx.lineWidth = 2;
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, rect.width, rect.height);
-
-    if (value) {
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, rect.width, rect.height);
-        hasStroke.current = true;
-      };
-      img.src = value;
-      lastValueRef.current = value;
-    } else {
+    if (!open) return;
+    // Delay to let dialog size settle
+    const id = requestAnimationFrame(() => {
+      const cvs = canvasRef.current;
+      if (!cvs) return;
+      const ctx = cvs.getContext("2d");
+      if (!ctx) return;
+      const rect = cvs.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      cvs.width = Math.max(1, Math.floor(rect.width * dpr));
+      cvs.height = Math.max(1, Math.floor(rect.height * dpr));
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.lineCap = "round";
+      ctx.lineJoin = "round";
+      ctx.strokeStyle = "#0f172a";
+      ctx.lineWidth = 3;
+      ctx.fillStyle = "#ffffff";
+      ctx.fillRect(0, 0, rect.width, rect.height);
       hasStroke.current = false;
-      lastValueRef.current = "";
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  // React to external value clear
-  useEffect(() => {
-    if (value === lastValueRef.current) return;
-    lastValueRef.current = value;
-    const cvs = canvasRef.current;
-    if (!cvs) return;
-    const ctx = cvs.getContext("2d");
-    if (!ctx) return;
-    const rect = cvs.getBoundingClientRect();
-    ctx.fillStyle = "#ffffff";
-    ctx.fillRect(0, 0, rect.width, rect.height);
-    hasStroke.current = false;
-    if (value) {
-      const img = new Image();
-      img.onload = () => {
-        ctx.drawImage(img, 0, 0, rect.width, rect.height);
-        hasStroke.current = true;
-      };
-      img.src = value;
-    }
-  }, [value]);
+      setEmpty(true);
+      if (initialValue) {
+        const img = new Image();
+        img.onload = () => {
+          ctx.drawImage(img, 0, 0, rect.width, rect.height);
+          hasStroke.current = true;
+          setEmpty(false);
+        };
+        img.src = initialValue;
+      }
+    });
+    return () => cancelAnimationFrame(id);
+  }, [open, initialValue]);
 
   function pointerPos(e: React.PointerEvent) {
     const cvs = canvasRef.current!;
@@ -91,10 +149,10 @@ export function SignaturePad({ value, onChange, label, height = 130, helperText 
     const p = pointerPos(e);
     ctx.beginPath();
     ctx.moveTo(p.x, p.y);
-    // dot for taps
     ctx.lineTo(p.x + 0.01, p.y + 0.01);
     ctx.stroke();
     hasStroke.current = true;
+    setEmpty(false);
   }
 
   function onMove(e: React.PointerEvent) {
@@ -106,14 +164,7 @@ export function SignaturePad({ value, onChange, label, height = 130, helperText 
   }
 
   function onUp() {
-    if (!drawing.current) return;
     drawing.current = false;
-    const cvs = canvasRef.current!;
-    if (hasStroke.current) {
-      const url = cvs.toDataURL("image/png");
-      lastValueRef.current = url;
-      onChange(url);
-    }
   }
 
   function clear() {
@@ -124,39 +175,75 @@ export function SignaturePad({ value, onChange, label, height = 130, helperText 
     ctx.fillStyle = "#ffffff";
     ctx.fillRect(0, 0, rect.width, rect.height);
     hasStroke.current = false;
-    lastValueRef.current = "";
-    onChange("");
+    setEmpty(true);
+  }
+
+  function confirm() {
+    const cvs = canvasRef.current;
+    if (!cvs || !hasStroke.current) return;
+    onConfirm(cvs.toDataURL("image/png"));
   }
 
   return (
-    <div className="space-y-1.5">
-      {label && <div className="text-xs font-medium">{label}</div>}
-      <div className="rounded-md border bg-white overflow-hidden touch-none">
-        <canvas
-          ref={canvasRef}
-          className="block w-full cursor-crosshair"
-          style={{ height }}
-          onPointerDown={onDown}
-          onPointerMove={onMove}
-          onPointerUp={onUp}
-          onPointerCancel={onUp}
-          onPointerLeave={onUp}
-        />
-      </div>
-      <div className="flex items-center justify-between text-[11px]">
-        <span className={value ? "text-primary font-medium" : "text-muted-foreground"}>
-          {value ? "Assinado ✓" : helperText ?? "Assine no quadro acima"}
-        </span>
-        <Button
-          type="button"
-          size="sm"
-          variant="ghost"
-          onClick={clear}
-          className="h-7 px-2 text-xs"
-        >
-          <Eraser className="h-3 w-3 mr-1" /> Limpar
-        </Button>
-      </div>
-    </div>
+    <Dialog open={open} onOpenChange={(v) => { if (!v) onCancel(); }}>
+      <DialogContent
+        className="max-w-3xl w-[95vw] p-0 gap-0 overflow-hidden"
+        onInteractOutside={(e) => e.preventDefault()}
+      >
+        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/40">
+          <div>
+            <div className="text-sm font-semibold">{title}</div>
+            <div className="text-[11px] text-muted-foreground">
+              Assine no quadro abaixo com o dedo, caneta ou mouse.
+              Vire o celular na horizontal para mais espaço.
+            </div>
+          </div>
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            onClick={onCancel}
+            className="h-8 w-8 p-0"
+            aria-label="Fechar"
+          >
+            <X className="h-4 w-4" />
+          </Button>
+        </div>
+
+        <div className="p-3 sm:p-4 bg-background">
+          <div className="relative rounded-md border-2 border-dashed bg-white overflow-hidden touch-none">
+            <canvas
+              ref={canvasRef}
+              className="block w-full cursor-crosshair"
+              style={{ height: "min(60vh, 420px)" }}
+              onPointerDown={onDown}
+              onPointerMove={onMove}
+              onPointerUp={onUp}
+              onPointerCancel={onUp}
+              onPointerLeave={onUp}
+            />
+            {/* Baseline hint */}
+            <div className="pointer-events-none absolute inset-x-6 bottom-10 border-b border-dashed border-slate-300" />
+            <span className="pointer-events-none absolute bottom-11 left-6 text-[10px] uppercase tracking-wide text-slate-400">
+              assine acima da linha
+            </span>
+          </div>
+        </div>
+
+        <div className="flex items-center justify-between gap-2 px-4 py-3 border-t bg-muted/40">
+          <Button type="button" variant="outline" onClick={clear} disabled={empty}>
+            <Eraser className="h-4 w-4 mr-1.5" /> Limpar
+          </Button>
+          <div className="flex items-center gap-2">
+            <Button type="button" variant="ghost" onClick={onCancel}>
+              Cancelar
+            </Button>
+            <Button type="button" onClick={confirm} disabled={empty}>
+              <Check className="h-4 w-4 mr-1.5" /> Salvar assinatura
+            </Button>
+          </div>
+        </div>
+      </DialogContent>
+    </Dialog>
   );
 }
