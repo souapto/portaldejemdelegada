@@ -73,7 +73,7 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino", "mapa_forca"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
-  ["historico"],
+  ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado"],
