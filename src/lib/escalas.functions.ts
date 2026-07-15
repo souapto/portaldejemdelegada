@@ -47,7 +47,7 @@ export const listEscalasAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     let q = supabaseAdmin
       .from("escalas")
-      .select("id, codigo, tipo, nome_arquivo, storage_path, tamanho_bytes, enviado_em", { count: "exact" })
+      .select("id, codigo, tipo, grupo_id, nome_arquivo, storage_path, tamanho_bytes, enviado_em, grupo:escala_grupos(id, nome)", { count: "exact" })
       .order("enviado_em", { ascending: false });
     if (data.search) {
       const s = data.search.replace(/[%,()]/g, " ").trim();
@@ -71,6 +71,7 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
         storage_path: z.string().min(3).max(400),
         tamanho_bytes: z.number().int().nonnegative().optional(),
         tipo: z.enum(["DEJEM", "DELEGADA"]).optional(),
+        grupo_id: z.string().uuid().optional().nullable(),
       })
       .parse(input),
   )
@@ -88,6 +89,7 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
       .insert({
         codigo,
         tipo: data.tipo ?? null,
+        grupo_id: data.grupo_id ?? null,
         nome_arquivo: data.nome_arquivo,
         storage_path: data.storage_path,
         tamanho_bytes: data.tamanho_bytes ?? null,
