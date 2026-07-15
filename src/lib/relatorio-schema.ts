@@ -65,6 +65,9 @@ export const step6Schema = z.object({
 export const step7Schema = z.object({
   chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50),
   chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120),
+  chefe_escala_assinatura: z
+    .string()
+    .min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
 });
 
 
@@ -94,12 +97,13 @@ export const defaultRelatorio: RelatorioFormData = {
   pracas: 0,
   viaturas_4_rodas: 0,
   viaturas_2_rodas: 0,
-  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "" }],
+  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "" }],
   historico: "",
   observacoes: "",
   distribuicao: [{ viatura: "", equipe: "", local: "" }],
   chefe_escala_posto: "",
   chefe_escala_nome: "",
+  chefe_escala_assinatura: "",
 };
 
 
