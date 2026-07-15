@@ -346,6 +346,8 @@ function NovoRelatorio() {
           data_servico: v.data_servico,
           hora_inicio: v.hora_inicio,
           hora_termino: v.hora_termino,
+          mapa_forca: v.mapa_forca || "",
+          protocolo_resultado: v.protocolo_resultado || "",
           oficiais: v.oficiais,
           pracas: v.pracas,
           viaturas_4_rodas: v.viaturas_4_rodas,
