@@ -7,7 +7,13 @@ export const integranteSchema = z.object({
   posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
   re: z.string().trim().min(1, "Obrigatório").max(20),
   nome: z.string().trim().min(1, "Obrigatório").max(120),
-  telefone: z.string().trim().min(8, "Informe um telefone válido").max(30),
+  telefone: z
+    .string()
+    .trim()
+    .max(30, "Telefone muito longo")
+    .refine((v) => v.replace(/\D/g, "").length >= 10, {
+      message: "Informe o telefone com DDD (mínimo 10 dígitos)",
+    }),
   assinatura_png: z
     .string()
     .min(50, "Assinatura obrigatória")

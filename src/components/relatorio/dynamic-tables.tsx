@@ -219,14 +219,32 @@ export function EquipeStep({
                 </div>
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label>
-                    Telefone <span className="text-destructive">*</span>
+                    Telefone (DDD + telefone) <span className="text-destructive">*</span>
                   </Label>
                   <Input
                     type="tel"
                     inputMode="tel"
-                    placeholder="(11) 99999-0000"
+                    placeholder="(11) 99999-9999"
                     {...form.register(`equipe.${index}.telefone` as const)}
+                    onChange={(e) => {
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                      let formatted = digits;
+                      if (digits.length <= 2) {
+                        formatted = digits;
+                      } else if (digits.length <= 6) {
+                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+                      } else if (digits.length <= 10) {
+                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+                      } else {
+                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
+                      }
+                      form.setValue(`equipe.${index}.telefone` as const, formatted, {
+                        shouldValidate: true,
+                        shouldDirty: true,
+                      });
+                    }}
                   />
+                  <p className="text-xs text-muted-foreground">Informe o DDD seguido do número (ex: 11 999999999).</p>
                   {rowErr?.telefone && (
                     <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
                   )}
