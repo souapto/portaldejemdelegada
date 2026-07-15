@@ -114,6 +114,10 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const QRCode = (await import("qrcode")).default;
 
     const values = data.relatorio;
+    if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
+      throw new Error("Selecione o tipo de serviço (DEJEM ou DELEGADA) antes de enviar.");
+    }
+    const tipoServico = values.tipo_servico;
     const relatorioId = crypto.randomUUID();
     const enviadoEm = new Date().toISOString();
 
