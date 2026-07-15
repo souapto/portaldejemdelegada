@@ -20,7 +20,9 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo } from "@/lib/escalas.functions";
+import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 
 import {
   defaultRelatorio,
