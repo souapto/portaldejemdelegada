@@ -339,103 +339,119 @@ function RelatoriosPage() {
   const hasFiltros =
     !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
+  const periodChips: Array<{ id: Periodo; label: string }> = [
+    { id: "HOJE", label: "Hoje" },
+    { id: "7D", label: "7 dias" },
+    { id: "30D", label: "30 dias" },
+    { id: "MES", label: "Mês" },
+  ];
+
+  const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+  if (tipo !== "TODOS") activeChips.push({ key: "tipo", label: `Tipo: ${tipo}`, onRemove: () => setField("tipo", "TODOS") });
+  if (periodo !== "TODOS") {
+    const lbl = periodChips.find((p) => p.id === periodo)?.label ?? periodo;
+    activeChips.push({ key: "periodo", label: `Período: ${lbl}`, onRemove: () => aplicarPeriodo("TODOS") });
+  }
+  if (dataInicio) activeChips.push({ key: "di", label: `De: ${fmtDateOnly(dataInicio)}`, onRemove: () => setField("di", "") });
+  if (dataFim) activeChips.push({ key: "df", label: `Até: ${fmtDateOnly(dataFim)}`, onRemove: () => setField("df", "") });
+  if (ano) activeChips.push({ key: "ano", label: `Ano: ${ano}`, onRemove: () => setField("ano", "") });
+  if (mes) {
+    const mLabel = meses.find(([v]) => v === mes)?.[1] ?? mes;
+    activeChips.push({ key: "mes", label: `Mês: ${mLabel}`, onRemove: () => setField("mes", "") });
+  }
+
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-4">
-      <Card className="border-border/60 shadow-[var(--shadow-card)]">
-        <CardHeader>
-          <div className="grid grid-cols-[auto_minmax(0,1fr)] items-center gap-3 sm:grid-cols-[auto_minmax(0,1fr)_auto]">
-            <div
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-xl text-primary-foreground shadow-[var(--shadow-glow)]"
-              style={{ background: "var(--gradient-primary)" }}
-            >
-              <FileStack className="h-5 w-5" />
-            </div>
-            <div className="min-w-0">
-              <CardTitle className="font-display truncate text-lg">
-                Relatórios Recebidos
-              </CardTitle>
-              <CardDescription className="truncate">
-                Filtros ficam salvos na URL. Selecione linhas para exportar apenas o que interessa.
-              </CardDescription>
-            </div>
-            <div className="col-span-2 flex items-center gap-2 sm:col-span-1">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => query.refetch()}
-                disabled={query.isFetching}
-                className="flex-1 sm:flex-none"
-              >
-                {query.isFetching ? (
+    <div className="mx-auto w-full max-w-7xl space-y-5">
+      {/* Cabeçalho de página */}
+      <section className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
+        <div className="min-w-0">
+          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+            Administração
+          </p>
+          <h1 className="mt-1 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+            Relatórios
+          </h1>
+          <p className="mt-1 text-sm text-muted-foreground">
+            {total.toLocaleString("pt-BR")} {total === 1 ? "registro" : "registros"} no filtro atual · selecione linhas para exportar apenas o que interessa.
+          </p>
+        </div>
+        <div className="flex shrink-0 items-center gap-2">
+          <Button
+            variant="outline"
+            size="sm"
+            onClick={() => query.refetch()}
+            disabled={query.isFetching}
+          >
+            {query.isFetching ? (
+              <Loader2 className="h-4 w-4 animate-spin" />
+            ) : (
+              <RefreshCw className="h-4 w-4" />
+            )}
+            <span className="ml-1 hidden sm:inline">Atualizar</span>
+          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button size="sm" disabled={exportMut.isPending || zipMut.isPending}>
+                {exportMut.isPending || zipMut.isPending ? (
                   <Loader2 className="h-4 w-4 animate-spin" />
                 ) : (
-                  <RefreshCw className="h-4 w-4" />
+                  <Download className="h-4 w-4" />
                 )}
-                <span className="ml-1 hidden sm:inline">Atualizar</span>
+                <span className="ml-1">Baixar</span>
+                {selected.size > 0 && (
+                  <Badge variant="secondary" className="ml-2">{selected.size}</Badge>
+                )}
               </Button>
-              <DropdownMenu>
-                <DropdownMenuTrigger asChild>
-                  <Button size="sm" disabled={exportMut.isPending || zipMut.isPending} className="flex-1 sm:flex-none">
-                    {exportMut.isPending || zipMut.isPending ? (
-                      <Loader2 className="h-4 w-4 animate-spin" />
-                    ) : (
-                      <Download className="h-4 w-4" />
-                    )}
-                    <span className="ml-1">Baixar</span>
-                    {selected.size > 0 && (
-                      <Badge variant="secondary" className="ml-2">{selected.size}</Badge>
-                    )}
-                  </Button>
-                </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="w-64">
-                  <DropdownMenuLabel>PDFs das escalas (nome original)</DropdownMenuLabel>
-                  <DropdownMenuItem
-                    onClick={() => zipMut.mutate({ scope: "filtros" })}
-                    disabled={zipMut.isPending}
-                  >
-                    <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP (filtro atual)
-                  </DropdownMenuItem>
-                  {selected.size > 0 && (
-                    <DropdownMenuItem
-                      onClick={() => zipMut.mutate({ scope: "selecao" })}
-                      disabled={zipMut.isPending}
-                    >
-                      <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP dos selecionados ({selected.size})
-                    </DropdownMenuItem>
-                  )}
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end" className="w-64">
+              <DropdownMenuLabel>PDFs das escalas (nome original)</DropdownMenuLabel>
+              <DropdownMenuItem
+                onClick={() => zipMut.mutate({ scope: "filtros" })}
+                disabled={zipMut.isPending}
+              >
+                <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP (filtro atual)
+              </DropdownMenuItem>
+              {selected.size > 0 && (
+                <DropdownMenuItem
+                  onClick={() => zipMut.mutate({ scope: "selecao" })}
+                  disabled={zipMut.isPending}
+                >
+                  <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP dos selecionados ({selected.size})
+                </DropdownMenuItem>
+              )}
+              <DropdownMenuSeparator />
+              <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
+                <FileText className="h-4 w-4 mr-2" /> PDF
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "filtros" })}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
+              </DropdownMenuItem>
+              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "filtros" })}>
+                <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
+              </DropdownMenuItem>
+              {selected.size > 0 && (
+                <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
+                  <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "filtros" })}>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "selecao" })}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
                   </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "filtros" })}>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "selecao" })}>
                     <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
                   </DropdownMenuItem>
-                  {selected.size > 0 && (
-                    <>
-                      <DropdownMenuSeparator />
-                      <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
-                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
-                        <FileText className="h-4 w-4 mr-2" /> PDF
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "selecao" })}>
-                        <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
-                      </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "selecao" })}>
-                        <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
-                      </DropdownMenuItem>
-                    </>
-                  )}
-                </DropdownMenuContent>
-              </DropdownMenu>
-            </div>
-          </div>
-        </CardHeader>
+                </>
+              )}
+            </DropdownMenuContent>
+          </DropdownMenu>
+        </div>
+      </section>
 
-        <CardContent className="space-y-4">
+      <Card className="border-border/60 shadow-[var(--shadow-card)]">
+        <CardContent className="space-y-4 pt-6">
           {selected.size > 0 && (
             <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
               <span>
@@ -447,27 +463,61 @@ function RelatoriosPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-[minmax(0,1fr)_auto] gap-2 sm:flex sm:items-center">
-            <div className="relative col-span-2 sm:col-span-1 sm:flex-1">
+          {/* Barra de filtros em linha única */}
+          <div className="flex flex-wrap items-center gap-2">
+            <div className="relative min-w-[220px] flex-1">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Buscar por código, escala, nome, RE, OPM, livro…"
+                placeholder="Buscar por código, escala, nome, RE, OPM…"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
               />
             </div>
+
+            {/* Chips de período */}
+            <div className="hidden items-center gap-1 rounded-lg border bg-muted/40 p-1 md:flex">
+              {periodChips.map((c) => {
+                const active = periodo === c.id;
+                return (
+                  <Button
+                    key={c.id}
+                    size="sm"
+                    variant={active ? "default" : "ghost"}
+                    className="h-7 px-3 text-xs"
+                    onClick={() => aplicarPeriodo(active ? "TODOS" : c.id)}
+                  >
+                    {c.label}
+                  </Button>
+                );
+              })}
+            </div>
+
+            <Select value={tipo} onValueChange={(v) => setField("tipo", v)}>
+              <SelectTrigger className="w-[140px] shrink-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="TODOS">Todos os tipos</SelectItem>
+                <SelectItem value="DEJEM">DEJEM</SelectItem>
+                <SelectItem value="DELEGADA">Delegada</SelectItem>
+              </SelectContent>
+            </Select>
+
             <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
               <CollapsibleTrigger asChild>
                 <Button variant="outline" size="sm" className="shrink-0">
                   <FilterIcon className="h-4 w-4" />
-                  <span className="ml-1 hidden sm:inline">Filtros</span>
-                  {hasFiltros ? <Badge className="ml-2" variant="secondary">Ativos</Badge> : null}
+                  <span className="ml-1 hidden sm:inline">Mais filtros</span>
+                  {(dataInicio || dataFim || ano || mes) ? (
+                    <Badge className="ml-2" variant="secondary">•</Badge>
+                  ) : null}
                 </Button>
               </CollapsibleTrigger>
             </Collapsible>
+
             <Select value={sort} onValueChange={(v) => setField("sort", v)}>
-              <SelectTrigger className="w-full shrink-0 sm:w-[180px]">
+              <SelectTrigger className="w-[160px] shrink-0">
                 <ArrowDownUp className="mr-1 h-4 w-4 opacity-60" />
                 <SelectValue />
               </SelectTrigger>
@@ -481,34 +531,31 @@ function RelatoriosPage() {
             </Select>
           </div>
 
+          {/* Chips de filtros ativos */}
+          {activeChips.length > 0 && (
+            <div className="flex flex-wrap items-center gap-2">
+              {activeChips.map((c) => (
+                <button
+                  key={c.key}
+                  onClick={c.onRemove}
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                >
+                  {c.label}
+                  <X className="h-3 w-3 opacity-60 group-hover:opacity-100" />
+                </button>
+              ))}
+              <button
+                onClick={limparFiltros}
+                className="text-xs text-muted-foreground underline-offset-2 hover:text-foreground hover:underline"
+              >
+                Limpar todos
+              </button>
+            </div>
+          )}
+
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
-              <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 rounded-lg border p-3 bg-muted/30">
-                <div>
-                  <Label className="text-xs">Tipo</Label>
-                  <Select value={tipo} onValueChange={(v) => setField("tipo", v)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="TODOS">Todos</SelectItem>
-                      <SelectItem value="DEJEM">DEJEM</SelectItem>
-                      <SelectItem value="DELEGADA">Delegada</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-                <div>
-                  <Label className="text-xs">Período rápido</Label>
-                  <Select value={periodo} onValueChange={(v) => aplicarPeriodo(v as Periodo)}>
-                    <SelectTrigger><SelectValue /></SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="TODOS">Todos</SelectItem>
-                      <SelectItem value="HOJE">Hoje</SelectItem>
-                      <SelectItem value="7D">Últimos 7 dias</SelectItem>
-                      <SelectItem value="30D">Últimos 30 dias</SelectItem>
-                      <SelectItem value="MES">Mês atual</SelectItem>
-                      <SelectItem value="ANO">Ano atual</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
+              <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label className="text-xs">Data inicial</Label>
                   <Input
@@ -555,14 +602,10 @@ function RelatoriosPage() {
                     </SelectContent>
                   </Select>
                 </div>
-                <div className="sm:col-span-2 lg:col-span-4 flex justify-end">
-                  <Button variant="ghost" size="sm" onClick={limparFiltros} disabled={!hasFiltros}>
-                    <X className="h-4 w-4 mr-1" /> Limpar filtros
-                  </Button>
-                </div>
               </div>
             </CollapsibleContent>
           </Collapsible>
+
 
           {/* Mobile: card list */}
           <div className="space-y-2 md:hidden">
