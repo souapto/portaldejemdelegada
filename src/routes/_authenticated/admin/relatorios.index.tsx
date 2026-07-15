@@ -246,6 +246,41 @@ function RelatoriosPage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
   });
 
+  const zipMut = useMutation({
+    mutationFn: async (opts: { scope: "filtros" | "selecao" }) => {
+      let ids: string[];
+      if (opts.scope === "selecao") {
+        ids = Array.from(selected);
+      } else {
+        const res = await exportFn({ data: { ...filtros, formato: "csv", page: 1, pageSize: 5000 } });
+        ids = res.rows.map((r) => r.id);
+      }
+      if (ids.length === 0) throw new Error("Nenhum relatório para baixar");
+      if (ids.length > 100) throw new Error(`Máximo de 100 PDFs por ZIP. Selecionados: ${ids.length}. Refine o filtro.`);
+      return await zipFn({ data: { ids } });
+    },
+    onSuccess: (res) => {
+      const bin = atob(res.zip_base64);
+      const arr = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+      const blob = new Blob([arr], { type: "application/zip" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = res.filename;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      if (res.skipped.length > 0) {
+        toast.warning(`ZIP baixado (${res.included} PDFs). ${res.skipped.length} não puderam ser incluídos.`);
+      } else {
+        toast.success(`ZIP baixado com ${res.included} PDF(s).`);
+      }
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
+  });
+
   const rows = query.data?.relatorios ?? [];
   const total = query.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
