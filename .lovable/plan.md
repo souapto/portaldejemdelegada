@@ -1,91 +1,81 @@
-# Robustez de longo prazo + Portabilidade fora da Lovable
 
-## 1. Dependência da Lovable — o que existe hoje
+# Plano: Segurança + Bugs + Modernização do Layout
 
-| Item | O que é | Impacto se sair da Lovable |
-|---|---|---|
-| `@lovable.dev/vite-tanstack-config` (vite.config.ts) | Wrapper que agrupa plugins do Vite (TanStack Start, Tailwind v4, path alias, alvo Cloudflare, injeção de env) | **Precisa ser desmontado** — substituir pelo `vite.config.ts` "cru" com os mesmos plugins |
-| `src/lib/lovable-error-reporting.ts` | Envia erros para `window.__lovableEvents` (só existe no preview da Lovable) | **Já é no-op fora da Lovable** — nada quebra, mas pode remover |
-| `src/server.ts` + `src/lib/error-capture.ts` | Wrapper SSR que preserva stack de erros | Portável, sem dependência da Lovable |
-| Alvo de build: Cloudflare Workers (via nitro) | Escolha do wrapper | Continua compatível com Cloudflare, Vercel Edge, Node adapter |
-| Supabase (`src/integrations/supabase/*`) | Cliente + tipos gerados | **Totalmente portável** — Supabase é open-source, self-hostável |
-| Storage buckets `relatorios_pdf`, `escalas_assinadas` | Supabase Storage | Portável |
-| `LOVABLE_API_KEY` | Provisionado pela Lovable (AI Gateway) | **Não é usado no código** — nenhuma dependência real |
+## Parte 1 — Correções de Segurança (prioridade máxima)
 
-**Conclusão:** ao migrar, o único trabalho real é reescrever `vite.config.ts` (~30 linhas) e configurar um projeto Supabase próprio (URL + chaves). O restante roda em qualquer host que suporte SSR.
+### 1.1 CRÍTICO: Relatórios públicos para todo o mundo
+A política **"Consulta pública de relatório por protocolo"** na tabela `relatorios` está com `USING (true)` para `anon` e `authenticated`. Isso significa que **qualquer pessoa na internet pode ler TODOS os relatórios**, incluindo nomes, RE, telefones, dados operacionais.
 
-## 2. Estratégia de portabilidade
+**Correção:** substituir por uma função `SECURITY DEFINER` `buscar_relatorio_por_protocolo(_protocolo text)` que retorna 1 único relatório apenas quando o protocolo bate exatamente. Remover a policy `USING (true)` e conceder `EXECUTE` da função a `anon`. Assim a consulta pública continua funcionando (quem tem o protocolo consulta), mas ninguém consegue listar todos.
 
-**Nada disso quebra o funcionamento na Lovable hoje** — são preparações:
+### 1.2 Upload público no bucket `escalas_assinadas`
+Política atual permite `anon` fazer INSERT em qualquer arquivo dentro de `public/`. Restringir INSERT apenas a `authenticated` e validar `owner = auth.uid()`.
 
-1. **Documentar migração:** criar `MIGRATION.md` com passo-a-passo:
-   - vite.config.ts alternativo (sem `@lovable.dev/vite-tanstack-config`)
-   - env vars necessárias (`.env.example`)
-   - export do Supabase (Cloud → Advanced → Export data)
-   - opções de host: Cloudflare Pages, Vercel, VPS com Node
-2. **Isolar código da Lovable:** `reportLovableError` já é seguro (verifica se o hook existe). Manter.
-3. **Criar `.env.example`** com todas as variáveis (`VITE_SUPABASE_URL`, `SUPABASE_URL`, `SUPABASE_PUBLISHABLE_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, `SITE_URL`).
-4. **Sem lock-in em AI Gateway:** o sistema não usa Lovable AI — nenhum trabalho necessário.
+### 1.3 SECURITY DEFINER functions expostas
+Revogar `EXECUTE ... FROM PUBLIC` das funções administrativas (`admin_estatisticas_*`, `admin_contagem_*`, `admin_limpar_logs_antigos`) e conceder somente para `authenticated` (a checagem `has_role` interna já bloqueia não-admins, mas a exposição a `anon` é desnecessária).
 
-## 3. Bugs / riscos de crescimento identificados
+### 1.4 Extensão `pg_trgm` em `public`
+Warning informativo — mover para schema `extensions` é opcional/arriscado em produção. **Recomendo ignorar** (não altera segurança prática).
 
-### CRÍTICOS (afetam desempenho conforme o volume cresce)
+### 1.5 Ativar Leaked Password Protection (HIBP)
+Ligar via `configure_auth` para bloquear senhas vazadas em cadastros.
 
-**A. Falta de índices no banco**
-Consultas admin usam `ilike '%texto%'` em ~9 colunas de `relatorios`. Com 10k+ registros isso vira full-scan. Além disso, ordenações e filtros por data não têm índice.
-- Adicionar índices: `enviado_em DESC`, `data_servico`, `tipo_servico`, `usuario_id`, `protocolo`, `codigo_relatorio`
-- Adicionar índice trigram (`pg_trgm`) em `opm`, `chefe_escala_nome`, `coordenador_nome` para acelerar `ilike`
-- Índices em `notificacoes(destinatario_role, lida, criado_em)` e `admin_auditoria(admin_id, criado_em)`
+---
 
-**B. Estatísticas puxam 20 mil linhas para o servidor Node e agregam em JS**
-`getAdminEstatisticas` faz `SELECT ... LIMIT 20000` e agrega em JavaScript. Passa de 20k relatórios e trava.
-- Trocar por funções SQL (`group by`) — cabe em uma migration com 3 RPCs (`estatisticas_por_mes`, `estatisticas_por_opm`, `estatisticas_totais`).
+## Parte 2 — Bugs identificados
 
-**C. `listUsuariosAdmin` carrega todos os relatórios para contar**
-Faz `select("usuario_id").from("relatorios")` sem limite para contar por usuário. Explode com o tempo.
-- Substituir por RPC com `count(*) group by usuario_id`.
+1. **Escalas — reset do input em falha:** hoje `ref.current.value = ""` só limpa quando `fail === 0`. Se um arquivo falhar, o input fica travado com os anteriores selecionados — corrigir para sempre limpar após o batch.
+2. **Escalas — grupo obrigatório sem feedback claro:** ao tentar upload de DEJEM sem selecionar pasta, hoje só desabilita o dropzone. Adicionar toast explicativo.
+3. **Notificações — sem policy de INSERT:** trigger `notificar_novo_relatorio` funciona porque é SECURITY DEFINER, mas falta validar `destinatario_role` para evitar entrega errada. Adicionar CHECK ou trigger de validação.
+4. **Rotas duplicadas de `/`:** verificar se `src/routes/index.tsx` e `_authenticated/index.tsx` coexistem (risco descrito nos padrões TanStack).
+5. **Card "Último envio por grupo":** ordenar grupos por nome quando datas empatam (hoje ordem indefinida).
 
-### MÉDIOS (evitam problemas futuros)
+---
 
-**D. Sem política de retenção**
-`admin_auditoria`, `sistema_logs`, `notificacoes` crescem para sempre.
-- Adicionar índices e migration opcional com função `limpar_logs_antigos(dias int)` (não roda automático — o admin decide quando).
+## Parte 3 — Modernização de Layout (foco em usabilidade)
 
-**E. Notificações sem paginação**
-`listNotificacoes` retorna todas as notificações não lidas. Se acumular, degrada.
-- Limitar a 50 recentes + botão "carregar mais".
+### 3.1 Design system unificado
+- Definir paleta institucional em `src/styles.css` (tokens semânticos: `--primary` azul PMESP, `--accent` dourado, superfícies com leve elevação).
+- Tipografia: fonte display para títulos + Inter para corpo.
+- Modo escuro coerente (já existe base, mas revisar contraste em cards).
 
-**F. Regeneração de PDF sem cache-busting explícito**
-Se um relatório for editado, o PDF em storage fica desatualizado até "Regerar PDF" manual.
-- Já existe botão manual — apenas documentar comportamento.
+### 3.2 Experiência do USUÁRIO comum
+- **Dashboard inicial simplificado:** 3 grandes cards de ação — "Novo Relatório", "Meus Relatórios", "Consultar Escala" — com ícones grandes, sem menus escondidos.
+- **Wizard de novo relatório em passos:** 1) Tipo de serviço, 2) Data/OPM, 3) Efetivo/Viaturas, 4) Equipe, 5) Histórico + anexos, 6) Revisão. Barra de progresso no topo.
+- **Auto-save de rascunho** em `localStorage` para não perder dados se recarregar.
+- **Chips visuais** para seleção de tipo (DEJEM/DELEGADA) com ícone grande em vez de dropdown.
+- **Toast persistente** ao enviar mostrando o protocolo + botão "Copiar" e "Ver PDF".
 
-### BAIXOS (qualidade de código)
+### 3.3 Experiência do ADMIN
+- **Sidebar fixa** (colapsável no mobile) com seções: Dashboard, Relatórios, Escalas, Grupos, Usuários, Estatísticas, Logs.
+- **Dashboard admin com KPIs:** total do mês, DEJEM vs DELEGADA, top 5 OPM, gráfico de barras por mês (Recharts).
+- **Página de Escalas reorganizada em abas:** "Enviar" | "Disponíveis" | "Últimos envios por pasta". Reduz scroll infinito.
+- **Tabela de relatórios com filtros persistentes** (URL search params) — data, tipo, OPM, status; export CSV/XLSX.
+- **Ações em lote** (aprovar/arquivar múltiplos relatórios).
+- **Badges de status coloridas** consistentes em todo o app.
 
-**G. Duplicação de filtros em `listRelatoriosAdmin` / `exportRelatoriosAdmin` / `getAdminEstatisticas`**
-Mesma lógica de "ano/mês/tipo/OPM" copiada em 3 lugares.
-- Extrair para helper `aplicarFiltrosRelatorios(query, filtros)` em `.server.ts`.
+### 3.4 Componentes globais
+- Header com breadcrumbs em todas as páginas internas.
+- Command palette (⌘K) para navegação rápida do admin.
+- Empty states ilustrados (nada de "Nenhum dado" seco).
+- Skeleton loaders em vez de spinners nas tabelas.
+- Feedback tátil: toasts padronizados (sucesso verde, erro vermelho, info azul).
 
-**H. Cores dos gráficos usam `hsl(var(--primary))`**
-Tailwind v4 nesta stack usa tokens diretos em `styles.css` — precisa validar se `--primary` resolve dentro do Recharts (renderiza fora do escopo Tailwind).
-- Trocar por cores lidas via `getComputedStyle` ou tokens hex diretos.
+### 3.5 Mobile-first
+- Tabelas viram cards em telas <768px.
+- Bottom navigation para usuário comum no mobile (Início / Novo / Meus / Perfil).
+- Botões com área de toque mínima 44px.
 
-## 4. Ordem de execução proposta
+---
 
-**Bloco 1 — Robustez de banco (uma migration):**
-- Índices + `pg_trgm` + RPCs de estatísticas + RPC de contagem de usuários + função `limpar_logs_antigos`
+## Ordem sugerida de execução
+1. **Segurança primeiro** (itens 1.1 a 1.3 + 1.5) — 1 migration + `configure_auth`.
+2. **Bugs 2.1 a 2.5** — pequenos ajustes pontuais.
+3. **Modernização em fases:**
+   - Fase A: design system + dashboard usuário + wizard novo relatório.
+   - Fase B: sidebar admin + dashboard KPIs + página escalas em abas.
+   - Fase C: filtros persistentes, ações em lote, command palette, mobile refinements.
 
-**Bloco 2 — Refatoração do backend:**
-- Trocar `getAdminEstatisticas` e `listUsuariosAdmin` para usar as RPCs
-- Extrair helper de filtros
-- Paginação em notificações
-- Corrigir cores dos gráficos
+---
 
-**Bloco 3 — Portabilidade:**
-- Criar `MIGRATION.md` + `.env.example` + `vite.config.portable.ts` (referência, não usado)
-
-**Sem alterações em:** fluxo de envio, edição, exclusão, PDF, auth, layouts existentes.
-
-## 5. Perguntas antes de executar
-
-1. **Retenção de logs** — quer que eu configure execução automática (via pg_cron) para apagar `sistema_logs`/`admin_auditoria` com mais de X dias, ou deixa como função manual que o admin roda quando quiser? *(Recomendo manual.)*
-2. **Executar os 3 blocos de uma vez** ou um por vez? *(Recomendo os 3, pois nenhum altera funcionalidade visível — só desempenho e organização.)*
+**Quer que eu implemente tudo de uma vez, ou prefere começar por uma parte específica (ex.: só segurança agora, layout depois)?**
