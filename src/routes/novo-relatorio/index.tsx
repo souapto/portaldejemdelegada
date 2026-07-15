@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, RefreshCw, Send } from "lucide-react";
 import { toast } from "sonner";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
@@ -565,10 +565,24 @@ function NovoRelatorio() {
                         type="button"
                         variant="secondary"
                         onClick={() => window.open(previewUrl, "_blank", "noopener")}
+                        disabled={submitting || previewLoading}
                       >
                         Abrir em nova aba
                       </Button>
                     )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={handlePreview}
+                      disabled={submitting || previewLoading}
+                      title="Gera o PDF novamente e reposiciona a assinatura na escala atual"
+                    >
+                      {previewLoading ? (
+                        <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Recalculando…</>
+                      ) : (
+                        <><RefreshCw className="h-4 w-4 mr-2" /> Recalcular assinatura</>
+                      )}
+                    </Button>
                   </div>
                   <Button type="button" onClick={onSubmit} disabled={submitting}>
                     {submitting ? (
