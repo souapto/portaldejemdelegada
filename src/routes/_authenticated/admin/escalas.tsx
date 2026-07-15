@@ -359,7 +359,7 @@ function UploadCard({
   exemplo,
   accent,
   inputRef,
-  uploading,
+  uploadingCount,
   disabled = false,
   disabledHint,
   onChange,
@@ -369,13 +369,17 @@ function UploadCard({
   exemplo: string;
   accent: string;
   inputRef: React.RefObject<HTMLInputElement | null>;
-  uploading: boolean;
+  uploadingCount: number;
   disabled?: boolean;
   disabledHint?: string;
   onChange: (files: FileList | null) => void;
 }) {
   const [dragOver, setDragOver] = useState(false);
-  const blocked = uploading || disabled;
+  const uploading = uploadingCount > 0;
+  // Bloqueamos APENAS quando o card está "disabled" (ex.: sem grupo selecionado).
+  // Uploads em andamento NÃO bloqueiam novos envios — o admin pode trocar de
+  // grupo e enviar outro lote em paralelo.
+  const blocked = disabled;
 
   function filterPdfs(list: FileList | File[]): FileList | null {
     const files = Array.from(list).filter(
@@ -392,6 +396,12 @@ function UploadCard({
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <UploadCloud className="h-4 w-4" /> Enviar escalas — {tipo}
+          {uploading && (
+            <Badge variant="secondary" className="ml-auto gap-1 font-normal">
+              <Loader2 className="h-3 w-3 animate-spin" />
+              {uploadingCount} lote(s) enviando…
+            </Badge>
+          )}
         </CardTitle>
         <CardDescription className="flex items-start gap-2">
           <span className="mt-0.5">{icon}</span>
@@ -439,12 +449,7 @@ function UploadCard({
             className="sr-only"
             disabled={blocked}
           />
-          {uploading ? (
-            <>
-              <Loader2 className="h-6 w-6 animate-spin text-primary" />
-              <p className="text-sm text-muted-foreground">Enviando arquivos…</p>
-            </>
-          ) : disabled ? (
+          {disabled ? (
             <>
               <UploadCloud className="h-8 w-8 text-muted-foreground" />
               <p className="text-sm font-medium text-muted-foreground">
@@ -458,7 +463,9 @@ function UploadCard({
                 Arraste os PDFs aqui ou <span className="text-primary underline">clique para selecionar</span>
               </p>
               <p className="text-xs text-muted-foreground">
-                Selecione vários arquivos de uma vez — o sistema identifica o ID pelo nome e mantém sempre a versão mais recente.
+                {uploading
+                  ? "Você pode trocar de grupo e enviar outro lote — o anterior continua em segundo plano."
+                  : "Selecione vários arquivos de uma vez — o sistema identifica o ID pelo nome e mantém sempre a versão mais recente."}
               </p>
             </>
           )}
