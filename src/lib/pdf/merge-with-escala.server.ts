@@ -111,10 +111,12 @@ export async function mergeEscalaWithRelatorio(opts: {
               w: pw * (CHEFE_SIG_BOX.w / REF_W),
               h: ph * (CHEFE_SIG_BOX.h / REF_H),
             };
-            const scaled = png.scaleToFit(box.w - 4, box.h - 4);
+            // Assinatura em ~3x o tamanho da célula, centralizada sobre o traço.
+            const SIG_SCALE = 3;
+            const scaled = png.scaleToFit((box.w - 4) * SIG_SCALE, (box.h - 4) * SIG_SCALE);
             last.drawImage(png, {
               x: box.x + (box.w - scaled.width) / 2,
-              y: box.y + 2,
+              y: box.y + box.h / 2 - scaled.height / 2,
               width: scaled.width,
               height: scaled.height,
             });

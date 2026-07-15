@@ -178,11 +178,17 @@ function drawSignatureInCell(
   valign: "center" | "bottom" = "center",
 ) {
   const pad = 2;
-  const boxW = w - pad * 2;
-  const boxH = h - pad * 2;
+  // Assinatura renderizada em ~3x o tamanho da célula, centralizada sobre ela
+  // (pode ultrapassar levemente a célula para ficar bem visível).
+  const SIG_SCALE = 3;
+  const boxW = (w - pad * 2) * SIG_SCALE;
+  const boxH = (h - pad * 2) * SIG_SCALE;
   const scaled = sig.scaleToFit(boxW, boxH);
   const ix = x + (w - scaled.width) / 2;
-  const iy = valign === "bottom" ? y + pad : y + (h - scaled.height) / 2;
+  const iy =
+    valign === "bottom"
+      ? y + pad - (scaled.height - (h - pad * 2)) / 2
+      : y + (h - scaled.height) / 2;
   page.drawImage(sig, {
     x: ix,
     y: iy,
