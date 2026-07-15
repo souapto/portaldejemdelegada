@@ -227,12 +227,15 @@ export function EquipeStep({
                     placeholder="(11) 99999-9999"
                     {...form.register(`equipe.${index}.telefone` as const)}
                     onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, "");
+                      const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
                       let formatted = digits;
-                      if (digits.length > 2) {
+                      if (digits.length <= 2) {
+                        formatted = digits;
+                      } else if (digits.length <= 6) {
                         formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-                      }
-                      if (digits.length > 7) {
+                      } else if (digits.length <= 10) {
+                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+                      } else {
                         formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
                       }
                       form.setValue(`equipe.${index}.telefone` as const, formatted, {
