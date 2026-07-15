@@ -224,6 +224,8 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       viaturas_2_rodas: values.viaturas_2_rodas,
       historico: values.historico,
       observacoes: values.observacoes || null,
+      mapa_forca: values.mapa_forca || null,
+      protocolo_resultado: values.protocolo_resultado || null,
       chefe_escala_posto: values.chefe_escala_posto,
       chefe_escala_nome: values.chefe_escala_nome,
       chefe_escala_assinatura: values.chefe_escala_assinatura || null,
