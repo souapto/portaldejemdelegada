@@ -19,6 +19,7 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter } from "
 
 import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
+import { BuscadorEscala } from "@/components/relatorio/buscador-escala";
 import {
   defaultRelatorio,
   relatorioSchema,
@@ -405,6 +406,7 @@ function NovoRelatorio() {
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!askContinue && <TutorialBanner />}
+        {!askContinue && <BuscadorEscala />}
         {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
             <div className="mb-6 text-center">
