@@ -573,7 +573,7 @@ function drawResponsavel(
     rect(ctx.page, x, y, widths[i], rowH);
     drawTextInBox(ctx.page, labels[i], x, y + rowH - 10, widths[i], 10, ctx.bold, 6.5, "left", 3);
     if (i === 3 && sig) {
-      drawSignatureInCell(ctx.page, sig, x, y, widths[i], rowH - 12);
+      drawSignatureInCell(ctx.page, sig, x, y, widths[i], rowH - 12, "bottom");
     } else {
       drawTextInBox(ctx.page, vals[i], x, y, widths[i], rowH - 12, ctx.font, FONT_SIZE_BODY, "center");
     }
