@@ -319,13 +319,13 @@ function drawEquipeTable(ctx: Ctx) {
   const cols = [
     { label: "POSTO/GRAD", w: 0.13 },
     { label: "RE", w: 0.11 },
-    { label: "NOME", w: 0.38 },
-    { label: "ASSINATURA", w: 0.24 },
-    { label: "TELEFONE", w: 0.14 },
+    { label: "NOME", w: 0.34 },
+    { label: "ASSINATURA", w: 0.30 },
+    { label: "TELEFONE", w: 0.12 },
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 20;
+  const rowH = 22;
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
