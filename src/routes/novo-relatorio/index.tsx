@@ -35,6 +35,7 @@ import {
   step5Schema,
   step6Schema,
   step7Schema,
+  stepMapaSchema,
   STORAGE_KEY,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
@@ -51,6 +52,7 @@ const STEP_LABELS = [
   "Histórico",
   "Observações",
   "Distribuição",
+  "Mapa Força",
   "Responsáveis",
   "Revisão",
 ];
@@ -62,16 +64,18 @@ const STEP_SCHEMAS = [
   step4Schema,
   step5Schema,
   step6Schema,
+  stepMapaSchema,
   step7Schema,
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
+  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino", "mapa_forca"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico"],
   ["observacoes"],
   ["distribuicao"],
+  ["mapa_forca", "protocolo_resultado"],
   ["chefe_escala_posto", "chefe_escala_nome", "chefe_escala_assinatura"],
 ];
 
