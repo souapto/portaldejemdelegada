@@ -70,7 +70,7 @@ const STEP_SCHEMAS = [
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
-  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino", "mapa_forca"],
+  ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
   ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico", "processo_sei"],
@@ -578,7 +578,7 @@ function NovoRelatorio() {
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} />}
+                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} />}
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && <Step7 form={form} />}
                 {step === 8 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
