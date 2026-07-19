@@ -74,7 +74,7 @@ function dataUrlToBytes(input: string): Uint8Array {
 // Coordenadas medidas no PDF paisagem PMESP (referência 862.45 × 616.45 pt).
 // Fallback caso não seja possível detectar dinamicamente a posição do
 // texto "Assinatura" (que se move conforme a quantidade de policiais).
-const CHEFE_SIG_BOX = { x: 569.4, y: 302, w: 158.4, h: 17 };
+const CHEFE_SIG_BOX = { x: 540, y: 292, w: 230, h: 40 };
 const REF_W = 862.45;
 const REF_H = 616.45;
 
@@ -118,9 +118,10 @@ async function detectChefeSigBox(
     const alvo = candidatos.reduce((a, b) => (b.y < a.y ? b : a));
     const w = pageWidth * (CHEFE_SIG_BOX.w / REF_W);
     const boxH = pageHeight * (CHEFE_SIG_BOX.h / REF_H);
-    const x = Math.max(0, alvo.x - 2);
-    // Assinatura entra logo abaixo do rótulo "Assinatura", cobrindo o
-    // espaço até (aprox.) o traço horizontal do campo.
+    // Centraliza a caixa no centro horizontal do rótulo "Assinatura".
+    const labelCx = alvo.x + (alvo.w || 0) / 2;
+    const x = Math.max(0, labelCx - w / 2);
+    // Assinatura entra logo abaixo do rótulo, cobrindo até a linha do campo.
     const y = alvo.y - boxH - 1;
     if (y < 0 || x + w > pageWidth + 1) return null;
     return { x, y, w, h: boxH };
