@@ -74,7 +74,7 @@ function dataUrlToBytes(input: string): Uint8Array {
 // Coordenadas medidas no PDF paisagem PMESP (referência 862.45 × 616.45 pt).
 // Fallback caso não seja possível detectar dinamicamente a posição do
 // texto "Assinatura" (que se move conforme a quantidade de policiais).
-const CHEFE_SIG_BOX = { x: 569.4, y: 302, w: 158.4, h: 17 };
+const CHEFE_SIG_BOX = { x: 540, y: 292, w: 230, h: 40 };
 const REF_W = 862.45;
 const REF_H = 616.45;
 
