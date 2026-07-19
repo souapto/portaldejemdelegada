@@ -1046,3 +1046,64 @@ function downloadBlob(blob: Blob, filename: string) {
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
 }
+
+function ExcluirRelatorioButton({
+  codigo,
+  pending,
+  onConfirm,
+  size = "sm",
+}: {
+  codigo: string | null;
+  pending: boolean;
+  onConfirm: () => void;
+  size?: "sm" | "default";
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button
+          size={size}
+          variant="outline"
+          className="h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
+          disabled={pending}
+          title="Excluir relatório"
+        >
+          {pending ? (
+            <Loader2 className="h-4 w-4 animate-spin" />
+          ) : (
+            <Trash2 className="h-4 w-4" />
+          )}
+          <span className="ml-1 hidden lg:inline">Excluir</span>
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Excluir relatório?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {codigo ? (
+              <>
+                O relatório <span className="font-semibold">{codigo}</span> e todos os
+                dados vinculados (equipe, distribuição, anexos e PDF) serão removidos
+                permanentemente. Esta ação não pode ser desfeita.
+              </>
+            ) : (
+              <>
+                O relatório e todos os dados vinculados serão removidos
+                permanentemente. Esta ação não pode ser desfeita.
+              </>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={onConfirm}
+            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+          >
+            Excluir definitivamente
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+  );
+}
