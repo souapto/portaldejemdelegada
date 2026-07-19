@@ -27,7 +27,8 @@ type AdminAcao =
   | "exportar_pdf"
   | "exportar_excel"
   | "exportar_csv"
-  | "regerar_pdf";
+  | "regerar_pdf"
+  | "excluir_relatorio";
 
 async function logAdminAction(input: {
   adminId: string;
