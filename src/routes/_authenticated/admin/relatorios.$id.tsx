@@ -1,6 +1,6 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
-import { useMutation, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import {
@@ -13,6 +13,7 @@ import {
   Paperclip,
   Printer,
   RefreshCw,
+  Trash2,
 } from "lucide-react";
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -21,10 +22,22 @@ import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
+import {
   getRelatorioAdmin,
   getRelatorioPdfAdmin,
   getEscalaPdfAdmin,
   regenerarRelatorioPdf,
+  excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
@@ -50,6 +63,9 @@ function RelatorioDetalhePage() {
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const escalaFn = useServerFn(getEscalaPdfAdmin);
   const regenFn = useServerFn(regenerarRelatorioPdf);
+  const excluirFn = useServerFn(excluirRelatorioAdmin);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ["admin-relatorio", id],
@@ -116,6 +132,21 @@ function RelatorioDetalhePage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao regerar"),
   });
 
+  const excluir = useMutation({
+    mutationFn: () => excluirFn({ data: { id } }),
+    onSuccess: (res) => {
+      toast.success(
+        res?.codigo_relatorio
+          ? `Relatório ${res.codigo_relatorio} excluído.`
+          : "Relatório excluído.",
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      void navigate({ to: "/admin/relatorios" });
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao excluir relatório"),
+  });
+
   if (query.isLoading) {
     return (
       <div className="max-w-5xl mx-auto py-16 text-center text-muted-foreground">
@@ -172,6 +203,42 @@ function RelatorioDetalhePage() {
             {regen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
             <span className="ml-1 hidden md:inline">Regerar PDF</span>
           </Button>
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button
+                variant="outline"
+                size="sm"
+                className="text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
+                disabled={excluir.isPending}
+              >
+                {excluir.isPending ? (
+                  <Loader2 className="h-4 w-4 animate-spin" />
+                ) : (
+                  <Trash2 className="h-4 w-4" />
+                )}
+                <span className="ml-1">Excluir</span>
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Excluir relatório?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  O relatório <span className="font-semibold">{relatorio.codigo_relatorio}</span> e
+                  todos os dados vinculados (equipe, distribuição, anexos e PDF) serão removidos
+                  permanentemente. Esta ação não pode ser desfeita.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={() => excluir.mutate()}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  Excluir definitivamente
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </div>
       </div>
 
