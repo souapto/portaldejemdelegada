@@ -677,27 +677,22 @@ export function DistribuicaoStep({
                   {opcoesIntegrantes.length > 0 ? (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        {opcoesIntegrantes.map((label) => {
-                          const ativo = selecionados.has(label);
+                        {opcoesIntegrantes.map((integ) => {
+                          const labelAtivo = labelsMap[index]?.[integ.key];
+                          const ativo = !!labelAtivo && selecionados.has(labelAtivo);
+                          const popKey = `${index}:${integ.key}`;
+                          const isOpen = openPopover === popKey;
                           return (
-                            <button
-                              key={label}
-                              type="button"
-                              onClick={() => toggleIntegrante(index, label)}
-                              aria-pressed={ativo}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-                                ativo
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "bg-background hover:bg-primary/5 hover:border-primary/40"
-                              }`}
-                            >
-                              {ativo ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-                              )}
-                              <span>{label}</span>
-                            </button>
+                            <IntegrantePickerChip
+                              key={integ.key}
+                              integ={integ}
+                              ativo={ativo}
+                              labelAtivo={labelAtivo}
+                              open={isOpen}
+                              onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
+                              onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
+                              onConfirmar={(qra) => confirmarQra(index, integ, qra)}
+                            />
                           );
                         })}
                       </div>
