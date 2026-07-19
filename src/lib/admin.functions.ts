@@ -660,3 +660,53 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
       skipped,
     };
   });
+
+// ============= Excluir relatório (admin) =============
+export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({ id: z.string().uuid() }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Busca metadados para remover arquivos do storage
+    const { data: rel, error: relErr } = await supabaseAdmin
+      .from("relatorios")
+      .select("id, codigo_relatorio, protocolo")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (relErr) throw new Error(relErr.message);
+    if (!rel) throw new Error("Relatório não encontrado");
+
+    // Remove PDF do storage (best-effort)
+    if (rel.codigo_relatorio) {
+      try {
+        await supabaseAdmin.storage
+          .from("relatorios_pdf")
+          .remove([`${rel.codigo_relatorio}.pdf`]);
+      } catch {
+        // segue mesmo se o arquivo não existir
+      }
+    }
+
+    // Anexos (equipe, distribuicao) caem via ON DELETE CASCADE
+    const { error: delErr } = await supabaseAdmin
+      .from("relatorios")
+      .delete()
+      .eq("id", data.id);
+    if (delErr) throw new Error(delErr.message);
+
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "excluir_relatorio",
+      relatorioId: data.id,
+      metadata: {
+        codigo_relatorio: rel.codigo_relatorio,
+        protocolo: rel.protocolo,
+      },
+    });
+
+    return { ok: true, codigo_relatorio: rel.codigo_relatorio };
+  });
