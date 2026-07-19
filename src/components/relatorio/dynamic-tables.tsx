@@ -1,5 +1,6 @@
+import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { AlertTriangle, Check, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
