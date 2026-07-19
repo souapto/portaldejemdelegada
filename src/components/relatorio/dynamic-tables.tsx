@@ -474,7 +474,7 @@ export function EquipeStep({
         type="button"
         variant="outline"
         onClick={() => {
-          const newIndex = fields.length;
+          setPendingExpandNew(true);
           append({
             posto_graduacao: "",
             re: "",
@@ -484,14 +484,6 @@ export function EquipeStep({
             encarregado: false,
             ausente: false,
           });
-          // Novo integrante manual entra expandido para digitar.
-          setTimeout(() => {
-            const list = form.getValues("equipe") ?? [];
-            const added = list[newIndex];
-            // fallback: expande pelo id gerado — como não temos o id ainda, usamos um marcador
-            // baseado no índice via effect no próximo render abaixo.
-            void added;
-          }, 0);
         }}
         className="w-full"
       >
