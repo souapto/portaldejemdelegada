@@ -132,6 +132,21 @@ function RelatorioDetalhePage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao regerar"),
   });
 
+  const excluir = useMutation({
+    mutationFn: () => excluirFn({ data: { id } }),
+    onSuccess: (res) => {
+      toast.success(
+        res?.codigo_relatorio
+          ? `Relatório ${res.codigo_relatorio} excluído.`
+          : "Relatório excluído.",
+      );
+      queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+      void navigate({ to: "/admin/relatorios" });
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao excluir relatório"),
+  });
+
   if (query.isLoading) {
     return (
       <div className="max-w-5xl mx-auto py-16 text-center text-muted-foreground">
