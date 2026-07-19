@@ -123,6 +123,8 @@ export function EquipeStep({
         form.setValue("chefe_escala_assinatura", m.assinatura_png, { shouldValidate: false });
       }
     }
+    const fid = fields[index]?.id;
+    if (checked && fid) openExpanded(fid);
   }
 
   function alternarAusente(index: number) {
