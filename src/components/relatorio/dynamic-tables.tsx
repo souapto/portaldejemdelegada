@@ -509,18 +509,81 @@ export function EquipeStep({
 
 
 
-export function DistribuicaoStep({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+const LOCAIS_CPP = Array.from({ length: 10 }, (_, i) => `CPP-${i + 1}`);
+
+type IntegranteMin = {
+  posto_graduacao?: string;
+  nome?: string;
+  re?: string;
+};
+
+function integranteLabel(m: IntegranteMin): string {
+  const p = (m.posto_graduacao ?? "").trim();
+  const n = (m.nome ?? "").trim();
+  return [p, n].filter(Boolean).join(" ").trim();
+}
+
+function parseEquipeSelection(value: string): Set<string> {
+  return new Set(
+    (value ?? "")
+      .split(";")
+      .map((s) => s.trim())
+      .filter(Boolean),
+  );
+}
+
+export function DistribuicaoStep({
+  form,
+  integrantes = [],
+}: {
+  form: UseFormReturn<RelatorioFormData>;
+  integrantes?: IntegranteMin[];
+}) {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "distribuicao",
   });
   const errors = form.formState.errors.distribuicao;
+  const distribuicao = form.watch("distribuicao");
+
+  const opcoesIntegrantes = useMemo(
+    () =>
+      (integrantes ?? [])
+        .map((m) => integranteLabel(m))
+        .filter((l) => l.length > 0),
+    [integrantes],
+  );
+
+  function toggleIntegrante(index: number, label: string) {
+    const atual = distribuicao?.[index]?.equipe ?? "";
+    const sel = parseEquipeSelection(atual);
+    if (sel.has(label)) sel.delete(label);
+    else sel.add(label);
+    // preserva a ordem dos integrantes originais
+    const ordered = opcoesIntegrantes.filter((l) => sel.has(l));
+    // inclui rótulos livres antigos que não estavam na lista de sugestões
+    const livres = Array.from(sel).filter((l) => !opcoesIntegrantes.includes(l));
+    form.setValue(
+      `distribuicao.${index}.equipe` as const,
+      [...ordered, ...livres].join("; "),
+      { shouldDirty: true, shouldValidate: true },
+    );
+  }
 
   return (
     <div className="space-y-4">
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
+          const equipeStr = distribuicao?.[index]?.equipe ?? "";
+          const selecionados = parseEquipeSelection(equipeStr);
+          const localAtual = distribuicao?.[index]?.local ?? "";
+          const localEhOutro = localAtual.length > 0 && !LOCAIS_CPP.includes(localAtual);
+          const localSelectValue = localAtual.length === 0
+            ? ""
+            : localEhOutro
+              ? "__OUTRO__"
+              : localAtual;
           return (
             <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
               <div className="flex items-center justify-between">
@@ -544,16 +607,102 @@ export function DistribuicaoStep({ form }: { form: UseFormReturn<RelatorioFormDa
                     <p className="text-xs text-destructive">{rowErr.viatura.message}</p>
                   )}
                 </div>
-                <div className="space-y-1.5">
-                  <Label>Equipe</Label>
-                  <Input {...form.register(`distribuicao.${index}.equipe` as const)} />
+
+                <div className="space-y-1.5 sm:col-span-2">
+                  <Label>Equipe (policiais)</Label>
+                  {opcoesIntegrantes.length > 0 ? (
+                    <>
+                      <div className="flex flex-wrap gap-2">
+                        {opcoesIntegrantes.map((label) => {
+                          const ativo = selecionados.has(label);
+                          return (
+                            <button
+                              key={label}
+                              type="button"
+                              onClick={() => toggleIntegrante(index, label)}
+                              aria-pressed={ativo}
+                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+                                ativo
+                                  ? "border-primary bg-primary/10 text-primary"
+                                  : "bg-background hover:bg-primary/5 hover:border-primary/40"
+                              }`}
+                            >
+                              {ativo ? (
+                                <Check className="h-3.5 w-3.5" />
+                              ) : (
+                                <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+                              )}
+                              <span>{label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                      {equipeStr && (
+                        <p className="text-xs text-muted-foreground">
+                          Selecionados: {equipeStr}
+                        </p>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      <Input {...form.register(`distribuicao.${index}.equipe` as const)} />
+                      <p className="text-xs text-muted-foreground">
+                        Nenhum integrante disponível — preencha a Etapa 3 (Equipe) para
+                        selecionar aqui.
+                      </p>
+                    </>
+                  )}
                   {rowErr?.equipe && (
                     <p className="text-xs text-destructive">{rowErr.equipe.message}</p>
                   )}
                 </div>
+
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label>Local de Emprego</Label>
-                  <Input {...form.register(`distribuicao.${index}.local` as const)} />
+                  <Select
+                    value={localSelectValue}
+                    onValueChange={(v) => {
+                      if (v === "__OUTRO__") {
+                        // Se já estava em "Outro" com texto, preserva; senão limpa.
+                        if (!localEhOutro) {
+                          form.setValue(`distribuicao.${index}.local` as const, "", {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                        }
+                      } else {
+                        form.setValue(`distribuicao.${index}.local` as const, v, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        });
+                      }
+                    }}
+                  >
+                    <SelectTrigger>
+                      <SelectValue placeholder="Selecione o local (CPP-1 a CPP-10)" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      {LOCAIS_CPP.map((l) => (
+                        <SelectItem key={l} value={l}>
+                          {l}
+                        </SelectItem>
+                      ))}
+                      <SelectItem value="__OUTRO__">Outro (digitar)</SelectItem>
+                    </SelectContent>
+                  </Select>
+                  {localSelectValue === "__OUTRO__" && (
+                    <Input
+                      placeholder="Digite o local"
+                      value={localAtual}
+                      onChange={(e) =>
+                        form.setValue(
+                          `distribuicao.${index}.local` as const,
+                          e.target.value,
+                          { shouldDirty: true, shouldValidate: true },
+                        )
+                      }
+                    />
+                  )}
                   {rowErr?.local && (
                     <p className="text-xs text-destructive">{rowErr.local.message}</p>
                   )}
