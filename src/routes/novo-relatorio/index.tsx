@@ -882,6 +882,9 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
         <p className="text-sm text-muted-foreground">
           Descreva as principais ocorrências e atividades do serviço.
         </p>
+        <p className="mt-2 text-sm font-medium text-foreground">
+          HAVENDO FALTA OU ATRASO NA PRESENTE ESCALA, DEVERÁ O POLICIAL MAIS ANTIGO, CONFECCIONAR PARTE VIA SEI, TRÂMITANDO AO CHEFE DO P3, MESA Nº 607078340, CONSTANDO O NOME DO FALTOSO, O ID DA ESCALA E O MOTIVO PELO QUAL O MILITAR NÃO COMPARECEU. CONSTAR O Nº DO PROCESSO SEI, ALÉM DE DAR CIÊNCIA DO FATO AO CFP.
+        </p>
       </div>
 
       <div className="space-y-1.5 rounded-lg border p-3 bg-card">
