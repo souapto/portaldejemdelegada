@@ -27,6 +27,7 @@ import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
+import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
 import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
 import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
 
@@ -127,6 +128,12 @@ const AuthenticatedAdminRelatoriosIndexRoute =
     path: '/relatorios/',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const ApiPublicHooksPurgeRelatoriosRoute =
+  ApiPublicHooksPurgeRelatoriosRouteImport.update({
+    id: '/api/public/hooks/purge-relatorios',
+    path: '/api/public/hooks/purge-relatorios',
+    getParentRoute: () => rootRouteImport,
+  } as any)
 const AuthenticatedAdminRelatoriosIdRoute =
   AuthenticatedAdminRelatoriosIdRouteImport.update({
     id: '/relatorios/$id',
@@ -158,6 +165,7 @@ export interface FileRoutesByFullPath {
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
   '/admin/relatorios/': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -177,6 +185,7 @@ export interface FileRoutesByTo {
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -200,6 +209,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
   '/_authenticated/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
   '/_authenticated/admin/relatorios/': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/_authenticated/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -223,6 +233,7 @@ export interface FileRouteTypes {
     | '/admin/'
     | '/app/'
     | '/admin/relatorios/$id'
+    | '/api/public/hooks/purge-relatorios'
     | '/admin/relatorios/'
     | '/admin/relatorios/$id/imprimir'
   fileRoutesByTo: FileRoutesByTo
@@ -242,6 +253,7 @@ export interface FileRouteTypes {
     | '/admin'
     | '/app'
     | '/admin/relatorios/$id'
+    | '/api/public/hooks/purge-relatorios'
     | '/admin/relatorios'
     | '/admin/relatorios/$id/imprimir'
   id:
@@ -264,6 +276,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
     | '/_authenticated/admin/relatorios/$id'
+    | '/api/public/hooks/purge-relatorios'
     | '/_authenticated/admin/relatorios/'
     | '/_authenticated/admin/relatorios/$id/imprimir'
   fileRoutesById: FileRoutesById
@@ -275,6 +288,7 @@ export interface RootRouteChildren {
   ConsultaProtocoloRoute: typeof ConsultaProtocoloRoute
   NovoRelatorioSucessoRoute: typeof NovoRelatorioSucessoRoute
   NovoRelatorioIndexRoute: typeof NovoRelatorioIndexRoute
+  ApiPublicHooksPurgeRelatoriosRoute: typeof ApiPublicHooksPurgeRelatoriosRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -405,6 +419,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRelatoriosIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/api/public/hooks/purge-relatorios': {
+      id: '/api/public/hooks/purge-relatorios'
+      path: '/api/public/hooks/purge-relatorios'
+      fullPath: '/api/public/hooks/purge-relatorios'
+      preLoaderRoute: typeof ApiPublicHooksPurgeRelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/_authenticated/admin/relatorios/$id': {
       id: '/_authenticated/admin/relatorios/$id'
       path: '/relatorios/$id'
@@ -504,6 +525,7 @@ const rootRouteChildren: RootRouteChildren = {
   ConsultaProtocoloRoute: ConsultaProtocoloRoute,
   NovoRelatorioSucessoRoute: NovoRelatorioSucessoRoute,
   NovoRelatorioIndexRoute: NovoRelatorioIndexRoute,
+  ApiPublicHooksPurgeRelatoriosRoute: ApiPublicHooksPurgeRelatoriosRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
