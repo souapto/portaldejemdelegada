@@ -715,20 +715,28 @@ function RelatoriosPage() {
                     <span className="text-[11px] text-muted-foreground">
                       Enviado {fmtDate(r.enviado_em)}
                     </span>
-                    <Button
-                      size="sm"
-                      variant="outline"
-                      className="h-8"
-                      onClick={() => openPdf.mutate(r.id)}
-                      disabled={openPdf.isPending && openPdf.variables === r.id}
-                    >
-                      {openPdf.isPending && openPdf.variables === r.id ? (
-                        <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                      ) : (
-                        <Download className="h-3.5 w-3.5" />
-                      )}
-                      <span className="ml-1">PDF</span>
-                    </Button>
+                    <div className="flex items-center gap-1">
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        className="h-8"
+                        onClick={() => openPdf.mutate(r.id)}
+                        disabled={openPdf.isPending && openPdf.variables === r.id}
+                      >
+                        {openPdf.isPending && openPdf.variables === r.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Download className="h-3.5 w-3.5" />
+                        )}
+                        <span className="ml-1">PDF</span>
+                      </Button>
+                      <ExcluirRelatorioButton
+                        codigo={r.codigo_relatorio}
+                        pending={excluirMut.isPending && excluirMut.variables === r.id}
+                        onConfirm={() => excluirMut.mutate(r.id)}
+                        size="sm"
+                      />
+                    </div>
                   </div>
                 </div>
                 );
