@@ -177,6 +177,8 @@ function RelatoriosPage() {
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
   const zipFn = useServerFn(zipRelatoriosAdmin);
+  const excluirFn = useServerFn(excluirRelatorioAdmin);
+  const queryClient = useQueryClient();
 
   const rawSearch = Route.useSearch();
   const navigate = useNavigate({ from: Route.fullPath });
