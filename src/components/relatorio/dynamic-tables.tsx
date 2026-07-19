@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Pencil, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -12,6 +12,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
 
@@ -508,8 +509,9 @@ export function EquipeStep({
 }
 
 
-
 const LOCAIS_CPP = Array.from({ length: 10 }, (_, i) => `CPP-${i + 1}`);
+
+const CONECTIVOS_QRA = new Set(["DE", "DA", "DO", "DAS", "DOS", "E"]);
 
 type IntegranteMin = {
   posto_graduacao?: string;
@@ -517,10 +519,28 @@ type IntegranteMin = {
   re?: string;
 };
 
-function integranteLabel(m: IntegranteMin): string {
-  const p = (m.posto_graduacao ?? "").trim();
-  const n = (m.nome ?? "").trim();
-  return [p, n].filter(Boolean).join(" ").trim();
+function integranteChaveRe(m: IntegranteMin, idxFallback: number): string {
+  const re = (m.re ?? "").trim();
+  return re.length > 0 ? re : `__idx_${idxFallback}`;
+}
+
+function palavrasNome(nome: string): string[] {
+  return (nome ?? "")
+    .split(/\s+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+}
+
+function ultimaPalavraSignificativa(nome: string): string {
+  const partes = palavrasNome(nome);
+  for (let i = partes.length - 1; i >= 0; i--) {
+    if (!CONECTIVOS_QRA.has(partes[i].toUpperCase())) return partes[i];
+  }
+  return partes[partes.length - 1] ?? "";
+}
+
+function formatLabel(posto: string, qra: string): string {
+  return [posto.trim(), qra.trim()].filter(Boolean).join(" ").trim();
 }
 
 function parseEquipeSelection(value: string): Set<string> {
@@ -546,29 +566,73 @@ export function DistribuicaoStep({
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
 
+  // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
+  // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
+  const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
+  const [openPopover, setOpenPopover] = useState<string | null>(null);
+
   const opcoesIntegrantes = useMemo(
     () =>
       (integrantes ?? [])
-        .map((m) => integranteLabel(m))
-        .filter((l) => l.length > 0),
+        .map((m, i) => ({
+          key: integranteChaveRe(m, i),
+          posto: (m.posto_graduacao ?? "").trim(),
+          nome: (m.nome ?? "").trim(),
+          re: (m.re ?? "").trim(),
+        }))
+        .filter((o) => o.posto.length > 0 || o.nome.length > 0),
     [integrantes],
   );
 
-  function toggleIntegrante(index: number, label: string) {
+  function removerRotulo(index: number, label: string) {
     const atual = distribuicao?.[index]?.equipe ?? "";
     const sel = parseEquipeSelection(atual);
-    if (sel.has(label)) sel.delete(label);
-    else sel.add(label);
-    // preserva a ordem dos integrantes originais
-    const ordered = opcoesIntegrantes.filter((l) => sel.has(l));
-    // inclui rótulos livres antigos que não estavam na lista de sugestões
-    const livres = Array.from(sel).filter((l) => !opcoesIntegrantes.includes(l));
+    sel.delete(label);
+    // remove do mapa também
+    setLabelsMap((prev) => {
+      const copy = { ...(prev[index] ?? {}) };
+      for (const [k, v] of Object.entries(copy)) {
+        if (v === label) delete copy[k];
+      }
+      return { ...prev, [index]: copy };
+    });
+    // reconstrói na ordem original dos integrantes
+    const ordered = opcoesIntegrantes
+      .map((o) => labelsMap[index]?.[o.key])
+      .filter((l): l is string => !!l && sel.has(l));
+    const livres = Array.from(sel).filter(
+      (l) => !opcoesIntegrantes.some((o) => labelsMap[index]?.[o.key] === l),
+    );
     form.setValue(
       `distribuicao.${index}.equipe` as const,
       [...ordered, ...livres].join("; "),
       { shouldDirty: true, shouldValidate: true },
     );
   }
+
+  function confirmarQra(index: number, integ: { key: string; posto: string; nome: string }, qra: string) {
+    const novoLabel = formatLabel(integ.posto, qra);
+    const antigoLabel = labelsMap[index]?.[integ.key];
+    const atual = distribuicao?.[index]?.equipe ?? "";
+    const sel = parseEquipeSelection(atual);
+    if (antigoLabel) sel.delete(antigoLabel);
+    sel.add(novoLabel);
+    // atualiza mapa
+    const novoMapaIndex = { ...(labelsMap[index] ?? {}), [integ.key]: novoLabel };
+    setLabelsMap((prev) => ({ ...prev, [index]: novoMapaIndex }));
+    // preserva ordem por integrantes originais
+    const ordered = opcoesIntegrantes
+      .map((o) => (o.key === integ.key ? novoLabel : novoMapaIndex[o.key]))
+      .filter((l): l is string => !!l && sel.has(l));
+    const livres = Array.from(sel).filter((l) => !ordered.includes(l));
+    form.setValue(
+      `distribuicao.${index}.equipe` as const,
+      [...ordered, ...livres].join("; "),
+      { shouldDirty: true, shouldValidate: true },
+    );
+    setOpenPopover(null);
+  }
+
 
   return (
     <div className="space-y-4">
@@ -613,27 +677,22 @@ export function DistribuicaoStep({
                   {opcoesIntegrantes.length > 0 ? (
                     <>
                       <div className="flex flex-wrap gap-2">
-                        {opcoesIntegrantes.map((label) => {
-                          const ativo = selecionados.has(label);
+                        {opcoesIntegrantes.map((integ) => {
+                          const labelAtivo = labelsMap[index]?.[integ.key];
+                          const ativo = !!labelAtivo && selecionados.has(labelAtivo);
+                          const popKey = `${index}:${integ.key}`;
+                          const isOpen = openPopover === popKey;
                           return (
-                            <button
-                              key={label}
-                              type="button"
-                              onClick={() => toggleIntegrante(index, label)}
-                              aria-pressed={ativo}
-                              className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-                                ativo
-                                  ? "border-primary bg-primary/10 text-primary"
-                                  : "bg-background hover:bg-primary/5 hover:border-primary/40"
-                              }`}
-                            >
-                              {ativo ? (
-                                <Check className="h-3.5 w-3.5" />
-                              ) : (
-                                <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-                              )}
-                              <span>{label}</span>
-                            </button>
+                            <IntegrantePickerChip
+                              key={integ.key}
+                              integ={integ}
+                              ativo={ativo}
+                              labelAtivo={labelAtivo}
+                              open={isOpen}
+                              onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
+                              onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
+                              onConfirmar={(qra) => confirmarQra(index, integ, qra)}
+                            />
                           );
                         })}
                       </div>
@@ -723,6 +782,148 @@ export function DistribuicaoStep({
       {typeof errors?.message === "string" && (
         <p className="text-xs text-destructive">{errors.message}</p>
       )}
+    </div>
+  );
+}
+
+type IntegOpcao = { key: string; posto: string; nome: string; re: string };
+
+function IntegrantePickerChip({
+  integ,
+  ativo,
+  labelAtivo,
+  open,
+  onOpenChange,
+  onRemover,
+  onConfirmar,
+}: {
+  integ: IntegOpcao;
+  ativo: boolean;
+  labelAtivo?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemover: () => void;
+  onConfirmar: (qra: string) => void;
+}) {
+  const palavras = useMemo(() => palavrasNome(integ.nome), [integ.nome]);
+  const defaultQra = useMemo(() => {
+    if (labelAtivo) {
+      // extrai a última palavra do rótulo "POSTO QRA"
+      const tail = labelAtivo.trim().split(/\s+/).pop() ?? "";
+      if (tail && palavras.some((p) => p.toUpperCase() === tail.toUpperCase())) return tail;
+    }
+    return ultimaPalavraSignificativa(integ.nome);
+  }, [labelAtivo, integ.nome, palavras]);
+
+  const [escolhida, setEscolhida] = useState<string>(defaultQra);
+  useEffect(() => {
+    if (open) setEscolhida(defaultQra);
+  }, [open, defaultQra]);
+
+  const rotuloExibido = ativo && labelAtivo
+    ? labelAtivo
+    : formatLabel(integ.posto, integ.nome);
+
+  return (
+    <div className="inline-flex items-stretch">
+      <button
+        type="button"
+        onClick={() => {
+          if (ativo) onRemover();
+          else onOpenChange(true);
+        }}
+        aria-pressed={ativo}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+          ativo
+            ? "border-primary bg-primary/10 text-primary"
+            : "bg-background hover:bg-primary/5 hover:border-primary/40"
+        } ${ativo ? "rounded-r-none border-r-0" : ""}`}
+        title={ativo ? "Remover da equipe" : "Adicionar à equipe"}
+      >
+        {ativo ? (
+          <Check className="h-3.5 w-3.5" />
+        ) : (
+          <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+        )}
+        <span>{rotuloExibido}</span>
+      </button>
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          {ativo ? (
+            <button
+              type="button"
+              className="inline-flex items-center rounded-r-full border border-primary bg-primary/10 px-2 text-primary hover:bg-primary/20"
+              title="Editar QRA"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenChange(true);
+              }}
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          ) : (
+            <span className="sr-only" />
+          )}
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72 p-3 space-y-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Selecione o QRA</p>
+            <p className="text-sm font-medium truncate" title={integ.nome}>
+              {integ.posto} {integ.nome}
+            </p>
+          </div>
+          {palavras.length === 0 ? (
+            <p className="text-xs text-destructive">Nome vazio — preencha na Etapa 3.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {palavras.map((p, i) => {
+                const isConectivo = CONECTIVOS_QRA.has(p.toUpperCase());
+                const selecionado = escolhida.toUpperCase() === p.toUpperCase();
+                return (
+                  <button
+                    key={`${p}-${i}`}
+                    type="button"
+                    onClick={() => setEscolhida(p)}
+                    className={`rounded-md border px-2 py-1 text-xs transition ${
+                      selecionado
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : isConectivo
+                          ? "border-dashed text-muted-foreground hover:border-primary/40"
+                          : "hover:border-primary/40 hover:bg-primary/5"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="rounded-md border bg-muted/40 px-2 py-1.5 text-xs">
+            Ficará como:{" "}
+            <span className="font-semibold">
+              {formatLabel(integ.posto, escolhida)}
+            </span>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!escolhida.trim()}
+              onClick={() => onConfirmar(escolhida.trim())}
+            >
+              {ativo ? "Salvar QRA" : "Adicionar"}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
     </div>
   );
 }
