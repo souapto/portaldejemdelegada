@@ -313,6 +313,25 @@ function RelatoriosPage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
   });
 
+  const excluirMut = useMutation({
+    mutationFn: (relatorioId: string) => excluirFn({ data: { id: relatorioId } }),
+    onSuccess: (res) => {
+      toast.success(
+        res?.codigo_relatorio
+          ? `Relatório ${res.codigo_relatorio} excluído.`
+          : "Relatório excluído.",
+      );
+      setSelected((prev) => {
+        const next = new Set(prev);
+        // não sabemos o id aqui — invalidamos abaixo; seleção obsoleta some no useEffect
+        return next;
+      });
+      queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao excluir relatório"),
+  });
+
   const rows = query.data?.relatorios ?? [];
   const total = query.data?.total ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
