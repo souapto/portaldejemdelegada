@@ -1,73 +1,48 @@
-# Ausência de integrante + Processo SEI
+## Objetivo
 
-## 1. Etapa 3 — Equipe: botão AUSENTE por integrante
+Três ajustes de UX no wizard de novo relatório:
 
-Em cada card de integrante, ao lado do checkbox "Encarregado da escala", adicionar um botão-toggle **AUSENTE / PRESENTE**:
+1. **Etapa 1**: manter o campo **MAPA FORÇA SICOORDOP** visível, mas **retirar qualquer obrigatoriedade** — o usuário pode avançar sem preencher. (Ele continua sendo exigido depois, na etapa dedicada "Mapa Força/Protocolo".)
+2. **Etapa 3 (Equipe)**: ao tocar num policial das "Sugestões da escala", **não** abrir automaticamente o cartão de digitação (assinatura/telefone). O cartão só expande quando o usuário clicar em "Editar".
+3. **Etapa 6 (Distribuição)**:
+   - Campo **Equipe** vira seletor múltiplo dos policiais já cadastrados na Etapa 3 (extraídos da escala/QRA), com chips.
+   - Campo **Local de Emprego** vira `Select` com opções fixas **CPP-1** a **CPP-10** + "Outro" (com input livre) para não bloquear casos fora do padrão.
 
-- Padrão: **PRESENTE** (equivale ao comportamento atual — telefone e assinatura obrigatórios).
-- Ao clicar → vira **AUSENTE** (badge vermelho no card, contorno vermelho tracejado).
-- Quando **AUSENTE**:
-  - Campos **Telefone** e **Assinatura** ficam desabilitados visualmente (opacos) e não são exigidos.
-  - Aparece um aviso no card: *"Preencha o número do Processo SEI na etapa Histórico."*
-  - Não pode ser marcado como Encarregado (o toggle de encarregado fica desabilitado — o encarregado precisa assinar).
-- No topo da etapa, se houver **qualquer** ausente, mostrar banner:
-  *"⚠ Você marcou N integrante(s) como ausente(s). Informe o Processo SEI na próxima etapa (Histórico)."*
+## Mudanças por arquivo
 
-## 2. Etapa 4 — Histórico: campo Processo SEI
+### `src/lib/relatorio-schema.ts`
+- `step1BaseSchema.mapa_forca`: garantir que é totalmente opcional (sem `.min(1)` e sem `refine`). O regex `/^\d*$/` já permite vazio, mas confirmo que **nenhuma** validação da etapa 1 depende dele.
+- `protocolo_resultado` no step1 também segue opcional (já é).
+- **Mantém** `mapa_forca` e `protocolo_resultado` no `relatorioSchema` como obrigatórios (validação final) e em `stepMapaSchema` (etapa dedicada).
+- `distribuicaoSchema.equipe`: permanece `string` (armazena os nomes concatenados, ex.: `"Sgt Silva; Cb Souza"`) — a UI monta essa string a partir da seleção. Mantém compatibilidade com PDF/admin sem migração de banco.
 
-Acima (ou abaixo) do textarea de histórico, adicionar:
+### `src/routes/novo-relatorio/index.tsx`
+- Etapa 1: **manter** o input `MAPA FORÇA SICOORDOP (opcional)` como está. Confirmar que a lista de campos da etapa 1 não trata `mapa_forca` como obrigatório (a validação usa `step1Schema`, que já é opcional).
+- Etapa 6: passar `equipe` (do `form.watch("equipe")`) como prop para o `DistribuicaoStep`.
 
-- **Input** rotulado *"Processo SEI Nº (parte via SEI)"*, opcional por padrão.
-- **Se houver algum integrante AUSENTE, o campo passa a ser obrigatório** (validação da etapa 4).
-- Placeholder: `SEI-XXXXXX/XXXX-XX` (livre — aceita o formato que o usuário digitar).
-- Ajuda: *"Informe o número do processo SEI da parte confeccionada sobre a(s) ausência(s). Vai no PDF em frente ao texto 'PROCESSO SEI Nº :'."*
+### `src/components/relatorio/dynamic-tables.tsx`
 
-## 3. PDF — preencher "PROCESSO SEI Nº :"
+**EquipeStep — não abrir cartão automaticamente ao adicionar da escala:**
+- Novo estado local `expanded: Set<number>` guardando quais índices estão expandidos.
+- Cartão de integrante passa a ter duas partes:
+  - **Cabeçalho compacto** (sempre visível): posto, RE, nome, badges (Encarregado/Ausente), botão "Editar" (alterna expansão), botão "AUSENTE" e lixeira.
+  - **Corpo expandido** (só quando `expanded.has(index)` OU quando a linha tem erro de validação): campos editáveis + telefone + `SignaturePad`.
+- `adicionarDaEscala` (chip de sugestão) **não** adiciona o índice ao `expanded` — o cartão permanece recolhido para não atrapalhar a leitura.
+- Clicar em "Adicionar Integrante" manualmente **já** entra expandido (comportamento esperado — precisa digitar).
+- Marcar Encarregado expande o cartão automaticamente (precisa assinar).
 
-Em `src/lib/pdf/relatorio-template.ts`, na função `drawAvisoSEI`:
+**DistribuicaoStep — Equipe multi-select + Local com CPP-1..10:**
+- Nova prop `integrantes: Integrante[]` (posto + nome).
+- Campo **Equipe**: substituir o `Input` por chips selecionáveis (um por integrante da etapa 3). Estado sincronizado como string `"posto nome; posto nome"` em `form.setValue(distribuicao.${index}.equipe, ...)`. Chip clicado alterna presença. Fallback: se `integrantes` estiver vazio (sem escala baixada), manter o `Input` livre atual.
+- Campo **Local de Emprego**: `Select` com itens `CPP-1` … `CPP-10` + `Outro`. Quando `Outro` selecionado, mostra `Input` livre abaixo. Ao restaurar rascunho com valor fora da lista, cai automático em `Outro` com o texto preservado.
 
-- Concatenar o valor de `data.processo_sei` (quando presente) logo após `"PROCESSO SEI Nº :"`, dentro do mesmo bloco de texto, mantendo o wrap atual.
-- Se vazio, mantém o comportamento atual (só o texto com o dois-pontos).
+## Fora de escopo
 
-## 4. Schema / validação
+- Não altero DB nem PDF: `distribuicao.equipe` e `distribuicao.local` continuam `text` livres — só a UI de entrada muda.
+- Não mexo na etapa "Mapa Força/Protocolo" (segue obrigatória para envio final).
+- Não mexo em admin/impressão.
 
-Em `src/lib/relatorio-schema.ts`:
+## Riscos
 
-- `integranteSchema`: adicionar `ausente: z.boolean().optional().default(false)`.
-- Tornar `telefone` e `assinatura_png` condicionalmente obrigatórios via `superRefine` — se `ausente === true`, aceitar vazio; senão, aplicar as regras atuais (assinatura ≥50 chars, telefone com ≥10 dígitos).
-- Adicionar `processo_sei: z.string().trim().max(60).optional().default("")` no schema principal.
-- `step4Schema`: `superRefine` que exige `processo_sei` não-vazio quando `equipe.some(m => m.ausente)`. Como `step4Schema` hoje só valida `historico`, vou expandi-lo para incluir `equipe` + `processo_sei` só para essa validação cruzada (o wizard já valida `equipe` na etapa 3, então isso apenas garante o SEI na etapa 4).
-- `defaultRelatorio`: `processo_sei: ""` e `ausente: false` em cada integrante.
-
-## 5. Backend / DB
-
-Migration (novos campos):
-
-- `ALTER TABLE public.equipe ADD COLUMN ausente boolean NOT NULL DEFAULT false;`
-- `ALTER TABLE public.relatorios ADD COLUMN processo_sei text;`
-
-Em `src/lib/relatorio.functions.ts`:
-
-- `submitRelatorio`: passar `ausente` no insert de `equipe`, e `processo_sei` no insert de `relatorios`.
-- `previewRelatorioPdf`: incluir `processo_sei` no input e propagar para `generateRelatorioPdf`.
-- `previewSchema` e `submitSchema` (via `relatorioSchema`): incluir os novos campos.
-
-## 6. Admin / consulta
-
-- `src/routes/_authenticated/admin/relatorios.$id.tsx` (visão detalhada) e a impressão: exibir "Processo SEI" e um badge "AUSENTE" ao lado dos integrantes ausentes. Se não houver `processo_sei`, omitir a linha; se não houver ausentes, nada muda.
-
-## Detalhes técnicos
-
-**Arquivos alterados:**
-- `src/lib/relatorio-schema.ts` — novos campos + validações condicionais.
-- `src/components/relatorio/dynamic-tables.tsx` — toggle AUSENTE em `EquipeStep`, disable/opacity em telefone+assinatura, banner de alerta.
-- `src/routes/novo-relatorio/index.tsx` — passar `equipe` para o `Step4` (para condicional do SEI), renderizar o novo input, aviso quando há ausentes, incluir `processo_sei` nas chamadas `previewRelatorioPdf`/`submitRelatorio`, incluir `ausente` no strip do rascunho.
-- `src/lib/pdf/relatorio-template.ts` — `drawAvisoSEI` concatena `data.processo_sei` no fim do bloco.
-- `src/lib/relatorio.functions.ts` — `previewSchema` + inserts com os novos campos.
-- `src/lib/relatorio-pdf.server.ts` — passar `processo_sei` do relatório salvo para o template (se aplicável).
-- `src/routes/_authenticated/admin/relatorios.$id.tsx` (+ `.imprimir.tsx`) — mostrar campo e badge.
-- Migration Supabase adicionando `equipe.ausente` e `relatorios.processo_sei`.
-
-**Comportamento do rascunho na nuvem:** já cobre automaticamente — o payload é JSON completo, então `ausente` e `processo_sei` seguem no rascunho sem alteração adicional.
-
-**Não muda:** contagem de efetivo (oficiais/praças), distribuição, etapas 5-9. Um integrante marcado como AUSENTE continua contando no efetivo (é da escala) — se você quiser descontar do efetivo, é só me falar que ajusto.
+- Rascunhos antigos com `local` livre (ex.: "Centro") caem no modo "Outro" preservando o texto — nada se perde.
+- Se o parser da escala não extraiu integrantes, a etapa 6 mostra o `Input` livre tradicional para o campo Equipe — mesmo comportamento de hoje.
