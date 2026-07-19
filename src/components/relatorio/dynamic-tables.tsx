@@ -61,6 +61,7 @@ export function EquipeStep({
   const equipe = form.watch("equipe");
   const totalAusentes = (equipe ?? []).filter((m) => m.ausente).length;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const [pendingExpandNew, setPendingExpandNew] = useState(false);
   const toggleExpanded = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -71,6 +72,14 @@ export function EquipeStep({
   };
   const openExpanded = (id: string) =>
     setExpanded((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+
+  useEffect(() => {
+    if (pendingExpandNew && fields.length > 0) {
+      const lastId = fields[fields.length - 1].id;
+      setExpanded((prev) => (prev.has(lastId) ? prev : new Set(prev).add(lastId)));
+      setPendingExpandNew(false);
+    }
+  }, [pendingExpandNew, fields]);
 
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
