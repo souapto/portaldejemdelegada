@@ -509,8 +509,9 @@ export function EquipeStep({
 }
 
 
-
 const LOCAIS_CPP = Array.from({ length: 10 }, (_, i) => `CPP-${i + 1}`);
+
+const CONECTIVOS_QRA = new Set(["DE", "DA", "DO", "DAS", "DOS", "E"]);
 
 type IntegranteMin = {
   posto_graduacao?: string;
@@ -518,10 +519,28 @@ type IntegranteMin = {
   re?: string;
 };
 
-function integranteLabel(m: IntegranteMin): string {
-  const p = (m.posto_graduacao ?? "").trim();
-  const n = (m.nome ?? "").trim();
-  return [p, n].filter(Boolean).join(" ").trim();
+function integranteChaveRe(m: IntegranteMin, idxFallback: number): string {
+  const re = (m.re ?? "").trim();
+  return re.length > 0 ? re : `__idx_${idxFallback}`;
+}
+
+function palavrasNome(nome: string): string[] {
+  return (nome ?? "")
+    .split(/\s+/)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+}
+
+function ultimaPalavraSignificativa(nome: string): string {
+  const partes = palavrasNome(nome);
+  for (let i = partes.length - 1; i >= 0; i--) {
+    if (!CONECTIVOS_QRA.has(partes[i].toUpperCase())) return partes[i];
+  }
+  return partes[partes.length - 1] ?? "";
+}
+
+function formatLabel(posto: string, qra: string): string {
+  return [posto.trim(), qra.trim()].filter(Boolean).join(" ").trim();
 }
 
 function parseEquipeSelection(value: string): Set<string> {
@@ -547,29 +566,73 @@ export function DistribuicaoStep({
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
 
+  // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
+  // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
+  const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
+  const [openPopover, setOpenPopover] = useState<string | null>(null);
+
   const opcoesIntegrantes = useMemo(
     () =>
       (integrantes ?? [])
-        .map((m) => integranteLabel(m))
-        .filter((l) => l.length > 0),
+        .map((m, i) => ({
+          key: integranteChaveRe(m, i),
+          posto: (m.posto_graduacao ?? "").trim(),
+          nome: (m.nome ?? "").trim(),
+          re: (m.re ?? "").trim(),
+        }))
+        .filter((o) => o.posto.length > 0 || o.nome.length > 0),
     [integrantes],
   );
 
-  function toggleIntegrante(index: number, label: string) {
+  function removerRotulo(index: number, label: string) {
     const atual = distribuicao?.[index]?.equipe ?? "";
     const sel = parseEquipeSelection(atual);
-    if (sel.has(label)) sel.delete(label);
-    else sel.add(label);
-    // preserva a ordem dos integrantes originais
-    const ordered = opcoesIntegrantes.filter((l) => sel.has(l));
-    // inclui rótulos livres antigos que não estavam na lista de sugestões
-    const livres = Array.from(sel).filter((l) => !opcoesIntegrantes.includes(l));
+    sel.delete(label);
+    // remove do mapa também
+    setLabelsMap((prev) => {
+      const copy = { ...(prev[index] ?? {}) };
+      for (const [k, v] of Object.entries(copy)) {
+        if (v === label) delete copy[k];
+      }
+      return { ...prev, [index]: copy };
+    });
+    // reconstrói na ordem original dos integrantes
+    const ordered = opcoesIntegrantes
+      .map((o) => labelsMap[index]?.[o.key])
+      .filter((l): l is string => !!l && sel.has(l));
+    const livres = Array.from(sel).filter(
+      (l) => !opcoesIntegrantes.some((o) => labelsMap[index]?.[o.key] === l),
+    );
     form.setValue(
       `distribuicao.${index}.equipe` as const,
       [...ordered, ...livres].join("; "),
       { shouldDirty: true, shouldValidate: true },
     );
   }
+
+  function confirmarQra(index: number, integ: { key: string; posto: string; nome: string }, qra: string) {
+    const novoLabel = formatLabel(integ.posto, qra);
+    const antigoLabel = labelsMap[index]?.[integ.key];
+    const atual = distribuicao?.[index]?.equipe ?? "";
+    const sel = parseEquipeSelection(atual);
+    if (antigoLabel) sel.delete(antigoLabel);
+    sel.add(novoLabel);
+    // atualiza mapa
+    const novoMapaIndex = { ...(labelsMap[index] ?? {}), [integ.key]: novoLabel };
+    setLabelsMap((prev) => ({ ...prev, [index]: novoMapaIndex }));
+    // preserva ordem por integrantes originais
+    const ordered = opcoesIntegrantes
+      .map((o) => (o.key === integ.key ? novoLabel : novoMapaIndex[o.key]))
+      .filter((l): l is string => !!l && sel.has(l));
+    const livres = Array.from(sel).filter((l) => !ordered.includes(l));
+    form.setValue(
+      `distribuicao.${index}.equipe` as const,
+      [...ordered, ...livres].join("; "),
+      { shouldDirty: true, shouldValidate: true },
+    );
+    setOpenPopover(null);
+  }
+
 
   return (
     <div className="space-y-4">
