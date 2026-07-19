@@ -60,6 +60,17 @@ export function EquipeStep({
   const errors = form.formState.errors.equipe;
   const equipe = form.watch("equipe");
   const totalAusentes = (equipe ?? []).filter((m) => m.ausente).length;
+  const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
+  const toggleExpanded = (id: string) => {
+    setExpanded((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+  const openExpanded = (id: string) =>
+    setExpanded((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
 
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
