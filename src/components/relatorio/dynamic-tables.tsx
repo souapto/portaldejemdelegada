@@ -230,6 +230,13 @@ export function EquipeStep({
           const currentSig = equipe?.[index]?.assinatura_png ?? "";
           const isEncarregado = !!equipe?.[index]?.encarregado;
           const isAusente = !!equipe?.[index]?.ausente;
+          const hasRowError = !!rowErr;
+          const isOpen = expanded.has(field.id) || hasRowError;
+          const posto = equipe?.[index]?.posto_graduacao ?? "";
+          const re = equipe?.[index]?.re ?? "";
+          const nome = equipe?.[index]?.nome ?? "";
+          const previewNome = nome || "(sem nome)";
+          const previewMeta = [posto, re].filter((s) => s && s.trim().length > 0).join(" · ");
           return (
             <div
               key={field.id}
@@ -241,21 +248,52 @@ export function EquipeStep({
                   : ""
               }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-2 flex-wrap">
-                  <span className="text-sm font-medium">Integrante {index + 1}</span>
-                  {isEncarregado && !isAusente && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
-                      <Star className="h-3 w-3 fill-primary" /> Encarregado
-                    </span>
-                  )}
-                  {isAusente && (
-                    <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
-                      <UserX className="h-3 w-3" /> Ausente
-                    </span>
+              <div className="flex items-start justify-between gap-2">
+                <div className="flex flex-col gap-1 min-w-0 flex-1">
+                  <div className="flex items-center gap-2 flex-wrap">
+                    <span className="text-sm font-medium">Integrante {index + 1}</span>
+                    {isEncarregado && !isAusente && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-primary/10 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary">
+                        <Star className="h-3 w-3 fill-primary" /> Encarregado
+                      </span>
+                    )}
+                    {isAusente && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
+                        <UserX className="h-3 w-3" /> Ausente
+                      </span>
+                    )}
+                    {hasRowError && !isAusente && (
+                      <span className="inline-flex items-center gap-1 rounded-full bg-destructive/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-destructive">
+                        <AlertTriangle className="h-3 w-3" /> Preencher
+                      </span>
+                    )}
+                  </div>
+                  {!isOpen && (
+                    <div className="text-xs text-muted-foreground truncate">
+                      <span className="font-medium text-foreground">{previewNome}</span>
+                      {previewMeta && <span> — {previewMeta}</span>}
+                    </div>
                   )}
                 </div>
-                <div className="flex items-center gap-1">
+                <div className="flex items-center gap-1 shrink-0">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => toggleExpanded(field.id)}
+                    className="h-8 text-xs"
+                    title={isOpen ? "Recolher" : "Editar / assinar"}
+                  >
+                    {isOpen ? (
+                      <>
+                        <ChevronUp className="h-3.5 w-3.5 mr-1" /> Fechar
+                      </>
+                    ) : (
+                      <>
+                        <ChevronDown className="h-3.5 w-3.5 mr-1" /> Editar
+                      </>
+                    )}
+                  </Button>
                   <Button
                     type="button"
                     variant={isAusente ? "destructive" : "outline"}
@@ -265,7 +303,7 @@ export function EquipeStep({
                     title={isAusente ? "Marcar como presente" : "Marcar como ausente"}
                   >
                     <UserX className="h-3.5 w-3.5 mr-1" />
-                    {isAusente ? "AUSENTE" : "Marcar ausente"}
+                    {isAusente ? "AUSENTE" : "Ausente?"}
                   </Button>
                   <Button
                     type="button"
@@ -280,150 +318,154 @@ export function EquipeStep({
                 </div>
               </div>
 
-              {isAusente && (
-                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
-                  Telefone e assinatura ficam dispensados para este integrante. Não esqueça de
-                  informar o <span className="font-semibold">Processo SEI</span> na etapa Histórico.
-                </div>
-              )}
+              {isOpen && (
+                <>
+                  {isAusente && (
+                    <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                      Telefone e assinatura ficam dispensados para este integrante. Não esqueça de
+                      informar o <span className="font-semibold">Processo SEI</span> na etapa Histórico.
+                    </div>
+                  )}
 
-              <label
-                htmlFor={`encarregado-${index}`}
-                className={`flex items-center gap-2 rounded-md border p-2 transition ${
-                  isAusente
-                    ? "opacity-50 cursor-not-allowed"
-                    : isEncarregado
-                    ? "border-primary bg-primary/5 cursor-pointer"
-                    : "hover:bg-muted/50 cursor-pointer"
-                }`}
-              >
-                <Checkbox
-                  id={`encarregado-${index}`}
-                  checked={isEncarregado && !isAusente}
-                  disabled={isAusente}
-                  onCheckedChange={(v) => marcarEncarregado(index, v === true)}
-                />
-                <span className="text-sm">
-                  Marcar como <span className="font-medium">Encarregado da escala</span>
-                </span>
-              </label>
+                  <label
+                    htmlFor={`encarregado-${index}`}
+                    className={`flex items-center gap-2 rounded-md border p-2 transition ${
+                      isAusente
+                        ? "opacity-50 cursor-not-allowed"
+                        : isEncarregado
+                        ? "border-primary bg-primary/5 cursor-pointer"
+                        : "hover:bg-muted/50 cursor-pointer"
+                    }`}
+                  >
+                    <Checkbox
+                      id={`encarregado-${index}`}
+                      checked={isEncarregado && !isAusente}
+                      disabled={isAusente}
+                      onCheckedChange={(v) => marcarEncarregado(index, v === true)}
+                    />
+                    <span className="text-sm">
+                      Marcar como <span className="font-medium">Encarregado da escala</span>
+                    </span>
+                  </label>
 
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div className="space-y-1.5">
-                  <Label>Posto/Graduação</Label>
-                  {(() => {
-                    const current = equipe?.[index]?.posto_graduacao ?? "";
-                    const inList = GRADUACOES_PMESP.includes(current);
-                    return (
-                      <Select
-                        value={current}
-                        onValueChange={(v) =>
-                          form.setValue(`equipe.${index}.posto_graduacao` as const, v, {
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                    <div className="space-y-1.5">
+                      <Label>Posto/Graduação</Label>
+                      {(() => {
+                        const current = equipe?.[index]?.posto_graduacao ?? "";
+                        const inList = GRADUACOES_PMESP.includes(current);
+                        return (
+                          <Select
+                            value={current}
+                            onValueChange={(v) =>
+                              form.setValue(`equipe.${index}.posto_graduacao` as const, v, {
+                                shouldDirty: true,
+                                shouldValidate: true,
+                              })
+                            }
+                          >
+                            <SelectTrigger>
+                              <SelectValue placeholder="Selecione a graduação" />
+                            </SelectTrigger>
+                            <SelectContent>
+                              {!inList && current && (
+                                <SelectItem value={current}>{current}</SelectItem>
+                              )}
+                              {GRADUACOES_PMESP.map((g) => (
+                                <SelectItem key={g} value={g}>
+                                  {g}
+                                </SelectItem>
+                              ))}
+                            </SelectContent>
+                          </Select>
+                        );
+                      })()}
+                      {rowErr?.posto_graduacao && (
+                        <p className="text-xs text-destructive">{rowErr.posto_graduacao.message}</p>
+                      )}
+                    </div>
+
+                    <div className="space-y-1.5">
+                      <Label>RE</Label>
+                      <Input {...form.register(`equipe.${index}.re` as const)} />
+                      {rowErr?.re && <p className="text-xs text-destructive">{rowErr.re.message}</p>}
+                    </div>
+                    <div className="space-y-1.5 sm:col-span-2">
+                      <Label>Nome Completo</Label>
+                      <Input {...form.register(`equipe.${index}.nome` as const)} />
+                      {rowErr?.nome && (
+                        <p className="text-xs text-destructive">{rowErr.nome.message}</p>
+                      )}
+                    </div>
+                    <div className={`space-y-1.5 sm:col-span-2 ${isAusente ? "opacity-50" : ""}`}>
+                      <Label>
+                        Telefone (DDD + telefone){" "}
+                        {isAusente ? (
+                          <span className="text-muted-foreground text-xs">(dispensado — ausente)</span>
+                        ) : (
+                          <span className="text-destructive">*</span>
+                        )}
+                      </Label>
+                      <Input
+                        type="tel"
+                        inputMode="tel"
+                        placeholder="(11) 99999-9999"
+                        disabled={isAusente}
+                        {...form.register(`equipe.${index}.telefone` as const)}
+                        onChange={(e) => {
+                          const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                          let formatted = digits;
+                          if (digits.length <= 2) {
+                            formatted = digits;
+                          } else if (digits.length <= 6) {
+                            formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+                          } else if (digits.length <= 10) {
+                            formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+                          } else {
+                            formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
+                          }
+                          form.setValue(`equipe.${index}.telefone` as const, formatted, {
+                            shouldValidate: true,
+                            shouldDirty: true,
+                          });
+                        }}
+                      />
+                      {!isAusente && (
+                        <p className="text-xs text-muted-foreground">Informe o DDD seguido do número (ex: 11 999999999).</p>
+                      )}
+                      {!isAusente && rowErr?.telefone && (
+                        <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
+                      )}
+                    </div>
+                    <div className={`sm:col-span-2 ${isAusente ? "opacity-50 pointer-events-none select-none" : ""}`}>
+                      <SignaturePad
+                        label={
+                          isAusente
+                            ? "Assinatura do integrante (dispensada — ausente)"
+                            : "Assinatura do integrante *"
+                        }
+                        helperText={
+                          isAusente
+                            ? "Não é necessário assinar quando o integrante está ausente."
+                            : "Obrigatória — peça ao integrante para assinar aqui"
+                        }
+                        value={currentSig}
+                        onChange={(v) =>
+                          form.setValue(`equipe.${index}.assinatura_png` as const, v, {
                             shouldDirty: true,
                             shouldValidate: true,
                           })
                         }
-                      >
-                        <SelectTrigger>
-                          <SelectValue placeholder="Selecione a graduação" />
-                        </SelectTrigger>
-                        <SelectContent>
-                          {!inList && current && (
-                            <SelectItem value={current}>{current}</SelectItem>
-                          )}
-                          {GRADUACOES_PMESP.map((g) => (
-                            <SelectItem key={g} value={g}>
-                              {g}
-                            </SelectItem>
-                          ))}
-                        </SelectContent>
-                      </Select>
-                    );
-                  })()}
-                  {rowErr?.posto_graduacao && (
-                    <p className="text-xs text-destructive">{rowErr.posto_graduacao.message}</p>
-                  )}
-                </div>
-
-                <div className="space-y-1.5">
-                  <Label>RE</Label>
-                  <Input {...form.register(`equipe.${index}.re` as const)} />
-                  {rowErr?.re && <p className="text-xs text-destructive">{rowErr.re.message}</p>}
-                </div>
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Nome Completo</Label>
-                  <Input {...form.register(`equipe.${index}.nome` as const)} />
-                  {rowErr?.nome && (
-                    <p className="text-xs text-destructive">{rowErr.nome.message}</p>
-                  )}
-                </div>
-                <div className={`space-y-1.5 sm:col-span-2 ${isAusente ? "opacity-50" : ""}`}>
-                  <Label>
-                    Telefone (DDD + telefone){" "}
-                    {isAusente ? (
-                      <span className="text-muted-foreground text-xs">(dispensado — ausente)</span>
-                    ) : (
-                      <span className="text-destructive">*</span>
-                    )}
-                  </Label>
-                  <Input
-                    type="tel"
-                    inputMode="tel"
-                    placeholder="(11) 99999-9999"
-                    disabled={isAusente}
-                    {...form.register(`equipe.${index}.telefone` as const)}
-                    onChange={(e) => {
-                      const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
-                      let formatted = digits;
-                      if (digits.length <= 2) {
-                        formatted = digits;
-                      } else if (digits.length <= 6) {
-                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
-                      } else if (digits.length <= 10) {
-                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
-                      } else {
-                        formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
-                      }
-                      form.setValue(`equipe.${index}.telefone` as const, formatted, {
-                        shouldValidate: true,
-                        shouldDirty: true,
-                      });
-                    }}
-                  />
-                  {!isAusente && (
-                    <p className="text-xs text-muted-foreground">Informe o DDD seguido do número (ex: 11 999999999).</p>
-                  )}
-                  {!isAusente && rowErr?.telefone && (
-                    <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
-                  )}
-                </div>
-                <div className={`sm:col-span-2 ${isAusente ? "opacity-50 pointer-events-none select-none" : ""}`}>
-                  <SignaturePad
-                    label={
-                      isAusente
-                        ? "Assinatura do integrante (dispensada — ausente)"
-                        : "Assinatura do integrante *"
-                    }
-                    helperText={
-                      isAusente
-                        ? "Não é necessário assinar quando o integrante está ausente."
-                        : "Obrigatória — peça ao integrante para assinar aqui"
-                    }
-                    value={currentSig}
-                    onChange={(v) =>
-                      form.setValue(`equipe.${index}.assinatura_png` as const, v, {
-                        shouldDirty: true,
-                        shouldValidate: true,
-                      })
-                    }
-                  />
-                  {!isAusente && rowErr?.assinatura_png && (
-                    <p className="text-xs text-destructive mt-1">
-                      {rowErr.assinatura_png.message}
-                    </p>
-                  )}
-                </div>
-              </div>
+                      />
+                      {!isAusente && rowErr?.assinatura_png && (
+                        <p className="text-xs text-destructive mt-1">
+                          {rowErr.assinatura_png.message}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                </>
+              )}
             </div>
           );
         })}
@@ -431,7 +473,8 @@ export function EquipeStep({
       <Button
         type="button"
         variant="outline"
-        onClick={() =>
+        onClick={() => {
+          const newIndex = fields.length;
           append({
             posto_graduacao: "",
             re: "",
@@ -440,8 +483,16 @@ export function EquipeStep({
             assinatura_png: "",
             encarregado: false,
             ausente: false,
-          })
-        }
+          });
+          // Novo integrante manual entra expandido para digitar.
+          setTimeout(() => {
+            const list = form.getValues("equipe") ?? [];
+            const added = list[newIndex];
+            // fallback: expande pelo id gerado — como não temos o id ainda, usamos um marcador
+            // baseado no índice via effect no próximo render abaixo.
+            void added;
+          }, 0);
+        }}
         className="w-full"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Integrante
