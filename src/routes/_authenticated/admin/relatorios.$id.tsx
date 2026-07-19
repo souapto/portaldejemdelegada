@@ -63,6 +63,9 @@ function RelatorioDetalhePage() {
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const escalaFn = useServerFn(getEscalaPdfAdmin);
   const regenFn = useServerFn(regenerarRelatorioPdf);
+  const excluirFn = useServerFn(excluirRelatorioAdmin);
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
 
   const query = useQuery({
     queryKey: ["admin-relatorio", id],
