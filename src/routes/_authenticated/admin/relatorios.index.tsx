@@ -872,6 +872,11 @@ function RelatoriosPage() {
                             )}
                             <span className="ml-1 hidden lg:inline">PDF</span>
                           </Button>
+                          <ExcluirRelatorioButton
+                            codigo={r.codigo_relatorio}
+                            pending={excluirMut.isPending && excluirMut.variables === r.id}
+                            onConfirm={() => excluirMut.mutate(r.id)}
+                          />
                         </div>
                       </TableCell>
                     </TableRow>
