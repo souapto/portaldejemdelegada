@@ -785,3 +785,145 @@ export function DistribuicaoStep({
     </div>
   );
 }
+
+type IntegOpcao = { key: string; posto: string; nome: string; re: string };
+
+function IntegrantePickerChip({
+  integ,
+  ativo,
+  labelAtivo,
+  open,
+  onOpenChange,
+  onRemover,
+  onConfirmar,
+}: {
+  integ: IntegOpcao;
+  ativo: boolean;
+  labelAtivo?: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  onRemover: () => void;
+  onConfirmar: (qra: string) => void;
+}) {
+  const palavras = useMemo(() => palavrasNome(integ.nome), [integ.nome]);
+  const defaultQra = useMemo(() => {
+    if (labelAtivo) {
+      // extrai a última palavra do rótulo "POSTO QRA"
+      const tail = labelAtivo.trim().split(/\s+/).pop() ?? "";
+      if (tail && palavras.some((p) => p.toUpperCase() === tail.toUpperCase())) return tail;
+    }
+    return ultimaPalavraSignificativa(integ.nome);
+  }, [labelAtivo, integ.nome, palavras]);
+
+  const [escolhida, setEscolhida] = useState<string>(defaultQra);
+  useEffect(() => {
+    if (open) setEscolhida(defaultQra);
+  }, [open, defaultQra]);
+
+  const rotuloExibido = ativo && labelAtivo
+    ? labelAtivo
+    : formatLabel(integ.posto, integ.nome);
+
+  return (
+    <div className="inline-flex items-stretch">
+      <button
+        type="button"
+        onClick={() => {
+          if (ativo) onRemover();
+          else onOpenChange(true);
+        }}
+        aria-pressed={ativo}
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+          ativo
+            ? "border-primary bg-primary/10 text-primary"
+            : "bg-background hover:bg-primary/5 hover:border-primary/40"
+        } ${ativo ? "rounded-r-none border-r-0" : ""}`}
+        title={ativo ? "Remover da equipe" : "Adicionar à equipe"}
+      >
+        {ativo ? (
+          <Check className="h-3.5 w-3.5" />
+        ) : (
+          <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
+        )}
+        <span>{rotuloExibido}</span>
+      </button>
+      <Popover open={open} onOpenChange={onOpenChange}>
+        <PopoverTrigger asChild>
+          {ativo ? (
+            <button
+              type="button"
+              className="inline-flex items-center rounded-r-full border border-primary bg-primary/10 px-2 text-primary hover:bg-primary/20"
+              title="Editar QRA"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenChange(true);
+              }}
+            >
+              <Pencil className="h-3 w-3" />
+            </button>
+          ) : (
+            <span className="sr-only" />
+          )}
+        </PopoverTrigger>
+        <PopoverContent align="start" className="w-72 p-3 space-y-3">
+          <div>
+            <p className="text-xs text-muted-foreground">Selecione o QRA</p>
+            <p className="text-sm font-medium truncate" title={integ.nome}>
+              {integ.posto} {integ.nome}
+            </p>
+          </div>
+          {palavras.length === 0 ? (
+            <p className="text-xs text-destructive">Nome vazio — preencha na Etapa 3.</p>
+          ) : (
+            <div className="flex flex-wrap gap-1.5">
+              {palavras.map((p, i) => {
+                const isConectivo = CONECTIVOS_QRA.has(p.toUpperCase());
+                const selecionado = escolhida.toUpperCase() === p.toUpperCase();
+                return (
+                  <button
+                    key={`${p}-${i}`}
+                    type="button"
+                    onClick={() => setEscolhida(p)}
+                    className={`rounded-md border px-2 py-1 text-xs transition ${
+                      selecionado
+                        ? "border-primary bg-primary text-primary-foreground"
+                        : isConectivo
+                          ? "border-dashed text-muted-foreground hover:border-primary/40"
+                          : "hover:border-primary/40 hover:bg-primary/5"
+                    }`}
+                  >
+                    {p}
+                  </button>
+                );
+              })}
+            </div>
+          )}
+          <div className="rounded-md border bg-muted/40 px-2 py-1.5 text-xs">
+            Ficará como:{" "}
+            <span className="font-semibold">
+              {formatLabel(integ.posto, escolhida)}
+            </span>
+          </div>
+          <div className="flex justify-end gap-2">
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => onOpenChange(false)}
+            >
+              Cancelar
+            </Button>
+            <Button
+              type="button"
+              size="sm"
+              disabled={!escolhida.trim()}
+              onClick={() => onConfirmar(escolhida.trim())}
+            >
+              {ativo ? "Salvar QRA" : "Adicionar"}
+            </Button>
+          </div>
+        </PopoverContent>
+      </Popover>
+    </div>
+  );
+}
