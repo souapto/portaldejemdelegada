@@ -53,6 +53,7 @@ function AdminEscalasPage() {
   const [search, setSearch] = useState("");
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
+  const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
