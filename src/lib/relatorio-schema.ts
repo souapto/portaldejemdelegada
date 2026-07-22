@@ -38,10 +38,14 @@ export const integranteSchema = z
 export type Integrante = z.infer<typeof integranteSchema>;
 
 
+// Limites alinhados ao espaço real das células no PDF (uma linha, sem wrap).
+export const DIST_VIATURA_MAX = 20;
+export const DIST_EQUIPE_MAX = 60;
+export const DIST_LOCAL_MAX = 35;
 export const distribuicaoSchema = z.object({
-  viatura: z.string().trim().max(50).optional().default(""),
-  equipe: z.string().trim().max(500).optional().default(""),
-  local: z.string().trim().max(200).optional().default(""),
+  viatura: z.string().trim().max(DIST_VIATURA_MAX, `Máximo ${DIST_VIATURA_MAX} caracteres`).optional().default(""),
+  equipe: z.string().trim().max(DIST_EQUIPE_MAX, `Máximo ${DIST_EQUIPE_MAX} caracteres`).optional().default(""),
+  local: z.string().trim().max(DIST_LOCAL_MAX, `Máximo ${DIST_LOCAL_MAX} caracteres`).optional().default(""),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
