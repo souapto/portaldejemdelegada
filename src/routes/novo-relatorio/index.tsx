@@ -1398,6 +1398,14 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   );
 }
 
+function clearZeroOnFocus(e: React.FocusEvent<HTMLInputElement>) {
+  if (e.currentTarget.value === "0") {
+    e.currentTarget.value = "";
+    e.currentTarget.dispatchEvent(new Event("input", { bubbles: true }));
+  }
+  e.currentTarget.select();
+}
+
 function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total: number }) {
   const e = form.formState.errors;
   return (
