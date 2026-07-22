@@ -194,7 +194,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
           const scroller = document.createElement("div");
           scroller.style.overflowX = "auto";
           scroller.style.overflowY = "hidden";
-          scroller.style.WebkitOverflowScrolling = "touch" as any;
+          (scroller.style as any).WebkitOverflowScrolling = "touch";
           scroller.style.border = "1px solid var(--border)";
           scroller.style.borderRadius = "4px";
           scroller.style.background = "white";
