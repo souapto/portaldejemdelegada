@@ -266,6 +266,34 @@ function NovoRelatorio() {
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
+  const CPP_STORAGE_KEY = `${STORAGE_KEY}:cpp`;
+  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(`${STORAGE_KEY}:cpp`);
+      return raw ? (JSON.parse(raw) as CppEscolhido) : null;
+    } catch {
+      return null;
+    }
+  });
+  function persistCpp(v: CppEscolhido | null) {
+    setCppEscolhidoState(v);
+    try {
+      if (v) localStorage.setItem(CPP_STORAGE_KEY, JSON.stringify(v));
+      else localStorage.removeItem(CPP_STORAGE_KEY);
+    } catch { /* ignore */ }
+  }
+  function aplicarCpp(cpp: CppEscolhido) {
+    persistCpp(cpp);
+    const dist = form.getValues("distribuicao") ?? [];
+    dist.forEach((_, i) => {
+      form.setValue(`distribuicao.${i}.local` as const, cpp.nome, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    });
+  }
+
 
   // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
   const salvarRascunhoFn = useServerFn(salvarRascunho);
