@@ -853,6 +853,7 @@ export function DistribuicaoStep({
                     <Input
                       placeholder="Digite o local (ex.: CPP-11, Base X, etc.)"
                       autoFocus
+                      maxLength={DIST_LOCAL_MAX}
                       value={localAtual}
                       onChange={(e) =>
                         form.setValue(
