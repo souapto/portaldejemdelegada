@@ -6,14 +6,19 @@ import { useMemo } from "react";
 import {
   ArrowRight,
   ArrowUpRight,
+  BarChart3,
+  CalendarClock,
   CalendarDays,
   CalendarRange,
   Clock,
   FileStack,
+  FolderTree,
   Layers,
   Loader2,
   ShieldCheck,
+  Tags,
   TrendingUp,
+  Users,
 } from "lucide-react";
 import {
   Card,
@@ -25,6 +30,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
+import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 import {
   ResponsiveContainer,

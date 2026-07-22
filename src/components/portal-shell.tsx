@@ -58,7 +58,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
     .toUpperCase();
 
   return (
-    <SidebarProvider>
+    <SidebarProvider defaultOpen={false}>
       <div className="min-h-screen flex w-full bg-muted/30">
         <Sidebar collapsible="icon">
           <SidebarHeader className="border-b">
