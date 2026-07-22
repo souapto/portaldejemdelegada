@@ -461,14 +461,14 @@ function RelatoriosPage() {
               )}
               <DropdownMenuSeparator />
               <DropdownMenuLabel>PDFs (filtro atual)</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
+              <DropdownMenuItem onClick={() => exportMut.mutate({ scope: "filtros" })}>
                 <FileText className="h-4 w-4 mr-2" /> PDF
               </DropdownMenuItem>
               {selected.size > 0 && (
                 <>
                   <DropdownMenuSeparator />
                   <DropdownMenuLabel>PDFs — só selecionados ({selected.size})</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ scope: "selecao" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
                   </DropdownMenuItem>
                 </>
