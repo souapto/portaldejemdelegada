@@ -1,54 +1,35 @@
 ## Objetivo
+Permitir que administradores criem novos usuários administradores e gerenciem (promover/rebaixar/excluir) usuários existentes pelo painel `/admin/usuarios`.
 
-No PDF final da escala mesclada, quando um integrante estiver marcado como **AUSENTE**, sobrepor na linha desse policial:
+## Escopo
+Somente administradores autenticados podem executar essas ações. Todas as operações passam por `requireSupabaseAuth` + `assertAdmin` e são registradas em `admin_auditoria`.
 
-1. A palavra **AUSENTE** em **vermelho**, entre a coluna **OPM** e a coluna de **horário**.
-2. Após o horário original (ex.: `10H00 ÀS 18H00`), acrescentar a **quantidade de horas em negativo em vermelho** (ex.: `-08:00`).
+## Backend (`src/lib/admin.functions.ts`)
+Novas server functions:
 
-O texto do PDF original **não é alterado** — as marcações são estampadas por cima usando `pdf-lib` (mesma técnica já usada para a assinatura do Chefe).
+1. **`criarUsuarioAdmin`** — cria conta via `supabaseAdmin.auth.admin.createUser` (email + senha, `email_confirm: true`), grava `profiles` (nome, RE, posto, unidade) e insere role `administrador` em `user_roles`. Valida com Zod.
+2. **`promoverParaAdmin`** — insere role `administrador` para um `user_id` existente (idempotente).
+3. **`revogarAdmin`** — remove role `administrador` do `user_id`. Bloqueia auto-revogação e revogação do último administrador restante.
+4. **`excluirUsuarioAdmin`** — chama `supabaseAdmin.auth.admin.deleteUser` (cascata remove `profiles`/`user_roles` via FK). Bloqueia auto-exclusão e exclusão do último administrador.
+5. **`resetarSenhaUsuario`** — atualiza senha via `auth.admin.updateUserById` (senha gerada retornada ao admin uma única vez).
 
-## Como funciona
+Todas registram entrada em `admin_auditoria` com nova ação (`criar_usuario`, `promover_admin`, `revogar_admin`, `excluir_usuario`, `resetar_senha`) — adicionar tipos ao union `AdminAcao`.
 
-### 1. Passar a lista de ausentes para o merger
-Em `src/lib/relatorio.functions.ts`, os dois pontos que chamam `mergeEscalaWithRelatorio` (preview e envio final) já têm `equipe` com `re`, `nome` e `ausente`. Passar um novo campo:
+## Migração
+Nenhuma alteração de schema é necessária (tabelas `profiles`/`user_roles` e enum `app_role` já existem; trigger `handle_new_user` já popula `profiles` para signups). A criação via Admin API dispara o mesmo trigger — apenas sobrescrevemos a role para `administrador` depois.
 
-```ts
-ausentes: equipe
-  .filter((m) => m.ausente)
-  .map((m) => ({ re: m.re, nome: m.nome }))
-```
+## UI (`src/routes/_authenticated/admin/usuarios.tsx`)
+- Botão **"Novo administrador"** no cabeçalho abrindo `Dialog` com formulário (email, senha, nome, RE, posto/graduação — `Select` com hierarquia PMESP, unidade).
+- Na coluna "Ações" de cada linha da tabela: menu (`DropdownMenu`) com:
+  - **Promover a admin** (se não for admin)
+  - **Revogar admin** (se for admin) — com confirmação
+  - **Redefinir senha** — abre diálogo mostrando a nova senha gerada (com botão copiar)
+  - **Excluir usuário** — `AlertDialog` de confirmação
+- Toasts de sucesso/erro via `sonner`; `queryClient.invalidateQueries(["admin-usuarios"])` após cada mutação.
+- Desabilitar ações destrutivas no próprio usuário logado.
 
-### 2. Estender `mergeEscalaWithRelatorio`
-Em `src/lib/pdf/merge-with-escala.server.ts`:
-
-- Adicionar `ausentes?: { re: string; nome: string }[]` em `opts`.
-- Após carregar `escalaPdf`, para cada página varrer os `textContent` com `unpdf` (padrão já utilizado por `detectChefeSigBox`) e montar uma lista `{ str, x, y, w, h }`.
-- Para cada ausente:
-  - Localizar o item cujo `str` bate com o RE do policial (regex `\d{6}-?\d` normalizando o RE).
-  - Definir `rowY = re.y` e agrupar itens da mesma linha (`|it.y − rowY| < 3`).
-  - Encontrar o item de **horário** na linha: primeiro item cujo `str` bate `\d{1,2}\s*[:hH]\s*\d{2}`. Se houver dois horários (formato `HHhMM ÀS HHhMM`), calcular a duração; caso o cell contenha um único valor (ex.: `08:00`), usar esse valor.
-  - Encontrar o item de **OPM** na linha (último item textual imediatamente à esquerda do horário).
-- Estampar com `page.drawText` (StandardFonts.HelveticaBold, size ~8, color `rgb(0.85, 0, 0)`):
-  - **AUSENTE** posicionado entre `opm.x + opm.w + 4` e `hora.x − 4`. Se não couber, reduzir o size até 6.
-  - **`-HH:MM`** posicionado em `hora.x + hora.w + 4`, mesmo `y` da linha.
-- Fallback: se o RE não for encontrado (escala em formato atípico), tentar por nome (comparação case-insensitive de sobrenome). Se ainda falhar, logar em `console.warn` e seguir sem estampar aquele ausente (nunca quebrar o envio).
-
-### 3. Cálculo da duração
-Utilitário local `calcHoras(cellText)`:
-- Normaliza `H`/`h` → `:`, remove espaços.
-- Se casar `(\d{1,2}):(\d{2}).*(\d{1,2}):(\d{2})` → diff em minutos (com wrap de meia-noite).
-- Se casar só `(\d{1,2}):(\d{2})` → usa direto.
-- Retorna string `-HH:MM`.
-
-### 4. Sem impacto no relatório
-O relatório interno (`relatorio-template.ts`) já mostra "AUSENTE" na tabela de equipe — nada muda ali.
-
-## Escopo dos arquivos
-
-- `src/lib/pdf/merge-with-escala.server.ts` — nova assinatura + estampagem.
-- `src/lib/relatorio.functions.ts` — dois call-sites passam `ausentes`.
-
-## Riscos e mitigação
-
-- **Formato variável da escala**: usa o RE como âncora (único e estável). Fallback por nome + log silencioso se falhar; envio nunca é bloqueado.
-- **Sobreposição visual**: o texto vermelho é desenhado por cima sem apagar o original; se preferir mascarar, avaliamos numa segunda iteração.
+## Segurança
+- Server-side: `assertAdmin` em todas as fns.
+- Bloqueio do "último administrador" para evitar lockout.
+- Auto-ações destrutivas bloqueadas.
+- Auditoria completa com IP/User-Agent (já implementada em `logAdminAction`).

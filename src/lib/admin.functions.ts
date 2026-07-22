@@ -28,7 +28,12 @@ type AdminAcao =
   | "exportar_excel"
   | "exportar_csv"
   | "regerar_pdf"
-  | "excluir_relatorio";
+  | "excluir_relatorio"
+  | "criar_usuario"
+  | "promover_admin"
+  | "revogar_admin"
+  | "excluir_usuario"
+  | "resetar_senha";
 
 async function logAdminAction(input: {
   adminId: string;
@@ -715,4 +720,179 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
     });
 
     return { ok: true, codigo_relatorio: rel.codigo_relatorio };
+  });
+
+// ============= Gestão de usuários administradores =============
+
+async function countAdmins(): Promise<number> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { count, error } = await supabaseAdmin
+    .from("user_roles")
+    .select("*", { count: "exact", head: true })
+    .eq("role", "administrador");
+  if (error) throw new Error(error.message);
+  return count ?? 0;
+}
+
+function gerarSenhaAleatoria(len = 14): string {
+  const chars = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+  const buf = new Uint8Array(len);
+  crypto.getRandomValues(buf);
+  let out = "";
+  for (let i = 0; i < len; i++) out += chars[buf[i] % chars.length];
+  return out;
+}
+
+const criarUsuarioSchema = z.object({
+  email: z.string().trim().email().max(255),
+  senha: z.string().min(8).max(72),
+  nome: z.string().trim().min(1).max(120),
+  re: z.string().trim().min(1).max(20),
+  posto_graduacao: z.string().trim().min(1).max(40),
+  unidade: z.string().trim().max(120).optional().default(""),
+  administrador: z.boolean().optional().default(true),
+});
+
+export const criarUsuarioAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => criarUsuarioSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    const { data: created, error: cErr } = await supabaseAdmin.auth.admin.createUser({
+      email: data.email,
+      password: data.senha,
+      email_confirm: true,
+      user_metadata: {
+        nome: data.nome,
+        re: data.re,
+        posto_graduacao: data.posto_graduacao,
+        unidade: data.unidade ?? "",
+      },
+    });
+    if (cErr || !created?.user) throw new Error(cErr?.message ?? "Falha ao criar usuário");
+    const newId = created.user.id;
+
+    // O trigger handle_new_user cria profile + role 'usuario'.
+    // Garante os dados do profile (idempotente) e ajusta a role.
+    await supabaseAdmin.from("profiles").upsert({
+      id: newId,
+      nome: data.nome,
+      re: data.re,
+      posto_graduacao: data.posto_graduacao,
+      unidade: data.unidade ?? "",
+      perfil: data.administrador ? "administrador" : "usuario",
+    });
+
+    if (data.administrador) {
+      await supabaseAdmin
+        .from("user_roles")
+        .upsert({ user_id: newId, role: "administrador" }, { onConflict: "user_id,role" });
+    }
+
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "criar_usuario",
+      metadata: { user_id: newId, email: data.email, administrador: data.administrador },
+    });
+
+    return { ok: true, user_id: newId };
+  });
+
+const userIdSchema = z.object({ userId: z.string().uuid() });
+
+export const promoverParaAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => userIdSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("user_roles")
+      .upsert({ user_id: data.userId, role: "administrador" }, { onConflict: "user_id,role" });
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("profiles").update({ perfil: "administrador" }).eq("id", data.userId);
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "promover_admin",
+      metadata: { user_id: data.userId },
+    });
+    return { ok: true };
+  });
+
+export const revogarAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => userIdSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    if (data.userId === context.userId) {
+      throw new Error("Você não pode revogar seu próprio acesso de administrador.");
+    }
+    const total = await countAdmins();
+    if (total <= 1) {
+      throw new Error("Não é possível revogar o último administrador do sistema.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await supabaseAdmin
+      .from("user_roles")
+      .delete()
+      .eq("user_id", data.userId)
+      .eq("role", "administrador");
+    if (error) throw new Error(error.message);
+    await supabaseAdmin.from("profiles").update({ perfil: "usuario" }).eq("id", data.userId);
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "revogar_admin",
+      metadata: { user_id: data.userId },
+    });
+    return { ok: true };
+  });
+
+export const excluirUsuarioAdmin = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => userIdSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    if (data.userId === context.userId) {
+      throw new Error("Você não pode excluir sua própria conta.");
+    }
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    // Se for admin, garante que não é o último
+    const { data: roles } = await supabaseAdmin
+      .from("user_roles")
+      .select("role")
+      .eq("user_id", data.userId);
+    const eraAdmin = (roles ?? []).some((r) => r.role === "administrador");
+    if (eraAdmin) {
+      const total = await countAdmins();
+      if (total <= 1) throw new Error("Não é possível excluir o último administrador do sistema.");
+    }
+    const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
+    if (error) throw new Error(error.message);
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "excluir_usuario",
+      metadata: { user_id: data.userId, era_admin: eraAdmin },
+    });
+    return { ok: true };
+  });
+
+export const resetarSenhaUsuario = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => userIdSchema.parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdmin(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const novaSenha = gerarSenhaAleatoria(14);
+    const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
+      password: novaSenha,
+    });
+    if (error) throw new Error(error.message);
+    await logAdminAction({
+      adminId: context.userId,
+      acao: "resetar_senha",
+      metadata: { user_id: data.userId },
+    });
+    return { ok: true, senha: novaSenha };
   });
