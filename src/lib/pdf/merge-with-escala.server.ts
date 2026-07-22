@@ -355,8 +355,10 @@ async function detectChefeSigBox(
   pageHeight: number,
 ): Promise<{ x: number; y: number; w: number; h: number } | null> {
   try {
+    await ensureDOMMatrix();
     const { getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(escalaBytes);
+
     const lastPage = await pdf.getPage(pdf.numPages);
     const content = await lastPage.getTextContent();
     type Item = { str: string; x: number; y: number; w: number; h: number };
