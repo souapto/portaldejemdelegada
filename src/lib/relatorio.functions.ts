@@ -139,7 +139,26 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     }
     const codigo = codigoData as string;
 
-    // 2. Insert relatorio row
+    // 2. Carrega dados de posse do rascunho (RE responsável, device, histórico de trocas).
+    const { data: posseRow } = await supabaseAdmin
+      .from("relatorio_rascunhos")
+      .select("re_responsavel, nome_responsavel, device_id, historico_posses")
+      .eq("numero_escala", values.numero_escala)
+      .maybeSingle();
+    const posse = posseRow as {
+      re_responsavel?: string | null;
+      nome_responsavel?: string | null;
+      device_id?: string | null;
+      historico_posses?: unknown;
+    } | null;
+    const historicoArr = Array.isArray(posse?.historico_posses)
+      ? (posse?.historico_posses as unknown[])
+      : [];
+    const trocouDeDispositivo = historicoArr.some(
+      (e) => typeof e === "object" && e !== null && (e as { tipo?: string }).tipo === "posse_trocada",
+    );
+
+    // 3. Insert relatorio row
     const { data: insertedRel, error: relErr } = await supabaseAdmin
       .from("relatorios")
       .insert({
@@ -167,6 +186,11 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         chefe_escala_nome: values.chefe_escala_nome,
         usuario_id: null,
         enviado_em: enviadoEm,
+        re_responsavel: posse?.re_responsavel ?? null,
+        nome_responsavel: posse?.nome_responsavel ?? null,
+        device_id: posse?.device_id ?? null,
+        historico_posses: historicoArr as never,
+        trocou_de_dispositivo: trocouDeDispositivo,
       })
       .select("protocolo")
       .single();

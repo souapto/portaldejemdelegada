@@ -24,7 +24,9 @@ import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
-import { carregarRascunho, salvarRascunho, descartarRascunho } from "@/lib/rascunho.functions";
+import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho } from "@/lib/rascunho.functions";
+import { getDeviceId } from "@/lib/device-id";
+import { AlertTriangle, ShieldCheck } from "lucide-react";
 
 import {
   defaultRelatorio,
@@ -128,7 +130,9 @@ function NovoRelatorio() {
   const navigate = useNavigate();
   const [started, setStarted] = useState(false);
   const [escalaId, setEscalaId] = useState("");
+  const [reResponsavel, setReResponsavel] = useState("");
   const [escalaError, setEscalaError] = useState<string | null>(null);
+  const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
   const [submitting, setSubmitting] = useState(false);
@@ -139,10 +143,13 @@ function NovoRelatorio() {
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
+  const [posseAviso, setPosseAviso] = useState<string | null>(null);
+  const deviceId = useMemo(() => getDeviceId(), []);
 
-  const carregarRascunhoFn = useServerFn(carregarRascunho);
+  // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
   const salvarRascunhoFn = useServerFn(salvarRascunho);
   const descartarRascunhoFn = useServerFn(descartarRascunho);
+  const iniciarPosseFn = useServerFn(iniciarOuAssumirRascunho);
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
@@ -152,10 +159,13 @@ function NovoRelatorio() {
     }
     form.reset(defaultRelatorio);
     setEscalaId("");
+    setReResponsavel("");
+    setReError(null);
     setEscalaError(null);
     setStep(0);
     setMaxReached(0);
     setSugestoesEscala([]);
+    setPosseAviso(null);
     setStarted(false);
     setConfirmCancel(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
@@ -180,8 +190,10 @@ function NovoRelatorio() {
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
+    setReResponsavel("");
     setStep(0);
     setMaxReached(0);
+    setPosseAviso(null);
     setAskContinue(false);
   }
 
@@ -248,47 +260,82 @@ function NovoRelatorio() {
   }
 
 
-  async function tentarRestaurarDaNuvem(numeroEscala: string): Promise<boolean> {
+  /**
+   * Chama a função de posse no servidor. Retorna true se pode prosseguir com
+   * o preenchimento. Se posse foi trocada, injeta o payload já limpo (sem
+   * assinaturas) e volta o passo para 0.
+   */
+  async function reivindicarPosse(numeroEscala: string, re: string): Promise<boolean> {
     try {
       setRestaurandoNuvem(true);
-      const { rascunho } = await carregarRascunhoFn({
-        data: { numero_escala: numeroEscala },
+      const resp = await iniciarPosseFn({
+        data: { numero_escala: numeroEscala, re, device_id: deviceId },
       });
-      if (!rascunho) return false;
-      const payload = { ...defaultRelatorio, ...(rascunho.payload as Partial<RelatorioFormData>) };
-      payload.numero_escala = numeroEscala;
-      form.reset(payload);
-      const etapa = Math.min(Math.max(0, rascunho.etapa ?? 0), STEP_LABELS.length - 1);
-      setStep(etapa);
-      setMaxReached(etapa);
-      setStarted(true);
-      setAskContinue(false);
-      const quando = rascunho.atualizado_em
-        ? new Date(rascunho.atualizado_em).toLocaleString("pt-BR")
-        : "";
-      toast.success(
-        quando
-          ? `Rascunho recuperado da nuvem (atualizado em ${quando})`
-          : "Rascunho recuperado da nuvem",
-      );
+      if (resp.status === "novo") {
+        setPosseAviso(null);
+        return true;
+      }
+      if (resp.status === "retomado" && resp.rascunho) {
+        const payload = { ...defaultRelatorio, ...(resp.rascunho.payload as Partial<RelatorioFormData>) };
+        payload.numero_escala = numeroEscala;
+        form.reset(payload);
+        const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
+        setStep(etapa);
+        setMaxReached(etapa);
+        setStarted(true);
+        setAskContinue(false);
+        setPosseAviso(null);
+        const quando = resp.rascunho.atualizado_em
+          ? new Date(resp.rascunho.atualizado_em).toLocaleString("pt-BR")
+          : "";
+        toast.success(quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado");
+        return false; // já entrou no fluxo, não precisa continuar handleStart
+      }
+      if (resp.status === "posse_trocada" && resp.rascunho) {
+        const payload = { ...defaultRelatorio, ...(resp.rascunho.payload as Partial<RelatorioFormData>) };
+        payload.numero_escala = numeroEscala;
+        form.reset(payload);
+        // Assinaturas foram limpas → volta para o começo da coleta.
+        setStep(0);
+        setMaxReached(0);
+        setStarted(true);
+        setAskContinue(false);
+        const reAnt = (resp as { re_anterior?: string | null }).re_anterior || "outro RE";
+        setPosseAviso(
+          `Posse assumida por este aparelho. As assinaturas coletadas anteriormente (por ${reAnt}) foram apagadas e precisarão ser refeitas aqui. Isto ficou registrado para o administrador.`,
+        );
+        toast.warning("Posse trocada — assinaturas foram apagadas e devem ser refeitas neste aparelho.", { duration: 8000 });
+        return false;
+      }
       return true;
-    } catch {
+    } catch (err) {
+      toast.error((err as Error).message);
       return false;
     } finally {
       setRestaurandoNuvem(false);
     }
   }
 
+  function validarEntradaInicial(): { ok: true; v: string; re: string } | { ok: false } {
+    const v = escalaId.trim();
+    const re = reResponsavel.trim();
+    let ok = true;
+    if (!re) { setReError("Informe seu RE (ex.: 201422-0) para iniciar."); ok = false; } else { setReError(null); }
+    if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); ok = false; } else { setEscalaError(null); }
+    if (!ok) return { ok: false };
+    return { ok: true, v, re };
+  }
+
   async function handleStart(e: React.FormEvent) {
     e.preventDefault();
-    const v = escalaId.trim();
-    if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
-    setEscalaError(null);
+    const parsed = validarEntradaInicial();
+    if (!parsed.ok) return;
+    const { v, re } = parsed;
     form.setValue("numero_escala", v, { shouldValidate: false });
 
-    // 1. Tenta recuperar rascunho salvo na nuvem para este ID.
-    const restaurado = await tentarRestaurarDaNuvem(v);
-    if (restaurado) return;
+    // 1. Reivindica posse (verifica se já foi enviada, cria/retoma/troca).
+    const seguir = await reivindicarPosse(v, re);
+    if (!seguir) return;
 
     setBaixandoEscala(true);
     try {
@@ -326,12 +373,12 @@ function NovoRelatorio() {
   }
 
   async function pularDownload() {
-    const v = escalaId.trim();
-    if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); return; }
-    setEscalaError(null);
+    const parsed = validarEntradaInicial();
+    if (!parsed.ok) return;
+    const { v, re } = parsed;
     form.setValue("numero_escala", v, { shouldValidate: false });
-    const restaurado = await tentarRestaurarDaNuvem(v);
-    if (restaurado) return;
+    const seguir = await reivindicarPosse(v, re);
+    if (!seguir) return;
     setStarted(true);
   }
 
@@ -355,12 +402,14 @@ function NovoRelatorio() {
             numero_escala: numeroEscala,
             payload: stripped as unknown as Record<string, unknown>,
             etapa: step,
+            device_id: deviceId,
+            re: reResponsavel.trim() || undefined,
           },
         }).catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
       }
     }, 1500);
     return () => clearTimeout(t);
-  }, [watched, started, step, salvarRascunhoFn]);
+  }, [watched, started, step, salvarRascunhoFn, deviceId, reResponsavel]);
 
   // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
   useEffect(() => {
@@ -525,29 +574,41 @@ function NovoRelatorio() {
                 Iniciar Relatório de Serviço
               </h1>
               <p className="text-sm text-muted-foreground mt-2">
-                Digite o ID da sua escala. Se você já tinha começado a preencher, o rascunho salvo na nuvem será recuperado automaticamente na etapa em que parou — mesmo em outro dispositivo.
+                Informe seu <strong>RE</strong> e o <strong>ID da escala</strong>. O RE identifica quem é o responsável por este preenchimento. Se você já havia começado no mesmo aparelho, o rascunho é retomado automaticamente.
               </p>
             </div>
             <Card>
               <CardContent className="pt-6">
                 <form onSubmit={handleStart} className="space-y-4">
                   <div className="space-y-1.5">
+                    <Label htmlFor="re-responsavel">Seu RE (responsável pelo preenchimento)</Label>
+                    <Input
+                      id="re-responsavel"
+                      autoFocus
+                      value={reResponsavel}
+                      onChange={(ev) => setReResponsavel(ev.target.value)}
+                      placeholder="Ex.: 201422-0"
+                      autoComplete="off"
+                      disabled={baixandoEscala || restaurandoNuvem}
+                    />
+                    {reError && <p className="text-xs text-destructive">{reError}</p>}
+                  </div>
+                  <div className="space-y-1.5">
                     <Label htmlFor="escala-id">ID da Escala</Label>
                     <Input
                       id="escala-id"
-                      autoFocus
                       value={escalaId}
                       onChange={(ev) => setEscalaId(ev.target.value)}
                       placeholder="Ex.: 8585337"
                       inputMode="numeric"
                       autoComplete="off"
-                      disabled={baixandoEscala}
+                      disabled={baixandoEscala || restaurandoNuvem}
                     />
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
-                  <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim()}>
+                  <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim() || !reResponsavel.trim()}>
                     {restaurandoNuvem ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando rascunho na nuvem…</>
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando posse na nuvem…</>
                     ) : baixandoEscala ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Buscando escala…</>
                     ) : (
@@ -557,7 +618,7 @@ function NovoRelatorio() {
                   <button
                     type="button"
                     onClick={pularDownload}
-                    disabled={baixandoEscala}
+                    disabled={baixandoEscala || restaurandoNuvem}
                     className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
                   >
                     Continuar sem baixar
@@ -568,10 +629,16 @@ function NovoRelatorio() {
           </div>
         ) : (
           <>
+            <ResponsavelBanner
+              re={reResponsavel}
+              sugestoes={sugestoesEscala}
+              posseAviso={posseAviso}
+              onDismissAviso={() => setPosseAviso(null)}
+            />
             <div className="mb-6">
               <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
               <p className="text-sm text-muted-foreground mt-1">
-                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — se cair a internet ou fechar o navegador, digite o mesmo ID da escala para voltar aqui.
+                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
               </p>
             </div>
 

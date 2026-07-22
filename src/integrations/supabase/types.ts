@@ -395,23 +395,38 @@ export type Database = {
         Row: {
           atualizado_em: string
           criado_em: string
+          device_id: string | null
           etapa: number
+          historico_posses: Json
+          iniciado_em: string | null
+          nome_responsavel: string | null
           numero_escala: string
           payload: Json
+          re_responsavel: string | null
         }
         Insert: {
           atualizado_em?: string
           criado_em?: string
+          device_id?: string | null
           etapa?: number
+          historico_posses?: Json
+          iniciado_em?: string | null
+          nome_responsavel?: string | null
           numero_escala: string
           payload: Json
+          re_responsavel?: string | null
         }
         Update: {
           atualizado_em?: string
           criado_em?: string
+          device_id?: string | null
           etapa?: number
+          historico_posses?: Json
+          iniciado_em?: string | null
+          nome_responsavel?: string | null
           numero_escala?: string
           payload?: Json
+          re_responsavel?: string | null
         }
         Relationships: []
       }
@@ -426,13 +441,16 @@ export type Database = {
           criado_em: string
           data_servico: string | null
           dejem_subtipo: string | null
+          device_id: string | null
           enviado_em: string
           historico: string | null
+          historico_posses: Json
           hora_inicio: string | null
           hora_termino: string | null
           id: string
           livro_id: string | null
           mapa_forca: string | null
+          nome_responsavel: string | null
           numero_escala: string | null
           observacoes: string | null
           oficiais: number | null
@@ -441,8 +459,10 @@ export type Database = {
           processo_sei: string | null
           protocolo: string
           protocolo_resultado: string | null
+          re_responsavel: string | null
           tipo_servico: string | null
           total_efetivo: number | null
+          trocou_de_dispositivo: boolean
           usuario_id: string | null
           viaturas_2_rodas: number | null
           viaturas_4_rodas: number | null
@@ -457,13 +477,16 @@ export type Database = {
           criado_em?: string
           data_servico?: string | null
           dejem_subtipo?: string | null
+          device_id?: string | null
           enviado_em?: string
           historico?: string | null
+          historico_posses?: Json
           hora_inicio?: string | null
           hora_termino?: string | null
           id?: string
           livro_id?: string | null
           mapa_forca?: string | null
+          nome_responsavel?: string | null
           numero_escala?: string | null
           observacoes?: string | null
           oficiais?: number | null
@@ -472,8 +495,10 @@ export type Database = {
           processo_sei?: string | null
           protocolo?: string
           protocolo_resultado?: string | null
+          re_responsavel?: string | null
           tipo_servico?: string | null
           total_efetivo?: number | null
+          trocou_de_dispositivo?: boolean
           usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
@@ -488,13 +513,16 @@ export type Database = {
           criado_em?: string
           data_servico?: string | null
           dejem_subtipo?: string | null
+          device_id?: string | null
           enviado_em?: string
           historico?: string | null
+          historico_posses?: Json
           hora_inicio?: string | null
           hora_termino?: string | null
           id?: string
           livro_id?: string | null
           mapa_forca?: string | null
+          nome_responsavel?: string | null
           numero_escala?: string | null
           observacoes?: string | null
           oficiais?: number | null
@@ -503,8 +531,10 @@ export type Database = {
           processo_sei?: string | null
           protocolo?: string
           protocolo_resultado?: string | null
+          re_responsavel?: string | null
           tipo_servico?: string | null
           total_efetivo?: number | null
+          trocou_de_dispositivo?: boolean
           usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
