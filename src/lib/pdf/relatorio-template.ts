@@ -438,13 +438,14 @@ function drawHistorico(ctx: Ctx) {
 
   const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
   const lineH = 12;
-  const minLines = Math.max(bodyLines.length, 6);
-  const bodyH = minLines * lineH + 6;
+  const MAX_LINES = 12; // caixa fixa — texto é limitado no formulário
+  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const bodyH = MAX_LINES * lineH + 6;
   ensureSpace(ctx, bodyH);
   y = ctx.y - bodyH;
   rect(ctx.page, MARGIN, y, CONTENT_W, bodyH);
-  for (let i = 0; i < bodyLines.length; i++) {
-    ctx.page.drawText(safe(bodyLines[i]), {
+  for (let i = 0; i < shownLines.length; i++) {
+    ctx.page.drawText(safe(shownLines[i]), {
       x: MARGIN + 3,
       y: y + bodyH - 4 - (i + 1) * lineH + 3,
       font: ctx.font,
