@@ -490,6 +490,36 @@ function NovoRelatorio() {
     } catch { /* ignore */ }
   }, [step, maxReached, started]);
 
+  // Polling anti-fraude: detecta se outro aparelho assumiu esta escala.
+  useEffect(() => {
+    if (!started) return;
+    const numeroEscala = (form.getValues("numero_escala") || "").trim();
+    if (!numeroEscala) return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const resp = await verificarPosseFn({ data: { numero_escala: numeroEscala } });
+        if (cancelled) return;
+        if (resp.enviado) {
+          // Enviada por outro fluxo; sai.
+          setPosseTomada({ re: null, em: new Date().toISOString() });
+          return;
+        }
+        if (resp.device_id && resp.device_id !== deviceId) {
+          setPosseTomada({
+            re: resp.re_responsavel ?? null,
+            em: resp.ultima_troca?.em ?? null,
+          });
+        }
+      } catch { /* offline: ignora */ }
+    };
+    check();
+    const id = setInterval(check, 10000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [started, deviceId, verificarPosseFn, form]);
+
+
+
   const oficiais = Number(form.watch("oficiais")) || 0;
   const pracas = Number(form.watch("pracas")) || 0;
   const totalEfetivo = oficiais + pracas;
