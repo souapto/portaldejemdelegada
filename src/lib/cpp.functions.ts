@@ -119,7 +119,14 @@ export const atualizarCpp = createServerFn({ method: "POST" })
     if (e0) throw new Error(e0.message);
     if (!atual) throw new Error("Item não encontrado");
 
-    const patch: Record<string, unknown> = {
+    const patch: {
+      nome: string;
+      hora_inicio: string;
+      hora_fim: string;
+      pdf_path?: string;
+      pdf_nome?: string;
+      tamanho_bytes?: number;
+    } = {
       nome: data.nome,
       hora_inicio: data.hora_inicio,
       hora_fim: data.hora_fim,
