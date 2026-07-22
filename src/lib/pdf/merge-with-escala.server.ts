@@ -89,45 +89,66 @@ async function stampAusentes(
 
     const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
 
+    // Agrupa os itens de cada página em LINHAS por proximidade vertical.
+    // A `unpdf` costuma fatiar uma mesma célula em vários itens (ex.: RE
+    // "152083-1" chega como "152083" + "-" + "1"), então precisamos casar o
+    // RE contra o texto CONCATENADO da linha, não item a item.
+    type Row = { y: number; items: TextItem[]; text: string; digits: string };
+    const rowsByPage: Row[][] = pagesItems.map((items) => {
+      const sorted = [...items].sort((a, b) => b.y - a.y);
+      const rows: Row[] = [];
+      for (const it of sorted) {
+        const row = rows.find((r) => Math.abs(r.y - it.y) < 4);
+        if (row) row.items.push(it);
+        else rows.push({ y: it.y, items: [it], text: "", digits: "" });
+      }
+      for (const r of rows) {
+        r.items.sort((a, b) => a.x - b.x);
+        r.text = r.items.map((i) => i.str).join(" ");
+        r.digits = r.text.replace(/\D/g, "");
+      }
+      return rows;
+    });
+
     for (const ausente of ausentes) {
       const targetRe = normalizeRe(ausente.re);
       const lastName = (ausente.nome || "").trim().split(/\s+/).pop()?.toUpperCase() ?? "";
       let found: { pageIdx: number; row: TextItem[]; reItem: TextItem } | null = null;
 
-      // Percorre TODAS as ocorrências do RE e escolhe a que faz parte da
-      // linha da tabela (isto é, tem um horário "HH:MM" e um OPM na mesma
-      // altura). Isso evita cair em citações do RE em cabeçalhos como
-      // "OPM Responsável" ou "Chefe de Escala".
-      for (let pi = 0; pi < pagesItems.length && !found; pi++) {
-        const items = pagesItems[pi];
-        const candidatos: TextItem[] = [];
-        for (const it of items) {
-          const same =
-            (targetRe && normalizeRe(it.str) === targetRe) ||
-            (lastName && it.str.toUpperCase().includes(lastName));
-          if (same) candidatos.push(it);
-        }
-        // Prioriza candidatos cuja linha (mesma y) contenha um horário.
-        candidatos.sort((a, b) => b.y - a.y); // mais alto na página primeiro
-        for (const cand of candidatos) {
-          const row = items
-            .filter((it) => Math.abs(it.y - cand.y) < 3)
-            .sort((a, b) => a.x - b.x);
-          const temHora = row.some((it) => horaRegex.test(it.str));
-          if (temHora) {
-            found = { pageIdx: pi, row, reItem: cand };
-            break;
-          }
-        }
-        // Fallback: se nenhum candidato bater com horário, usa o primeiro.
-        if (!found && candidatos.length > 0) {
-          const cand = candidatos[0];
-          const row = items
-            .filter((it) => Math.abs(it.y - cand.y) < 3)
-            .sort((a, b) => a.x - b.x);
-          found = { pageIdx: pi, row, reItem: cand };
+      // 1) Casa pelo RE dentro da linha inteira (dígitos concatenados).
+      //    Prioriza linhas que contenham um horário HH:MM (linhas da tabela).
+      for (let pi = 0; pi < rowsByPage.length && !found; pi++) {
+        const candidatos = rowsByPage[pi].filter((r) => {
+          if (!targetRe) return false;
+          return r.digits.includes(targetRe);
+        });
+        const comHora = candidatos.find((r) => r.items.some((it) => horaRegex.test(it.str)));
+        const escolhido = comHora ?? candidatos[0];
+        if (escolhido) {
+          const reItem =
+            escolhido.items.find((it) => normalizeRe(it.str).includes(targetRe)) ??
+            escolhido.items[0];
+          found = { pageIdx: pi, row: escolhido.items, reItem };
         }
       }
+
+      // 2) Fallback pelo sobrenome (último nome), somente em linhas com horário.
+      if (!found && lastName) {
+        for (let pi = 0; pi < rowsByPage.length && !found; pi++) {
+          const cand = rowsByPage[pi].find(
+            (r) =>
+              r.text.toUpperCase().includes(lastName) &&
+              r.items.some((it) => horaRegex.test(it.str)),
+          );
+          if (cand) {
+            const reItem =
+              cand.items.find((it) => it.str.toUpperCase().includes(lastName)) ??
+              cand.items[0];
+            found = { pageIdx: pi, row: cand.items, reItem };
+          }
+        }
+      }
+
 
       if (!found) {
         console.warn("[stampAusentes] linha não localizada", ausente);
