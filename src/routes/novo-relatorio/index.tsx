@@ -436,6 +436,7 @@ function NovoRelatorio() {
           ? new Date(resp.rascunho.atualizado_em).toLocaleString("pt-BR")
           : "";
         toast.success(quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado");
+        void carregarSugestoesEscala(numeroEscala);
         return false; // já entrou no fluxo, não precisa continuar handleStart
       }
       if (resp.status === "posse_trocada" && resp.rascunho) {
