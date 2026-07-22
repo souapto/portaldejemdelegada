@@ -390,6 +390,28 @@ function NovoRelatorio() {
    * o preenchimento. Se posse foi trocada, injeta o payload já limpo (sem
    * assinaturas) e volta o passo para 0.
    */
+  async function carregarSugestoesEscala(codigo: string) {
+    try {
+      const extrai = await extrairFn({ data: { codigo } }).catch(() => ({ policiais: [], comandante: null }));
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      setSugestoesEscala(lista);
+    } catch {
+      // silencioso — sugestões são opcionais
+    }
+  }
+
   async function reivindicarPosse(numeroEscala: string, re: string): Promise<boolean> {
     try {
       setRestaurandoNuvem(true);
@@ -414,6 +436,7 @@ function NovoRelatorio() {
           ? new Date(resp.rascunho.atualizado_em).toLocaleString("pt-BR")
           : "";
         toast.success(quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado");
+        void carregarSugestoesEscala(numeroEscala);
         return false; // já entrou no fluxo, não precisa continuar handleStart
       }
       if (resp.status === "posse_trocada" && resp.rascunho) {
@@ -430,6 +453,7 @@ function NovoRelatorio() {
           `Posse assumida por este aparelho. As assinaturas coletadas anteriormente (por ${reAnt}) foram apagadas e precisarão ser refeitas aqui. Isto ficou registrado para o administrador.`,
         );
         toast.warning("Posse trocada — assinaturas foram apagadas e devem ser refeitas neste aparelho.", { duration: 8000 });
+        void carregarSugestoesEscala(numeroEscala);
         return false;
       }
       return true;
