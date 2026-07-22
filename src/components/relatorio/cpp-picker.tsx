@@ -42,9 +42,13 @@ function fmtHora(v: string) {
 export function CppPickerButton({
   atual,
   onEscolher,
+  viewerOnly = false,
+  label = "CPP",
 }: {
   atual: CppEscolhido | null;
-  onEscolher: (cpp: CppEscolhido) => void;
+  onEscolher?: (cpp: CppEscolhido) => void;
+  viewerOnly?: boolean;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
@@ -94,7 +98,7 @@ export function CppPickerButton({
 
   function usar() {
     if (!itemSel || !grupo) return;
-    onEscolher({ id: itemSel.id, nome: itemSel.nome, grupo });
+    onEscolher?.({ id: itemSel.id, nome: itemSel.nome, grupo });
     toast.success(`CPP "${itemSel.nome}" selecionado — será usado em Distribuição.`);
     setOpen(false);
     reset();
@@ -113,7 +117,7 @@ export function CppPickerButton({
         className="gap-1.5"
       >
         <BookOpen className="h-4 w-4" />
-        <span>CPP</span>
+        <span>{label}</span>
         {atual && (
           <Badge variant="secondary" className="ml-1 max-w-[10rem] truncate">
             {atual.nome}
@@ -288,9 +292,11 @@ export function CppPickerButton({
                   )}
                   Baixar PDF
                 </Button>
-                <Button type="button" onClick={usar} className="w-full">
-                  <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
-                </Button>
+                {!viewerOnly && (
+                  <Button type="button" onClick={usar} className="w-full">
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
+                  </Button>
+                )}
               </div>
             </div>
           )}
