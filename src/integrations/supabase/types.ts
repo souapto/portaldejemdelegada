@@ -129,6 +129,36 @@ export type Database = {
         }
         Relationships: []
       }
+      cpp_locais: {
+        Row: {
+          ativo: boolean
+          atualizado_em: string
+          criado_em: string
+          grupo: string
+          id: string
+          nome: string
+          ordem: number
+        }
+        Insert: {
+          ativo?: boolean
+          atualizado_em?: string
+          criado_em?: string
+          grupo: string
+          id?: string
+          nome: string
+          ordem?: number
+        }
+        Update: {
+          ativo?: boolean
+          atualizado_em?: string
+          criado_em?: string
+          grupo?: string
+          id?: string
+          nome?: string
+          ordem?: number
+        }
+        Relationships: []
+      }
       dejem_subtipos: {
         Row: {
           ativo: boolean
