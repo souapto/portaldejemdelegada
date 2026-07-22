@@ -1087,23 +1087,44 @@ function NovoRelatorio() {
       <main className={`max-w-4xl mx-auto px-4 py-6 sm:py-10 ${started ? "pb-24 sm:pb-10" : ""}`}>
         {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
-          <div className="max-w-md mx-auto mt-6 sm:mt-16">
-            <div className="mb-4 flex justify-center">
+          <div className="relative max-w-md mx-auto mt-2 sm:mt-10">
+            {/* Ambient glow */}
+            <div
+              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[120%] opacity-70"
+              style={{ background: "var(--gradient-glow)" }}
+              aria-hidden
+            />
+
+            <div className="relative mb-6 flex justify-center">
               <TutorialButton />
             </div>
-            <div className="mb-6 text-center">
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
-                Iniciar Relatório de Serviço
+
+            <div className="relative mb-6 text-center">
+              <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-elevated shadow-elegant ring-1 ring-border/60">
+                <img src={logo7bc.url} alt="7º BC" className="h-12 w-12 object-contain" />
+              </div>
+              <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
+                Relatório de <span className="text-gradient">Serviço</span>
               </h1>
-              <p className="text-sm text-muted-foreground mt-2">
-                Informe seu <strong>RE</strong> e o <strong>ID da escala</strong>. O RE identifica quem é o responsável por este preenchimento. Se você já havia começado no mesmo aparelho, o rascunho é retomado automaticamente.
+              <p className="text-sm text-muted-foreground mt-3 leading-relaxed px-2">
+                Informe seu <strong className="text-foreground">RE</strong> e o{" "}
+                <strong className="text-foreground">ID da escala</strong> para iniciar. Se você já
+                começou neste aparelho, o rascunho é retomado automaticamente.
               </p>
             </div>
-            <Card>
+
+            <Card variant="elevated" className="relative overflow-hidden">
+              <div
+                className="pointer-events-none absolute inset-x-0 top-0 h-px"
+                style={{ background: "var(--gradient-primary)" }}
+                aria-hidden
+              />
               <CardContent className="pt-6">
                 <form onSubmit={handleStart} className="space-y-4">
                   <div className="space-y-1.5">
-                    <Label htmlFor="re-responsavel">Seu RE (responsável pelo preenchimento)</Label>
+                    <Label htmlFor="re-responsavel" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      Seu RE (responsável)
+                    </Label>
                     <Input
                       id="re-responsavel"
                       autoFocus
@@ -1113,6 +1134,7 @@ function NovoRelatorio() {
                       autoComplete="off"
                       list="re-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
+                      className="h-11"
                     />
                     {reHistorico.length > 0 && (
                       <datalist id="re-historico">
@@ -1120,13 +1142,13 @@ function NovoRelatorio() {
                       </datalist>
                     )}
                     {reHistorico.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-1">
+                      <div className="flex flex-wrap gap-1.5 pt-1.5">
                         {reHistorico.slice(0, 3).map((r) => (
                           <button
                             key={r}
                             type="button"
                             onClick={() => setReResponsavel(r)}
-                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                            className="text-xs px-2.5 py-1 rounded-full border border-border bg-muted/50 hover:bg-primary/10 hover:border-primary/40 hover:text-primary transition-colors"
                           >
                             {r}
                           </button>
@@ -1136,7 +1158,9 @@ function NovoRelatorio() {
                     {reError && <p className="text-xs text-destructive">{reError}</p>}
                   </div>
                   <div className="space-y-1.5">
-                    <Label htmlFor="escala-id">ID da Escala</Label>
+                    <Label htmlFor="escala-id" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                      ID da Escala
+                    </Label>
                     <Input
                       id="escala-id"
                       value={escalaId}
@@ -1146,6 +1170,7 @@ function NovoRelatorio() {
                       autoComplete="off"
                       list="escala-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
+                      className="h-11 font-mono"
                     />
                     {escalaHistorico.length > 0 && (
                       <datalist id="escala-historico">
@@ -1153,13 +1178,13 @@ function NovoRelatorio() {
                       </datalist>
                     )}
                     {escalaHistorico.length > 0 && (
-                      <div className="flex flex-wrap gap-1 pt-1">
+                      <div className="flex flex-wrap gap-1.5 pt-1.5">
                         {escalaHistorico.slice(0, 5).map((r) => (
                           <button
                             key={r}
                             type="button"
                             onClick={() => setEscalaId(r)}
-                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                            className="text-xs px-2.5 py-1 rounded-full border border-border bg-muted/50 hover:bg-primary/10 hover:border-primary/40 hover:text-primary transition-colors font-mono"
                           >
                             {r}
                           </button>
@@ -1168,20 +1193,26 @@ function NovoRelatorio() {
                     )}
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
-                  <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim() || !reResponsavel.trim()}>
+                  <Button
+                    type="submit"
+                    variant="hero"
+                    size="lg"
+                    className="w-full mt-2"
+                    disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim() || !reResponsavel.trim()}
+                  >
                     {restaurandoNuvem ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando posse na nuvem…</>
+                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Verificando posse…</>
                     ) : baixandoEscala ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Buscando escala…</>
                     ) : (
-                      <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-2" /></>
+                      <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-1" /></>
                     )}
                   </Button>
                   <button
                     type="button"
                     onClick={pularDownload}
                     disabled={baixandoEscala || restaurandoNuvem}
-                    className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2"
+                    className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 pt-1"
                   >
                     Continuar sem baixar
                   </button>

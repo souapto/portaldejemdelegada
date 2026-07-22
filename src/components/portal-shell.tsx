@@ -113,11 +113,11 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
         </Sidebar>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="h-14 flex items-center gap-3 border-b bg-background/95 px-3 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-4">
+          <header className="sticky top-0 z-30 h-14 flex items-center gap-3 border-b border-border/70 glass-panel px-3 sm:px-4">
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <h1 className="truncate text-sm font-semibold sm:text-base">
-                Portal DEJEM/Delegada
+              <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
+                Portal <span className="text-gradient">DEJEM/Delegada</span>
               </h1>
               {data?.isAdmin ? (
                 <Badge variant="secondary" className="hidden sm:inline-flex">
