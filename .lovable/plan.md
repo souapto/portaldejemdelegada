@@ -1,73 +1,46 @@
-# Painel de Estatísticas — versão robusta
+## Novo menu "CPP" no painel do administrador
 
-Hoje o painel mostra apenas 4 KPIs (total, efetivo, viaturas) + 3 gráficos básicos e o mesmo período em todos os cards. Vou transformá-lo num verdadeiro cockpit operacional, com múltiplas dimensões de análise, comparativos e drill-down.
+Criar um bloco **CPP** na home do admin com dois cards: **CPP DEJEM** e **CPP DELEGADA**. Cada card abre uma tela onde o administrador cadastra, edita e exclui itens compostos por: nome, horário (início/fim) e um PDF anexo.
 
-## O que passa a ser exibido
+### Fluxo do usuário
 
-### 1. Barra de filtros aprimorada
-- Filtros atuais (Ano, Mês, Tipo, OPM) + novos:
-  - **Intervalo customizado** (data inicial / final) alternativo ao Ano+Mês
-  - **Subtipo DEJEM** (busca em `dejem_subtipos`)
-  - **Dia da semana** (seg–dom)
-- Botão **"Exportar CSV"** dos dados filtrados
+1. Home admin → novo bloco "CPP" com dois cards (DEJEM, DELEGADA).
+2. Clicar em um card → lista dos CPPs daquele grupo, com botão "Novo CPP".
+3. Formulário (criar/editar): nome (ex.: "Operações"), hora início, hora fim, upload de PDF.
+4. Lista mostra nome, horário formatado ("Operações — 14h00 às 22h00"), botão visualizar PDF (usa `PdfInlineViewer` já existente), botão editar, botão excluir (com confirmação).
 
-### 2. KPIs principais (linha 1 — 6 cards)
-- Total de relatórios *(+variação vs. período anterior equivalente)*
-- Efetivo total *(oficiais/praças)*
-- Viaturas 4R e 2R
-- **Média diária** de relatórios no período
-- **Ticket médio de efetivo** (efetivo ÷ relatórios)
-- **% Delegada vs. DEJEM**
+### Modelagem
 
-### 3. Cards de qualidade/integridade (linha 2 — 4 cards)
-- Relatórios com **data suspeita** (`data_suspeita = true`)
-- Relatórios com **troca de dispositivo** (`trocou_de_dispositivo = true`)
-- Relatórios **regerados** (`pdf_versao > 1`)
-- **Tempo médio** entre `data_servico` e `enviado_em` (atraso de envio)
+Migração criando tabela `cpp_itens`:
+- `grupo` (`'DEJEM' | 'DELEGADA'`)
+- `nome` (text)
+- `hora_inicio`, `hora_fim` (time)
+- `pdf_path` (text — path no bucket)
+- `criado_por` (uuid → auth.users)
+- `criado_em`, `atualizado_em`
+- RLS: só administradores leem/escrevem (`has_role(auth.uid(),'administrador')`).
+- GRANT authenticated + service_role; trigger de `updated_at`.
 
-### 4. Séries temporais (2 gráficos lado a lado)
-- **Volume por mês** (barras empilhadas DEJEM/Delegada) — comparativo com ano anterior sobreposto (linha)
-- **Volume por dia** dentro do mês selecionado (barras) — quando um mês está selecionado
+Novo bucket privado **`cpp_pdfs`** (armazenamento dos PDFs) com policies restritas a administradores. Leitura via URL assinada (mesmo padrão de `escalas`).
 
-### 5. Distribuições (3 cards)
-- **Por tipo de serviço** (pizza DEJEM x Delegada)
-- **Por subtipo DEJEM** (barras horizontais)
-- **Por dia da semana** (barras — seg a dom)
+### Server functions (`src/lib/cpp.functions.ts`)
 
-### 6. Rankings (2 cards lado a lado)
-- **Top 15 OPMs** (barras horizontais, com % do total)
-- **Top 10 usuários** (policiais que mais enviaram) — nome + RE + total
+Todas com `requireSupabaseAuth` + checagem `has_role('administrador')`:
+- `listarCpps({ grupo })`
+- `criarCpp({ grupo, nome, hora_inicio, hora_fim, pdf_base64, pdf_nome })` — grava PDF no bucket via `supabaseAdmin` importado dentro do handler.
+- `atualizarCpp({ id, ...campos, pdf_base64? })` — substitui PDF se enviado.
+- `excluirCpp({ id })` — remove linha e apaga arquivo do bucket.
+- `obterCppPdfUrl({ id })` — retorna URL assinada (10 min).
 
-### 7. Heatmap operacional
-- **Heatmap Dia da semana × Faixa horária** (00–06, 06–12, 12–18, 18–24) baseado em `hora_inicio`, mostrando concentração de escalas
+### Rotas / UI
 
-### 8. Tabela detalhada (rodapé)
-- **Detalhamento por OPM** com colunas: OPM, Total, DEJEM, Delegada, Efetivo, Viaturas 4R, Viaturas 2R, Média efetivo/relatório
-- Ordenável por qualquer coluna; exportável em CSV
+- `src/routes/_authenticated/admin/cpp.index.tsx` — landing com dois cards grandes (DEJEM, DELEGADA), no mesmo estilo dos blocos atuais da home admin.
+- `src/routes/_authenticated/admin/cpp.$grupo.tsx` — lista + diálogo de criar/editar + diálogo de visualização de PDF.
+- Adicionar bloco "CPP" na home admin (`admin/index.tsx`) apontando para `/admin/cpp`.
 
-## Detalhes técnicos
+### Detalhes técnicos
 
-**Backend (`src/lib/admin.functions.ts`)**
-- Ampliar `getAdminEstatisticas` para retornar também: variação vs. período anterior, série diária, distribuição por dia da semana, por subtipo, top usuários, contadores de integridade, atraso médio de envio, heatmap e detalhamento por OPM.
-- Novas RPCs SQL (migration) `SECURITY DEFINER` com `has_role(auth.uid(), 'administrador')`:
-  - `admin_estatisticas_por_dia(_di, _df, _tipo, _opm)`
-  - `admin_estatisticas_por_dow(...)` — dia da semana
-  - `admin_estatisticas_por_subtipo(...)`
-  - `admin_estatisticas_top_usuarios(..., _limit)` — join com `profiles`
-  - `admin_estatisticas_integridade(...)` — devolve contagens de suspeita/troca/regerados + atraso médio
-  - `admin_estatisticas_heatmap(...)` — dow × faixa horária
-  - `admin_estatisticas_detalhe_opm(...)` — agregados por OPM (todos, não só top)
-- Nova server function `exportarEstatisticasCSV` que devolve o detalhamento por OPM como string CSV.
-
-**Frontend (`src/routes/_authenticated/admin/estatisticas.tsx`)**
-- Reescrever com nova estrutura de seções (mantendo a estética atual: Cards `border-border/60`, `font-display`, Recharts).
-- Novos componentes locais: `KpiDelta` (número + seta ▲▼ com variação %), `Heatmap` (grid CSS colorido por intensidade), `RankingBars` (lista com barra proporcional — reaproveitável), `DataTable` simples para o detalhamento OPM.
-- Cálculo do "período anterior equivalente" no cliente a partir dos filtros ativos (chama a mesma server fn com o range deslocado).
-- Todas as consultas via `useQuery` com `queryKey` incluindo filtros; loading skeletons por card em vez de spinner único.
-
-**Sem mudança de dados/negócio** — só leitura agregada; nenhuma alteração em rascunhos, envio ou PDFs.
-
-## Fora do escopo
-- Exportar em PDF/Excel (só CSV nesta iteração)
-- Alertas/agendamento por e-mail
-- Drill-down clicando no gráfico para abrir a lista filtrada de relatórios (pode vir numa próxima fase)
+- Upload: converter File → base64 no cliente, enviar para server function (mesmo padrão já usado para escalas).
+- Visualizador: reutilizar `PdfInlineViewer` dentro de um `Dialog`.
+- Validação: nome obrigatório (máx 80), horários obrigatórios, PDF obrigatório na criação (opcional na edição).
+- Sem alterações no fluxo do usuário comum — recurso 100% administrativo.
