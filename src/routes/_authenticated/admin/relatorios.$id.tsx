@@ -555,3 +555,55 @@ function IntegridadeColetaCard({
     </Card>
   );
 }
+
+function IntegridadePdfCard({
+  relatorio,
+}: {
+  relatorio: {
+    pdf_sha256?: string | null;
+    pdf_versao?: number | null;
+    pdf_regerado_em?: string | null;
+    pdf_regerado_por?: string | null;
+  };
+}) {
+  const sha = relatorio.pdf_sha256 ?? "";
+  const versao = relatorio.pdf_versao ?? 1;
+  const regerado = !!relatorio.pdf_regerado_em && versao > 1;
+  return (
+    <Card className={regerado ? "border-amber-500/50" : undefined}>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          Integridade do PDF
+          {regerado ? (
+            <Badge className="bg-amber-500 hover:bg-amber-500 text-white">
+              Regerado ({versao}ª versão)
+            </Badge>
+          ) : (
+            <Badge variant="secondary">Original</Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <div>
+          <div className="text-xs uppercase text-muted-foreground">SHA-256</div>
+          <div className="font-mono text-[11px] break-all">{sha || "—"}</div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Info label="Versão do PDF" value={String(versao)} />
+          <Info
+            label="Última regeração"
+            value={
+              relatorio.pdf_regerado_em
+                ? new Date(relatorio.pdf_regerado_em).toLocaleString("pt-BR")
+                : "—"
+            }
+          />
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          O hash é recalculado a cada regeração. Se o SHA-256 do arquivo baixado bater com este
+          valor, o PDF não foi alterado após a geração.
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
