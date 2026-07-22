@@ -229,18 +229,58 @@ export const step7Schema = z.object({
     .min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
 });
 
-export const stepMapaSchema = z.object({
-  mapa_forca: z
-    .string()
-    .trim()
-    .min(1, "Informe o número do MAPA FORÇA SICOORDOP")
-    .regex(/^\d+$/, "Apenas números"),
-  protocolo_resultado: z
-    .string()
-    .trim()
-    .min(1, "Informe o número do PROTOCOLO DE RESULTADO")
-    .regex(/^\d+$/, "Apenas números"),
-});
+export const SICOORDOP_JUSTIFICATIVA_MIN = 10;
+
+export const stepMapaSchema = z
+  .object({
+    sicoordop_indisponivel: z.boolean().optional().default(false),
+    mapa_forca: z
+      .string()
+      .trim()
+      .max(15, "Máximo 15 dígitos")
+      .regex(/^\d*$/, "Apenas números")
+      .optional()
+      .default(""),
+    protocolo_resultado: z
+      .string()
+      .trim()
+      .max(15, "Máximo 15 dígitos")
+      .regex(/^\d*$/, "Apenas números")
+      .optional()
+      .default(""),
+    observacoes: z
+      .string()
+      .trim()
+      .max(OBSERVACOES_MAX, `Máximo ${OBSERVACOES_MAX} caracteres`)
+      .optional()
+      .default(""),
+  })
+  .superRefine((v, ctx) => {
+    if (v.sicoordop_indisponivel) {
+      if ((v.observacoes ?? "").trim().length < SICOORDOP_JUSTIFICATIVA_MIN) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["observacoes"],
+          message: `Volte à Etapa 5 (Observações) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+        });
+      }
+      return;
+    }
+    if (!v.mapa_forca || !/^\d+$/.test(v.mapa_forca)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["mapa_forca"],
+        message: "Informe o número do MAPA FORÇA SICOORDOP",
+      });
+    }
+    if (!v.protocolo_resultado || !/^\d+$/.test(v.protocolo_resultado)) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["protocolo_resultado"],
+        message: "Informe o número do PROTOCOLO DE RESULTADO",
+      });
+    }
+  });
 
 // Janela aceita para data_servico: até 1 dia no futuro e até 30 dias no passado.
 export const DATA_SERVICO_MAX_FUTURO_DIAS = 1;
