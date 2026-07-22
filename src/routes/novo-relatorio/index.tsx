@@ -210,12 +210,14 @@ function NovoRelatorio() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
+  const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
 
   // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
   const salvarRascunhoFn = useServerFn(salvarRascunho);
   const descartarRascunhoFn = useServerFn(descartarRascunho);
   const iniciarPosseFn = useServerFn(iniciarOuAssumirRascunho);
+  const verificarPosseFn = useServerFn(verificarPosse);
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
