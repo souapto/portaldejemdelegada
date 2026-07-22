@@ -494,6 +494,17 @@ function AdminEscalasPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!viewer} onOpenChange={(o) => !o && setViewer(null)}>
+        <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-4 py-3 border-b">
+            <DialogTitle className="text-base truncate pr-8">{viewer?.nome ?? "Escala"}</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0">
+            {viewer && <PdfInlineViewer url={viewer.url} />}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
