@@ -102,6 +102,7 @@ export function EquipeStep({
           posto_graduacao: p.posto_graduacao,
           re: p.re,
           nome: p.nome,
+          qra: "",
           telefone: "",
           assinatura_png: "",
           encarregado: false,
