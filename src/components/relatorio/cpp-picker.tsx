@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+
 import { listarCppsPublico, obterCppPdfUrlPublico } from "@/lib/cpp.functions";
 
 export type CppEscolhido = { id: string; nome: string; grupo: "DEJEM" | "DELEGADA" };
