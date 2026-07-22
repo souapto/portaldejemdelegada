@@ -450,18 +450,22 @@ function NovoRelatorio() {
     setStarted(true);
   }
 
-  // Save draft on change (signatures excluded to keep payload small)
+  // Save draft on change.
+  // - localStorage guarda TUDO (inclusive assinaturas) para sobreviver a reload
+  //   de aba em preenchimentos longos (turnos de 8h+). Fica só no aparelho.
+  // - Nuvem recebe SEM assinaturas (anti-fraude: outro aparelho não recupera).
   const watched = form.watch();
+  const [ultimoSalvo, setUltimoSalvo] = useState<Date | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+      } catch { /* ignore */ }
       const stripped = {
         ...watched,
         chefe_escala_assinatura: "",
         equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
       };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
-      } catch { /* ignore */ }
       // Backup na nuvem — apenas quando já iniciou e há número de escala.
       const numeroEscala = (watched.numero_escala || "").trim();
       if (started && numeroEscala) {
@@ -473,11 +477,44 @@ function NovoRelatorio() {
             device_id: deviceId,
             re: reResponsavel.trim() || undefined,
           },
-        }).catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
+        })
+          .then(() => setUltimoSalvo(new Date()))
+          .catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
+      } else {
+        setUltimoSalvo(new Date());
       }
     }, 1500);
     return () => clearTimeout(t);
   }, [watched, started, step, salvarRascunhoFn, deviceId, reResponsavel]);
+
+  // Heartbeat de 5min: mantém o rascunho "vivo" na nuvem mesmo sem edições,
+  // para turnos longos (8h+) onde o usuário pode ficar horas sem mexer.
+  useEffect(() => {
+    if (!started) return;
+    const numeroEscala = (form.getValues("numero_escala") || "").trim();
+    if (!numeroEscala) return;
+    const id = setInterval(() => {
+      const atual = form.getValues();
+      const stripped = {
+        ...atual,
+        chefe_escala_assinatura: "",
+        equipe: (atual.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+      };
+      salvarRascunhoFn({
+        data: {
+          numero_escala: numeroEscala,
+          payload: stripped as unknown as Record<string, unknown>,
+          etapa: step,
+          device_id: deviceId,
+          re: reResponsavel.trim() || undefined,
+        },
+      })
+        .then(() => setUltimoSalvo(new Date()))
+        .catch(() => { /* ignore */ });
+    }, 5 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [started, step, salvarRascunhoFn, deviceId, reResponsavel, form]);
+
 
   // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
   useEffect(() => {
