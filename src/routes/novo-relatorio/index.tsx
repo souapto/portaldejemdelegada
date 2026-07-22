@@ -1399,7 +1399,7 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
         <Input
           id="processo-sei"
           placeholder="Ex.: 2026-0.000.000/0000-00"
-          maxLength={60}
+          maxLength={PROCESSO_SEI_MAX}
           {...form.register("processo_sei")}
         />
         {ausentes.length > 0 ? (
