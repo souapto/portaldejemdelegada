@@ -682,9 +682,6 @@ export function DistribuicaoStep({
   const [openPopover, setOpenPopover] = useState<string | null>(null);
   const [outroLocalIdx, setOutroLocalIdx] = useState<Record<number, boolean>>({});
 
-
-
-
   const opcoesIntegrantes = useMemo(
     () =>
       (integrantes ?? [])
@@ -698,6 +695,35 @@ export function DistribuicaoStep({
         .filter((o) => !o.ausente && (o.posto.length > 0 || o.nome.length > 0)),
     [integrantes],
   );
+
+  // Para cada linha, quais keys de integrantes já estão em OUTRAS linhas.
+  // Usa labelsMap (autoritativo do que o usuário escolheu) para saber a que integrante
+  // cada label pertence, cruzando com a string atual salva em `equipe`.
+  const keysUsadasEmOutras = useMemo(() => {
+    const usoPorLinha: Record<number, { key: string; equipeIndex: number }[]> = {};
+    (distribuicao ?? []).forEach((linha, i) => {
+      const labels = parseEquipeSelection(linha?.equipe ?? "");
+      const mapaLinha = labelsMap[i] ?? {};
+      const registros: { key: string; equipeIndex: number }[] = [];
+      for (const [k, lbl] of Object.entries(mapaLinha)) {
+        if (labels.has(lbl)) registros.push({ key: k, equipeIndex: i });
+      }
+      usoPorLinha[i] = registros;
+    });
+    const outras: Record<number, Map<string, number>> = {};
+    const rows = (distribuicao ?? []).length;
+    for (let i = 0; i < rows; i++) {
+      const m = new Map<string, number>();
+      for (let j = 0; j < rows; j++) {
+        if (j === i) continue;
+        for (const r of usoPorLinha[j] ?? []) m.set(r.key, j);
+      }
+      outras[i] = m;
+    }
+    return outras;
+  }, [distribuicao, labelsMap]);
+
+
 
 
   function removerRotulo(index: number, label: string) {
