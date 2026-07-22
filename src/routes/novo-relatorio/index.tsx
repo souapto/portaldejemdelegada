@@ -488,8 +488,8 @@ function NovoRelatorio() {
         </div>
       </header>
 
-      <Dialog open={askContinue} onOpenChange={() => { /* bloqueado até escolher */ }}>
-        <DialogContent className="max-w-md" onInteractOutside={(e) => e.preventDefault()}>
+      <Dialog open={askContinue} onOpenChange={(open) => { if (!open) startNew(); }}>
+        <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Iniciar nova escala?</DialogTitle>
           </DialogHeader>
