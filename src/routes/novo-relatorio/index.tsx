@@ -2037,8 +2037,8 @@ function Step9({
 
 
 
-      <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
-        Ao clicar em <span className="font-medium text-foreground">Pré-visualizar PDF</span>, o sistema
+      <div className="rounded-lg border bg-card p-4 text-sm text-card-foreground">
+        Ao clicar em <span className="font-semibold">Pré-visualizar PDF</span>, o sistema
         gera um único documento contendo a escala (com sua assinatura no campo do Comandante) e o relatório
         preenchido com todas as assinaturas capturadas.
       </div>
