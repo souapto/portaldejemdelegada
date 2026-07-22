@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { FileText, Loader2 } from "lucide-react";
+import { Download, ExternalLink, FileText, Loader2 } from "lucide-react";
+
 
 type RenderMode = "canvas" | "split-native" | "summary";
 
