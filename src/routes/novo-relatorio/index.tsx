@@ -920,8 +920,6 @@ function NovoRelatorio() {
         toast.success("Relatório enviado com sucesso.", { id: toastId });
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(`${STORAGE_KEY}:progress`);
-        localStorage.removeItem(CPP_STORAGE_KEY);
-        setCppEscolhidoState(null);
         descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
         setSubmitting(false);
         navigate({
