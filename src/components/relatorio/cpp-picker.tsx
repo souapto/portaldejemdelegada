@@ -128,7 +128,7 @@ export function CppPickerButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="max-w-5xl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {itemSel ? (
