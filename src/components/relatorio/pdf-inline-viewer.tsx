@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { Loader2 } from "lucide-react";
-import { Button } from "@/components/ui/button";
+
 
 /**
  * Renderiza um PDF (via URL blob/objeto) inline como uma sequência de canvases.
