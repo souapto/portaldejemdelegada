@@ -464,7 +464,10 @@ function AdminEscalasPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="inline-flex gap-1">
-                              <Button size="sm" variant="ghost" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
+                              <Button size="sm" variant="ghost" title="Visualizar" onClick={() => visualizar(e.storage_path, e.nome_arquivo)} disabled={viewerLoading}>
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button size="sm" variant="ghost" title="Baixar" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
                                 <Download className="h-4 w-4" />
                               </Button>
                               <Button
