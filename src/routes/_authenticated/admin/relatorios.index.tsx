@@ -137,8 +137,14 @@ function fmtHora(v?: string | null) {
   return v.slice(0, 5);
 }
 function toISO(d: Date) {
-  return d.toISOString().slice(0, 10);
+  // Usa componentes LOCAIS — toISOString() converte para UTC e, no fuso -03,
+  // após 21h o dia "de hoje" vira o dia seguinte, quebrando o filtro "Hoje".
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const dd = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${dd}`;
 }
+
 
 function useDebounce<T>(value: T, delay = 300) {
   const [v, setV] = useState(value);
