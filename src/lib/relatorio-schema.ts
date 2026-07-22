@@ -40,10 +40,37 @@ export type Integrante = z.infer<typeof integranteSchema>;
 
 export const distribuicaoSchema = z.object({
   viatura: z.string().trim().max(50).optional().default(""),
-  equipe: z.string().trim().max(120).optional().default(""),
+  equipe: z.string().trim().max(500).optional().default(""),
   local: z.string().trim().max(200).optional().default(""),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
+
+// Uma linha é considerada "iniciada" quando o usuário preencheu viatura
+// ou local — nesse caso é obrigatório selecionar pelo menos um integrante
+// (com QRA) para a equipe.
+function linhaDistribuicaoIniciada(d: { viatura?: string; local?: string; equipe?: string }): boolean {
+  return (
+    (d.viatura ?? "").trim().length > 0 ||
+    (d.local ?? "").trim().length > 0 ||
+    (d.equipe ?? "").trim().length > 0
+  );
+}
+function validarDistribuicao(
+  dist: { viatura?: string; equipe?: string; local?: string }[] | undefined,
+  ctx: z.RefinementCtx,
+) {
+  (dist ?? []).forEach((linha, idx) => {
+    if (!linhaDistribuicaoIniciada(linha)) return;
+    const equipe = (linha.equipe ?? "").trim();
+    if (equipe.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["distribuicao", idx, "equipe"],
+        message: "Selecione ao menos 1 integrante (com QRA) para esta equipe.",
+      });
+    }
+  });
+}
 
 export const step1BaseSchema = z.object({
   // Aceita "" como estado inicial (rascunho), mas é validado abaixo.
