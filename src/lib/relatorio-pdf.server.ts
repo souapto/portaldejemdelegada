@@ -1,6 +1,7 @@
 import QRCode from "qrcode";
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { generateRelatorioPdf } from "@/lib/pdf/relatorio-template";
+import { fetchEscalaInfo, mergeEscalaWithRelatorio } from "@/lib/pdf/merge-with-escala.server";
 
 function siteUrl(): string {
   return (
