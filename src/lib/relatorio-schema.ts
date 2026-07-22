@@ -123,6 +123,16 @@ function validarDistribuicao(
       } else if (anterior === undefined) {
         vistas.set(key, idx);
       }
+      // QRA obrigatório: rótulo não pode terminar em "PM" (postos PMESP
+      // terminam em PM; um rótulo com QRA termina no sobrenome).
+      const ultimoToken = label.trim().split(/\s+/).pop() ?? "";
+      if (ultimoToken.toUpperCase() === "PM") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "equipe"],
+          message: `Selecione o QRA de "${label}" antes de prosseguir.`,
+        });
+      }
     }
   });
 }
