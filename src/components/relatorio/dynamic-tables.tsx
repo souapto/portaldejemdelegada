@@ -580,7 +580,9 @@ type IntegranteMin = {
   posto_graduacao?: string;
   nome?: string;
   re?: string;
+  ausente?: boolean;
 };
+
 
 function integranteChaveRe(m: IntegranteMin, idxFallback: number): string {
   const re = (m.re ?? "").trim();
