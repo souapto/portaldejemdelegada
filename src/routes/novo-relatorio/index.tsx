@@ -1227,16 +1227,11 @@ function NovoRelatorio() {
               posseAviso={posseAviso}
               onDismissAviso={() => setPosseAviso(null)}
             />
-            <div className="mb-6 flex items-start justify-between gap-3">
-              <div>
-                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
-                <p className="text-sm text-muted-foreground mt-1">
-                  Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
-                </p>
-              </div>
-              <div className="shrink-0">
-                <CppPickerButton atual={cppEscolhido} onEscolher={aplicarCpp} />
-              </div>
+            <div className="mb-6">
+              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
+              <p className="text-sm text-muted-foreground mt-1">
+                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
+              </p>
             </div>
 
             <div className="mb-6">
@@ -1255,7 +1250,7 @@ function NovoRelatorio() {
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} onEscolherCppLinha={aplicarCppNaLinha} />}
+                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
 
