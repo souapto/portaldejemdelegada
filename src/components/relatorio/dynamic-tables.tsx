@@ -408,17 +408,20 @@ export function EquipeStep({
               {!isAusente && (
                 <label
                   htmlFor={`encarregado-top-${index}`}
-                  className={`flex items-center gap-2 rounded-md border p-2 transition cursor-pointer ${
-                    isEncarregado ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+                  className={`flex items-center gap-2 rounded-md border p-2.5 transition cursor-pointer text-sm ${
+                    isEncarregado
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-border bg-card text-foreground hover:bg-muted/60"
                   }`}
                 >
                   <Checkbox
                     id={`encarregado-top-${index}`}
                     checked={isEncarregado}
                     onCheckedChange={(v) => marcarEncarregado(index, v === true)}
+                    className="border-primary-foreground data-[state=checked]:bg-primary-foreground data-[state=checked]:text-primary"
                   />
-                  <span className="text-sm">
-                    Marcar como <span className="font-medium">Encarregado / Chefe de Escala</span>
+                  <span className="font-medium">
+                    Marcar como Encarregado / Chefe de Escala
                   </span>
                 </label>
               )}
