@@ -390,6 +390,28 @@ function NovoRelatorio() {
    * o preenchimento. Se posse foi trocada, injeta o payload já limpo (sem
    * assinaturas) e volta o passo para 0.
    */
+  async function carregarSugestoesEscala(codigo: string) {
+    try {
+      const extrai = await extrairFn({ data: { codigo } }).catch(() => ({ policiais: [], comandante: null }));
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      setSugestoesEscala(lista);
+    } catch {
+      // silencioso — sugestões são opcionais
+    }
+  }
+
   async function reivindicarPosse(numeroEscala: string, re: string): Promise<boolean> {
     try {
       setRestaurandoNuvem(true);
