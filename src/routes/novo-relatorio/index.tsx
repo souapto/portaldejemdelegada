@@ -1083,21 +1083,23 @@ function NovoRelatorio() {
   return (
     <div className="min-h-screen bg-muted/30 overflow-x-hidden">
       <header className="border-b bg-background sticky top-0 z-10">
-        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
-          <Link to="/novo-relatorio" className="flex items-center gap-2">
-            <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain" />
-            <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
+        <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
+          <Link to="/novo-relatorio" className="flex items-center gap-2 min-w-0">
+            <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
+            <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
           </Link>
-          {started && (
-            <span className={`text-[11px] sm:text-xs ${erroSalvamento ? "text-destructive" : "text-muted-foreground"}`}>
-              {erroSalvamento
-                ? "⚠ Falha ao salvar na nuvem"
-                : ultimoSalvo
-                ? `Salvo às ${ultimoSalvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
-                : "Salvando…"}
-            </span>
-          )}
-
+          <div className="flex items-center gap-2 shrink-0">
+            {started && (
+              <span className={`hidden sm:inline text-[11px] sm:text-xs ${erroSalvamento ? "text-destructive" : "text-muted-foreground"}`}>
+                {erroSalvamento
+                  ? "⚠ Falha ao salvar"
+                  : ultimoSalvo
+                  ? `Salvo às ${ultimoSalvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                  : "Salvando…"}
+              </span>
+            )}
+            <CppPickerButton atual={null} viewerOnly label="CPP" />
+          </div>
         </div>
       </header>
 
