@@ -343,10 +343,17 @@ function AdminEscalasPage() {
             <CardHeader>
               <CardTitle>Escalas disponíveis</CardTitle>
               <CardDescription>
-                Total: {data?.total ?? 0} • DEJEM: {totDejem} • DELEGADA: {totDelegada}
+                Atuais: {totAtuais} • Anteriores: {totAnteriores} • DEJEM: {totDejem} • DELEGADA: {totDelegada}.
+                O sistema sempre entrega a versão mais recente ao policial — as versões antigas ficam arquivadas na aba "Anteriores".
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <Tabs value={visao} onValueChange={(v) => setVisao(v as typeof visao)} className="mb-3">
+                <TabsList>
+                  <TabsTrigger value="atuais">Atuais ({totAtuais})</TabsTrigger>
+                  <TabsTrigger value="anteriores">Anteriores ({totAnteriores})</TabsTrigger>
+                </TabsList>
+              </Tabs>
               <div className="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="relative flex-1 max-w-md">
                   <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
