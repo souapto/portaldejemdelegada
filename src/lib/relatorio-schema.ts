@@ -314,6 +314,7 @@ export const relatorioSchema = step1BaseSchema
     chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50, "Máximo 50 caracteres"),
     chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120, "Máximo 120 caracteres"),
     chefe_escala_assinatura: z.string().min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
+    sicoordop_indisponivel: z.boolean().optional().default(false),
   })
   .refine(
     (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
@@ -323,14 +324,21 @@ export const relatorioSchema = step1BaseSchema
     (v) => v.tipo_servico !== "DEJEM" || (v.dejem_subtipo && v.dejem_subtipo.trim().length > 0),
     { path: ["dejem_subtipo"], message: "Selecione a categoria da escala DEJEM" },
   )
-  .refine((v) => !!v.mapa_forca && /^\d+$/.test(v.mapa_forca), {
-    path: ["mapa_forca"],
-    message: "Informe o número do MAPA FORÇA SICOORDOP",
-  })
-  .refine((v) => !!v.protocolo_resultado && /^\d+$/.test(v.protocolo_resultado), {
-    path: ["protocolo_resultado"],
-    message: "Informe o número do PROTOCOLO DE RESULTADO",
-  })
+  .refine(
+    (v) => !!v.sicoordop_indisponivel || (!!v.mapa_forca && /^\d+$/.test(v.mapa_forca)),
+    { path: ["mapa_forca"], message: "Informe o número do MAPA FORÇA SICOORDOP" },
+  )
+  .refine(
+    (v) => !!v.sicoordop_indisponivel || (!!v.protocolo_resultado && /^\d+$/.test(v.protocolo_resultado)),
+    { path: ["protocolo_resultado"], message: "Informe o número do PROTOCOLO DE RESULTADO" },
+  )
+  .refine(
+    (v) => !v.sicoordop_indisponivel || (v.observacoes ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
+    {
+      path: ["observacoes"],
+      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 5 — Observações (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+    },
+  )
   .refine(
     (v) => !v.equipe.some((m) => m.ausente) || (v.processo_sei && v.processo_sei.trim().length > 0),
     {
