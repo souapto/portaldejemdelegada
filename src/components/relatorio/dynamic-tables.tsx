@@ -646,6 +646,12 @@ export function DistribuicaoStep({
     };
   }, [fetchSugestoes]);
 
+  // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
+  // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
+  const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
+  const [openPopover, setOpenPopover] = useState<string | null>(null);
+
+
   const [openPopover, setOpenPopover] = useState<string | null>(null);
 
   const opcoesIntegrantes = useMemo(
