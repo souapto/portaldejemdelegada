@@ -1044,11 +1044,11 @@ function IntegrantePickerChip({
           else onOpenChange(true);
         }}
         aria-pressed={ativo}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
+        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
           desabilitado
             ? "border-dashed border-muted-foreground/40 bg-muted/40 text-muted-foreground cursor-not-allowed opacity-70"
             : ativo
-              ? "border-primary bg-primary/10 text-primary"
+              ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 shadow-sm shadow-emerald-500/20 ring-1 ring-emerald-500/30 dark:text-emerald-300"
               : "bg-background hover:bg-primary/5 hover:border-primary/40"
         } ${ativo ? "rounded-r-none border-r-0" : ""}`}
         title={
@@ -1078,7 +1078,7 @@ function IntegrantePickerChip({
           {ativo ? (
             <button
               type="button"
-              className="inline-flex items-center rounded-r-full border border-primary bg-primary/10 px-2 text-primary hover:bg-primary/20"
+              className="inline-flex items-center rounded-r-full border border-emerald-500 bg-emerald-500/15 px-2 text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25 dark:text-emerald-300"
               title="Editar QRA"
               onClick={(e) => {
                 e.stopPropagation();
