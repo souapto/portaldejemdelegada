@@ -83,9 +83,10 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
 const TUTORIAL_STEPS = [
   { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
   { number: 2, text: "Preencha as etapas do relatório." },
-  { number: 3, text: "Cada policial assina na tela; o chefe assina no final." },
+  { number: 3, text: "O Encarregado assina uma única vez — sua assinatura vale também como Chefe de Escala." },
   { number: 4, text: "Confirme o PDF unificado (escala + relatório) e envie." },
 ];
+
 
 function TutorialBanner() {
   return (
