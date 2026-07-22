@@ -254,14 +254,20 @@ export const stepMapaSchema = z
       .max(OBSERVACOES_MAX, `Máximo ${OBSERVACOES_MAX} caracteres`)
       .optional()
       .default(""),
+    historico: z
+      .string()
+      .trim()
+      .max(HISTORICO_MAX, `Máximo ${HISTORICO_MAX} caracteres`)
+      .optional()
+      .default(""),
   })
   .superRefine((v, ctx) => {
     if (v.sicoordop_indisponivel) {
-      if ((v.observacoes ?? "").trim().length < SICOORDOP_JUSTIFICATIVA_MIN) {
+      if ((v.historico ?? "").trim().length < SICOORDOP_JUSTIFICATIVA_MIN) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["observacoes"],
-          message: `Volte à Etapa 5 (Observações) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+          path: ["historico"],
+          message: `Volte à Etapa 4 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
         });
       }
       return;
@@ -281,6 +287,7 @@ export const stepMapaSchema = z
       });
     }
   });
+
 
 // Janela aceita para data_servico: até 1 dia no futuro e até 30 dias no passado.
 export const DATA_SERVICO_MAX_FUTURO_DIAS = 1;
@@ -333,10 +340,10 @@ export const relatorioSchema = step1BaseSchema
     { path: ["protocolo_resultado"], message: "Informe o número do PROTOCOLO DE RESULTADO" },
   )
   .refine(
-    (v) => !v.sicoordop_indisponivel || (v.observacoes ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
+    (v) => !v.sicoordop_indisponivel || (v.historico ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
     {
-      path: ["observacoes"],
-      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 5 — Observações (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+      path: ["historico"],
+      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 4 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
     },
   )
   .refine(
