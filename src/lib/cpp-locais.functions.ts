@@ -75,7 +75,7 @@ export const adminAtualizarCppLocal = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const patch: Record<string, unknown> = {};
+    const patch: { nome?: string; ordem?: number; ativo?: boolean } = {};
     if (data.nome !== undefined) patch.nome = data.nome;
     if (data.ordem !== undefined) patch.ordem = data.ordem;
     if (data.ativo !== undefined) patch.ativo = data.ativo;
