@@ -108,16 +108,17 @@ export function CppPickerButton({
     <>
       <Button
         type="button"
-        variant={atual ? "default" : "outline"}
-        size="sm"
+        variant={viewerOnly ? "default" : atual ? "default" : "outline"}
+        size={viewerOnly ? "sm" : "sm"}
         onClick={() => {
           reset();
           setOpen(true);
         }}
-        className="gap-1.5"
+        className={`gap-1.5 ${viewerOnly ? "px-3 sm:px-4 shadow-sm" : ""}`}
       >
         <BookOpen className="h-4 w-4" />
-        <span>{label}</span>
+        <span className="hidden sm:inline">{label}</span>
+        <span className="sm:hidden">{label}</span>
         {atual && (
           <Badge variant="secondary" className="ml-1 max-w-[10rem] truncate">
             {atual.nome}
