@@ -12,7 +12,6 @@ import {
   Loader2,
   Paperclip,
   Printer,
-  Trash2 as _Trash2Placeholder,
   Trash2,
 } from "lucide-react";
 
@@ -36,7 +35,7 @@ import {
   getRelatorioAdmin,
   getRelatorioPdfAdmin,
   getEscalaPdfAdmin,
-  regenerarRelatorioPdf,
+  
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 
@@ -62,7 +61,7 @@ function RelatorioDetalhePage() {
   const getFn = useServerFn(getRelatorioAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const escalaFn = useServerFn(getEscalaPdfAdmin);
-  const regenFn = useServerFn(regenerarRelatorioPdf);
+  
   const excluirFn = useServerFn(excluirRelatorioAdmin);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
@@ -121,15 +120,6 @@ function RelatorioDetalhePage() {
     mutationFn: (path: string) => escalaFn({ data: { path, relatorioId: id, intent: "baixar" } }),
     onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
     onError: (e: Error) => toast.error(e.message || "Falha ao baixar escala"),
-  });
-
-  const regen = useMutation({
-    mutationFn: () => regenFn({ data: { relatorioId: id } }),
-    onSuccess: (res) => {
-      setRelatorioUrl(res.signed_url);
-      toast.success("PDF regerado");
-    },
-    onError: (e: Error) => toast.error(e.message || "Falha ao regerar"),
   });
 
   const excluir = useMutation({
