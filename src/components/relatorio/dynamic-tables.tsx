@@ -839,6 +839,12 @@ export function DistribuicaoStep({
                           const ativo = !!labelAtivo && selecionados.has(labelAtivo);
                           const popKey = `${index}:${integ.key}`;
                           const isOpen = openPopover === popKey;
+                          const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
+                          const desabilitado = !ativo && emOutra !== undefined;
+                          const motivoDesab =
+                            desabilitado && emOutra !== undefined
+                              ? `Já está na Equipe ${emOutra + 1}`
+                              : undefined;
                           return (
                             <IntegrantePickerChip
                               key={integ.key}
@@ -849,6 +855,8 @@ export function DistribuicaoStep({
                               onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
                               onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
                               onConfirmar={(qra) => confirmarQra(index, integ, qra)}
+                              desabilitado={desabilitado}
+                              motivoDesabilitado={motivoDesab}
                             />
                           );
                         })}
