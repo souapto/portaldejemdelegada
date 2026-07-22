@@ -1,5 +1,34 @@
 import { z } from "zod";
 
+// Traduz mensagens padrão do Zod para português (fallback para qualquer
+// validação que não tenha `message` explícito).
+z.setErrorMap((issue, ctx) => {
+  if (issue.code === z.ZodIssueCode.too_small) {
+    const min = (issue as { minimum?: number | bigint }).minimum ?? 0;
+    if (issue.type === "string") {
+      return { message: min === 1 ? "Obrigatório" : `Mínimo ${min} caracteres` };
+    }
+    if (issue.type === "number") return { message: `Deve ser ≥ ${min}` };
+    if (issue.type === "array") return { message: `Adicione ao menos ${min} item(ns)` };
+  }
+  if (issue.code === z.ZodIssueCode.too_big) {
+    const max = (issue as { maximum?: number | bigint }).maximum ?? 0;
+    if (issue.type === "string") return { message: `Máximo ${max} caracteres` };
+    if (issue.type === "number") return { message: `Deve ser ≤ ${max}` };
+    if (issue.type === "array") return { message: `No máximo ${max} item(ns)` };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_type) {
+    return { message: "Valor inválido" };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_string) {
+    return { message: "Formato inválido" };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_enum_value) {
+    return { message: "Selecione uma opção válida" };
+  }
+  return { message: ctx.defaultError };
+});
+
 // Aceita "" como estado inicial (nada selecionado) mas exige DEJEM/DELEGADA
 // para avançar da etapa 1.
 export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"], {
