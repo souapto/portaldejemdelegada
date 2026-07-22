@@ -797,6 +797,58 @@ function NovoRelatorio() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!errosEnvio} onOpenChange={(o) => { if (!o) setErrosEnvio(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Não foi possível enviar
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Corrija os campos abaixo. Clique em <b>Ir para etapa</b> para abrir onde está o problema.
+          </p>
+          <div className="max-h-[50vh] overflow-y-auto space-y-3 pr-1">
+            {Array.from(new Set((errosEnvio ?? []).map((e) => e.etapa))).map((etapaIdx) => {
+              const doStep = (errosEnvio ?? []).filter((e) => e.etapa === etapaIdx);
+              return (
+                <div key={etapaIdx} className="rounded-md border p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-medium">
+                      Etapa {etapaIdx + 1} — {STEP_LABELS[etapaIdx]}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setStep(etapaIdx);
+                        setMaxReached((m) => Math.max(m, etapaIdx));
+                        setErrosEnvio(null);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      Ir para etapa
+                    </Button>
+                  </div>
+                  <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
+                    {doStep.map((e, i) => (
+                      <li key={i}>
+                        <b>{e.campo}:</b> {e.mensagem}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setErrosEnvio(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
+
       <Dialog open={!!posseTomada} onOpenChange={() => { /* bloqueado até o usuário decidir */ }}>
         <DialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
           <DialogHeader>
