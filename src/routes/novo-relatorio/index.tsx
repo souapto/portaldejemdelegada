@@ -652,13 +652,28 @@ function NovoRelatorio() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function reportarErros(issues: readonly { path: (string | number)[]; message: string }[]) {
+    const lista = issues.slice(0, 20).map((iss) => {
+      const raiz = String(iss.path[0] ?? "");
+      const etapa = etapaDoCampo(raiz);
+      return {
+        etapa,
+        etapaLabel: STEP_LABELS[etapa] ?? `Etapa ${etapa + 1}`,
+        campo: rotularCampo(iss.path),
+        mensagem: iss.message,
+      };
+    });
+    setErrosEnvio(lista);
+    toast.error(`${issues.length} campo(s) precisam ser corrigidos antes do envio.`);
+  }
+
   async function handlePreview() {
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
-      const firstErr = parsed.error.issues[0];
-      toast.error(firstErr?.message ?? "Existem campos inválidos. Revise as etapas.");
+      reportarErros(parsed.error.issues);
       return;
     }
+
     setPreviewLoading(true);
     try {
       const v = parsed.data;
