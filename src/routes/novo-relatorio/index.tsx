@@ -251,6 +251,24 @@ function NovoRelatorio() {
   const [started, setStarted] = useState(false);
   const [escalaId, setEscalaId] = useState("");
   const [reResponsavel, setReResponsavel] = useState("");
+  const [reHistorico, setReHistorico] = useState<string[]>([]);
+  const [escalaHistorico, setEscalaHistorico] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setReHistorico(JSON.parse(localStorage.getItem("hist_re") || "[]"));
+      setEscalaHistorico(JSON.parse(localStorage.getItem("hist_escala") || "[]"));
+    } catch { /* ignore */ }
+  }, []);
+  function salvarHistorico(re: string, escala: string) {
+    try {
+      const nre = [re, ...reHistorico.filter((x) => x !== re)].slice(0, 5);
+      const nesc = [escala, ...escalaHistorico.filter((x) => x !== escala)].slice(0, 8);
+      localStorage.setItem("hist_re", JSON.stringify(nre));
+      localStorage.setItem("hist_escala", JSON.stringify(nesc));
+      setReHistorico(nre);
+      setEscalaHistorico(nesc);
+    } catch { /* ignore */ }
+  }
   const [escalaError, setEscalaError] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
@@ -518,6 +536,7 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
+    salvarHistorico(re, v);
     form.setValue("numero_escala", v, { shouldValidate: false });
 
     // 1. Reivindica posse (verifica se já foi enviada, cria/retoma/troca).
@@ -563,6 +582,7 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
+    salvarHistorico(re, v);
     form.setValue("numero_escala", v, { shouldValidate: false });
     const seguir = await reivindicarPosse(v, re);
     if (!seguir) return;
@@ -1087,8 +1107,28 @@ function NovoRelatorio() {
                       onChange={(ev) => setReResponsavel(ev.target.value)}
                       placeholder="Ex.: 123456-0"
                       autoComplete="off"
+                      list="re-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
                     />
+                    {reHistorico.length > 0 && (
+                      <datalist id="re-historico">
+                        {reHistorico.map((r) => <option key={r} value={r} />)}
+                      </datalist>
+                    )}
+                    {reHistorico.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {reHistorico.slice(0, 3).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setReResponsavel(r)}
+                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {reError && <p className="text-xs text-destructive">{reError}</p>}
                   </div>
                   <div className="space-y-1.5">
@@ -1100,8 +1140,28 @@ function NovoRelatorio() {
                       placeholder="Ex.: 8585337"
                       inputMode="numeric"
                       autoComplete="off"
+                      list="escala-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
                     />
+                    {escalaHistorico.length > 0 && (
+                      <datalist id="escala-historico">
+                        {escalaHistorico.map((r) => <option key={r} value={r} />)}
+                      </datalist>
+                    )}
+                    {escalaHistorico.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {escalaHistorico.slice(0, 5).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setEscalaId(r)}
+                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
                   <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim() || !reResponsavel.trim()}>
