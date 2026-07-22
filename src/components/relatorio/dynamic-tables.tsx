@@ -263,8 +263,10 @@ export function EquipeStep({
           const posto = equipe?.[index]?.posto_graduacao ?? "";
           const re = equipe?.[index]?.re ?? "";
           const nome = equipe?.[index]?.nome ?? "";
+          const qra = equipe?.[index]?.qra ?? "";
+          const qraFaltando = !isAusente && !qra.trim();
           const previewNome = nome || "(sem nome)";
-          const previewMeta = [posto, re].filter((s) => s && s.trim().length > 0).join(" · ");
+          const previewMeta = [posto, re, qra && `QRA: ${qra}`].filter((s) => s && String(s).trim().length > 0).join(" · ");
           return (
             <div
               key={field.id}
