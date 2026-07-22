@@ -1126,11 +1126,16 @@ function NovoRelatorio() {
               posseAviso={posseAviso}
               onDismissAviso={() => setPosseAviso(null)}
             />
-            <div className="mb-6">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
-              </p>
+            <div className="mb-6 flex items-start justify-between gap-3">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <CppPickerButton atual={cppEscolhido} onEscolher={aplicarCpp} />
+              </div>
             </div>
 
             <div className="mb-6">
