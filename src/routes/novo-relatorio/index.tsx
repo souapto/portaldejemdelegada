@@ -37,11 +37,11 @@ import {
   step4Schema,
   step5Schema,
   step6Schema,
-  step7Schema,
   stepMapaSchema,
   STORAGE_KEY,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
+
 
 export const Route = createFileRoute("/novo-relatorio/")({
   ssr: false,
