@@ -1,5 +1,34 @@
 import { z } from "zod";
 
+// Traduz mensagens padrão do Zod para português (fallback para qualquer
+// validação que não tenha `message` explícito).
+z.setErrorMap((issue, ctx) => {
+  if (issue.code === z.ZodIssueCode.too_small) {
+    const min = (issue as { minimum?: number | bigint }).minimum ?? 0;
+    if (issue.type === "string") {
+      return { message: min === 1 ? "Obrigatório" : `Mínimo ${min} caracteres` };
+    }
+    if (issue.type === "number") return { message: `Deve ser ≥ ${min}` };
+    if (issue.type === "array") return { message: `Adicione ao menos ${min} item(ns)` };
+  }
+  if (issue.code === z.ZodIssueCode.too_big) {
+    const max = (issue as { maximum?: number | bigint }).maximum ?? 0;
+    if (issue.type === "string") return { message: `Máximo ${max} caracteres` };
+    if (issue.type === "number") return { message: `Deve ser ≤ ${max}` };
+    if (issue.type === "array") return { message: `No máximo ${max} item(ns)` };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_type) {
+    return { message: "Valor inválido" };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_string) {
+    return { message: "Formato inválido" };
+  }
+  if (issue.code === z.ZodIssueCode.invalid_enum_value) {
+    return { message: "Selecione uma opção válida" };
+  }
+  return { message: ctx.defaultError };
+});
+
 // Aceita "" como estado inicial (nada selecionado) mas exige DEJEM/DELEGADA
 // para avançar da etapa 1.
 export const tipoServicoSchema = z.enum(["DEJEM", "DELEGADA"], {
@@ -210,9 +239,9 @@ export const relatorioSchema = step1BaseSchema
     processo_sei: z.string().trim().max(PROCESSO_SEI_MAX).optional().default(""),
     observacoes: z.string().trim().max(OBSERVACOES_MAX),
     distribuicao: z.array(distribuicaoSchema).optional().default([]),
-    chefe_escala_posto: z.string().trim().min(1).max(50),
-    chefe_escala_nome: z.string().trim().min(1).max(120),
-    chefe_escala_assinatura: z.string().min(50),
+    chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50, "Máximo 50 caracteres"),
+    chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120, "Máximo 120 caracteres"),
+    chefe_escala_assinatura: z.string().min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
   })
   .refine(
     (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
