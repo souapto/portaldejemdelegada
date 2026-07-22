@@ -116,7 +116,6 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       frame.style.borderRadius = "4px";
       frame.style.background = "white";
       frame.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-      frame.style.pointerEvents = "none";
       pageWrap.appendChild(frame);
 
       const openLink = document.createElement("a");
