@@ -14,9 +14,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export function parseCodigoDoNomeArquivo(nome: string): string | null {
   // remove extensão
   const base = nome.replace(/\.(pdf|PDF)$/, "");
-  const m = base.match(/^[^_]+_(\d+)_/);
-  return m ? m[1] : null;
+  // Aceita separadores _, -, espaço e outras variações; procura pelo primeiro
+  // bloco de 6-8 dígitos (ID da escala) precedido por qualquer coisa.
+  const m1 = base.match(/^[^_\-\s]*[_\-\s]+(\d{6,8})(?:[_\-\s]|$)/);
+  if (m1) return m1[1];
+  // Fallback: primeiro número de 6-8 dígitos no nome.
+  const m2 = base.match(/(?<![\d])(\d{6,8})(?![\d])/);
+  return m2 ? m2[1] : null;
 }
+
 
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -170,7 +176,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("escalas")
-      .select("storage_path")
+      .select("id, storage_path, nome_arquivo")
       .eq("codigo", codigo)
       .order("enviado_em", { ascending: false })
       .limit(1)
@@ -196,6 +202,15 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
     } catch (e) {
       console.error("Falha ao extrair texto da escala", e);
+      await supabaseAdmin.from("escalas_parse_log").insert({
+        escala_id: row.id,
+        codigo,
+        arquivo_nome: row.nome_arquivo,
+        quantidade_esperada: null,
+        quantidade_extraida: 0,
+        status: "falha",
+        detalhes: { erro: String((e as Error)?.message ?? e) },
+      });
       return { policiais: [], comandante: null };
     }
 
@@ -208,13 +223,14 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const policiais: Item[] = [];
     const seen = new Set<string>();
 
+    // Tenta ler explicitamente a "Quantidade" total de policiais declarada no PDF.
+    // Formato comum: "Quantidade 4" (ou "Quantidade: 4"). Usamos para auditoria.
+    let quantidadeEsperada: number | null = null;
+    const mQtd = raw.match(/Quantidade\s*[:\s]\s*(\d{1,3})\b/i);
+    if (mQtd) quantidadeEsperada = parseInt(mQtd[1], 10);
+
     // Estratégia unificada, ancorada em cada RE (NNNNNN-X).
-    // Para cada RE encontrado:
-    //   - olha para trás procurando POSTO PM (últimos ~80 caracteres);
-    //   - olha para frente até o próximo marcador de fim de linha
-    //     (contador de horas "HH:MMN", "Quantidade", "Comandante" ou outro RE);
-    //   - separa NOME (tokens só com letras) de OPM (demais tokens),
-    //     tolerando OPMs sem "BPM" (ex.: "CPI-7 DIV OP").
+    // Aceita nomes com hífen e apóstrofo (ex.: SAINT-CLAIR, D'ALMEIDA).
     const anchors = [...raw.matchAll(/(\d{5,7}-[A-Z0-9])/g)];
     for (let i = 0; i < anchors.length; i++) {
       const a = anchors[i];
@@ -234,7 +250,6 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       const upperBound = next ? (next.index ?? raw.length) : raw.length;
       let after = raw.slice(startAfter, upperBound);
 
-      // Marca fim da linha: contador de horas do tipo " 08:001 ", "Quantidade" ou "Comandante".
       const endMatch = after.match(/\s+\d{1,2}:\d{2}\d+(?:\s|$)|\s+Quantidade|\s+Comandante/);
       if (endMatch && endMatch.index !== undefined) {
         after = after.slice(0, endMatch.index);
@@ -245,7 +260,8 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
 
       const nameTokens: string[] = [];
       const opmTokens: string[] = [];
-      const isNameToken = (t: string) => /^[A-ZÃÇÕÉÊÁÍÚÀÂÔ'`´]+$/.test(t);
+      // Nome aceita letras (com acento), hífen e apóstrofo.
+      const isNameToken = (t: string) => /^[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ\-'`´]*$/.test(t);
       let hitOpm = false;
       for (const t of tokens) {
         if (!hitOpm && isNameToken(t)) nameTokens.push(t);
@@ -259,22 +275,57 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
     }
 
-
-    // Comandante da Escala: no PDF aparece uma segunda ocorrência do mesmo policial.
-    // Reaproveitamos o primeiro policial da tabela como comandante — padrão nas
-    // escalas DEJEM/Delegada (CABO/SGT no topo comanda a equipe).
-    const comandante = policiais[0]
-      ? {
-          posto_graduacao: policiais[0].posto_graduacao,
-          re: policiais[0].re,
-          nome: policiais[0].nome,
+    // Comandante da Escala: lê do texto do PDF (campo "Comandante da Escala")
+    // e casa com o RE mais próximo. Fallback: primeiro policial da lista.
+    let comandante: { posto_graduacao: string; re: string; nome: string } | null = null;
+    const mCmdBlock = raw.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
+    if (mCmdBlock) {
+      const reCmd = mCmdBlock[1].match(/(\d{5,7}-[A-Z0-9])/);
+      if (reCmd) {
+        const found = policiais.find((p) => p.re === reCmd[1]);
+        if (found) {
+          comandante = { posto_graduacao: found.posto_graduacao, re: found.re, nome: found.nome };
         }
-      : null;
+      }
+    }
+    if (!comandante && policiais[0]) {
+      comandante = {
+        posto_graduacao: policiais[0].posto_graduacao,
+        re: policiais[0].re,
+        nome: policiais[0].nome,
+      };
+    }
 
     console.log(
-      `[extrairPoliciaisDaEscala] codigo=${codigo} textLen=${raw.length} policiais=${policiais.length}`,
+      `[extrairPoliciaisDaEscala] codigo=${codigo} textLen=${raw.length} esperado=${quantidadeEsperada ?? "?"} extraido=${policiais.length}`,
     );
+
+    // Audit log: registra se o parse divergiu do "Quantidade" do PDF ou zerou.
+    try {
+      const status =
+        policiais.length === 0
+          ? "falha"
+          : quantidadeEsperada !== null && policiais.length !== quantidadeEsperada
+          ? "incompleto"
+          : "ok";
+      if (status !== "ok") {
+        await supabaseAdmin.from("escalas_parse_log").insert({
+          escala_id: row.id,
+          codigo,
+          arquivo_nome: row.nome_arquivo,
+          quantidade_esperada: quantidadeEsperada,
+          quantidade_extraida: policiais.length,
+          status,
+          detalhes: {
+            res_extraidos: policiais.map((p) => p.re),
+          },
+        });
+      }
+    } catch (logErr) {
+      console.warn("[extrairPoliciaisDaEscala] falha ao gravar log", logErr);
+    }
 
     return { policiais, comandante };
   });
+
 

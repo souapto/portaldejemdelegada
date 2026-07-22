@@ -215,18 +215,30 @@ function NovoRelatorio() {
       JAN: "01", FEV: "02", MAR: "03", ABR: "04", MAI: "05", JUN: "06",
       JUL: "07", AGO: "08", SET: "09", OUT: "10", NOV: "11", DEZ: "12",
     };
-    // Data: ex "01JUL26"
-    const mData = nomeArquivo.match(/^(\d{2})([A-Z]{3})(\d{2})_/i);
-    if (mData) {
-      const dia = mData[1];
-      const mes = meses[mData[2].toUpperCase()];
-      const ano = `20${mData[3]}`;
-      if (mes) {
-        form.setValue("data_servico", `${ano}-${mes}-${dia}`, { shouldValidate: false });
-      }
+    // Data: aceita "01JUL26", "01-JUL-26", "01 JUL 2026", "01072026", "01/07/2026".
+    const mDataAbrev = nomeArquivo.match(/(?:^|[^A-Za-z0-9])(\d{2})[\s\-_]?([A-Z]{3})[\s\-_]?(\d{2,4})/i);
+    const mDataNum = nomeArquivo.match(/(?:^|[^A-Za-z0-9])(\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4})/);
+    if (mDataAbrev) {
+      const dia = mDataAbrev[1];
+      const mes = meses[mDataAbrev[2].toUpperCase()];
+      const ano = mDataAbrev[3].length === 2 ? `20${mDataAbrev[3]}` : mDataAbrev[3];
+      if (mes) form.setValue("data_servico", `${ano}-${mes}-${dia}`, { shouldValidate: false });
+    } else if (mDataNum) {
+      const dia = mDataNum[1];
+      const mes = mDataNum[2];
+      const ano = mDataNum[3].length === 2 ? `20${mDataNum[3]}` : mDataNum[3];
+      form.setValue("data_servico", `${ano}-${mes}-${dia}`, { shouldValidate: false });
     }
-    // Horário: ex "DAS 11H00 ÀS 19H00" (aceita H, h, : e acento opcional)
-    const mHora = nomeArquivo.match(/DAS\s+(\d{1,2})[H:h](\d{2}).*?(?:ÀS|AS)\s+(\d{1,2})[H:h](\d{2})/i);
+    // Horário: aceita "DAS 11H00 ÀS 19H00", "DAS 11:00 ÀS 19:00", "11h00-19h00", "1100-1900".
+    let mHora = nomeArquivo.match(/DAS\s+(\d{1,2})[Hh:](\d{2}).*?(?:ÀS|AS|A)\s+(\d{1,2})[Hh:](\d{2})/i);
+    if (!mHora) {
+      mHora = nomeArquivo.match(/(\d{1,2})[Hh:](\d{2})[\s\-àA]+(\d{1,2})[Hh:](\d{2})/);
+    }
+    if (!mHora) {
+      // formato compacto sem separador de hora: 1100-1900 ou 1100_1900
+      const m = nomeArquivo.match(/(?:^|[^\d])(\d{2})(\d{2})[\s\-_](\d{2})(\d{2})(?:[^\d]|$)/);
+      if (m) mHora = m as unknown as RegExpMatchArray;
+    }
     if (mHora) {
       const hi = `${mHora[1].padStart(2, "0")}:${mHora[2]}`;
       const hf = `${mHora[3].padStart(2, "0")}:${mHora[4]}`;
@@ -234,6 +246,7 @@ function NovoRelatorio() {
       form.setValue("hora_termino", hf, { shouldValidate: false });
     }
   }
+
 
   async function tentarRestaurarDaNuvem(numeroEscala: string): Promise<boolean> {
     try {

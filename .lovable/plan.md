@@ -1,44 +1,35 @@
-# Selecionar QRA ao adicionar policial na Equipe (Etapa 6)
+## Melhorias de robustez pré-produção
 
-## Objetivo
+Implementar 4 melhorias no parser de escalas e adicionar painel administrativo de auditoria. Item 3 (coordenadas da assinatura) fica como está — a âncora dinâmica pela palavra "Assinatura" já é suficiente.
 
-Na Etapa 6 (Distribuição), quando o usuário clicar em um policial para incluí-lo na equipe, abrir um seletor com as **palavras do nome** para escolher qual parte é o **QRA**. O rótulo exibido e salvo passa a ser apenas `POSTO + QRA` (ex.: `CB PM MOREIRA`), em vez do nome completo.
+### 1. Ler "Comandante da Escala" do próprio PDF
+Arquivo: `src/lib/escalas.functions.ts`
+- Localizar no texto extraído a linha/bloco "Comandante da Escala" e capturar o RE imediatamente associado.
+- Marcar o policial correspondente como comandante em vez de assumir o primeiro da lista.
+- Fallback: se não encontrar, mantém o comportamento atual (primeiro = comandante) e registra aviso.
 
-## Comportamento
+### 2. Aceitar hífen (e apóstrofo) em nomes
+Arquivo: `src/lib/escalas.functions.ts`
+- Ampliar o regex de tokens de nome de `[A-ZÁ-Ú]+` para incluir `-` e `'` (ex: SAINT-CLAIR, D'ALMEIDA).
+- Revalidar com escalas já testadas para garantir que não quebra OPMs.
 
-1. Clicar no chip de um policial (ainda não selecionado) abre um pequeno **popover**:
-   - Lista as palavras do nome completo como botões (ex.: `LUCAS`, `DOS`, `SANTOS`, `SILVA`, `MOREIRA`).
-   - Palavras curtas de ligação (`DE`, `DA`, `DO`, `DOS`, `DAS`, `E`) ficam desabilitadas como sugestão, mas podem ser marcadas se o usuário quiser.
-   - Pré-seleção padrão: **última palavra** do nome (caso mais comum de QRA).
-2. Ao confirmar, o chip fica marcado como ativo e o rótulo passa a `POSTO_GRADUACAO + QRA` (ex.: `CB PM MOREIRA`).
-3. Clicar novamente num chip já selecionado apenas o **remove** (não reabre o popover).
-4. Um pequeno botão "editar QRA" (ícone lápis) no próprio chip ativo permite abrir o popover novamente para trocar a palavra escolhida sem precisar remover e adicionar de novo.
-5. Se o policial já é o Encarregado e tem QRA definido na Etapa 3, esse QRA é usado como pré-seleção. (Ainda não há campo QRA na Etapa 3 — usaremos apenas a última palavra como default; nenhuma mudança na Etapa 3 nesta iteração.)
+### 3. Aceitar variações no nome do arquivo (data/código)
+Arquivo: `src/routes/novo-relatorio/index.tsx` (`preencherDaEscala`) e `parseCodigoDoNomeArquivo`
+- Tornar o parser tolerante: aceitar separadores `_`, `-`, espaço; horários `HHhMM`/`HH:MM`/`HHMM`; datas `DDMMMYY`/`DDMMYYYY`.
+- Se não conseguir extrair data/hora do nome, seguir sem preencher esses campos (não bloquear).
 
-## Persistência
+### 4. Log de auditoria de parsing incompleto
+Nova tabela `escalas_parse_log` (via migração):
+- Campos: `escala_id`, `codigo`, `quantidade_esperada` (lida do PDF), `quantidade_extraida`, `arquivo_nome`, `status` (`ok`/`incompleto`/`falha`), `detalhes` (jsonb), `created_at`.
+- RLS: apenas admins leem; inserção via service_role.
+- No `extrairPoliciais`: capturar o valor do campo "Quantidade" do PDF, comparar com o array extraído e gravar log (assíncrono, não bloqueia).
 
-- Continua no mesmo campo `distribuicao.[i].equipe`, string separada por `;` (compatível com PDF/backend existentes).
-- Cada item passa a ser `"POSTO QRA"` em vez de `"POSTO NOME_COMPLETO"`.
-- A associação `RE → QRA escolhido` fica em estado local do componente (Map por índice de distribuição), para permitir reabrir/editar. Não altera schema nem banco.
+### 5. Painel admin: "Escalas com parse incompleto"
+Nova rota: `src/routes/_authenticated/admin/parse-log.tsx`
+- Lista os registros de `escalas_parse_log` com status ≠ `ok`, mostrando código, esperado vs. extraído, data.
+- Link no menu admin existente.
+- Permite ver detalhes (JSON) para diagnóstico e marcar como revisado.
 
-## Detalhes técnicos
-
-- Arquivo: `src/components/relatorio/dynamic-tables.tsx`, componente `DistribuicaoStep`.
-- Nova estrutura `IntegranteMin` já contém `posto_graduacao`, `nome`, `re` — suficiente.
-- Substituir o `<button>` de chip por um `<Popover>` (shadcn, já usado no projeto) contendo:
-  - Header com o nome completo do policial em cinza.
-  - Grade de botões-palavra selecionáveis (rádio: só um QRA por policial).
-  - Botão "Adicionar" que confirma e fecha o popover.
-- Novo estado local: `const [qraMap, setQraMap] = useState<Record<number, Record<string, string>>>({})` — chave externa é o índice da equipe/distribuição, chave interna é o `re` do policial, valor é o QRA escolhido.
-- Nova função `formatLabel(posto, qra)` → `"CB PM MOREIRA"`.
-- `parseEquipeSelection` continua igual (split por `;`), pois a string persistida já vem no formato final.
-- `toggleIntegrante`:
-  - Ao **remover**: filtra pela string exata do rótulo atual.
-  - Ao **adicionar**: recebe o QRA escolhido no popover, monta `formatLabel(posto, qra)` e concatena.
-- Ordem preservada usa a lista `opcoesIntegrantes` (por posição do policial na equipe), independentemente do rótulo final.
-
-## Fora do escopo
-
-- Não altera Etapa 3 (Equipe) nem a assinatura/chefe.
-- Não muda schema do banco nem geração de PDF (o PDF já imprime a string livre do campo Equipe).
-- Não introduz campo QRA persistente no cadastro do policial.
+### Observações
+- Item 3 original (coordenadas fixas) intencionalmente fora — a âncora atual pela palavra "Assinatura" resolve.
+- Nenhuma mudança em UX do fluxo do policial; apenas o backend fica mais tolerante e auditável.
