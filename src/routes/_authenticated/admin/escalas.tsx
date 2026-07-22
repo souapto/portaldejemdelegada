@@ -436,7 +436,7 @@ function AdminEscalasPage() {
                           </TableCell>
                           <TableCell>
                             {e.tipo === "DELEGADA" ? (
-                              <Badge className="bg-amber-500/15 text-amber-700 hover:bg-amber-500/20 border-amber-500/30" variant="outline">DELEGADA</Badge>
+                              <Badge variant="secondary" className="border-warning/30 bg-warning/15 text-warning-foreground">DELEGADA</Badge>
                             ) : e.tipo === "DEJEM" ? (
                               <Badge variant="secondary">DEJEM</Badge>
                             ) : "—"}

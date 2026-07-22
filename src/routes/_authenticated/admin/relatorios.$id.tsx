@@ -243,7 +243,7 @@ function RelatorioDetalhePage() {
               <div className="font-medium inline-flex items-center gap-2">
                 {fmtDateOnly(relatorio.data_servico) || "—"}
                 {(relatorio as { data_suspeita?: boolean }).data_suspeita ? (
-                  <Badge className="bg-amber-500 hover:bg-amber-500 text-white">Data suspeita</Badge>
+                  <Badge variant="destructive">Data suspeita</Badge>
                 ) : null}
               </div>
             </div>
@@ -482,14 +482,12 @@ function IntegridadeColetaCard({
     : [];
   const trocou = !!relatorio.trocou_de_dispositivo;
   return (
-    <Card className={trocou ? "admin-card border-amber-500/50" : "admin-card"}>
+      <Card className={trocou ? "admin-card border-destructive/30" : "admin-card"}>
       <CardHeader>
         <CardTitle className="text-base font-admin-display flex items-center gap-2">
           Integridade da coleta
           {trocou ? (
-            <Badge variant="destructive" className="bg-amber-500 hover:bg-amber-500 text-white">
-              Trocou de dispositivo
-            </Badge>
+            <Badge variant="destructive">Trocou de dispositivo</Badge>
           ) : (
             <Badge variant="secondary">Mesmo dispositivo</Badge>
           )}
@@ -514,7 +512,7 @@ function IntegridadeColetaCard({
                       {h.em ? new Date(h.em).toLocaleString("pt-BR") : "—"}
                     </span>
                     {h.tipo === "posse_trocada" ? (
-                      <Badge className="bg-amber-500 hover:bg-amber-500 text-white">Posse trocada</Badge>
+                      <Badge variant="destructive">Posse trocada</Badge>
                     ) : (
                       <Badge variant="secondary">Iniciado</Badge>
                     )}
@@ -559,14 +557,12 @@ function IntegridadePdfCard({
   const versao = relatorio.pdf_versao ?? 1;
   const regerado = !!relatorio.pdf_regerado_em && versao > 1;
   return (
-    <Card className={regerado ? "admin-card border-amber-500/50" : "admin-card"}>
+    <Card className={regerado ? "admin-card border-destructive/30" : "admin-card"}>
       <CardHeader>
         <CardTitle className="text-base font-admin-display flex items-center gap-2">
           Integridade do PDF
           {regerado ? (
-            <Badge className="bg-amber-500 hover:bg-amber-500 text-white">
-              Regerado ({versao}ª versão)
-            </Badge>
+            <Badge variant="destructive">Regerado ({versao}ª versão)</Badge>
           ) : (
             <Badge variant="secondary">Original</Badge>
           )}
