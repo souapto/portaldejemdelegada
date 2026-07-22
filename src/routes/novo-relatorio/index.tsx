@@ -1026,24 +1026,8 @@ function NovoRelatorio() {
       </header>
 
 
-      <Dialog open={askContinue} onOpenChange={(open) => {
-        if (open) return;
-        if (draftChoiceMadeRef.current) { draftChoiceMadeRef.current = false; return; }
-        startNew();
-      }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Iniciar nova escala?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova escala com os campos em branco ou continuar de onde parou?
-          </p>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={continueDraft}>Continuar rascunho</Button>
-            <Button onClick={startNew}>Iniciar nova escala</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+
 
       <Dialog open={!!errosEnvio} onOpenChange={(o) => { if (!o) setErrosEnvio(null); }}>
         <DialogContent className="max-w-lg">
