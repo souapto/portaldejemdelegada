@@ -1,40 +1,73 @@
 ## Objetivo
 
-Na Etapa 6 (Distribuição), impedir que o **mesmo policial** seja escolhido em duas equipes ao mesmo tempo e **obrigar a escolha do QRA** de cada policial antes de avançar para a próxima etapa.
+Trocar a seleção automática de CPP (via botão que abre o PDF) por uma **lista fixa** no campo "Local de Emprego", com opções diferentes conforme o **tipo de serviço** (DEJEM ou DELEGADA), mantendo o campo "Outro" para digitação livre. Criar no painel do admin uma tela para **adicionar/editar** essas opções.
 
-## Comportamento
+## Mudanças na Etapa 6 (Distribuição)
 
-### 1. Um policial só pode estar em uma equipe
+Remover os botões `CppPickerButton` da Etapa 6 (tanto o botão global no topo da etapa quanto o por linha de equipe). O select "Local de Emprego" deixa de ser fixo (`CPP-1` a `CPP-10`) e passa a ser alimentado dinamicamente a partir do banco, filtrando pelo `tipo_servico` escolhido na Etapa 1.
 
-- Cada chip de integrante já selecionado numa equipe fica **desabilitado** nas outras equipes, com tooltip "Já está na Equipe N".
-- Se o usuário adiciona uma segunda equipe e tenta escolher um policial já usado, o chip aparece bloqueado.
-- Se um policial for removido de uma equipe, ele volta a ficar disponível nas demais imediatamente.
-- Validação adicional no schema para blindar o envio: se houver o mesmo RE em duas equipes, o `handlePreview`/envio reporta erro claro apontando a Etapa 6.
+Opções padrão pré-populadas:
 
-### 2. QRA obrigatório antes de avançar
+- **Ambos (DEJEM e DELEGADA)**: `CPP-1`, `CPP-2`, …, `CPP-10`
+- **DEJEM (extras)**: `CPP Éden`, `CPP RPM`
+- **DELEGADA (extras)**: `Operações`, `Mercado Municipal – dia de semana`, `Mercado Municipal – sábado`, `Delegada Parques`, `Delegada Washington Luiz x Comitre`
+- **Outro (digitar)** — continua exatamente como hoje
 
-- Ao clicar em **Próximo** na Etapa 6, o sistema verifica cada policial selecionado em cada equipe:
-  - Se algum estiver sem QRA definido (rótulo apenas com posto/graduação, sem QRA), o avanço é bloqueado.
-  - É exibido `toast.error` listando o(s) integrante(s) pendente(s) e o popover do primeiro pendente abre automaticamente para o usuário completar.
-- Mesma validação replicada no `handlePreview` para o caso de o usuário pular etapas.
-- Cobertura de rascunhos restaurados: quando o rótulo salvo já tem QRA, nada muda; quando falta QRA (edição parcial anterior), o bloqueio força o usuário a completar antes de seguir.
+Se o `tipo_servico` ainda não foi escolhido, o select mostra aviso "Selecione o tipo de serviço na Etapa 1".
+
+O botão global "Escolher CPP" que aparece no topo da tela em todas as etapas **também será removido** (é parte do mesmo fluxo automático). O download do PDF do CPP continua disponível para o admin no painel administrativo (menu CPP), sem mudança.
+
+## Novo painel administrativo: "Locais de CPP"
+
+Novo item no menu do admin (dentro do grupo CPP já existente) chamado **"Locais (Lista)"**, separado das telas atuais "CPP DEJEM" e "CPP DELEGADA" (que continuam gerenciando os PDFs).
+
+Nessa tela o admin pode:
+- Ver duas listas (DEJEM e DELEGADA) lado a lado
+- Adicionar um novo local (nome + grupo)
+- Editar o nome de um local existente
+- Ativar/desativar um local (soft-delete via flag `ativo`) — assim relatórios antigos que referenciam o nome não quebram
+- Reordenar (campo `ordem` numérico) para controlar a ordem no dropdown do usuário
 
 ## Detalhes técnicos
 
-- `src/components/relatorio/dynamic-tables.tsx` (`DistribuicaoStep`):
-  - Calcular `keysUsadasPorLinha: Record<number, Set<string>>` a partir de `labelsMap` + `distribuicao[i].equipe` de todas as linhas.
-  - Passar prop `desabilitado`/`motivo` para `IntegrantePickerChip` quando a `key` do integrante estiver em uso em outro `distIndex`.
-  - Ajustar `IntegrantePickerChip` para renderizar o chip com estado desabilitado (visual atenuado, cursor bloqueado, tooltip) e não abrir o popover nesse caso.
-  - Exportar helper `validarQrasCompletos(distribuicao, labelsMap)` que retorna a lista de pendências `{ equipeIndex, integranteKey, nome }[]`.
-- `src/routes/novo-relatorio/index.tsx`:
-  - No `goNext`, quando `step === 5`, chamar o helper acima antes do `form.trigger`. Se houver pendência: `toast.error` com nomes, `setStep(5)` (permanece), sinalizar o popover a abrir (via um pequeno estado compartilhado, ex.: elevando `openPopover` para o componente ou expondo um callback `onPendencia`).
-  - Mesma checagem em `handlePreview` para bloquear o envio.
-  - Bloquear o botão **Próximo** da Etapa 6 quando houver duplicidade detectada (com toast explicativo se clicado).
-- `src/lib/relatorio-schema.ts`:
-  - Refinamento no schema de `distribuicao`: rejeitar mesmo RE em duas equipes; mensagem "Policial já adicionado em outra equipe".
-  - Refinamento opcional: cada rótulo de policial listado em `equipe` deve conter QRA (heurística: precisa ter pelo menos duas palavras após trim, ou usar o `labelsMap` no cliente e só validar formato no schema).
+**Nova tabela** `public.cpp_locais`:
 
-## Fora de escopo
+```text
+id           uuid  pk
+grupo        text  ('DEJEM' | 'DELEGADA')  -- CHECK
+nome         text  not null
+ordem        int   default 0
+ativo        bool  default true
+criado_em    timestamptz default now()
+atualizado_em timestamptz default now()
+UNIQUE (grupo, nome)
+```
 
-- Nada muda no PDF, na Etapa 3 (Equipe) nem no fluxo de assinatura.
-- Não altera a estrutura de dados persistida (o campo `distribuicao[i].equipe` continua como string "POSTO QRA; POSTO QRA").
+- GRANTs: `SELECT, INSERT, UPDATE, DELETE` para `authenticated`, `ALL` para `service_role`. `SELECT` para `anon` (o formulário público precisa listar).
+- RLS:
+  - `SELECT` liberado para `anon` e `authenticated` quando `ativo = true` (formulário público)
+  - `SELECT` completo para admin
+  - `INSERT / UPDATE / DELETE` apenas para `administrador` (via `has_role`)
+- Seed na mesma migração com todas as opções listadas acima (10 CPPs numerados + extras por grupo).
+
+**Server functions** (`src/lib/cpp-locais.functions.ts`):
+- `listarCppLocaisPublico({ grupo })` — sem auth, retorna nomes ativos ordenados; alimenta o dropdown público.
+- `adminListarCppLocais()` — admin, retorna todos.
+- `adminCriarCppLocal({ grupo, nome, ordem })`
+- `adminAtualizarCppLocal({ id, nome?, ordem?, ativo? })`
+- `adminExcluirCppLocal({ id })` — hard delete (o admin pode preferir desativar).
+
+**Frontend**:
+- `src/components/relatorio/dynamic-tables.tsx`: remover import e usos de `CppPickerButton`; constante `LOCAIS_CPP` deixa de ser fixa; receber lista via prop `opcoesLocalCpp: string[]` já resolvida pelo pai.
+- `src/routes/novo-relatorio/index.tsx`: remover `cppEscolhido`, `aplicarCpp`, `aplicarCppNaLinha`, `CppPickerButton` do header e chamada em `DistribuicaoStep`. Adicionar `useQuery` que chama `listarCppLocaisPublico` com base em `form.watch("tipo_servico")` e passa `opcoesLocalCpp` para o `DistribuicaoStep`.
+- Remover a chave `nSTORAGE_KEY` (persistência do CPP escolhido) das rotinas de limpar/reidratar rascunho.
+- Nova rota `src/routes/_authenticated/admin/cpp/locais.tsx` com CRUD (tabela + diálogo de criação/edição). Adicionar link no menu admin existente.
+
+**Compatibilidade**:
+- Relatórios já salvos continuam mostrando o `local` como texto — não há migração de dados.
+- O modo "Outro (digitar)" continua funcionando exatamente como hoje.
+
+## Fora do escopo
+
+- Nenhuma alteração em `cpp_itens` (PDFs do CPP) nem nas rotas admin `cpp/dejem` e `cpp/delegada`.
+- Nenhuma alteração no PDF gerado do relatório — o campo `local` continua sendo salvo/renderizado como texto.

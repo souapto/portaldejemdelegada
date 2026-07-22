@@ -17,7 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
-import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
+
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
 
@@ -596,7 +596,7 @@ export function EquipeStep({
 }
 
 
-const LOCAIS_CPP = Array.from({ length: 10 }, (_, i) => `CPP-${i + 1}`);
+const LOCAIS_CPP_FALLBACK = Array.from({ length: 10 }, (_, i) => `CPP-${i + 1}`);
 
 const CONECTIVOS_QRA = new Set(["DE", "DA", "DO", "DAS", "DOS", "E"]);
 
@@ -645,13 +645,18 @@ export function DistribuicaoStep({
   form,
   integrantes = [],
   defaultLocalEmprego,
-  onEscolherCppLinha,
+  opcoesLocalCpp,
+  tipoServicoSelecionado = true,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
   defaultLocalEmprego?: string;
-  onEscolherCppLinha?: (index: number, cpp: CppEscolhido) => void;
+  opcoesLocalCpp?: string[];
+  tipoServicoSelecionado?: boolean;
 }) {
+  const opcoes = opcoesLocalCpp && opcoesLocalCpp.length > 0
+    ? opcoesLocalCpp
+    : LOCAIS_CPP_FALLBACK;
   const { fields, append, remove } = useFieldArray({
     control: form.control,
     name: "distribuicao",
@@ -791,7 +796,7 @@ export function DistribuicaoStep({
           const equipeStr = distribuicao?.[index]?.equipe ?? "";
           const selecionados = parseEquipeSelection(equipeStr);
           const localAtual = distribuicao?.[index]?.local ?? "";
-          const localEhOutro = localAtual.length > 0 && !LOCAIS_CPP.includes(localAtual);
+          const localEhOutro = localAtual.length > 0 && !opcoes.includes(localAtual);
           const outroModo = outroLocalIdx[index] === true || localEhOutro;
           const localSelectValue = outroModo
             ? "__OUTRO__"
@@ -882,15 +887,12 @@ export function DistribuicaoStep({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <Label>Local de Emprego</Label>
-                    {onEscolherCppLinha && (
-                      <CppPickerButton
-                        atual={null}
-                        onEscolher={(cpp) => onEscolherCppLinha(index, cpp)}
-                      />
-                    )}
-                  </div>
+                  <Label>Local de Emprego</Label>
+                  {!tipoServicoSelecionado && (
+                    <p className="text-xs text-muted-foreground">
+                      Selecione o tipo de serviço na Etapa 1 para ver as opções de CPP.
+                    </p>
+                  )}
                   <Select
                     value={localSelectValue}
                     onValueChange={(v) => {
@@ -912,10 +914,10 @@ export function DistribuicaoStep({
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione o local (CPP-1 a CPP-10)" />
+                      <SelectValue placeholder="Selecione o local" />
                     </SelectTrigger>
                     <SelectContent>
-                      {LOCAIS_CPP.map((l) => (
+                      {opcoes.map((l) => (
                         <SelectItem key={l} value={l}>
                           {l}
                         </SelectItem>
