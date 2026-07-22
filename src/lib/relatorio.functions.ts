@@ -223,6 +223,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         device_id: posse?.device_id ?? null,
         historico_posses: historicoArr as never,
         trocou_de_dispositivo: trocouDeDispositivo,
+        data_suspeita: dataSuspeita,
       })
       .select("protocolo")
       .single();
