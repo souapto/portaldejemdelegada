@@ -71,9 +71,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
+  --font-sans: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Admin panel typography aliases */
+  --font-admin-body: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-admin-display: "Sora", "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
 }
 
 :root {
