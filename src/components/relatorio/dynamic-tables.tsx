@@ -748,7 +748,12 @@ export function DistribuicaoStep({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Viatura</Label>
-                  <Input {...form.register(`distribuicao.${index}.viatura` as const)} />
+                  <Input
+                    list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
+                    autoComplete="off"
+                    placeholder="Ex.: M-12345"
+                    {...form.register(`distribuicao.${index}.viatura` as const)}
+                  />
                   {rowErr?.viatura && (
                     <p className="text-xs text-destructive">{rowErr.viatura.message}</p>
                   )}
