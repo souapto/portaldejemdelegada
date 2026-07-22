@@ -1005,7 +1005,7 @@ function NovoRelatorio() {
 
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-muted/30 overflow-x-hidden">
       <header className="border-b bg-background sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/novo-relatorio" className="flex items-center gap-2">
