@@ -135,29 +135,30 @@ export function CppPickerButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex flex-wrap items-center gap-2 pr-6 text-base sm:text-lg">
               {itemSel ? (
                 <>
-                  <FileText className="h-5 w-5" />
-                  <span className="truncate">{itemSel.nome}</span>
-                  <Badge variant="outline">
+                  <FileText className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 flex-1 break-words">{itemSel.nome}</span>
+                  <Badge variant="outline" className="shrink-0 text-[11px]">
                     {fmtHora(itemSel.hora_inicio)} às {fmtHora(itemSel.hora_fim)}
                   </Badge>
                 </>
               ) : grupo ? (
                 <>
-                  {grupo === "DEJEM" ? <ShieldCheck className="h-5 w-5" /> : <Siren className="h-5 w-5" />}
-                  <span>CPP {grupo}</span>
+                  {grupo === "DEJEM" ? <ShieldCheck className="h-5 w-5 shrink-0" /> : <Siren className="h-5 w-5 shrink-0" />}
+                  <span className="min-w-0 break-words">CPP {grupo}</span>
                 </>
               ) : (
                 <>
-                  <BookOpen className="h-5 w-5" />
-                  <span>Selecionar CPP</span>
+                  <BookOpen className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 break-words">Selecionar CPP</span>
                 </>
               )}
             </DialogTitle>
+
             {!grupo && (
               <DialogDescription>
                 Escolha o grupo do serviço para ver os CPPs disponíveis.
@@ -234,20 +235,21 @@ export function CppPickerButton({
                       type="button"
                       onClick={() => abrirItem(it)}
                       disabled={carregando}
-                      className="flex items-center justify-between gap-3 rounded-md border p-3 text-left transition hover:border-primary hover:bg-muted/50 disabled:opacity-60"
+                      className="flex flex-col gap-2 rounded-md border p-3 text-left transition hover:border-primary hover:bg-muted/50 disabled:opacity-60 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
                         <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate font-medium">{it.nome}</span>
+                        <span className="min-w-0 break-words font-medium">{it.nome}</span>
                         {atual?.id === it.id && (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                         )}
                       </div>
-                      <Badge variant="outline" className="shrink-0">
+                      <Badge variant="outline" className="w-fit shrink-0 text-[11px]">
                         {fmtHora(it.hora_inicio)} às {fmtHora(it.hora_fim)}
                       </Badge>
                     </button>
                   ))}
+
                 </div>
               )}
             </div>
