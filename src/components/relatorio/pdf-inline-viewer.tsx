@@ -42,6 +42,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
   const [loading, setLoading] = useState(true);
   const [mode, setMode] = useState<RenderMode>("canvas");
   const [progress, setProgress] = useState<{ current: number; total: number } | null>(null);
+  const [pageTotal, setPageTotal] = useState<number | null>(null);
 
   useEffect(() => {
     if (!url) return;
@@ -52,6 +53,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     setLoading(true);
     setMode("canvas");
     setProgress(null);
+    setPageTotal(null);
 
     const resetContainer = () => {
       const container = containerRef.current;
@@ -130,6 +132,24 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       container.appendChild(pageWrap);
     };
 
+    const appendPageFallback = (index: number, total: number, container: HTMLDivElement) => {
+      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, 600);
+      const fallback = document.createElement("div");
+      fallback.style.minHeight = "260px";
+      fallback.style.display = "grid";
+      fallback.style.placeItems = "center";
+      fallback.style.border = "1px solid var(--border)";
+      fallback.style.borderRadius = "6px";
+      fallback.style.background = "var(--card)";
+      fallback.style.padding = "16px";
+      fallback.style.textAlign = "center";
+      fallback.style.fontSize = "13px";
+      fallback.style.color = "var(--card-foreground)";
+      fallback.textContent = `A página ${index + 1} não abriu dentro deste navegador. Use o botão “Abrir em nova aba” acima para conferir o PDF completo.`;
+      pageWrap.appendChild(fallback);
+      container.appendChild(pageWrap);
+    };
+
     const renderPagesResilient = async (bytes: Uint8Array) => {
       ensurePromiseWithResolvers();
       const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.js");
@@ -153,18 +173,20 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       const containerWidth = container.clientWidth || 600;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
       const total: number = pdf.numPages;
+      setPageTotal(total);
       let failed = 0;
       setProgress({ current: 0, total });
 
       for (let i = 1; i <= total; i++) {
         if (cancelled) return { total, failed };
+        let pageWrap: HTMLDivElement | null = null;
         try {
           const page = await withTimeout<any>(pdf.getPage(i), 10_000, `Tempo esgotado na página ${i}.`);
           const baseViewport = page.getViewport({ scale: 1 });
           const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
           const viewport = page.getViewport({ scale });
 
-          const pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width);
+          pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width);
 
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width * dpr);
@@ -190,10 +212,12 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         } catch (pageError) {
           console.error(`PdfInlineViewer page ${i} fallback`, pageError);
           failed++;
+          pageWrap?.remove();
           try {
             await appendSingleIframe(bytes, i - 1, total, container);
           } catch (iframeError) {
             console.error(`PdfInlineViewer iframe fallback page ${i}`, iframeError);
+            appendPageFallback(i - 1, total, container);
           }
         }
         setProgress({ current: i, total });
@@ -224,6 +248,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             const container = resetContainer();
             if (!container) throw new Error("Sem container");
             const total = source.getPageCount();
+            setPageTotal(total);
             setMode("split-native");
             setProgress({ current: 0, total });
             for (let i = 0; i < total; i++) {
