@@ -151,7 +151,7 @@ function EstatisticasPage() {
           <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
             <BarChart3 className="h-3.5 w-3.5" /> Cockpit operacional
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Estatísticas</h1>
+          <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Estatísticas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Indicadores operacionais, integridade e detalhamento por OPM.
           </p>
@@ -511,7 +511,7 @@ function KpiCard({
         <div className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide ${accent ? "text-primary/80" : "text-muted-foreground"}`}>
           <Icon className="h-3.5 w-3.5" /> {label}
         </div>
-        <div className={`mt-2 font-display font-bold tabular-nums ${accent ? "text-3xl text-primary" : "text-2xl"}`}>{value}</div>
+        <div className={`mt-2 font-admin-display font-bold tabular-nums ${accent ? "text-3xl text-primary" : "text-2xl"}`}>{value}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           {sub && <span>{sub}</span>}
           {delta && (
@@ -544,7 +544,7 @@ function IntegridadeCard({
         <div className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide ${iconCls}`}>
           <Icon className="h-3.5 w-3.5" /> {label}
         </div>
-        <div className="mt-2 font-display text-2xl font-bold tabular-nums">{typeof value === "number" ? fmt(value) : value}</div>
+        <div className="mt-2 font-admin-display text-2xl font-bold tabular-nums">{typeof value === "number" ? fmt(value) : value}</div>
         {pct && <div className="mt-0.5 text-xs text-muted-foreground">{pct}% do total</div>}
       </CardContent>
     </Card>

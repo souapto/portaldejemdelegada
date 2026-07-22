@@ -409,13 +409,13 @@ function RelatoriosPage() {
       {/* Cabeçalho de página */}
       <section className="grid grid-cols-[minmax(0,1fr)_auto] items-end gap-4">
         <div className="min-w-0">
-          <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
+          <p className="admin-section-title">
             Administração
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+          <h1 className="mt-1 font-admin-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             Relatórios
           </h1>
-          <p className="mt-1 text-sm text-muted-foreground">
+          <p className="mt-1 font-admin-body text-sm text-muted-foreground">
             {total.toLocaleString("pt-BR")} {total === 1 ? "registro" : "registros"} no filtro atual · selecione linhas para exportar apenas o que interessa.
           </p>
         </div>
@@ -494,10 +494,10 @@ function RelatoriosPage() {
         </div>
       </section>
 
-      <Card className="border-border/60 shadow-[var(--shadow-card)]">
-        <CardContent className="space-y-4 pt-6">
+      <Card className="admin-card border-border/60">
+        <CardContent className="space-y-4 pt-6 font-admin-body">
           {selected.size > 0 && (
-            <div className="flex items-center justify-between rounded-lg border border-primary/30 bg-primary/5 px-3 py-2 text-sm">
+            <div className="flex items-center justify-between rounded-lg border border-primary/20 bg-primary/10 px-3 py-2 text-sm">
               <span>
                 <strong>{selected.size}</strong> relatório(s) selecionado(s)
               </span>
@@ -520,7 +520,7 @@ function RelatoriosPage() {
             </div>
 
             {/* Chips de período */}
-            <div className="hidden items-center gap-1 rounded-lg border bg-muted/40 p-1 md:flex">
+            <div className="hidden items-center gap-1 rounded-lg border border-border/60 bg-muted/40 p-1 md:flex">
               {periodChips.map((c) => {
                 const active = periodo === c.id;
                 return (
@@ -582,7 +582,7 @@ function RelatoriosPage() {
                 <button
                   key={c.key}
                   onClick={c.onRemove}
-                  className="group inline-flex items-center gap-1.5 rounded-full border border-primary/25 bg-primary/8 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
+                  className="group inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
                 >
                   {c.label}
                   <X className="h-3 w-3 opacity-60 group-hover:opacity-100" />
@@ -599,7 +599,7 @@ function RelatoriosPage() {
 
           <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
             <CollapsibleContent>
-              <div className="grid grid-cols-1 gap-3 rounded-lg border bg-muted/30 p-3 sm:grid-cols-2 lg:grid-cols-4">
+              <div className="grid grid-cols-1 gap-3 rounded-lg border border-border/60 bg-muted/40 p-3 sm:grid-cols-2 lg:grid-cols-4">
                 <div>
                   <Label className="text-xs">Data inicial</Label>
                   <Input
@@ -658,7 +658,7 @@ function RelatoriosPage() {
                 <div key={i} className="h-24 animate-pulse rounded-lg bg-muted" />
               ))
             ) : rows.length === 0 ? (
-              <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+              <div className="rounded-lg border border-dashed border-border/60 py-10 text-center text-sm text-muted-foreground">
                 Nenhum relatório encontrado.
                 {hasFiltros ? (
                   <div className="mt-2">
@@ -675,8 +675,8 @@ function RelatoriosPage() {
                 <div
                   key={r.id}
                   className={[
-                    "rounded-xl border bg-card p-4 shadow-sm transition-all",
-                    isSel ? "border-primary/60 ring-1 ring-primary/30" : "border-border/60",
+                    "rounded-xl border bg-card p-4 shadow-admin-card transition-all hover:shadow-admin-hover",
+                    isSel ? "border-primary/50 ring-1 ring-primary/30" : "border-border/60",
                   ].join(" ")}
                 >
                   <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
@@ -755,11 +755,11 @@ function RelatoriosPage() {
           </div>
 
           {/* Desktop: table */}
-          <div className="hidden overflow-x-auto rounded-xl border border-border/60 md:block">
+          <div className="hidden overflow-x-auto rounded-xl border border-border/60 bg-card md:block">
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow className="border-b border-border/60 hover:bg-transparent">
-                  <TableHead className="w-10">
+                  <TableHead className="w-10 font-admin-display">
                     <Checkbox
                       checked={allPageSelected ? true : somePageSelected ? "indeterminate" : false}
                       onCheckedChange={(v) => toggleAllPage(!!v)}

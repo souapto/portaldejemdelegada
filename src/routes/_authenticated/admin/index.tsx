@@ -173,10 +173,10 @@ function AdminDashboard() {
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {fmtToday()}
           </p>
-          <h1 className="mt-1 font-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
+          <h1 className="mt-1 font-admin-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
             {greeting()}, Administrador
           </h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <p className="mt-1 max-w-2xl font-admin-body text-sm text-muted-foreground">
             Visão consolidada dos relatórios de serviço enviados pelo efetivo.
           </p>
         </div>
@@ -196,7 +196,7 @@ function AdminDashboard() {
       <section>
         <div className="mb-3 flex items-center gap-2 px-1">
           <TrendingUp className="h-4 w-4 text-muted-foreground" />
-          <h2 className="text-xs font-semibold uppercase tracking-[0.12em] text-muted-foreground">
+          <h2 className="admin-section-title text-muted-foreground">
             Indicadores
           </h2>
         </div>
@@ -209,7 +209,7 @@ function AdminDashboard() {
             transition={{ duration: 0.35 }}
             className="col-span-6 md:col-span-3 xl:col-span-2 xl:row-span-2"
           >
-            <Card className="relative h-full overflow-hidden border-transparent p-6 text-primary-foreground shadow-[var(--shadow-elegant)]"
+            <Card className="relative h-full overflow-hidden border-transparent p-6 text-primary-foreground shadow-admin-card"
               style={{ background: "var(--gradient-hero)" }}
             >
               <div
@@ -222,7 +222,7 @@ function AdminDashboard() {
                   <div className="inline-flex items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm">
                     <Clock className="h-3.5 w-3.5" /> Hoje
                   </div>
-                  <div className="mt-6 font-display text-6xl font-bold tabular-nums leading-none tracking-tight sm:text-7xl">
+                  <div className="mt-6 font-admin-display text-6xl font-bold tabular-nums leading-none tracking-tight sm:text-7xl">
                     {isLoading ? (
                       <Loader2 className="h-12 w-12 animate-spin opacity-80" />
                     ) : (
@@ -262,14 +262,14 @@ function AdminDashboard() {
               transition={{ duration: 0.35, delay: 0.24 }}
               className="col-span-2 xl:col-span-4"
             >
-              <Card className="relative overflow-hidden border-border/60 p-5">
+              <Card className="relative overflow-hidden admin-card p-5 shadow-admin-card">
                 <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-4">
                   <div className="min-w-0">
                     <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
                       Total acumulado
                     </div>
                     <div className="mt-2 flex items-baseline gap-2">
-                      <span className="font-display text-3xl font-bold tabular-nums leading-none tracking-tight sm:text-4xl">
+                      <span className="font-admin-display text-3xl font-bold tabular-nums leading-none tracking-tight sm:text-4xl">
                         {isLoading ? (
                           <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
                         ) : (
@@ -318,10 +318,10 @@ function AdminDashboard() {
       </section>
 
       {/* Últimos relatórios */}
-      <Card className="border-border/60 shadow-[var(--shadow-card)]">
+      <Card className="admin-card shadow-admin-card">
         <CardHeader className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 sm:flex sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <CardTitle className="font-display text-base sm:text-lg">
+            <CardTitle className="font-admin-display text-base sm:text-lg">
               Últimos relatórios recebidos
             </CardTitle>
             <CardDescription>Cinco registros mais recentes.</CardDescription>
@@ -389,9 +389,9 @@ function AdminDashboard() {
 
       {/* Gráficos */}
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
-        <Card className="border-border/60 shadow-[var(--shadow-card)] lg:col-span-3">
+        <Card className="admin-card shadow-admin-card lg:col-span-3">
           <CardHeader>
-            <CardTitle className="font-display text-base sm:text-lg">Volume por mês</CardTitle>
+            <CardTitle className="font-admin-display text-base sm:text-lg">Volume por mês</CardTitle>
             <CardDescription>DEJEM x DELEGADA ao longo do tempo.</CardDescription>
           </CardHeader>
           <CardContent>
@@ -419,9 +419,9 @@ function AdminDashboard() {
           </CardContent>
         </Card>
 
-        <Card className="border-border/60 shadow-[var(--shadow-card)] lg:col-span-2">
+        <Card className="admin-card shadow-admin-card lg:col-span-2">
           <CardHeader>
-            <CardTitle className="font-display text-base sm:text-lg">Top 10 OPMs</CardTitle>
+            <CardTitle className="font-admin-display text-base sm:text-lg">Top 10 OPMs</CardTitle>
             <CardDescription>Unidades com mais relatórios recebidos.</CardDescription>
           </CardHeader>
           <CardContent>

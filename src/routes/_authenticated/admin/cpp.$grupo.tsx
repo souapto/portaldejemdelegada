@@ -204,7 +204,7 @@ function AdminCppGrupoPage() {
               <ArrowLeft className="mr-1 h-4 w-4" /> CPP
             </Link>
           </Button>
-          <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">{label}</h1>
+          <h1 className="font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">{label}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Cadastre os PDFs com nome e horário. Ex.: “Operações — 14h00 às 22h00”.
           </p>
