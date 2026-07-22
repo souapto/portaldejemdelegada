@@ -87,25 +87,46 @@ async function stampAusentes(
       };
     }
 
+    const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
+
     for (const ausente of ausentes) {
       const targetRe = normalizeRe(ausente.re);
       const lastName = (ausente.nome || "").trim().split(/\s+/).pop()?.toUpperCase() ?? "";
       let found: { pageIdx: number; row: TextItem[]; reItem: TextItem } | null = null;
 
-      for (let pi = 0; pi < pagesItems.length; pi++) {
+      // Percorre TODAS as ocorrências do RE e escolhe a que faz parte da
+      // linha da tabela (isto é, tem um horário "HH:MM" e um OPM na mesma
+      // altura). Isso evita cair em citações do RE em cabeçalhos como
+      // "OPM Responsável" ou "Chefe de Escala".
+      for (let pi = 0; pi < pagesItems.length && !found; pi++) {
         const items = pagesItems[pi];
-        let reItem = targetRe
-          ? items.find((it) => normalizeRe(it.str) === targetRe)
-          : undefined;
-        if (!reItem && lastName) {
-          reItem = items.find((it) => it.str.toUpperCase().includes(lastName));
+        const candidatos: TextItem[] = [];
+        for (const it of items) {
+          const same =
+            (targetRe && normalizeRe(it.str) === targetRe) ||
+            (lastName && it.str.toUpperCase().includes(lastName));
+          if (same) candidatos.push(it);
         }
-        if (!reItem) continue;
-        const row = items
-          .filter((it) => Math.abs(it.y - reItem!.y) < 3)
-          .sort((a, b) => a.x - b.x);
-        found = { pageIdx: pi, row, reItem };
-        break;
+        // Prioriza candidatos cuja linha (mesma y) contenha um horário.
+        candidatos.sort((a, b) => b.y - a.y); // mais alto na página primeiro
+        for (const cand of candidatos) {
+          const row = items
+            .filter((it) => Math.abs(it.y - cand.y) < 3)
+            .sort((a, b) => a.x - b.x);
+          const temHora = row.some((it) => horaRegex.test(it.str));
+          if (temHora) {
+            found = { pageIdx: pi, row, reItem: cand };
+            break;
+          }
+        }
+        // Fallback: se nenhum candidato bater com horário, usa o primeiro.
+        if (!found && candidatos.length > 0) {
+          const cand = candidatos[0];
+          const row = items
+            .filter((it) => Math.abs(it.y - cand.y) < 3)
+            .sort((a, b) => a.x - b.x);
+          found = { pageIdx: pi, row, reItem: cand };
+        }
       }
 
       if (!found) {
@@ -117,7 +138,6 @@ async function stampAusentes(
       const page = pdfPages[pageIdx];
       const pageH = page.getHeight();
       const cols = columnByPage[pageIdx] ?? {};
-      const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
       const horaItem = row.find((it) => horaRegex.test(it.str));
 
       // Y da linha do policial
