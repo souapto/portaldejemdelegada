@@ -993,7 +993,11 @@ function NovoRelatorio() {
       </header>
 
 
-      <Dialog open={askContinue} onOpenChange={(open) => { if (!open) startNew(); }}>
+      <Dialog open={askContinue} onOpenChange={(open) => {
+        if (open) return;
+        if (draftChoiceMadeRef.current) { draftChoiceMadeRef.current = false; return; }
+        startNew();
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Iniciar nova escala?</DialogTitle>
