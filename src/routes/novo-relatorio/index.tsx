@@ -731,9 +731,10 @@ function NovoRelatorio() {
   async function onSubmit() {
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
-      toast.error("Existem campos inválidos. Revise as etapas.");
+      reportarErros(parsed.error.issues);
       return;
     }
+
     setSubmitting(true);
     const values = parsed.data;
     try {
