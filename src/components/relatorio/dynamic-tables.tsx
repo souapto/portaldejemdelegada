@@ -796,7 +796,7 @@ export function DistribuicaoStep({
           const equipeStr = distribuicao?.[index]?.equipe ?? "";
           const selecionados = parseEquipeSelection(equipeStr);
           const localAtual = distribuicao?.[index]?.local ?? "";
-          const localEhOutro = localAtual.length > 0 && !LOCAIS_CPP.includes(localAtual);
+          const localEhOutro = localAtual.length > 0 && !opcoes.includes(localAtual);
           const outroModo = outroLocalIdx[index] === true || localEhOutro;
           const localSelectValue = outroModo
             ? "__OUTRO__"
@@ -887,15 +887,12 @@ export function DistribuicaoStep({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <div className="flex items-center justify-between gap-2 flex-wrap">
-                    <Label>Local de Emprego</Label>
-                    {onEscolherCppLinha && (
-                      <CppPickerButton
-                        atual={null}
-                        onEscolher={(cpp) => onEscolherCppLinha(index, cpp)}
-                      />
-                    )}
-                  </div>
+                  <Label>Local de Emprego</Label>
+                  {!tipoServicoSelecionado && (
+                    <p className="text-xs text-muted-foreground">
+                      Selecione o tipo de serviço na Etapa 1 para ver as opções de CPP.
+                    </p>
+                  )}
                   <Select
                     value={localSelectValue}
                     onValueChange={(v) => {
@@ -917,10 +914,10 @@ export function DistribuicaoStep({
                     }}
                   >
                     <SelectTrigger>
-                      <SelectValue placeholder="Selecione o local (CPP-1 a CPP-10)" />
+                      <SelectValue placeholder="Selecione o local" />
                     </SelectTrigger>
                     <SelectContent>
-                      {LOCAIS_CPP.map((l) => (
+                      {opcoes.map((l) => (
                         <SelectItem key={l} value={l}>
                           {l}
                         </SelectItem>
