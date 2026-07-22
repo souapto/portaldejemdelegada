@@ -246,9 +246,13 @@ function RelatoriosPage() {
     }
   }
 
+  // Períodos rápidos filtram por data de ENVIO (enviado_em);
+  // datas manuais continuam filtrando por data de SERVIÇO (data_servico).
+  const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
+
   const filtros = useMemo(
-    () => ({ search, tipo, dataInicio, dataFim, ano, mes, sort }),
-    [search, tipo, dataInicio, dataFim, ano, mes, sort],
+    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort }),
+    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort],
   );
 
   const query = useQuery({

@@ -410,8 +410,13 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       .limit(5000);
 
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
-    if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
-    if (data.dataFim) q = q.lte("data_servico", data.dataFim);
+    if (data.campoData === "envio") {
+      if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
+      if (data.dataFim) q = q.lte("enviado_em", `${data.dataFim}T23:59:59.999-03:00`);
+    } else {
+      if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
+      if (data.dataFim) q = q.lte("data_servico", data.dataFim);
+    }
     if (data.ano) {
       const y = parseInt(data.ano, 10);
       if (!isNaN(y)) {
