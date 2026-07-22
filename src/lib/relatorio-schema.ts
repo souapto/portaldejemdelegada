@@ -257,11 +257,11 @@ export const stepMapaSchema = z
   })
   .superRefine((v, ctx) => {
     if (v.sicoordop_indisponivel) {
-      if ((v.observacoes ?? "").trim().length < SICOORDOP_JUSTIFICATIVA_MIN) {
+      if ((v.historico ?? "").trim().length < SICOORDOP_JUSTIFICATIVA_MIN) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
-          path: ["observacoes"],
-          message: `Volte à Etapa 5 (Observações) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+          path: ["historico"],
+          message: `Volte à Etapa 4 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
         });
       }
       return;
@@ -281,6 +281,7 @@ export const stepMapaSchema = z
       });
     }
   });
+
 
 // Janela aceita para data_servico: até 1 dia no futuro e até 30 dias no passado.
 export const DATA_SERVICO_MAX_FUTURO_DIAS = 1;
