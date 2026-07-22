@@ -340,10 +340,10 @@ export const relatorioSchema = step1BaseSchema
     { path: ["protocolo_resultado"], message: "Informe o número do PROTOCOLO DE RESULTADO" },
   )
   .refine(
-    (v) => !v.sicoordop_indisponivel || (v.observacoes ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
+    (v) => !v.sicoordop_indisponivel || (v.historico ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
     {
-      path: ["observacoes"],
-      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 5 — Observações (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+      path: ["historico"],
+      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 4 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
     },
   )
   .refine(
