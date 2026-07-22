@@ -350,6 +350,7 @@ function NovoRelatorio() {
 
 
   const [askContinue, setAskContinue] = useState(false);
+  const draftChoiceMadeRef = useRef(false);
   const [errosEnvio, setErrosEnvio] = useState<
     { etapa: number; etapaLabel: string; campo: string; mensagem: string }[] | null
   >(null);
