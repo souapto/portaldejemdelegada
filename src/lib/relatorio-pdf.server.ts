@@ -80,6 +80,7 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     observacoes: rel.observacoes,
     mapa_forca: (rel as { mapa_forca?: string | null }).mapa_forca ?? null,
     protocolo_resultado: (rel as { protocolo_resultado?: string | null }).protocolo_resultado ?? null,
+    sicoordop_indisponivel: !!(rel as { sicoordop_indisponivel?: boolean }).sicoordop_indisponivel,
     processo_sei: rel.processo_sei ?? null,
     chefe_escala_posto: rel.chefe_escala_posto ?? "",
     chefe_escala_nome: rel.chefe_escala_nome ?? "",

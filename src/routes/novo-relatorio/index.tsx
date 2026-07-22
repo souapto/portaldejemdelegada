@@ -81,7 +81,7 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
-  ["mapa_forca", "protocolo_resultado"],
+  ["mapa_forca", "protocolo_resultado", "sicoordop_indisponivel", "observacoes"],
 ];
 
 const CAMPO_LABELS: Record<string, string> = {
@@ -103,6 +103,7 @@ const CAMPO_LABELS: Record<string, string> = {
   distribuicao: "Distribuição",
   mapa_forca: "Mapa Força SICOORDOP",
   protocolo_resultado: "Protocolo de resultado",
+  sicoordop_indisponivel: "SICOORDOP indisponível",
   chefe_escala_posto: "Posto do Chefe de Escala",
   chefe_escala_nome: "Nome do Chefe de Escala",
   chefe_escala_assinatura: "Assinatura do Chefe de Escala",
@@ -811,6 +812,7 @@ function NovoRelatorio() {
           hora_termino: v.hora_termino,
           mapa_forca: v.mapa_forca || "",
           protocolo_resultado: v.protocolo_resultado || "",
+          sicoordop_indisponivel: !!v.sicoordop_indisponivel,
           processo_sei: v.processo_sei || "",
           oficiais: v.oficiais,
           pracas: v.pracas,
@@ -1513,6 +1515,19 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 
 function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
+  const indisponivel = !!form.watch("sicoordop_indisponivel");
+  const observacoes = form.watch("observacoes") ?? "";
+  const justificativaOk = observacoes.trim().length >= 10;
+
+  function toggleIndisponivel() {
+    const novo = !indisponivel;
+    form.setValue("sicoordop_indisponivel", novo, { shouldDirty: true, shouldValidate: true });
+    if (novo) {
+      form.setValue("mapa_forca", "", { shouldDirty: true, shouldValidate: true });
+      form.setValue("protocolo_resultado", "", { shouldDirty: true, shouldValidate: true });
+    }
+  }
+
   return (
     <div className="space-y-5">
       <div>
@@ -1531,6 +1546,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             inputMode="numeric"
             maxLength={15}
             placeholder="Somente números"
+            disabled={indisponivel}
             {...form.register("mapa_forca")}
           />
         </Field>
@@ -1542,9 +1558,45 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             inputMode="numeric"
             maxLength={15}
             placeholder="Somente números"
+            disabled={indisponivel}
             {...form.register("protocolo_resultado")}
           />
         </Field>
+      </div>
+
+      <div className="rounded-lg border border-dashed p-3 space-y-2">
+        <button
+          type="button"
+          onClick={toggleIndisponivel}
+          className={
+            "w-full rounded-md px-3 py-2 text-sm font-medium border transition-colors " +
+            (indisponivel
+              ? "bg-destructive text-destructive-foreground border-destructive"
+              : "bg-background hover:bg-accent hover:text-accent-foreground border-input")
+          }
+        >
+          {indisponivel
+            ? "✓ SICOORDOP marcado como INDISPONÍVEL — clique para reativar os campos"
+            : "SICOORDOP indisponível? Clique aqui"}
+        </button>
+        {indisponivel && (
+          <div className="text-xs space-y-1">
+            <p className="text-destructive font-medium">
+              Os campos MAPA FORÇA e PROTOCOLO foram bloqueados.
+            </p>
+            <p className="text-muted-foreground">
+              Volte à <span className="font-medium text-foreground">Etapa 5 — Observações</span> e descreva no
+              histórico o problema que impediu a obtenção dos números do SICOORDOP (mínimo 10 caracteres).
+            </p>
+            <p className={justificativaOk ? "text-emerald-600" : "text-destructive"}>
+              Justificativa atual: {observacoes.trim().length}/10 caracteres{" "}
+              {justificativaOk ? "✓" : "— insuficiente"}
+            </p>
+            {e.observacoes?.message && (
+              <p className="text-destructive">{e.observacoes.message}</p>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );
@@ -1772,8 +1824,14 @@ function Step9({
       </ReviewSection>
 
       <ReviewSection title="7. Mapa Força / Protocolo" onEdit={() => onEdit(6)}>
-        <Row label="MAPA FORÇA SICOORDOP" value={values.mapa_forca} />
-        <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
+        {values.sicoordop_indisponivel ? (
+          <Row label="Status" value="SICOORDOP INDISPONÍVEL — justificado nas observações" />
+        ) : (
+          <>
+            <Row label="MAPA FORÇA SICOORDOP" value={values.mapa_forca} />
+            <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
+          </>
+        )}
       </ReviewSection>
 
 

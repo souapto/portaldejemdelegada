@@ -38,6 +38,7 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   mapa_forca?: string | null;
   protocolo_resultado?: string | null;
+  sicoordop_indisponivel?: boolean;
   processo_sei?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
@@ -473,8 +474,9 @@ function drawHistorico(ctx: Ctx) {
   const half = CONTENT_W / 2;
   const mfLabel = "MAPA FORÇA SICOORDOP:";
   const prLabel = "PROTOCOLO DE RESULTADO:";
-  const mfVal = ctx.data.mapa_forca ? ` ${ctx.data.mapa_forca}` : "";
-  const prVal = ctx.data.protocolo_resultado ? ` ${ctx.data.protocolo_resultado}` : "";
+  const indisp = !!ctx.data.sicoordop_indisponivel;
+  const mfVal = indisp ? " SICOORDOP INDISPONÍVEL" : (ctx.data.mapa_forca ? ` ${ctx.data.mapa_forca}` : "");
+  const prVal = indisp ? " SICOORDOP INDISPONÍVEL" : (ctx.data.protocolo_resultado ? ` ${ctx.data.protocolo_resultado}` : "");
   rect(ctx.page, MARGIN, y, half, mfH);
   const mfLabelW = textWidth(ctx.bold, safe(mfLabel), 8);
   drawTextInBox(ctx.page, mfLabel, MARGIN, y, half, mfH, ctx.bold, 8, "left");
