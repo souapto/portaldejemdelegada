@@ -87,6 +87,48 @@ export type Database = {
           },
         ]
       }
+      cpp_itens: {
+        Row: {
+          atualizado_em: string
+          criado_em: string
+          criado_por: string | null
+          grupo: string
+          hora_fim: string
+          hora_inicio: string
+          id: string
+          nome: string
+          pdf_nome: string | null
+          pdf_path: string
+          tamanho_bytes: number | null
+        }
+        Insert: {
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
+          grupo: string
+          hora_fim: string
+          hora_inicio: string
+          id?: string
+          nome: string
+          pdf_nome?: string | null
+          pdf_path: string
+          tamanho_bytes?: number | null
+        }
+        Update: {
+          atualizado_em?: string
+          criado_em?: string
+          criado_por?: string | null
+          grupo?: string
+          hora_fim?: string
+          hora_inicio?: string
+          id?: string
+          nome?: string
+          pdf_nome?: string | null
+          pdf_path?: string
+          tamanho_bytes?: number | null
+        }
+        Relationships: []
+      }
       dejem_subtipos: {
         Row: {
           ativo: boolean
