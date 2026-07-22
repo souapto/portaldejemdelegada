@@ -21,7 +21,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+
 import { listarCppsPublico, obterCppPdfUrlPublico } from "@/lib/cpp.functions";
 
 export type CppEscolhido = { id: string; nome: string; grupo: "DEJEM" | "DELEGADA" };
@@ -49,8 +49,6 @@ export function CppPickerButton({
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
   const [itemSel, setItemSel] = useState<Item | null>(null);
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [pdfNome, setPdfNome] = useState<string>("");
   const [carregando, setCarregando] = useState(false);
 
   const listFn = useServerFn(listarCppsPublico);
@@ -67,34 +65,31 @@ export function CppPickerButton({
   function reset() {
     setGrupo(null);
     setItemSel(null);
-    setPdfUrl(null);
-    setPdfNome("");
   }
 
   async function abrirItem(it: Item) {
+    setItemSel(it);
+  }
+
+  async function baixar() {
+    if (!itemSel) return;
     setCarregando(true);
     try {
-      const { url, nome } = await urlFn({ data: { id: it.id } });
-      setItemSel(it);
-      setPdfUrl(url);
-      setPdfNome(nome);
+      const { url, nome } = await urlFn({ data: { id: itemSel.id } });
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nome || "cpp.pdf";
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setCarregando(false);
     }
-  }
-
-  function baixar() {
-    if (!pdfUrl) return;
-    const a = document.createElement("a");
-    a.href = pdfUrl;
-    a.download = pdfNome || "cpp.pdf";
-    a.target = "_blank";
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
   }
 
   function usar() {
@@ -133,7 +128,7 @@ export function CppPickerButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="max-w-5xl">
+        <DialogContent className="max-w-lg">
           <DialogHeader>
             <DialogTitle className="flex items-center gap-2">
               {itemSel ? (
@@ -251,32 +246,52 @@ export function CppPickerButton({
             </div>
           )}
 
-          {/* Passo C — visualizar PDF */}
-          {itemSel && pdfUrl && (
+          {/* Passo C — ações sobre o item (sem abrir PDF na tela) */}
+          {itemSel && (
             <div className="space-y-3">
-              <div className="flex flex-wrap items-center gap-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setItemSel(null)}
+                className="-ml-2"
+              >
+                <ArrowLeft className="mr-1 h-4 w-4" /> Voltar à lista
+              </Button>
+              <div className="rounded-md border p-4">
+                <div className="flex items-start gap-3">
+                  <FileText className="h-5 w-5 shrink-0 text-muted-foreground" />
+                  <div className="min-w-0">
+                    <p className="font-medium truncate">{itemSel.nome}</p>
+                    <p className="text-xs text-muted-foreground">
+                      Vigência {fmtHora(itemSel.hora_inicio)} às {fmtHora(itemSel.hora_fim)}
+                    </p>
+                  </div>
+                </div>
+                <p className="mt-3 text-xs text-muted-foreground">
+                  Baixe o PDF para consultar no aparelho e confirme para preencher o
+                  <span className="font-medium"> Local de Emprego</span> automaticamente.
+                </p>
+              </div>
+              <div className="grid gap-2 sm:grid-cols-2">
                 <Button
                   type="button"
-                  variant="ghost"
-                  size="sm"
-                  onClick={() => {
-                    setItemSel(null);
-                    setPdfUrl(null);
-                  }}
-                  className="-ml-2"
+                  variant="outline"
+                  onClick={baixar}
+                  disabled={carregando}
+                  className="w-full"
                 >
-                  <ArrowLeft className="mr-1 h-4 w-4" /> Voltar à lista
+                  {carregando ? (
+                    <Loader2 className="mr-1 h-4 w-4 animate-spin" />
+                  ) : (
+                    <Download className="mr-1 h-4 w-4" />
+                  )}
+                  Baixar PDF
                 </Button>
-                <div className="ml-auto flex flex-wrap gap-2">
-                  <Button type="button" variant="outline" size="sm" onClick={baixar}>
-                    <Download className="mr-1 h-4 w-4" /> Baixar PDF
-                  </Button>
-                  <Button type="button" size="sm" onClick={usar}>
-                    <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
-                  </Button>
-                </div>
+                <Button type="button" onClick={usar} className="w-full">
+                  <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
+                </Button>
               </div>
-              <PdfInlineViewer url={pdfUrl} />
             </div>
           )}
         </DialogContent>
