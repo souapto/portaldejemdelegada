@@ -24,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
-import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho } from "@/lib/rascunho.functions";
+import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
 import { getDeviceId } from "@/lib/device-id";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
