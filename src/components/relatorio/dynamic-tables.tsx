@@ -260,13 +260,15 @@ export function EquipeStep({
           const isEncarregado = !!equipe?.[index]?.encarregado;
           const isAusente = !!equipe?.[index]?.ausente;
           const hasRowError = !!rowErr;
-          const isOpen = expanded.has(field.id) || hasRowError;
+          const nome = equipe?.[index]?.nome ?? "";
           const posto = equipe?.[index]?.posto_graduacao ?? "";
           const re = equipe?.[index]?.re ?? "";
-          const nome = equipe?.[index]?.nome ?? "";
           const qra = equipe?.[index]?.qra ?? "";
+          const isVazio = !nome.trim() && !re.trim() && !qra.trim();
+          const isOpen = expanded.has(field.id) || hasRowError || isVazio;
           const qraFaltando = !isAusente && !qra.trim();
-          const previewNome = nome || "(sem nome)";
+          const previewNome = nome || (isVazio ? "Novo integrante — preencha abaixo" : "(sem nome)");
+
           const previewMeta = [posto, re, qra && `QRA: ${qra}`].filter((s) => s && String(s).trim().length > 0).join(" · ");
           return (
             <div
