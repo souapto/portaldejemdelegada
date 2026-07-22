@@ -267,15 +267,15 @@ function NovoRelatorio() {
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
   const CPP_STORAGE_KEY = `${STORAGE_KEY}:cpp`;
-  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(null);
+  // Hidrata do localStorage após montar no cliente (evita mismatch de SSR).
+  useEffect(() => {
     try {
-      const raw = localStorage.getItem(`${STORAGE_KEY}:cpp`);
-      return raw ? (JSON.parse(raw) as CppEscolhido) : null;
-    } catch {
-      return null;
-    }
-  });
+      const raw = localStorage.getItem(CPP_STORAGE_KEY);
+      if (raw) setCppEscolhidoState(JSON.parse(raw) as CppEscolhido);
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function persistCpp(v: CppEscolhido | null) {
     setCppEscolhidoState(v);
     try {
@@ -291,6 +291,13 @@ function NovoRelatorio() {
         shouldDirty: true,
         shouldValidate: true,
       });
+    });
+  }
+  // Aplica CPP a uma equipe específica (não altera o CPP global).
+  function aplicarCppNaLinha(index: number, cpp: CppEscolhido) {
+    form.setValue(`distribuicao.${index}.local` as const, cpp.nome, {
+      shouldDirty: true,
+      shouldValidate: true,
     });
   }
 
