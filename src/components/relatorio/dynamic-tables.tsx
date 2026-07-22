@@ -644,10 +644,12 @@ export function DistribuicaoStep({
   form,
   integrantes = [],
   defaultLocalEmprego,
+  onEscolherCppLinha,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
   defaultLocalEmprego?: string;
+  onEscolherCppLinha?: (index: number, cpp: CppEscolhido) => void;
 }) {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
