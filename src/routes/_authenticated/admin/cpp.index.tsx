@@ -14,14 +14,16 @@ const grupos = [
     label: "CPP DEJEM",
     desc: "Cadastre e gerencie os PDFs de CPP relacionados ao serviço DEJEM.",
     icon: ShieldCheck,
-    accent: "from-slate-800 to-slate-900",
+    accent: "bg-slate-700/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300",
+    bar: "bg-slate-700 dark:bg-slate-500",
   },
   {
     slug: "delegada",
     label: "CPP DELEGADA",
     desc: "Cadastre e gerencie os PDFs de CPP relacionados ao serviço DELEGADA.",
     icon: Siren,
-    accent: "from-primary to-primary/70",
+    accent: "bg-primary/10 text-primary",
+    bar: "bg-primary",
   },
 ] as const;
 
@@ -29,7 +31,8 @@ function AdminCppHome() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
       <div>
-        <h1 className="font-display text-2xl font-bold tracking-tight sm:text-3xl">CPP</h1>
+        <p className="admin-section-title">Documentos operacionais</p>
+        <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">CPP</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Gerencie os arquivos de CPP separados por grupo de serviço. Cada item contém um PDF,
           um nome e o horário de vigência.
@@ -44,14 +47,14 @@ function AdminCppHome() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i * 0.05 }}
           >
-            <Card className="h-full overflow-hidden">
-              <div className={`h-1.5 bg-gradient-to-r ${g.accent}`} />
+            <Card className="admin-card h-full overflow-hidden transition-all duration-300 hover:shadow-admin-hover">
+              <div className={`h-1.5 ${g.bar}`} />
               <CardHeader>
                 <div className="flex items-center gap-3">
-                  <div className="rounded-xl bg-muted p-3">
+                  <div className={`rounded-xl p-3 ${g.accent}`}>
                     <g.icon className="h-6 w-6" />
                   </div>
-                  <CardTitle className="text-lg">{g.label}</CardTitle>
+                  <CardTitle className="font-admin-display text-lg">{g.label}</CardTitle>
                 </div>
                 <CardDescription>{g.desc}</CardDescription>
               </CardHeader>

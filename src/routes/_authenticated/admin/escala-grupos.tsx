@@ -80,19 +80,20 @@ function AdminEscalaGruposPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Grupos de Escalas</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="admin-section-title">Configurações</p>
+        <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Grupos de Escalas</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Organize os PDFs de escalas em pastas (ex.: FÓRUM, OPERAÇÕES, ESCOLAR 2ª CIA, ÉDEN,
           3ª CIA P, SALA DE OPERAÇÕES). No envio das escalas, o admin escolhe em qual grupo o
           arquivo será arquivado.
         </p>
       </div>
 
-      <Card>
+      <Card className="admin-card">
         <CardHeader>
-          <CardTitle>Adicionar novo grupo</CardTitle>
+          <CardTitle className="font-admin-display text-base">Adicionar novo grupo</CardTitle>
           <CardDescription>
             O nome é padronizado em MAIÚSCULAS. A ordem define a posição na lista (menor primeiro).
           </CardDescription>
@@ -107,7 +108,7 @@ function AdminEscalaGruposPage() {
             }}
           >
             <div className="flex-1 w-full space-y-1.5">
-              <label className="text-xs font-medium">Nome</label>
+              <label className="text-xs font-medium text-muted-foreground">Nome</label>
               <Input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
@@ -116,7 +117,7 @@ function AdminEscalaGruposPage() {
               />
             </div>
             <div className="w-full sm:w-28 space-y-1.5">
-              <label className="text-xs font-medium">Ordem</label>
+              <label className="text-xs font-medium text-muted-foreground">Ordem</label>
               <Input
                 type="number"
                 min={0}
@@ -137,30 +138,30 @@ function AdminEscalaGruposPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="admin-card">
         <CardHeader>
-          <CardTitle>Grupos existentes</CardTitle>
+          <CardTitle className="font-admin-display text-base">Grupos existentes</CardTitle>
           <CardDescription>
             Desative grupos que não devem mais aparecer no envio de escalas — as escalas já
             arquivadas nesse grupo permanecem inalteradas.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="rounded-xl border border-border/60 overflow-x-auto">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/40">
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="w-24">Ordem</TableHead>
-                  <TableHead className="w-24">Ativo</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Nome</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24">Ordem</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24">Ativo</TableHead>
+                  <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                      Carregando…
+                      <Loader2 className="inline h-4 w-4 animate-spin mr-2" /> Carregando…
                     </TableCell>
                   </TableRow>
                 ) : rows.length === 0 ? (
@@ -171,7 +172,7 @@ function AdminEscalaGruposPage() {
                   </TableRow>
                 ) : (
                   rows.map((r) => (
-                    <TableRow key={r.id}>
+                    <TableRow key={r.id} className="border-b border-border/40">
                       <TableCell className="font-medium">
                         {r.nome}{" "}
                         {!r.ativo && (

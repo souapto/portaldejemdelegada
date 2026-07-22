@@ -71,9 +71,13 @@
   --color-sidebar-border: var(--sidebar-border);
   --color-sidebar-ring: var(--sidebar-ring);
 
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-display: "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
+  --font-sans: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Sora", "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
+
+  /* Admin panel typography aliases */
+  --font-admin-body: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-admin-display: "Sora", "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
 }
 
 :root {
@@ -270,8 +274,32 @@
   box-shadow: var(--shadow-card);
 }
 
+@utility shadow-admin-card {
+  box-shadow: 0 1px 2px oklch(0.18 0.02 260 / 0.04), 0 2px 6px oklch(0.18 0.02 260 / 0.05);
+}
+
+@utility shadow-admin-hover {
+  box-shadow: 0 8px 22px -6px oklch(0.18 0.02 260 / 0.12), 0 2px 8px -2px oklch(0.18 0.02 260 / 0.06);
+}
+
 @utility ring-glow {
   box-shadow: 0 0 0 4px color-mix(in oklab, var(--primary) 18%, transparent);
+}
+
+@utility admin-card {
+  background-color: var(--card);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-card);
+}
+
+@utility admin-section-title {
+  font-family: var(--font-admin-display);
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--muted-foreground);
 }
 
 @layer base {

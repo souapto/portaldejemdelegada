@@ -97,23 +97,29 @@ function Usuarios() {
   });
 
   return (
-    <div className="max-w-7xl mx-auto space-y-4">
-      <Card>
+    <div className="max-w-7xl mx-auto space-y-6 font-admin-body">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <div className="admin-section-title">Administração</div>
+          <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Usuários</h1>
+          <p className="mt-1 text-sm text-muted-foreground">Gerenciar contas e permissões de administrador.</p>
+        </div>
+        <Button onClick={() => setOpenCriar(true)}>
+          <UserPlus className="h-4 w-4 mr-2" />
+          Novo administrador
+        </Button>
+      </div>
+
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
-          <div className="flex flex-wrap items-center justify-between gap-3">
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center">
-                <Users className="h-5 w-5" />
-              </div>
-              <div>
-                <CardTitle>Usuários</CardTitle>
-                <CardDescription>Gerenciar contas e permissões de administrador.</CardDescription>
-              </div>
+          <div className="flex items-center gap-3">
+            <div className="h-10 w-10 rounded-lg bg-primary/10 text-primary grid place-items-center">
+              <Users className="h-5 w-5" />
             </div>
-            <Button onClick={() => setOpenCriar(true)}>
-              <UserPlus className="h-4 w-4 mr-2" />
-              Novo administrador
-            </Button>
+            <div>
+              <CardTitle className="font-admin-display">Lista de usuários</CardTitle>
+              <CardDescription>Todos os usuários cadastrados na plataforma.</CardDescription>
+            </div>
           </div>
         </CardHeader>
         <CardContent>
@@ -125,7 +131,7 @@ function Usuarios() {
           ) : error ? (
             <div className="text-sm text-destructive">{(error as Error).message}</div>
           ) : (
-            <div className="rounded-lg border overflow-x-auto">
+            <div className="rounded-lg border border-border/60 bg-muted/20 overflow-x-auto">
               <Table>
                 <TableHeader>
                   <TableRow>

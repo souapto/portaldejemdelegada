@@ -144,14 +144,14 @@ function EstatisticasPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 font-admin-body">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-[0.14em] text-muted-foreground">
+          <div className="admin-section-title flex items-center gap-2">
             <BarChart3 className="h-3.5 w-3.5" /> Cockpit operacional
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Estatísticas</h1>
+          <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Estatísticas</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Indicadores operacionais, integridade e detalhamento por OPM.
           </p>
@@ -167,7 +167,7 @@ function EstatisticasPage() {
       </div>
 
       {/* Filtros */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardContent className="p-3">
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex items-center gap-1.5 pr-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -258,11 +258,11 @@ function EstatisticasPage() {
 
           {/* Séries temporais */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card className="border-border/60 shadow-sm lg:col-span-2">
+            <Card className="admin-card shadow-admin-card border-border/60 lg:col-span-2">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
                   <div>
-                    <CardTitle className="text-base">Volume por mês</CardTitle>
+                    <CardTitle className="font-admin-display text-base">Volume por mês</CardTitle>
                     <CardDescription>DEJEM e Delegada empilhados.</CardDescription>
                   </div>
                   <TrendingUp className="h-4 w-4 text-muted-foreground" />
@@ -287,9 +287,9 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Distribuição por tipo</CardTitle>
+                <CardTitle className="font-admin-display text-base">Distribuição por tipo</CardTitle>
                 <CardDescription>DEJEM × Delegada.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -313,9 +313,9 @@ function EstatisticasPage() {
 
           {/* Volume por dia (se mês selecionado) + dia da semana */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card className="border-border/60 shadow-sm lg:col-span-2">
+            <Card className="admin-card shadow-admin-card border-border/60 lg:col-span-2">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">
+                <CardTitle className="font-admin-display text-base">
                   {mes ? `Volume por dia — ${MESES[Number(mes) - 1]}/${ano}` : "Tendência diária"}
                 </CardTitle>
                 <CardDescription>{mes ? "Distribuição diária no mês selecionado." : "Selecione um mês para ver a série diária."}</CardDescription>
@@ -337,9 +337,9 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Por dia da semana</CardTitle>
+                <CardTitle className="font-admin-display text-base">Por dia da semana</CardTitle>
                 <CardDescription>Concentração operacional.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -362,9 +362,9 @@ function EstatisticasPage() {
 
           {/* Subtipos DEJEM + Top usuários */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Subtipos DEJEM</CardTitle>
+                <CardTitle className="font-admin-display text-base">Subtipos DEJEM</CardTitle>
                 <CardDescription>Distribuição por categoria.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -374,9 +374,9 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Top 10 usuários</CardTitle>
+                <CardTitle className="font-admin-display text-base">Top 10 usuários</CardTitle>
                 <CardDescription>Policiais que mais enviaram relatórios.</CardDescription>
               </CardHeader>
               <CardContent>
@@ -400,9 +400,9 @@ function EstatisticasPage() {
           </div>
 
           {/* Heatmap dow × faixa horária */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Concentração — dia da semana × faixa horária</CardTitle>
+              <CardTitle className="font-admin-display text-base">Concentração — dia da semana × faixa horária</CardTitle>
               <CardDescription>Baseado no horário de início da escala.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -411,9 +411,9 @@ function EstatisticasPage() {
           </Card>
 
           {/* Top OPMs */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
-              <CardTitle className="text-base">Top 15 OPMs</CardTitle>
+              <CardTitle className="font-admin-display text-base">Top 15 OPMs</CardTitle>
               <CardDescription>Unidades com maior volume no período.</CardDescription>
             </CardHeader>
             <CardContent>
@@ -424,11 +424,11 @@ function EstatisticasPage() {
           </Card>
 
           {/* Detalhamento por OPM */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <div>
-                  <CardTitle className="text-base">Detalhamento por OPM</CardTitle>
+                  <CardTitle className="font-admin-display text-base">Detalhamento por OPM</CardTitle>
                   <CardDescription>Clique nas colunas para ordenar. Exporte em CSV pelo topo da página.</CardDescription>
                 </div>
                 <Percent className="h-4 w-4 text-muted-foreground" />
@@ -437,7 +437,7 @@ function EstatisticasPage() {
             <CardContent className="p-0">
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">
-                  <thead className="bg-muted/40 text-xs uppercase tracking-wide text-muted-foreground">
+                  <thead className="bg-muted/40 font-admin-display text-xs uppercase tracking-wide text-muted-foreground">
                     <tr>
                       {[
                         { c: "opm", l: "OPM" }, { c: "total", l: "Total" },
@@ -504,14 +504,14 @@ function KpiCard({
   return (
     <Card className={
       accent
-        ? "relative overflow-hidden border-primary/30 bg-gradient-to-br from-primary/10 via-primary/5 to-transparent shadow-sm"
-        : "border-border/60 shadow-sm transition hover:shadow-md"
+        ? "admin-card shadow-admin-card relative overflow-hidden border-primary/30 bg-primary/5"
+        : "admin-card shadow-admin-card border-border/60 transition hover:shadow-admin-hover"
     }>
       <CardContent className="p-4">
         <div className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide ${accent ? "text-primary/80" : "text-muted-foreground"}`}>
           <Icon className="h-3.5 w-3.5" /> {label}
         </div>
-        <div className={`mt-2 font-display font-bold tabular-nums ${accent ? "text-3xl text-primary" : "text-2xl"}`}>{value}</div>
+        <div className={`mt-2 font-admin-display font-bold tabular-nums ${accent ? "text-3xl text-primary" : "text-2xl"}`}>{value}</div>
         <div className="mt-0.5 flex items-center gap-1.5 text-xs text-muted-foreground">
           {sub && <span>{sub}</span>}
           {delta && (
@@ -539,12 +539,12 @@ function IntegridadeCard({
   const iconCls = tone === "warn" ? "text-amber-600 dark:text-amber-400" : "text-sky-600 dark:text-sky-400";
   const pct = typeof value === "number" && total && total > 0 ? ((value / total) * 100).toFixed(1) : null;
   return (
-    <Card className={`${toneCls} shadow-sm`}>
+    <Card className={`admin-card shadow-admin-card ${toneCls}`}>
       <CardContent className="p-4">
         <div className={`flex items-center gap-2 text-xs font-medium uppercase tracking-wide ${iconCls}`}>
           <Icon className="h-3.5 w-3.5" /> {label}
         </div>
-        <div className="mt-2 font-display text-2xl font-bold tabular-nums">{typeof value === "number" ? fmt(value) : value}</div>
+        <div className="mt-2 font-admin-display text-2xl font-bold tabular-nums">{typeof value === "number" ? fmt(value) : value}</div>
         {pct && <div className="mt-0.5 text-xs text-muted-foreground">{pct}% do total</div>}
       </CardContent>
     </Card>

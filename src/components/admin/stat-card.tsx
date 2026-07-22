@@ -38,13 +38,14 @@ export function StatCard({
       <Card
         className={cn(
           "relative overflow-hidden p-5 transition-all duration-300",
-          "hover:-translate-y-0.5 hover:shadow-[var(--shadow-elegant)]",
-          "border-border/60",
+          "border-border/60 bg-card",
+          "hover:-translate-y-0.5 hover:shadow-admin-hover",
+          "shadow-admin-card"
         )}
       >
         <div
           aria-hidden
-          className="pointer-events-none absolute inset-0 opacity-[0.04]"
+          className="pointer-events-none absolute inset-0 opacity-[0.03]"
           style={{ background: "var(--gradient-primary)" }}
         />
         <div className="relative flex items-start justify-between gap-3">
@@ -52,7 +53,7 @@ export function StatCard({
             <div className="text-[11px] font-semibold uppercase tracking-[0.08em] text-muted-foreground">
               {label}
             </div>
-            <div className="mt-2 font-display text-3xl font-bold tabular-nums leading-none tracking-tight sm:text-4xl">
+            <div className="mt-2 font-admin-display text-3xl font-bold tabular-nums leading-none tracking-tight sm:text-4xl">
               {loading ? (
                 <Loader2 className="h-7 w-7 animate-spin text-muted-foreground" />
               ) : (
@@ -68,7 +69,7 @@ export function StatCard({
           <div
             className={cn(
               "grid h-11 w-11 shrink-0 place-items-center rounded-xl",
-              accents[accent],
+              accents[accent]
             )}
           >
             <Icon className="h-5 w-5" />
