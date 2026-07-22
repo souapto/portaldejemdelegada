@@ -30,6 +30,12 @@ export default defineConfig({
         // Use pdf-lib's self-contained ESM bundle so the Worker runtime does not
         // trip over the package's tslib CommonJS interop during PDF preview.
         { find: /^pdf-lib$/, replacement: pdfLibBundle },
+        // path2d-polyfill (dep of pdfjs-dist) only exports under the `browser`
+        // condition, which Rolldown does not resolve for the Cloudflare worker
+        // SSR build. Point directly at the built file so resolution works in
+        // every environment; the module is loaded only inside a client-only
+        // dynamic import, so shipping it to SSR has no runtime effect.
+        { find: /^path2d-polyfill$/, replacement: path2dPolyfill },
       ],
     },
     build: {
