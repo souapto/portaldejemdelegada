@@ -561,9 +561,13 @@ function drawDistribuicao(ctx: Ctx) {
         ctx.font,
         FONT_SIZE_BODY,
         c === 0 ? "center" : "left",
+        3,
+        BLACK,
+        5.5,
       );
       x += widths[c];
     }
+
     ctx.y = y;
   }
 }
