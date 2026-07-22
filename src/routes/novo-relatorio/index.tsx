@@ -267,15 +267,15 @@ function NovoRelatorio() {
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
   const CPP_STORAGE_KEY = `${STORAGE_KEY}:cpp`;
-  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(() => {
-    if (typeof window === "undefined") return null;
+  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(null);
+  // Hidrata do localStorage após montar no cliente (evita mismatch de SSR).
+  useEffect(() => {
     try {
-      const raw = localStorage.getItem(`${STORAGE_KEY}:cpp`);
-      return raw ? (JSON.parse(raw) as CppEscolhido) : null;
-    } catch {
-      return null;
-    }
-  });
+      const raw = localStorage.getItem(CPP_STORAGE_KEY);
+      if (raw) setCppEscolhidoState(JSON.parse(raw) as CppEscolhido);
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function persistCpp(v: CppEscolhido | null) {
     setCppEscolhidoState(v);
     try {
@@ -291,6 +291,13 @@ function NovoRelatorio() {
         shouldDirty: true,
         shouldValidate: true,
       });
+    });
+  }
+  // Aplica CPP a uma equipe específica (não altera o CPP global).
+  function aplicarCppNaLinha(index: number, cpp: CppEscolhido) {
+    form.setValue(`distribuicao.${index}.local` as const, cpp.nome, {
+      shouldDirty: true,
+      shouldValidate: true,
     });
   }
 
@@ -1154,7 +1161,7 @@ function NovoRelatorio() {
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} />}
+                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} onEscolherCppLinha={aplicarCppNaLinha} />}
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
 

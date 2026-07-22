@@ -17,6 +17,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
+import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
 
@@ -644,10 +645,12 @@ export function DistribuicaoStep({
   form,
   integrantes = [],
   defaultLocalEmprego,
+  onEscolherCppLinha,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
   defaultLocalEmprego?: string;
+  onEscolherCppLinha?: (index: number, cpp: CppEscolhido) => void;
 }) {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -845,7 +848,15 @@ export function DistribuicaoStep({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Local de Emprego</Label>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <Label>Local de Emprego</Label>
+                    {onEscolherCppLinha && (
+                      <CppPickerButton
+                        atual={null}
+                        onEscolher={(cpp) => onEscolherCppLinha(index, cpp)}
+                      />
+                    )}
+                  </div>
                   <Select
                     value={localSelectValue}
                     onValueChange={(v) => {
