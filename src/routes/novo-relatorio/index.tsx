@@ -812,6 +812,7 @@ function NovoRelatorio() {
           hora_termino: v.hora_termino,
           mapa_forca: v.mapa_forca || "",
           protocolo_resultado: v.protocolo_resultado || "",
+          sicoordop_indisponivel: !!v.sicoordop_indisponivel,
           processo_sei: v.processo_sei || "",
           oficiais: v.oficiais,
           pracas: v.pracas,

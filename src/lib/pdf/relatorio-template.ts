@@ -38,6 +38,7 @@ export interface RelatorioPdfData {
   observacoes: string | null;
   mapa_forca?: string | null;
   protocolo_resultado?: string | null;
+  sicoordop_indisponivel?: boolean;
   processo_sei?: string | null;
   chefe_escala_posto: string;
   chefe_escala_nome: string;
