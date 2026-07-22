@@ -580,7 +580,9 @@ type IntegranteMin = {
   posto_graduacao?: string;
   nome?: string;
   re?: string;
+  ausente?: boolean;
 };
+
 
 function integranteChaveRe(m: IntegranteMin, idxFallback: number): string {
   const re = (m.re ?? "").trim();
@@ -663,10 +665,12 @@ export function DistribuicaoStep({
           posto: (m.posto_graduacao ?? "").trim(),
           nome: (m.nome ?? "").trim(),
           re: (m.re ?? "").trim(),
+          ausente: !!m.ausente,
         }))
-        .filter((o) => o.posto.length > 0 || o.nome.length > 0),
+        .filter((o) => !o.ausente && (o.posto.length > 0 || o.nome.length > 0)),
     [integrantes],
   );
+
 
   function removerRotulo(index: number, label: string) {
     const atual = distribuicao?.[index]?.equipe ?? "";
