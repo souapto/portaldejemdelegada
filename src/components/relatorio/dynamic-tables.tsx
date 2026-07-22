@@ -421,26 +421,8 @@ export function EquipeStep({
                     </div>
                   )}
 
-                  <label
-                    htmlFor={`encarregado-${index}`}
-                    className={`flex items-center gap-2 rounded-md border p-2 transition ${
-                      isAusente
-                        ? "opacity-50 cursor-not-allowed"
-                        : isEncarregado
-                        ? "border-primary bg-primary/5 cursor-pointer"
-                        : "hover:bg-muted/50 cursor-pointer"
-                    }`}
-                  >
-                    <Checkbox
-                      id={`encarregado-${index}`}
-                      checked={isEncarregado && !isAusente}
-                      disabled={isAusente}
-                      onCheckedChange={(v) => marcarEncarregado(index, v === true)}
-                    />
-                    <span className="text-sm">
-                      Marcar como <span className="font-medium">Encarregado da escala</span>
-                    </span>
-                  </label>
+
+
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                     <div className="space-y-1.5">
