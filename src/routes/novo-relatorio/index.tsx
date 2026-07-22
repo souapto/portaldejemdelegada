@@ -356,12 +356,10 @@ function NovoRelatorio() {
   >(null);
 
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) setAskContinue(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // O banner "Continuar rascunho" foi removido. Ao retornar à aba, o usuário
+  // vai direto à tela de RE + ID; a recuperação do rascunho acontece
+  // automaticamente no servidor via iniciarOuAssumirRascunho.
+
 
   function startNew() {
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
@@ -1028,24 +1026,8 @@ function NovoRelatorio() {
       </header>
 
 
-      <Dialog open={askContinue} onOpenChange={(open) => {
-        if (open) return;
-        if (draftChoiceMadeRef.current) { draftChoiceMadeRef.current = false; return; }
-        startNew();
-      }}>
-        <DialogContent className="max-w-md">
-          <DialogHeader>
-            <DialogTitle>Iniciar nova escala?</DialogTitle>
-          </DialogHeader>
-          <p className="text-sm text-muted-foreground">
-            Existe um rascunho salvo neste dispositivo. Deseja iniciar uma nova escala com os campos em branco ou continuar de onde parou?
-          </p>
-          <DialogFooter className="gap-2 sm:gap-2">
-            <Button variant="outline" onClick={continueDraft}>Continuar rascunho</Button>
-            <Button onClick={startNew}>Iniciar nova escala</Button>
-          </DialogFooter>
-        </DialogContent>
-      </Dialog>
+
+
 
       <Dialog open={!!errosEnvio} onOpenChange={(o) => { if (!o) setErrosEnvio(null); }}>
         <DialogContent className="max-w-lg">
