@@ -66,6 +66,7 @@ async function stampAusentes(
   ausentes: { re: string; nome: string }[],
 ): Promise<void> {
   if (!ausentes || ausentes.length === 0) return;
+  console.log("[stampAusentes] iniciando com", ausentes.length, "ausente(s)", ausentes);
   try {
     const pagesItems = await loadPageItems(escalaBytes);
     const font = await escalaPdf.embedFont(StandardFonts.HelveticaBold);
