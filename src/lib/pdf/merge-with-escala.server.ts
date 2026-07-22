@@ -72,6 +72,21 @@ async function stampAusentes(
     const red = rgb(0.85, 0, 0);
     const pdfPages = escalaPdf.getPages();
 
+    // Detecta as colunas "Ausente" e "Horas a Subtrair" a partir do cabeçalho.
+    // Fallback: entre OPM e horário se os cabeçalhos não forem encontrados.
+    const columnByPage: Record<number, { ausenteX?: number; ausenteW?: number; subtrairX?: number; subtrairW?: number }> = {};
+    for (let pi = 0; pi < pagesItems.length; pi++) {
+      const items = pagesItems[pi];
+      const hAus = items.find((it) => /^ausente$/i.test(it.str.trim()));
+      const hSub = items.find((it) => /horas\s*a\s*subtrair/i.test(it.str));
+      columnByPage[pi] = {
+        ausenteX: hAus?.x,
+        ausenteW: hAus?.w,
+        subtrairX: hSub?.x,
+        subtrairW: hSub?.w,
+      };
+    }
+
     for (const ausente of ausentes) {
       const targetRe = normalizeRe(ausente.re);
       const lastName = (ausente.nome || "").trim().split(/\s+/).pop()?.toUpperCase() ?? "";
@@ -101,44 +116,66 @@ async function stampAusentes(
       const { pageIdx, row } = found;
       const page = pdfPages[pageIdx];
       const pageH = page.getHeight();
-      // pdfjs origin: bottom-left, same as pdf-lib — mas y do textContent
-      // já corresponde à baseline. Usamos direto.
+      const cols = columnByPage[pageIdx] ?? {};
       const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
       const horaItem = row.find((it) => horaRegex.test(it.str));
-      if (!horaItem) {
-        console.warn("[stampAusentes] horário não localizado", ausente);
-        continue;
-      }
-      const opmItem = [...row]
-        .filter((it) => it.x + it.w <= horaItem.x + 0.5 && it !== horaItem)
-        .pop();
 
-      const rowY = horaItem.y;
-      // Ausente entre OPM e horário
-      const leftBound = opmItem ? opmItem.x + (opmItem.w || 0) + 3 : horaItem.x - 60;
-      const rightBound = horaItem.x - 3;
-      const gap = Math.max(rightBound - leftBound, 0);
+      // Y da linha do policial
+      const rowY = horaItem?.y ?? found.reItem.y;
+      const yDraw = Math.max(2, Math.min(pageH - 10, rowY));
+
+      // === Coluna AUSENTE ===
+      let ausenteX: number;
+      let ausenteW: number;
+      if (cols.ausenteX != null) {
+        ausenteX = cols.ausenteX;
+        ausenteW = Math.max(cols.ausenteW ?? 45, 45);
+      } else {
+        const opmItem = horaItem
+          ? [...row].filter((it) => it.x + it.w <= horaItem.x + 0.5 && it !== horaItem).pop()
+          : undefined;
+        const left = opmItem ? opmItem.x + (opmItem.w || 0) + 3 : (horaItem?.x ?? 0) - 60;
+        const right = horaItem ? horaItem.x - 3 : left + 45;
+        ausenteX = left;
+        ausenteW = Math.max(right - left, 30);
+      }
       let size = 8;
       let tw = font.widthOfTextAtSize("AUSENTE", size);
-      while (tw > gap && size > 5) {
+      while (tw > ausenteW && size > 5) {
         size -= 0.5;
         tw = font.widthOfTextAtSize("AUSENTE", size);
       }
-      const ausenteX = leftBound + Math.max((gap - tw) / 2, 0);
-      // clamp para não sair do topo/rodapé
-      const yDraw = Math.max(2, Math.min(pageH - size, rowY));
-      page.drawText("AUSENTE", { x: ausenteX, y: yDraw, size, font, color: red });
-
-      // Horas negativas após o horário
-      const neg = calcHorasNegativas(horaItem.str);
-      page.drawText(neg, {
-        x: horaItem.x + (horaItem.w || 0) + 4,
+      page.drawText("AUSENTE", {
+        x: ausenteX + Math.max((ausenteW - tw) / 2, 0),
         y: yDraw,
-        size: 8,
+        size,
         font,
         color: red,
       });
+
+      // === Coluna HORAS A SUBTRAIR ===
+      if (horaItem) {
+        const neg = calcHorasNegativas(horaItem.str);
+        let subX: number;
+        let subW: number;
+        if (cols.subtrairX != null) {
+          subX = cols.subtrairX;
+          subW = Math.max(cols.subtrairW ?? 55, 40);
+        } else {
+          subX = horaItem.x + (horaItem.w || 0) + 6;
+          subW = 50;
+        }
+        const nw = font.widthOfTextAtSize(neg, 8);
+        page.drawText(neg, {
+          x: subX + Math.max((subW - nw) / 2, 0),
+          y: yDraw,
+          size: 8,
+          font,
+          color: red,
+        });
+      }
     }
+
   } catch (e) {
     console.warn("[stampAusentes] falhou", e);
   }
