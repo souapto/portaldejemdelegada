@@ -256,7 +256,10 @@ export const relatorioSchema = step1BaseSchema
         vistos.set(re, idx);
       }
     });
+    // Distribuição — se a linha foi iniciada, QRA/integrantes são obrigatórios.
+    validarDistribuicao(v.distribuicao, ctx);
   });
+
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 // Após validação final, tipo_servico nunca é "".
