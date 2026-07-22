@@ -38,7 +38,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         }
 
         // Legacy build = ES5-friendly, compatível com iOS Safari 13/14
-        const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.js");
 
         // iOS/Safari tem falhas intermitentes com Blob URL + worker/range loading,
         // renderizando apenas a primeira página. Carregamos o arquivo inteiro e
