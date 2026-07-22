@@ -484,7 +484,8 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const rpc = supabase.rpc as any;
+    const rpc = (name: string, params: Record<string, unknown>) =>
+      (supabase.rpc as any).call(supabase, name, params);
     const [
       porMes, porOpm, totais,
       porDia, porDow, porSubtipo,
@@ -501,6 +502,7 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
       rpc("admin_estatisticas_heatmap", args),
       rpc("admin_estatisticas_detalhe_opm", args),
     ]);
+
 
     for (const r of [porMes, porOpm, totais, porDia, porDow, porSubtipo, topUsuarios, integridade, heatmap, detalheOpm]) {
       if (r.error) throw new Error(r.error.message);
