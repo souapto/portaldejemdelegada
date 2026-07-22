@@ -1320,6 +1320,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         >
           <Input
             inputMode="numeric"
+            maxLength={15}
             placeholder="Somente números"
             {...form.register("mapa_forca")}
           />
@@ -1330,6 +1331,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         >
           <Input
             inputMode="numeric"
+            maxLength={15}
             placeholder="Somente números"
             {...form.register("protocolo_resultado")}
           />
