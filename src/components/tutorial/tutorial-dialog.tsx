@@ -22,21 +22,22 @@ export function TutorialButton() {
 
   return (
     <>
-      <button
+      <Button
         type="button"
+        variant="soft"
+        size="sm"
         onClick={() => {
           reset();
           setOpen(true);
         }}
-        className="group relative inline-flex items-center gap-2 rounded-full border border-primary/20 bg-gradient-to-r from-primary/10 via-primary/5 to-transparent px-4 py-2 text-sm font-medium text-primary shadow-sm transition-all hover:shadow-md hover:border-primary/40 hover:from-primary/15 focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-primary/40"
+        className="rounded-full h-9 px-4"
       >
-        <span className="relative grid h-5 w-5 place-items-center rounded-full bg-primary/15">
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15">
           <HelpCircle className="h-3.5 w-3.5" />
-          <span className="absolute inset-0 rounded-full bg-primary/30 opacity-0 blur-md transition-opacity group-hover:opacity-100" />
         </span>
         Tutorial guiado
         <Sparkles className="h-3.5 w-3.5 opacity-60" />
-      </button>
+      </Button>
 
       <Dialog
         open={open}
@@ -145,18 +146,20 @@ export function TutorialButton() {
             {step === total - 1 ? (
               <Button
                 type="button"
+                variant="hero"
                 size="sm"
                 onClick={() => setOpen(false)}
-                className="gap-1.5 bg-gradient-to-r from-primary to-primary/80 shadow-md hover:shadow-lg"
+                className="gap-1.5"
               >
                 <Sparkles className="h-4 w-4" /> Concluir
               </Button>
             ) : (
               <Button
                 type="button"
+                variant="hero"
                 size="sm"
                 onClick={() => setStep((s) => Math.min(total - 1, s + 1))}
-                className="gap-1 bg-gradient-to-r from-primary to-primary/80 shadow-md hover:shadow-lg"
+                className="gap-1"
               >
                 Próximo <ArrowRight className="h-4 w-4" />
               </Button>
