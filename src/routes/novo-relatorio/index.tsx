@@ -1125,7 +1125,7 @@ function NovoRelatorio() {
           <div className="relative max-w-md mx-auto mt-2 sm:mt-10">
             {/* Ambient glow */}
             <div
-              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[120%] opacity-70"
+              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-full max-w-[120%] opacity-70"
               style={{ background: "var(--gradient-glow)" }}
               aria-hidden
             />
