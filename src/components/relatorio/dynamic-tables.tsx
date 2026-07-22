@@ -667,6 +667,7 @@ type IntegranteMin = {
   posto_graduacao?: string;
   nome?: string;
   re?: string;
+  qra?: string;
   ausente?: boolean;
 };
 
