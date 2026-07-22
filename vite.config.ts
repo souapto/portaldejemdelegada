@@ -36,6 +36,10 @@ export default defineConfig({
         // every environment; the module is loaded only inside a client-only
         // dynamic import, so shipping it to SSR has no runtime effect.
         { find: /^path2d-polyfill$/, replacement: path2dPolyfill },
+        // pdfjs-dist references the optional Node `canvas` package for
+        // server-side rendering; we never use that code path, so stub it to
+        // avoid Rolldown resolution failures in the Worker SSR build.
+        { find: /^canvas$/, replacement: fileURLToPath(new URL("./src/lib/empty-module.ts", import.meta.url)) },
       ],
     },
     build: {
