@@ -1,37 +1,90 @@
-## Causa raiz
+## Objetivo
 
-No `Dialog` "Iniciar nova escala?" em `src/routes/novo-relatorio/index.tsx` (linha 988), o handler é:
+Tornar a Etapa 6 (Distribuição) mais rápida, clara e à prova de erro em celulares — hoje o usuário vê uma nuvem de chips repetida em cada viatura e precisa passar por um popover de QRA a cada atribuição.
 
-```tsx
-<Dialog open={askContinue} onOpenChange={(open) => { if (!open) startNew(); }}>
+## Novo fluxo
+
+### 1. QRA definido manualmente na Etapa 3 (Equipe)
+
+- Cada integrante ganha um campo **QRA (nome de guerra)** ao lado de Posto / Nome / RE.
+- **Preenchimento 100% manual** — sem sugestão automática, sem preenchimento a partir do último nome. O campo começa vazio.
+- Validação: obrigatório para todo integrante não-ausente. Mensagem em português.
+- Limite: até 20 caracteres, letras maiúsculas automáticas (uppercase visual, como os demais campos).
+- Ausentes ficam com QRA opcional.
+
+### 2. Etapa 6 — Painel fixo de resumo no topo do passo
+
+Sempre visível enquanto o usuário rola as viaturas:
+
+```text
+┌─────────────────────────────────────────────┐
+│  Distribuição de equipes                    │
+│  ●●●●●○○○   5 de 8 policiais atribuídos     │
+│  Faltam: Cb PM SILVA · Sd PM COSTA · ...    │
+└─────────────────────────────────────────────┘
 ```
 
-Quando o usuário clica em **"Continuar rascunho"**, o `continueDraft()` roda e faz `setAskContinue(false)`. Isso fecha o `Dialog`, que dispara `onOpenChange(false)` → executa `startNew()` — que apaga o `localStorage`, faz `form.reset(defaultRelatorio)` e zera `step`, sobrescrevendo tudo que o `continueDraft` acabou de restaurar.
+- Barra de progresso + contador.
+- Chips clicáveis com quem ainda não foi atribuído; tocar rola até a próxima viatura vazia e abre o seletor.
+- Estado verde "Todos os policiais foram distribuídos" quando completo.
 
-Ou seja: os dois botões acabam invocando `startNew()` no fim, então o rascunho é sempre apagado.
+### 3. Card de viatura redesenhado
 
-## Correção
+```text
+┌──────────────────────────────────────────────┐
+│ Equipe 1              [CPP-3 ▾]      [🗑]    │
+│ Viatura: M-12345                             │
+│──────────────────────────────────────────────│
+│ Policiais (2)                                │
+│  • 3º Sgt PM SILVA        [remover]          │
+│  • Cb PM COSTA            [remover]          │
+│  [ + Adicionar policial ]                    │
+└──────────────────────────────────────────────┘
+```
 
-Usar um ref para sinalizar que o fechamento do dialog veio de uma escolha explícita do usuário (Continuar ou Iniciar nova), e só chamar `startNew()` no `onOpenChange` quando o fechamento for por dispensa externa (X / ESC / clique fora) — que é o comportamento que o usuário pediu anteriormente.
+- Nome curto (Posto + QRA), fonte legível, alvo de toque grande.
+- Botão "Adicionar policial" abre o seletor.
+- Local de emprego (CPP) sobe para o cabeçalho do card, liberando espaço vertical.
 
-### Alterações em `src/routes/novo-relatorio/index.tsx`
+### 4. Seletor de policial — bottom-sheet pesquisável
 
-1. Adicionar um `useRef<boolean>` (`draftChoiceMadeRef`) que marca "usuário já escolheu".
-2. Em `continueDraft()` e `startNew()`: setar `draftChoiceMadeRef.current = true` antes do `setAskContinue(false)`.
-3. Trocar o handler do Dialog para:
-   ```tsx
-   onOpenChange={(open) => {
-     if (open) return;
-     if (draftChoiceMadeRef.current) { draftChoiceMadeRef.current = false; return; }
-     startNew(); // só quando o fechamento foi por X/ESC/clique fora
-   }}
-   ```
-4. Manter a ordem em `continueDraft`: `form.reset(draft)` → restaurar `escalaId`, `reResponsavel` (se salvo), `step` e `maxReached` → `setStarted(true)` → `setAskContinue(false)`.
+Ao tocar em "Adicionar policial":
 
-Também verificar em `continueDraft` se o RE do responsável salvo no draft (`re_responsavel`) está sendo recolocado no state `reResponsavel` — hoje só o `numero_escala` é reatribuído. Se estiver ausente no state local, o banner do responsável fica vazio ao retomar.
+- Mobile: `Sheet` (bottom-sheet do shadcn) com ~85% da altura, busca no topo com foco automático.
+- Desktop: `Popover` alinhado ao botão.
 
-## Validação
+Conteúdo:
 
-- Abrir o app com rascunho existente → clicar "Continuar rascunho" → confirmar que os campos, a etapa e o RE seguem preenchidos.
-- Repetir clicando "Iniciar nova escala" → confirmar que tudo é zerado.
-- Repetir fechando o dialog no X/ESC → confirmar que ainda inicia nova escala (comportamento pedido anteriormente).
+- Busca filtra por posto, nome ou QRA.
+- Duas seções:
+  1. **Disponíveis** — ainda não atribuídos a nenhuma viatura.
+  2. **Já em outra viatura** — mostra em qual (`Equipe 2`); tocar move o policial (comportamento atual preservado).
+- Cada linha: `Posto  •  NOME COMPLETO  •  QRA  •  RE` com toque em toda a linha.
+- Ausentes ocultos.
+- Fecha ao selecionar.
+
+## Aspectos técnicos
+
+Arquivos afetados:
+
+- `src/components/relatorio/dynamic-tables.tsx`
+  - `EquipeStep` — adicionar coluna/input QRA manual por integrante (sem auto-preenchimento). Uppercase automático.
+  - `DistribuicaoStep` — reescrever a UI:
+    - Remover `IntegrantePickerChip` e o popover de QRA da Etapa 6.
+    - Novo `ResumoAtribuicoes` (painel fixo do passo).
+    - Novo `SeletorPolicial` com `Sheet`/`Popover` via `useIsMobile`.
+    - Card de viatura com lista de atribuídos + botão adicionar; CPP no cabeçalho.
+  - Preserva `labelsMap`, `parseEquipeSelection`, `confirmarQra`, lógica de mover/remover.
+  - Formato salvo em `distribuicao[i].equipe` (string `"Posto QRA; ..."`) inalterado — PDF não muda.
+- `src/lib/relatorio-schema.ts`
+  - Adicionar/validar `qra` no schema de integrante — obrigatório quando não ausente.
+  - Mensagens em português via `zod` errorMap já configurado.
+- Sem migração de banco.
+
+Comportamentos preservados: bloqueio de duplicidade com "clique para mover", ausentes fora da lista, fallback para input livre quando não há integrantes, formato final da string.
+
+## Fora de escopo
+
+- Não altera PDF, assinatura, envio, rascunho.
+- Não muda a estrutura do banco.
+- Nenhuma sugestão automática de QRA — sempre manual.
