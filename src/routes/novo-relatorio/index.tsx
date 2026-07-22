@@ -24,7 +24,7 @@ import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
-import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho } from "@/lib/rascunho.functions";
+import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
 import { getDeviceId } from "@/lib/device-id";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
 
@@ -210,12 +210,14 @@ function NovoRelatorio() {
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
+  const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
 
   // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
   const salvarRascunhoFn = useServerFn(salvarRascunho);
   const descartarRascunhoFn = useServerFn(descartarRascunho);
   const iniciarPosseFn = useServerFn(iniciarOuAssumirRascunho);
+  const verificarPosseFn = useServerFn(verificarPosse);
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
@@ -488,6 +490,36 @@ function NovoRelatorio() {
     } catch { /* ignore */ }
   }, [step, maxReached, started]);
 
+  // Polling anti-fraude: detecta se outro aparelho assumiu esta escala.
+  useEffect(() => {
+    if (!started) return;
+    const numeroEscala = (form.getValues("numero_escala") || "").trim();
+    if (!numeroEscala) return;
+    let cancelled = false;
+    const check = async () => {
+      try {
+        const resp = await verificarPosseFn({ data: { numero_escala: numeroEscala } });
+        if (cancelled) return;
+        if (resp.enviado) {
+          // Enviada por outro fluxo; sai.
+          setPosseTomada({ re: null, em: new Date().toISOString() });
+          return;
+        }
+        if (resp.device_id && resp.device_id !== deviceId) {
+          setPosseTomada({
+            re: resp.re_responsavel ?? null,
+            em: resp.ultima_troca?.em ?? null,
+          });
+        }
+      } catch { /* offline: ignora */ }
+    };
+    check();
+    const id = setInterval(check, 10000);
+    return () => { cancelled = true; clearInterval(id); };
+  }, [started, deviceId, verificarPosseFn, form]);
+
+
+
   const oficiais = Number(form.watch("oficiais")) || 0;
   const pracas = Number(form.watch("pracas")) || 0;
   const totalEfetivo = oficiais + pracas;
@@ -648,6 +680,44 @@ function NovoRelatorio() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!posseTomada} onOpenChange={() => { /* bloqueado até o usuário decidir */ }}>
+        <DialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Posse perdida
+            </DialogTitle>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground space-y-2">
+            <p>
+              Esta escala foi assumida por outro aparelho
+              {posseTomada?.re ? <> (RE <b>{posseTomada.re}</b>)</> : null}
+              {posseTomada?.em ? <> às <b>{new Date(posseTomada.em).toLocaleString("pt-BR")}</b></> : null}.
+              Você foi desconectado do preenchimento.
+            </p>
+            <p>
+              Se você retomar a posse neste aparelho, todas as assinaturas coletadas serão apagadas e precisarão ser refeitas aqui. Este evento fica registrado para o administrador.
+            </p>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => { setPosseTomada(null); cancelarPreenchimento(); }}>
+              Sair
+            </Button>
+            <Button
+              onClick={async () => {
+                const numeroEscala = (form.getValues("numero_escala") || escalaId).trim();
+                const re = reResponsavel.trim();
+                if (!numeroEscala || !re) { setPosseTomada(null); cancelarPreenchimento(); return; }
+                setPosseTomada(null);
+                await reivindicarPosse(numeroEscala, re);
+              }}
+            >
+              Recuperar posse
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!askContinue && <TutorialBanner />}
