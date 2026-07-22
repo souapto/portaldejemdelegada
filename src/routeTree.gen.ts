@@ -22,6 +22,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppMeusRelatoriosRouteImport } from './routes/_authenticated/app/meus-relatorios'
 import { Route as AuthenticatedAppConsultarRouteImport } from './routes/_authenticated/app/consultar'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
+import { Route as AuthenticatedAdminParseLogRouteImport } from './routes/_authenticated/admin/parse-log'
 import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
 import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
 import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
@@ -98,6 +99,12 @@ const AuthenticatedAdminUsuariosRoute =
     path: '/usuarios',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminParseLogRoute =
+  AuthenticatedAdminParseLogRouteImport.update({
+    id: '/parse-log',
+    path: '/parse-log',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminEstatisticasRoute =
   AuthenticatedAdminEstatisticasRouteImport.update({
     id: '/estatisticas',
@@ -159,6 +166,7 @@ export interface FileRoutesByFullPath {
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
+  '/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -179,6 +187,7 @@ export interface FileRoutesByTo {
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
+  '/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -203,6 +212,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/_authenticated/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/_authenticated/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
+  '/_authenticated/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/_authenticated/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -227,6 +237,7 @@ export interface FileRouteTypes {
     | '/admin/escala-grupos'
     | '/admin/escalas'
     | '/admin/estatisticas'
+    | '/admin/parse-log'
     | '/admin/usuarios'
     | '/app/consultar'
     | '/app/meus-relatorios'
@@ -247,6 +258,7 @@ export interface FileRouteTypes {
     | '/admin/escala-grupos'
     | '/admin/escalas'
     | '/admin/estatisticas'
+    | '/admin/parse-log'
     | '/admin/usuarios'
     | '/app/consultar'
     | '/app/meus-relatorios'
@@ -270,6 +282,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/escala-grupos'
     | '/_authenticated/admin/escalas'
     | '/_authenticated/admin/estatisticas'
+    | '/_authenticated/admin/parse-log'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/app/consultar'
     | '/_authenticated/app/meus-relatorios'
@@ -384,6 +397,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/parse-log': {
+      id: '/_authenticated/admin/parse-log'
+      path: '/parse-log'
+      fullPath: '/admin/parse-log'
+      preLoaderRoute: typeof AuthenticatedAdminParseLogRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/estatisticas': {
       id: '/_authenticated/admin/estatisticas'
       path: '/estatisticas'
@@ -463,6 +483,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminEscalaGruposRoute: typeof AuthenticatedAdminEscalaGruposRoute
   AuthenticatedAdminEscalasRoute: typeof AuthenticatedAdminEscalasRoute
   AuthenticatedAdminEstatisticasRoute: typeof AuthenticatedAdminEstatisticasRoute
+  AuthenticatedAdminParseLogRoute: typeof AuthenticatedAdminParseLogRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminRelatoriosIdRoute: typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
@@ -475,6 +496,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminEscalaGruposRoute: AuthenticatedAdminEscalaGruposRoute,
     AuthenticatedAdminEscalasRoute: AuthenticatedAdminEscalasRoute,
     AuthenticatedAdminEstatisticasRoute: AuthenticatedAdminEstatisticasRoute,
+    AuthenticatedAdminParseLogRoute: AuthenticatedAdminParseLogRoute,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminRelatoriosIdRoute:
