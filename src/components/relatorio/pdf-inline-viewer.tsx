@@ -27,7 +27,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     (async () => {
       try {
         // @ts-expect-error - legacy build sem tipos
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.js");
         pdfjs.GlobalWorkerOptions.workerSrc = "";
 
         const res = await fetch(url);
