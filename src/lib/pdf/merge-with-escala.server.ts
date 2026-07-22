@@ -327,6 +327,11 @@ export async function mergeEscalaWithRelatorio(opts: {
         }
       }
 
+      // Estampa marcações de AUSENTE (texto vermelho) sobre a tabela.
+      if (opts.ausentes && opts.ausentes.length > 0) {
+        await stampAusentes(escalaPdf, opts.escalaBytes, opts.ausentes);
+      }
+
       const escalaFinal = await escalaPdf.save();
       const src = await PDFDocument.load(escalaFinal);
       const copied = await merged.copyPages(src, src.getPageIndices());
