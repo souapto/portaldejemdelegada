@@ -358,8 +358,8 @@ export function EquipeStep({
                         });
                       }}
                     />
-                    {rowErr?.telefone && (
-                      <p className="text-xs text-destructive">{rowErr.telefone.message}</p>
+                    {(rowErr as any)?.telefone && (
+                      <p className="text-xs text-destructive">{(rowErr as any).telefone.message}</p>
                     )}
                   </div>
                   <div>
@@ -374,8 +374,8 @@ export function EquipeStep({
                         })
                       }
                     />
-                    {rowErr?.assinatura_png && (
-                      <p className="text-xs text-destructive mt-1">{rowErr.assinatura_png.message}</p>
+                    {(rowErr as any)?.assinatura_png && (
+                      <p className="text-xs text-destructive mt-1">{(rowErr as any).assinatura_png.message}</p>
                     )}
                   </div>
                 </div>
