@@ -23,26 +23,26 @@ export function SignaturePad({ value, onChange, label, helperText }: Props) {
     <div className="space-y-1.5">
       {label && <div className="text-xs font-medium">{label}</div>}
 
-      <div className="rounded-md border bg-white p-2 flex items-center gap-3">
-        <div className="flex-1 min-h-[72px] flex items-center justify-center">
+      <div className="rounded-md border bg-white p-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 min-h-[72px] flex items-center justify-center">
           {value ? (
             <img
               src={value}
               alt="Assinatura"
-              className="max-h-20 object-contain"
+              className="max-h-20 max-w-full object-contain"
             />
           ) : (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground text-center px-2">
               {helperText ?? "Nenhuma assinatura capturada"}
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-row sm:flex-col gap-1.5 sm:shrink-0">
           <Button
             type="button"
             size="sm"
             onClick={() => setOpen(true)}
-            className="h-9"
+            className="h-9 flex-1 sm:flex-none"
           >
             <PenLine className="h-4 w-4 mr-1.5" />
             {value ? "Refazer" : "Assinar"}
@@ -53,7 +53,7 @@ export function SignaturePad({ value, onChange, label, helperText }: Props) {
               size="sm"
               variant="ghost"
               onClick={() => onChange("")}
-              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+              className="h-9 sm:h-7 px-2 text-xs text-destructive hover:text-destructive"
             >
               <Eraser className="h-3 w-3 mr-1" /> Apagar
             </Button>
@@ -186,15 +186,14 @@ function SignatureModal({
   return (
     <Dialog open={open} onOpenChange={(v) => { if (!v) onCancel(); }}>
       <DialogContent
-        className="max-w-3xl w-[95vw] p-0 gap-0 overflow-hidden"
+        className="max-w-3xl w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[95vh] p-0 gap-0 overflow-hidden flex flex-col rounded-none sm:rounded-lg"
         onInteractOutside={(e) => e.preventDefault()}
       >
-        <div className="flex items-center justify-between px-4 py-3 border-b bg-muted/40">
-          <div>
-            <div className="text-sm font-semibold">{title}</div>
-            <div className="text-[11px] text-muted-foreground">
-              Assine no quadro abaixo com o dedo, caneta ou mouse.
-              Vire o celular na horizontal para mais espaço.
+        <div className="flex items-start justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-b bg-muted/40 shrink-0">
+          <div className="min-w-0 flex-1">
+            <div className="text-sm font-semibold truncate">{title}</div>
+            <div className="text-[11px] text-muted-foreground leading-tight">
+              Assine com o dedo, caneta ou mouse. Vire o celular na horizontal para mais espaço.
             </div>
           </div>
           <Button
@@ -202,19 +201,18 @@ function SignatureModal({
             variant="ghost"
             size="sm"
             onClick={onCancel}
-            className="h-8 w-8 p-0"
+            className="h-8 w-8 p-0 shrink-0"
             aria-label="Fechar"
           >
             <X className="h-4 w-4" />
           </Button>
         </div>
 
-        <div className="p-3 sm:p-4 bg-background">
-          <div className="relative rounded-md border-2 border-dashed bg-white overflow-hidden touch-none">
+        <div className="p-2 sm:p-4 bg-background flex-1 min-h-0 flex">
+          <div className="relative rounded-md border-2 border-dashed bg-white overflow-hidden touch-none w-full flex-1 min-h-[240px]">
             <canvas
               ref={canvasRef}
-              className="block w-full cursor-crosshair"
-              style={{ height: "min(60vh, 420px)" }}
+              className="block w-full h-full cursor-crosshair"
               onPointerDown={onDown}
               onPointerMove={onMove}
               onPointerUp={onUp}
@@ -229,16 +227,16 @@ function SignatureModal({
           </div>
         </div>
 
-        <div className="flex items-center justify-between gap-2 px-4 py-3 border-t bg-muted/40">
-          <Button type="button" variant="outline" onClick={clear} disabled={empty}>
+        <div className="flex flex-wrap items-center justify-between gap-2 px-3 sm:px-4 py-2.5 sm:py-3 border-t bg-muted/40 shrink-0">
+          <Button type="button" variant="outline" size="sm" onClick={clear} disabled={empty}>
             <Eraser className="h-4 w-4 mr-1.5" /> Limpar
           </Button>
-          <div className="flex items-center gap-2">
-            <Button type="button" variant="ghost" onClick={onCancel}>
+          <div className="flex items-center gap-2 ml-auto">
+            <Button type="button" variant="ghost" size="sm" onClick={onCancel}>
               Cancelar
             </Button>
-            <Button type="button" onClick={confirm} disabled={empty}>
-              <Check className="h-4 w-4 mr-1.5" /> Salvar assinatura
+            <Button type="button" size="sm" onClick={confirm} disabled={empty}>
+              <Check className="h-4 w-4 mr-1.5" /> Salvar
             </Button>
           </div>
         </div>
