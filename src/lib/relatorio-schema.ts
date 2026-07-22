@@ -103,8 +103,9 @@ export const step1BaseSchema = z.object({
 
 // Limites de campos longos — dimensionados para caber na caixa fixa do PDF
 // (histórico e observações não geram nova página).
-export const HISTORICO_MAX = 1200;
-export const OBSERVACOES_MAX = 900;
+export const HISTORICO_MAX = 1000;
+export const OBSERVACOES_MAX = 700;
+
 export const PROCESSO_SEI_MAX = 30;
 
 export const step1Schema = step1BaseSchema

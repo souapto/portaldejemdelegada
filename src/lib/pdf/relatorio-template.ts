@@ -334,7 +334,7 @@ function drawEquipeTable(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 22;
+  const rowH = 20;
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
@@ -350,7 +350,8 @@ function drawEquipeTable(ctx: Ctx) {
 
   drawHeader();
 
-  const minRows = Math.max(ctx.data.equipe.length, 10);
+  const minRows = Math.max(ctx.data.equipe.length, 8);
+
   for (let i = 0; i < minRows; i++) {
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
@@ -438,8 +439,9 @@ function drawHistorico(ctx: Ctx) {
 
   const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
   const lineH = 12;
-  const MAX_LINES = 12; // caixa fixa — texto é limitado no formulário
+  const MAX_LINES = 10; // caixa fixa — texto é limitado no formulário
   const shownLines = bodyLines.slice(0, MAX_LINES);
+
   const bodyH = MAX_LINES * lineH + 6;
   ensureSpace(ctx, bodyH);
   y = ctx.y - bodyH;
@@ -564,8 +566,9 @@ function drawAlteracoesBox(ctx: Ctx) {
     FONT_SIZE_BODY,
   );
   const lineH = 12;
-  const MAX_LINES = 9; // caixa fixa
+  const MAX_LINES = 7; // caixa fixa
   const shownLines = bodyLines.slice(0, MAX_LINES);
+
   const minBody = MAX_LINES * lineH + 8;
   ensureSpace(ctx, titleH + minBody);
   const ty = ctx.y - titleH;
