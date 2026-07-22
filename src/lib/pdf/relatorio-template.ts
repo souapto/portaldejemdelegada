@@ -163,15 +163,24 @@ function drawTextInBox(
   align: Align = "left",
   padding = 3,
   color: RGB = BLACK,
+  minSize = 0,
 ) {
   const t = safe(text);
-  const tw = textWidth(font, t, size);
+  const maxW = Math.max(w - padding * 2, 1);
+  let fs = size;
+  if (minSize > 0 && t) {
+    while (fs > minSize && textWidth(font, t, fs) > maxW) {
+      fs -= 0.25;
+    }
+  }
+  const tw = textWidth(font, t, fs);
   let tx = x + padding;
   if (align === "center") tx = x + (w - tw) / 2;
   else if (align === "right") tx = x + w - tw - padding;
-  const ty = y + (h - size) / 2 + 1;
-  page.drawText(t, { x: tx, y: ty, font, size, color });
+  const ty = y + (h - fs) / 2 + 1;
+  page.drawText(t, { x: tx, y: ty, font, size: fs, color });
 }
+
 
 function drawSignatureInCell(
   page: PDFPage,
