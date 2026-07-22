@@ -371,6 +371,7 @@ function NovoRelatorio() {
     setStep(0);
     setMaxReached(0);
     setPosseAviso(null);
+    draftChoiceMadeRef.current = true;
     setAskContinue(false);
   }
 
@@ -378,6 +379,7 @@ function NovoRelatorio() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
+    if (draft.re_responsavel) setReResponsavel(draft.re_responsavel);
     // Retoma a etapa em que o usuário parou (se salva).
     let savedStep = 0;
     let savedMax = 0;
@@ -392,6 +394,7 @@ function NovoRelatorio() {
     setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
     setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
     setStarted(true);
+    draftChoiceMadeRef.current = true;
     setAskContinue(false);
   }
 
