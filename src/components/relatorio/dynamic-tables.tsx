@@ -1078,7 +1078,7 @@ function IntegrantePickerChip({
           {ativo ? (
             <button
               type="button"
-              className="inline-flex items-center rounded-r-full border border-primary bg-primary/10 px-2 text-primary hover:bg-primary/20"
+              className="inline-flex items-center rounded-r-full border border-emerald-500 bg-emerald-500/15 px-2 text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25 dark:text-emerald-300"
               title="Editar QRA"
               onClick={(e) => {
                 e.stopPropagation();
