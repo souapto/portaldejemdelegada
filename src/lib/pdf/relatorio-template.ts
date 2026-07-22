@@ -566,8 +566,9 @@ function drawAlteracoesBox(ctx: Ctx) {
     FONT_SIZE_BODY,
   );
   const lineH = 12;
-  const MAX_LINES = 9; // caixa fixa
+  const MAX_LINES = 7; // caixa fixa
   const shownLines = bodyLines.slice(0, MAX_LINES);
+
   const minBody = MAX_LINES * lineH + 8;
   ensureSpace(ctx, titleH + minBody);
   const ty = ctx.y - titleH;
