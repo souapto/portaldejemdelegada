@@ -107,10 +107,34 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
   });
   if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
+  // Item 9 — trilha de integridade do PDF: hash + versão + timestamp.
+  const hashBuf = await crypto.subtle.digest("SHA-256", pdfBytes as BufferSource);
+  const pdfSha256 = Array.from(new Uint8Array(hashBuf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+  const versaoAtual = typeof rel.pdf_versao === "number" ? rel.pdf_versao : 1;
+  const hashAnterior = (rel as { pdf_sha256?: string | null }).pdf_sha256 ?? null;
+  const mudouHash = hashAnterior !== null && hashAnterior !== pdfSha256;
+  await supabaseAdmin
+    .from("relatorios")
+    .update({
+      pdf_sha256: pdfSha256,
+      pdf_versao: mudouHash ? versaoAtual + 1 : Math.max(versaoAtual, 1),
+      pdf_regerado_em: new Date().toISOString(),
+    })
+    .eq("id", relatorioId);
+
   const { data: signed, error: sErr } = await supabaseAdmin.storage
     .from("relatorios_pdf")
     .createSignedUrl(path, 300);
   if (sErr) throw new Error(`Falha ao gerar URL: ${sErr.message}`);
 
-  return { codigo: rel.codigo_relatorio, protocolo, path, signed_url: signed.signedUrl };
+  return {
+    codigo: rel.codigo_relatorio,
+    protocolo,
+    path,
+    signed_url: signed.signedUrl,
+    pdf_sha256: pdfSha256,
+    pdf_versao: mudouHash ? versaoAtual + 1 : Math.max(versaoAtual, 1),
+  };
 }
