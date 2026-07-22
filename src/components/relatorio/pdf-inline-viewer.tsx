@@ -294,6 +294,19 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             <span className="font-semibold">
               {pageTotal ? `PDF final: ${pageTotal} páginas` : "PDF final"}
             </span>
+            {pageTotal && pageTotal > 1 && (
+              <div className="flex gap-1 overflow-x-auto pb-1 sm:pb-0">
+                {Array.from({ length: pageTotal }, (_, index) => (
+                  <a
+                    key={index}
+                    href={`#pdf-preview-page-${index + 1}`}
+                    className="whitespace-nowrap rounded-md border bg-background px-2.5 py-1.5 font-semibold text-foreground"
+                  >
+                    Página {index + 1}
+                  </a>
+                ))}
+              </div>
+            )}
             <div className="grid grid-cols-2 gap-2 sm:flex">
               <a
                 href={url}
