@@ -79,6 +79,56 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["mapa_forca", "protocolo_resultado"],
 ];
 
+const CAMPO_LABELS: Record<string, string> = {
+  tipo_servico: "Tipo de serviço",
+  dejem_subtipo: "Subtipo DEJEM",
+  numero_escala: "ID da escala",
+  opm: "OPM",
+  data_servico: "Data do serviço",
+  hora_inicio: "Hora de início",
+  hora_termino: "Hora de término",
+  oficiais: "Oficiais",
+  pracas: "Praças",
+  viaturas_4_rodas: "Viaturas 4 rodas",
+  viaturas_2_rodas: "Viaturas 2 rodas",
+  equipe: "Equipe",
+  historico: "Histórico do serviço",
+  processo_sei: "Processo SEI",
+  observacoes: "Observações",
+  distribuicao: "Distribuição",
+  mapa_forca: "Mapa Força SICOORDOP",
+  protocolo_resultado: "Protocolo de resultado",
+  chefe_escala_posto: "Posto do Chefe de Escala",
+  chefe_escala_nome: "Nome do Chefe de Escala",
+  chefe_escala_assinatura: "Assinatura do Chefe de Escala",
+};
+
+function rotularCampo(path: (string | number)[]): string {
+  const raiz = String(path[0] ?? "");
+  const base = CAMPO_LABELS[raiz] ?? raiz;
+  if (raiz === "equipe" && typeof path[1] === "number") {
+    const idx = (path[1] as number) + 1;
+    const sub = path[2] ? ` – ${String(path[2])}` : "";
+    return `${base} #${idx}${sub}`;
+  }
+  if (raiz === "distribuicao" && typeof path[1] === "number") {
+    const idx = (path[1] as number) + 1;
+    const sub = path[2] ? ` – ${String(path[2])}` : "";
+    return `Equipe #${idx}${sub}`;
+  }
+  return base;
+}
+
+function etapaDoCampo(campo: string): number {
+  for (let i = 0; i < STEP_FIELDS.length; i++) {
+    if ((STEP_FIELDS[i] as string[]).includes(campo)) return i;
+  }
+  // Assinatura do chefe é coletada junto com a Equipe (etapa 2).
+  if (campo.startsWith("chefe_escala")) return 2;
+  return 0;
+}
+
+
 
 const TUTORIAL_STEPS = [
   { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
