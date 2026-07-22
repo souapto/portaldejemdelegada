@@ -973,6 +973,8 @@ function IntegrantePickerChip({
   onOpenChange,
   onRemover,
   onConfirmar,
+  desabilitado = false,
+  motivoDesabilitado,
 }: {
   integ: IntegOpcao;
   ativo: boolean;
@@ -981,6 +983,8 @@ function IntegrantePickerChip({
   onOpenChange: (open: boolean) => void;
   onRemover: () => void;
   onConfirmar: (qra: string) => void;
+  desabilitado?: boolean;
+  motivoDesabilitado?: string;
 }) {
   const palavras = useMemo(() => palavrasNome(integ.nome), [integ.nome]);
   const defaultQra = useMemo(() => {
@@ -1005,24 +1009,41 @@ function IntegrantePickerChip({
     <div className="inline-flex items-stretch">
       <button
         type="button"
+        disabled={desabilitado}
         onClick={() => {
+          if (desabilitado) return;
           if (ativo) onRemover();
           else onOpenChange(true);
         }}
         aria-pressed={ativo}
         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-          ativo
-            ? "border-primary bg-primary/10 text-primary"
-            : "bg-background hover:bg-primary/5 hover:border-primary/40"
+          desabilitado
+            ? "border-dashed border-muted-foreground/40 bg-muted/40 text-muted-foreground cursor-not-allowed opacity-70"
+            : ativo
+              ? "border-primary bg-primary/10 text-primary"
+              : "bg-background hover:bg-primary/5 hover:border-primary/40"
         } ${ativo ? "rounded-r-none border-r-0" : ""}`}
-        title={ativo ? "Remover da equipe" : "Adicionar à equipe"}
+        title={
+          desabilitado
+            ? motivoDesabilitado ?? "Já está em outra equipe"
+            : ativo
+              ? "Remover da equipe"
+              : "Adicionar à equipe"
+        }
       >
-        {ativo ? (
+        {desabilitado ? (
+          <UserX className="h-3.5 w-3.5" />
+        ) : ativo ? (
           <Check className="h-3.5 w-3.5" />
         ) : (
           <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
         )}
         <span>{rotuloExibido}</span>
+        {desabilitado && motivoDesabilitado && (
+          <span className="ml-1 rounded bg-muted-foreground/10 px-1 py-0.5 text-[10px] uppercase tracking-wide">
+            {motivoDesabilitado}
+          </span>
+        )}
       </button>
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>
