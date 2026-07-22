@@ -21,7 +21,7 @@ function ensurePromiseWithResolvers() {
 }
 
 function withTimeout<T>(promise: Promise<T>, ms: number, message: string) {
-  let timer: ReturnType<typeof window.setTimeout> | undefined;
+  let timer: number | undefined;
   const timeout = new Promise<T>((_, reject) => {
     timer = window.setTimeout(() => reject(new Error(message)), ms);
   });
@@ -72,7 +72,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         disableWorker: true,
         stopAtErrors: false,
       });
-      const pdf = await withTimeout(loadingTask.promise, 12_000, "Tempo esgotado ao abrir o PDF.");
+      const pdf = await withTimeout<any>(loadingTask.promise, 12_000, "Tempo esgotado ao abrir o PDF.");
       if (cancelled) return;
 
       const container = resetContainer();
@@ -84,7 +84,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
       for (let i = 1; i <= pdf.numPages; i++) {
         if (cancelled) return;
-        const page = await withTimeout(pdf.getPage(i), 8_000, `Tempo esgotado na página ${i}.`);
+        const page = await withTimeout<any>(pdf.getPage(i), 8_000, `Tempo esgotado na página ${i}.`);
         const baseViewport = page.getViewport({ scale: 1 });
         const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
         const viewport = page.getViewport({ scale });
@@ -142,7 +142,11 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         const [copiedPage] = await onePage.copyPages(source, [index]);
         onePage.addPage(copiedPage);
         const singleBytes = await onePage.save({ useObjectStreams: false });
-        const objectUrl = URL.createObjectURL(new Blob([singleBytes], { type: "application/pdf" }));
+        const singleBuffer = singleBytes.buffer.slice(
+          singleBytes.byteOffset,
+          singleBytes.byteOffset + singleBytes.byteLength,
+        ) as ArrayBuffer;
+        const objectUrl = URL.createObjectURL(new Blob([singleBuffer], { type: "application/pdf" }));
         objectUrlsRef.current.push(objectUrl);
 
         const page = source.getPage(index);
