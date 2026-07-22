@@ -88,14 +88,14 @@ function fmtToday() {
 
 const quickNavItems: QuickNavItem[] = [
   {
-    title: "Relatórios",
+    title: "Relatórios Recebidos",
     url: "/admin/relatorios",
     icon: FileStack,
     description: "Consulte, filtre e gerencie os relatórios de serviço enviados.",
     accent: "navy",
   },
   {
-    title: "Escalas",
+    title: "Escalas Importadas",
     url: "/admin/escalas",
     icon: CalendarClock,
     description: "Gerencie as escalas atuais e anteriores importadas no sistema.",
@@ -109,35 +109,35 @@ const quickNavItems: QuickNavItem[] = [
     accent: "steel",
   },
   {
-    title: "Categorias DEJEM",
+    title: "Tipos de Serviço",
     url: "/admin/dejem-subtipos",
     icon: Tags,
     description: "Configure os tipos e subtipos de serviço disponíveis.",
     accent: "navy",
   },
   {
-    title: "Estatísticas",
+    title: "Estatísticas e Indicadores",
     url: "/admin/estatisticas",
     icon: BarChart3,
     description: "Visualize indicadores, gráficos e rankings de produtividade.",
     accent: "slate",
   },
   {
-    title: "Usuários",
+    title: "Administradores",
     url: "/admin/usuarios",
     icon: Users,
     description: "Crie e administre contas de administradores do sistema.",
     accent: "navy",
   },
   {
-    title: "Locais CPP",
+    title: "Locais de Emprego (CPP)",
     url: "/admin/cpp-locais",
     icon: MapPin,
     description: "Cadastre e edite os locais CPP disponíveis por tipo de serviço.",
     accent: "slate",
   },
   {
-    title: "CPP",
+    title: "Documentos CPP",
     url: "/admin/cpp",
     icon: Layers,
     description: "Cadastre PDFs de CPP por grupo (DEJEM e DELEGADA) com nome e horário.",
