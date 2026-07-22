@@ -572,20 +572,34 @@ function NovoRelatorio() {
         const payload = { ...defaultRelatorio, ...(resp.rascunho.payload as Partial<RelatorioFormData>) };
         payload.numero_escala = numeroEscala;
 
-        // Assinaturas NUNCA são preservadas ao retomar/reassumir a posse — nem
-        // mesmo no mesmo aparelho. Isto garante que uma assinatura só pode
-        // existir em um único dispositivo por sessão de coleta. Se o usuário
-        // reabrir, trocar de aparelho e voltar, todas as assinaturas devem
-        // ser refeitas.
-        payload.chefe_escala_assinatura = "";
-        payload.equipe = (payload.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
+        // Status "retomado" = a nuvem já registrava este device_id como dono.
+        // Ninguém tomou posse no meio do caminho → é seguro reaproveitar as
+        // assinaturas guardadas no localStorage deste aparelho.
+        let assinaturasPreservadas = false;
         try {
+          const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
           const raw = localStorage.getItem(STORAGE_KEY);
-          if (raw) {
+          if (savedDevice === deviceId && raw) {
             const local = JSON.parse(raw) as Partial<RelatorioFormData>;
-            local.chefe_escala_assinatura = "";
-            local.equipe = (local.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+            if (local.numero_escala === numeroEscala) {
+              if (typeof local.chefe_escala_assinatura === "string" && local.chefe_escala_assinatura.length > 50) {
+                payload.chefe_escala_assinatura = local.chefe_escala_assinatura;
+                assinaturasPreservadas = true;
+              }
+              const assMap = new Map<string, string>();
+              for (const m of local.equipe ?? []) {
+                if (m?.re && typeof m.assinatura_png === "string" && m.assinatura_png.length > 50) {
+                  assMap.set(m.re, m.assinatura_png);
+                }
+              }
+              if (assMap.size > 0) {
+                payload.equipe = (payload.equipe ?? []).map((m) => {
+                  const sig = m.re ? assMap.get(m.re) : undefined;
+                  return sig ? { ...m, assinatura_png: sig } : m;
+                });
+                assinaturasPreservadas = true;
+              }
+            }
           }
         } catch { /* ignore */ }
 
@@ -600,7 +614,7 @@ function NovoRelatorio() {
           ? new Date(resp.rascunho.atualizado_em).toLocaleString("pt-BR")
           : "";
         const base = quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado";
-        toast.success(`${base} — as assinaturas foram apagadas e precisam ser refeitas neste aparelho.`, { duration: 8000 });
+        toast.success(assinaturasPreservadas ? `${base} — assinaturas preservadas neste aparelho ✓` : base);
         void carregarSugestoesEscala(numeroEscala);
         return false; // já entrou no fluxo, não precisa continuar handleStart
       }
@@ -608,8 +622,21 @@ function NovoRelatorio() {
       if (resp.status === "posse_trocada" && resp.rascunho) {
         const payload = { ...defaultRelatorio, ...(resp.rascunho.payload as Partial<RelatorioFormData>) };
         payload.numero_escala = numeroEscala;
+        // Servidor já removeu assinaturas do payload; reforçamos aqui e
+        // limpamos o localStorage deste aparelho para que uma futura recarga
+        // (que virá como "retomado") não ressuscite assinaturas antigas.
+        payload.chefe_escala_assinatura = "";
+        payload.equipe = (payload.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (raw) {
+            const local = JSON.parse(raw) as Partial<RelatorioFormData>;
+            local.chefe_escala_assinatura = "";
+            local.equipe = (local.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
+          }
+        } catch { /* ignore */ }
         form.reset(payload);
-        // Assinaturas foram limpas → volta para o começo da coleta.
         setStep(0);
         setMaxReached(0);
         setStarted(true);
@@ -622,6 +649,7 @@ function NovoRelatorio() {
         void carregarSugestoesEscala(numeroEscala);
         return false;
       }
+
       return true;
     } catch (err) {
       toast.error((err as Error).message);
