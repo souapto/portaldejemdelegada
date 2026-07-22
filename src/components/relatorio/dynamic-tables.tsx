@@ -294,7 +294,7 @@ export function EquipeStep({
                     size="sm"
                     onClick={() => toggleExpanded(field.id)}
                     className="h-8 text-xs"
-                    title={isOpen ? "Recolher" : "Editar / assinar"}
+                    title={isOpen ? "Recolher" : "Editar todos os campos"}
                   >
                     {isOpen ? (
                       <>
@@ -329,6 +329,64 @@ export function EquipeStep({
                   </Button>
                 </div>
               </div>
+
+              {/* Telefone e assinatura sempre acessíveis (sem expandir) */}
+              {!isOpen && !isAusente && (
+                <div className="space-y-3 rounded-md border bg-muted/30 p-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-xs">Telefone (DDD + telefone) <span className="text-destructive">*</span></Label>
+                    <Input
+                      type="tel"
+                      inputMode="tel"
+                      placeholder="(11) 99999-9999"
+                      {...form.register(`equipe.${index}.telefone` as const)}
+                      onChange={(e) => {
+                        const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
+                        let formatted = digits;
+                        if (digits.length <= 2) {
+                          formatted = digits;
+                        } else if (digits.length <= 6) {
+                          formatted = `(${digits.slice(0, 2)}) ${digits.slice(2)}`;
+                        } else if (digits.length <= 10) {
+                          formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
+                        } else {
+                          formatted = `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
+                        }
+                        form.setValue(`equipe.${index}.telefone` as const, formatted, {
+                          shouldValidate: true,
+                          shouldDirty: true,
+                        });
+                      }}
+                    />
+                    {(rowErr as any)?.telefone && (
+                      <p className="text-xs text-destructive">{(rowErr as any).telefone.message}</p>
+                    )}
+                  </div>
+                  <div>
+                    <SignaturePad
+                      label="Assinatura do integrante *"
+                      helperText="Obrigatória — peça ao integrante para assinar aqui"
+                      value={currentSig}
+                      onChange={(v) =>
+                        form.setValue(`equipe.${index}.assinatura_png` as const, v, {
+                          shouldDirty: true,
+                          shouldValidate: true,
+                        })
+                      }
+                    />
+                    {(rowErr as any)?.assinatura_png && (
+                      <p className="text-xs text-destructive mt-1">{(rowErr as any).assinatura_png.message}</p>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {!isOpen && isAusente && (
+                <div className="rounded-md border border-destructive/30 bg-destructive/10 p-2 text-xs text-destructive">
+                  Telefone e assinatura dispensados para este integrante. Não esqueça de informar o
+                  <span className="font-semibold"> Processo SEI</span> na etapa Histórico.
+                </div>
+              )}
 
               {isOpen && (
                 <>
