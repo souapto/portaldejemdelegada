@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { HelpCircle, ArrowLeft, ArrowRight, Lightbulb, Sparkles, X } from "lucide-react";
+import { HelpCircle, ArrowLeft, ArrowRight, Lightbulb, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
