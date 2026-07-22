@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Pencil, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +15,11 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
+import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
+
+const VIATURA_DATALIST_ID = "viatura-sugestoes";
+
 
 const GRADUACOES_PMESP = [
   "Sd PM",
