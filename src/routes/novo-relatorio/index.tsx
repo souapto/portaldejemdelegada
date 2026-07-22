@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
@@ -330,7 +330,7 @@ function NovoRelatorio() {
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
     if (escalaAtual) {
       descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
     }
@@ -350,6 +350,7 @@ function NovoRelatorio() {
 
 
   const [askContinue, setAskContinue] = useState(false);
+  const draftChoiceMadeRef = useRef(false);
   const [errosEnvio, setErrosEnvio] = useState<
     { etapa: number; etapaLabel: string; campo: string; mensagem: string }[] | null
   >(null);
@@ -363,13 +364,14 @@ function NovoRelatorio() {
   }, []);
 
   function startNew() {
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setReResponsavel("");
     setStep(0);
     setMaxReached(0);
     setPosseAviso(null);
+    draftChoiceMadeRef.current = true;
     setAskContinue(false);
   }
 
@@ -377,6 +379,10 @@ function NovoRelatorio() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
+    try {
+      const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
+      if (savedRe) setReResponsavel(savedRe);
+    } catch { /* ignore */ }
     // Retoma a etapa em que o usuário parou (se salva).
     let savedStep = 0;
     let savedMax = 0;
@@ -391,6 +397,7 @@ function NovoRelatorio() {
     setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
     setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
     setStarted(true);
+    draftChoiceMadeRef.current = true;
     setAskContinue(false);
   }
 
@@ -602,6 +609,7 @@ function NovoRelatorio() {
     const t = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+        if (reResponsavel.trim()) localStorage.setItem(`${STORAGE_KEY}:re`, reResponsavel.trim());
       } catch { /* ignore */ }
       const stripped = {
         ...watched,
@@ -926,7 +934,7 @@ function NovoRelatorio() {
         });
         toast.success("Relatório enviado com sucesso.", { id: toastId });
         localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(`${STORAGE_KEY}:progress`);
+        localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`);
         descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
         setSubmitting(false);
         navigate({
@@ -985,7 +993,11 @@ function NovoRelatorio() {
       </header>
 
 
-      <Dialog open={askContinue} onOpenChange={(open) => { if (!open) startNew(); }}>
+      <Dialog open={askContinue} onOpenChange={(open) => {
+        if (open) return;
+        if (draftChoiceMadeRef.current) { draftChoiceMadeRef.current = false; return; }
+        startNew();
+      }}>
         <DialogContent className="max-w-md">
           <DialogHeader>
             <DialogTitle>Iniciar nova escala?</DialogTitle>
