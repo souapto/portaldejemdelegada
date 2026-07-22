@@ -79,6 +79,56 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["mapa_forca", "protocolo_resultado"],
 ];
 
+const CAMPO_LABELS: Record<string, string> = {
+  tipo_servico: "Tipo de serviço",
+  dejem_subtipo: "Subtipo DEJEM",
+  numero_escala: "ID da escala",
+  opm: "OPM",
+  data_servico: "Data do serviço",
+  hora_inicio: "Hora de início",
+  hora_termino: "Hora de término",
+  oficiais: "Oficiais",
+  pracas: "Praças",
+  viaturas_4_rodas: "Viaturas 4 rodas",
+  viaturas_2_rodas: "Viaturas 2 rodas",
+  equipe: "Equipe",
+  historico: "Histórico do serviço",
+  processo_sei: "Processo SEI",
+  observacoes: "Observações",
+  distribuicao: "Distribuição",
+  mapa_forca: "Mapa Força SICOORDOP",
+  protocolo_resultado: "Protocolo de resultado",
+  chefe_escala_posto: "Posto do Chefe de Escala",
+  chefe_escala_nome: "Nome do Chefe de Escala",
+  chefe_escala_assinatura: "Assinatura do Chefe de Escala",
+};
+
+function rotularCampo(path: (string | number)[]): string {
+  const raiz = String(path[0] ?? "");
+  const base = CAMPO_LABELS[raiz] ?? raiz;
+  if (raiz === "equipe" && typeof path[1] === "number") {
+    const idx = (path[1] as number) + 1;
+    const sub = path[2] ? ` – ${String(path[2])}` : "";
+    return `${base} #${idx}${sub}`;
+  }
+  if (raiz === "distribuicao" && typeof path[1] === "number") {
+    const idx = (path[1] as number) + 1;
+    const sub = path[2] ? ` – ${String(path[2])}` : "";
+    return `Equipe #${idx}${sub}`;
+  }
+  return base;
+}
+
+function etapaDoCampo(campo: string): number {
+  for (let i = 0; i < STEP_FIELDS.length; i++) {
+    if ((STEP_FIELDS[i] as string[]).includes(campo)) return i;
+  }
+  // Assinatura do chefe é coletada junto com a Equipe (etapa 2).
+  if (campo.startsWith("chefe_escala")) return 2;
+  return 0;
+}
+
+
 
 const TUTORIAL_STEPS = [
   { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
@@ -246,6 +296,10 @@ function NovoRelatorio() {
   });
 
   const [askContinue, setAskContinue] = useState(false);
+  const [errosEnvio, setErrosEnvio] = useState<
+    { etapa: number; etapaLabel: string; campo: string; mensagem: string }[] | null
+  >(null);
+
 
   useEffect(() => {
     if (typeof window === "undefined") return;
@@ -450,18 +504,22 @@ function NovoRelatorio() {
     setStarted(true);
   }
 
-  // Save draft on change (signatures excluded to keep payload small)
+  // Save draft on change.
+  // - localStorage guarda TUDO (inclusive assinaturas) para sobreviver a reload
+  //   de aba em preenchimentos longos (turnos de 8h+). Fica só no aparelho.
+  // - Nuvem recebe SEM assinaturas (anti-fraude: outro aparelho não recupera).
   const watched = form.watch();
+  const [ultimoSalvo, setUltimoSalvo] = useState<Date | null>(null);
   useEffect(() => {
     const t = setTimeout(() => {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+      } catch { /* ignore */ }
       const stripped = {
         ...watched,
         chefe_escala_assinatura: "",
         equipe: (watched.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
       };
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(stripped));
-      } catch { /* ignore */ }
       // Backup na nuvem — apenas quando já iniciou e há número de escala.
       const numeroEscala = (watched.numero_escala || "").trim();
       if (started && numeroEscala) {
@@ -473,11 +531,44 @@ function NovoRelatorio() {
             device_id: deviceId,
             re: reResponsavel.trim() || undefined,
           },
-        }).catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
+        })
+          .then(() => setUltimoSalvo(new Date()))
+          .catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
+      } else {
+        setUltimoSalvo(new Date());
       }
     }, 1500);
     return () => clearTimeout(t);
   }, [watched, started, step, salvarRascunhoFn, deviceId, reResponsavel]);
+
+  // Heartbeat de 5min: mantém o rascunho "vivo" na nuvem mesmo sem edições,
+  // para turnos longos (8h+) onde o usuário pode ficar horas sem mexer.
+  useEffect(() => {
+    if (!started) return;
+    const numeroEscala = (form.getValues("numero_escala") || "").trim();
+    if (!numeroEscala) return;
+    const id = setInterval(() => {
+      const atual = form.getValues();
+      const stripped = {
+        ...atual,
+        chefe_escala_assinatura: "",
+        equipe: (atual.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+      };
+      salvarRascunhoFn({
+        data: {
+          numero_escala: numeroEscala,
+          payload: stripped as unknown as Record<string, unknown>,
+          etapa: step,
+          device_id: deviceId,
+          re: reResponsavel.trim() || undefined,
+        },
+      })
+        .then(() => setUltimoSalvo(new Date()))
+        .catch(() => { /* ignore */ });
+    }, 5 * 60 * 1000);
+    return () => clearInterval(id);
+  }, [started, step, salvarRascunhoFn, deviceId, reResponsavel, form]);
+
 
   // Persiste a etapa atual para permitir retomar o rascunho no mesmo lugar.
   useEffect(() => {
@@ -561,13 +652,28 @@ function NovoRelatorio() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
+  function reportarErros(issues: readonly { path: (string | number)[]; message: string }[]) {
+    const lista = issues.slice(0, 20).map((iss) => {
+      const raiz = String(iss.path[0] ?? "");
+      const etapa = etapaDoCampo(raiz);
+      return {
+        etapa,
+        etapaLabel: STEP_LABELS[etapa] ?? `Etapa ${etapa + 1}`,
+        campo: rotularCampo(iss.path),
+        mensagem: iss.message,
+      };
+    });
+    setErrosEnvio(lista);
+    toast.error(`${issues.length} campo(s) precisam ser corrigidos antes do envio.`);
+  }
+
   async function handlePreview() {
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
-      const firstErr = parsed.error.issues[0];
-      toast.error(firstErr?.message ?? "Existem campos inválidos. Revise as etapas.");
+      reportarErros(parsed.error.issues);
       return;
     }
+
     setPreviewLoading(true);
     try {
       const v = parsed.data;
@@ -625,9 +731,10 @@ function NovoRelatorio() {
   async function onSubmit() {
     const parsed = relatorioSchema.safeParse(form.getValues());
     if (!parsed.success) {
-      toast.error("Existem campos inválidos. Revise as etapas.");
+      reportarErros(parsed.error.issues);
       return;
     }
+
     setSubmitting(true);
     const values = parsed.data;
     try {
@@ -658,7 +765,13 @@ function NovoRelatorio() {
             <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain" />
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
-          {!started && (
+          {started ? (
+            <span className="text-[11px] sm:text-xs text-muted-foreground">
+              {ultimoSalvo
+                ? `Salvo às ${ultimoSalvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
+                : "Salvando…"}
+            </span>
+          ) : (
             <Button asChild variant="outline" size="sm">
               <Link to="/auth">
                 <img src={logo7bc.url} alt="" className="h-4 w-4 mr-1.5 object-contain" /> Área do Administrador
@@ -667,6 +780,7 @@ function NovoRelatorio() {
           )}
         </div>
       </header>
+
 
       <Dialog open={askContinue} onOpenChange={(open) => { if (!open) startNew(); }}>
         <DialogContent className="max-w-md">
@@ -682,6 +796,58 @@ function NovoRelatorio() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <Dialog open={!!errosEnvio} onOpenChange={(o) => { if (!o) setErrosEnvio(null); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Não foi possível enviar
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted-foreground">
+            Corrija os campos abaixo. Clique em <b>Ir para etapa</b> para abrir onde está o problema.
+          </p>
+          <div className="max-h-[50vh] overflow-y-auto space-y-3 pr-1">
+            {Array.from(new Set((errosEnvio ?? []).map((e) => e.etapa))).map((etapaIdx) => {
+              const doStep = (errosEnvio ?? []).filter((e) => e.etapa === etapaIdx);
+              return (
+                <div key={etapaIdx} className="rounded-md border p-3 space-y-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="text-sm font-medium">
+                      Etapa {etapaIdx + 1} — {STEP_LABELS[etapaIdx]}
+                    </div>
+                    <Button
+                      type="button"
+                      size="sm"
+                      variant="outline"
+                      onClick={() => {
+                        setStep(etapaIdx);
+                        setMaxReached((m) => Math.max(m, etapaIdx));
+                        setErrosEnvio(null);
+                        window.scrollTo({ top: 0, behavior: "smooth" });
+                      }}
+                    >
+                      Ir para etapa
+                    </Button>
+                  </div>
+                  <ul className="text-xs text-muted-foreground space-y-1 list-disc pl-4">
+                    {doStep.map((e, i) => (
+                      <li key={i}>
+                        <b>{e.campo}:</b> {e.mensagem}
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              );
+            })}
+          </div>
+          <DialogFooter>
+            <Button variant="outline" onClick={() => setErrosEnvio(null)}>Fechar</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
 
       <Dialog open={!!posseTomada} onOpenChange={() => { /* bloqueado até o usuário decidir */ }}>
         <DialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
