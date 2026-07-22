@@ -1,90 +1,44 @@
+
 ## Objetivo
 
-Tornar a Etapa 6 (Distribuição) mais rápida, clara e à prova de erro em celulares — hoje o usuário vê uma nuvem de chips repetida em cada viatura e precisa passar por um popover de QRA a cada atribuição.
+Ajustar a regra de assinaturas para respeitar a intenção original:
 
-## Novo fluxo
+- **Mesmo aparelho, sem troca de posse** (recarregar página, fechar e reabrir): mantém tudo, inclusive assinaturas já coletadas.
+- **Aparelho novo assumindo posse** (outro celular pega a escala): assinaturas apagadas naquele aparelho — precisa reassinar.
+- **Voltar ao aparelho original depois que outro assumiu**: como a posse foi trocada, as assinaturas antigas são descartadas e devem ser refeitas.
 
-### 1. QRA definido manualmente na Etapa 3 (Equipe)
+## Como o sistema já sabe distinguir
 
-- Cada integrante ganha um campo **QRA (nome de guerra)** ao lado de Posto / Nome / RE.
-- **Preenchimento 100% manual** — sem sugestão automática, sem preenchimento a partir do último nome. O campo começa vazio.
-- Validação: obrigatório para todo integrante não-ausente. Mensagem em português.
-- Limite: até 20 caracteres, letras maiúsculas automáticas (uppercase visual, como os demais campos).
-- Ausentes ficam com QRA opcional.
+O servidor devolve, ao chamar "iniciar posse":
 
-### 2. Etapa 6 — Painel fixo de resumo no topo do passo
+- `retomado` → o `device_id` da nuvem já era este aparelho. **Ninguém tomou posse no meio do caminho.** É seguro reaproveitar as assinaturas guardadas localmente.
+- `posse_trocada` → outro `device_id` estava com a posse. As assinaturas foram apagadas no servidor e devem ser apagadas também no `localStorage` deste aparelho.
+- `novo` → primeira vez desta escala; nada a preservar.
 
-Sempre visível enquanto o usuário rola as viaturas:
+Na última mudança eu passei a apagar assinaturas em **todos** os casos de retomada, inclusive `retomado`, o que é excessivo. O ajuste é voltar a preservar assinaturas quando o status é `retomado`, mantendo o apagamento apenas quando é `posse_trocada`.
 
-```text
-┌─────────────────────────────────────────────┐
-│  Distribuição de equipes                    │
-│  ●●●●●○○○   5 de 8 policiais atribuídos     │
-│  Faltam: Cb PM SILVA · Sd PM COSTA · ...    │
-└─────────────────────────────────────────────┘
-```
+## Alterações
 
-- Barra de progresso + contador.
-- Chips clicáveis com quem ainda não foi atribuído; tocar rola até a próxima viatura vazia e abre o seletor.
-- Estado verde "Todos os policiais foram distribuídos" quando completo.
+### `src/routes/novo-relatorio/index.tsx`
 
-### 3. Card de viatura redesenhado
+1. **Função `reivindicarPosse`, ramo `retomado`**  
+   Voltar a mesclar `chefe_escala_assinatura` e `equipe[].assinatura_png` a partir do `localStorage`, quando `savedDevice === deviceId` e o `numero_escala` do local bate com o da nuvem. Toast: "Rascunho recuperado — assinaturas preservadas neste aparelho ✓" quando houver mescla, ou apenas "Rascunho recuperado" caso contrário. **Não** apagar as assinaturas do `localStorage`.
 
-```text
-┌──────────────────────────────────────────────┐
-│ Equipe 1              [CPP-3 ▾]      [🗑]    │
-│ Viatura: M-12345                             │
-│──────────────────────────────────────────────│
-│ Policiais (2)                                │
-│  • 3º Sgt PM SILVA        [remover]          │
-│  • Cb PM COSTA            [remover]          │
-│  [ + Adicionar policial ]                    │
-└──────────────────────────────────────────────┘
-```
+2. **Função `reivindicarPosse`, ramo `posse_trocada`**  
+   Continuar apagando assinaturas do payload **e** limpar o `localStorage` (chefe + integrantes) — hoje só limpa o payload em memória, mas o `localStorage` deste aparelho ainda guarda as assinaturas antigas, que poderiam ressurgir na próxima recarga. Após a limpeza, mensagem existente permanece: assinaturas precisam ser refeitas.
 
-- Nome curto (Posto + QRA), fonte legível, alvo de toque grande.
-- Botão "Adicionar policial" abre o seletor.
-- Local de emprego (CPP) sobe para o cabeçalho do card, liberando espaço vertical.
+3. **Auto-retomada (useEffect com `iniciarPosseFn`), ramo `retomado`**  
+   Voltar a preservar as assinaturas do `localStorage` no payload da nuvem (como estava antes da última mudança). Toast: "Continuando de onde você parou ✓".
 
-### 4. Seletor de policial — bottom-sheet pesquisável
+4. **Auto-retomada, ramos `novo` / `posse_trocada`**  
+   Para `posse_trocada`, apagar as assinaturas do payload local e reescrever o `localStorage` sem elas. Para `novo`, manter o comportamento atual (o local ainda pode ter assinaturas que fazem sentido, já que ninguém tomou posse — mas na prática `novo` só ocorre quando não havia rascunho na nuvem para esta escala, então normalmente o local também não tem nada relevante). Preservar a etapa/`maxReached` salvos.
 
-Ao tocar em "Adicionar policial":
+## Regressão a evitar
 
-- Mobile: `Sheet` (bottom-sheet do shadcn) com ~85% da altura, busca no topo com foco automático.
-- Desktop: `Popover` alinhado ao botão.
+- Se o servidor devolver `retomado`, **não** limpar `localStorage`: senão um refresh após um segundo refresh apagaria as assinaturas.
+- Se devolver `posse_trocada`, **limpar** `localStorage` para que a próxima recarga (que virá como `retomado`) não ressuscite assinaturas antigas.
 
-Conteúdo:
+## Fora do escopo
 
-- Busca filtra por posto, nome ou QRA.
-- Duas seções:
-  1. **Disponíveis** — ainda não atribuídos a nenhuma viatura.
-  2. **Já em outra viatura** — mostra em qual (`Equipe 2`); tocar move o policial (comportamento atual preservado).
-- Cada linha: `Posto  •  NOME COMPLETO  •  QRA  •  RE` com toque em toda a linha.
-- Ausentes ocultos.
-- Fecha ao selecionar.
-
-## Aspectos técnicos
-
-Arquivos afetados:
-
-- `src/components/relatorio/dynamic-tables.tsx`
-  - `EquipeStep` — adicionar coluna/input QRA manual por integrante (sem auto-preenchimento). Uppercase automático.
-  - `DistribuicaoStep` — reescrever a UI:
-    - Remover `IntegrantePickerChip` e o popover de QRA da Etapa 6.
-    - Novo `ResumoAtribuicoes` (painel fixo do passo).
-    - Novo `SeletorPolicial` com `Sheet`/`Popover` via `useIsMobile`.
-    - Card de viatura com lista de atribuídos + botão adicionar; CPP no cabeçalho.
-  - Preserva `labelsMap`, `parseEquipeSelection`, `confirmarQra`, lógica de mover/remover.
-  - Formato salvo em `distribuicao[i].equipe` (string `"Posto QRA; ..."`) inalterado — PDF não muda.
-- `src/lib/relatorio-schema.ts`
-  - Adicionar/validar `qra` no schema de integrante — obrigatório quando não ausente.
-  - Mensagens em português via `zod` errorMap já configurado.
-- Sem migração de banco.
-
-Comportamentos preservados: bloqueio de duplicidade com "clique para mover", ausentes fora da lista, fallback para input livre quando não há integrantes, formato final da string.
-
-## Fora de escopo
-
-- Não altera PDF, assinatura, envio, rascunho.
-- Não muda a estrutura do banco.
-- Nenhuma sugestão automática de QRA — sempre manual.
+- Nenhuma alteração no servidor (`rascunho.functions.ts`) — os status já são suficientes.
+- Nenhuma alteração na coleta de assinatura em si ou no schema.
