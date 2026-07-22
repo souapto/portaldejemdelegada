@@ -874,7 +874,19 @@ export function DistribuicaoStep({
           return (
             <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
               <div className="flex items-center justify-between">
-                <span className="text-sm font-medium">Equipe {index + 1}</span>
+                <div className="flex items-center gap-2">
+                  <span className="text-sm font-semibold">Equipe {index + 1}</span>
+                  <span
+                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
+                      selecionados.size > 0
+                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
+                        : "border-muted-foreground/30 bg-muted/40 text-muted-foreground"
+                    }`}
+                  >
+                    <Users className="h-3 w-3" />
+                    {selecionados.size} policial{selecionados.size === 1 ? "" : "is"}
+                  </span>
+                </div>
                 <Button
                   type="button"
                   variant="ghost"
@@ -901,42 +913,49 @@ export function DistribuicaoStep({
                   )}
                 </div>
 
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Equipe (policiais)</Label>
+                <div className="space-y-2 sm:col-span-2">
+                  <div className="flex items-center justify-between gap-2">
+                    <Label>Equipe (policiais)</Label>
+                    <span className="text-[11px] text-muted-foreground">
+                      Toque para adicionar/remover · verde = nesta equipe
+                    </span>
+                  </div>
                   {opcoesIntegrantes.length > 0 ? (
                     <>
-                      <div className="flex flex-wrap gap-2">
-                        {opcoesIntegrantes.map((integ) => {
-                          const labelAtivo = labelsMap[index]?.[integ.key];
-                          const ativo = !!labelAtivo && selecionados.has(labelAtivo);
-                          const popKey = `${index}:${integ.key}`;
-                          const isOpen = openPopover === popKey;
-                          const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
-                          const dicaEmOutra =
-                            !ativo && emOutra !== undefined
-                              ? `Na Equipe ${emOutra + 1} — clique para mover`
-                              : undefined;
-                          return (
-                            <IntegrantePickerChip
-                              key={integ.key}
-                              integ={integ}
-                              ativo={ativo}
-                              labelAtivo={labelAtivo}
-                              open={isOpen}
-                              onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
-                              onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
-                              onConfirmar={(qra) => confirmarQra(index, integ, qra)}
-                              desabilitado={false}
-                              motivoDesabilitado={dicaEmOutra}
-                            />
-                          );
-                        })}
-
+                      <div className="rounded-md border border-dashed bg-muted/20 p-2">
+                        <div className="flex flex-wrap gap-2">
+                          {opcoesIntegrantes.map((integ) => {
+                            const labelAtivo = labelsMap[index]?.[integ.key];
+                            const ativo = !!labelAtivo && selecionados.has(labelAtivo);
+                            const popKey = `${index}:${integ.key}`;
+                            const isOpen = openPopover === popKey;
+                            const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
+                            const dicaEmOutra =
+                              !ativo && emOutra !== undefined
+                                ? `Na Equipe ${emOutra + 1} — clique para mover`
+                                : undefined;
+                            return (
+                              <IntegrantePickerChip
+                                key={integ.key}
+                                integ={integ}
+                                ativo={ativo}
+                                labelAtivo={labelAtivo}
+                                open={isOpen}
+                                onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
+                                onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
+                                onConfirmar={(qra) => confirmarQra(index, integ, qra)}
+                                desabilitado={false}
+                                motivoDesabilitado={dicaEmOutra}
+                              />
+                            );
+                          })}
+                        </div>
                       </div>
-                      {equipeStr && (
-                        <p className="text-xs text-muted-foreground">
-                          Selecionados: {equipeStr}
-                        </p>
+                      {selecionados.size > 0 && (
+                        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-2 text-xs text-emerald-800 dark:text-emerald-200">
+                          <span className="font-medium">Nesta equipe:</span>{" "}
+                          {Array.from(selecionados).join(" · ")}
+                        </div>
                       )}
                     </>
                   ) : (
@@ -952,6 +971,7 @@ export function DistribuicaoStep({
                     <p className="text-xs text-destructive">{rowErr.equipe.message}</p>
                   )}
                 </div>
+
 
                 <div className="space-y-1.5 sm:col-span-2">
                   <Label>Local de Emprego</Label>
