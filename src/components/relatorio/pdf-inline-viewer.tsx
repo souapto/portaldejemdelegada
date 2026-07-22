@@ -296,31 +296,33 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       style={{ WebkitOverflowScrolling: "touch" }}
     >
       {url && (
-        <div className="sticky top-0 z-20 mx-auto mb-2 max-w-4xl rounded-lg border bg-card/95 p-2 shadow-sm backdrop-blur">
-          <div className="flex flex-col gap-2 text-xs text-card-foreground sm:flex-row sm:items-center sm:justify-between">
-            <span className="font-semibold">
-              {pageTotal ? `PDF final: ${pageTotal} páginas` : "PDF final"}
-            </span>
-            {pageTotal && pageTotal > 1 && (
-              <div className="flex gap-1 overflow-x-auto pb-1 sm:pb-0">
+        <div className="sticky top-0 z-20 mx-auto mb-2 max-w-4xl rounded-md border bg-card/95 px-2 py-1.5 shadow-sm backdrop-blur">
+          <div className="flex items-center gap-2 text-[11px] text-card-foreground">
+            {pageTotal && pageTotal > 1 ? (
+              <div className="flex min-w-0 flex-1 items-center gap-1 overflow-x-auto">
                 {Array.from({ length: pageTotal }, (_, index) => (
                   <a
                     key={index}
                     href={`#pdf-preview-page-${index + 1}`}
-                    className="whitespace-nowrap rounded-md border bg-background px-2.5 py-1.5 font-semibold text-foreground"
+                    className="whitespace-nowrap rounded border bg-background px-2 py-1 font-semibold text-foreground"
                   >
-                    Página {index + 1}
+                    Pág. {index + 1}
                   </a>
                 ))}
               </div>
+            ) : (
+              <span className="flex-1 truncate font-semibold">
+                {pageTotal ? `${pageTotal} pág.` : "PDF"}
+              </span>
             )}
             <a
               href={url}
               download="relatorio-final.pdf"
-              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
+              aria-label="Baixar PDF"
+              className="inline-flex shrink-0 items-center justify-center gap-1 rounded bg-primary px-2.5 py-1 text-[11px] font-bold text-primary-foreground shadow-sm"
             >
-              <Download className="h-3.5 w-3.5" />
-              Baixar PDF
+              <Download className="h-3 w-3" />
+              Baixar
             </a>
           </div>
         </div>

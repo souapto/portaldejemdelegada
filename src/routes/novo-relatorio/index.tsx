@@ -1497,28 +1497,23 @@ function NovoRelatorio() {
 
 
             <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
-              <DialogContent className="max-w-5xl w-[95vw] h-[90vh] flex flex-col p-0 gap-0">
-                <DialogHeader className="px-6 py-4 border-b">
-                  <DialogTitle>Pré-visualização do PDF final</DialogTitle>
-                  <p className="text-xs text-muted-foreground">
-                    {mergedWithEscala
-                      ? "Documento único: escala assinada pelo chefe + relatório com assinaturas."
-                      : "Não foi possível anexar a escala automaticamente — o PDF conterá o relatório assinado. Você pode enviar mesmo assim."}
-                  </p>
+              <DialogContent className="max-w-5xl w-[98vw] h-[95vh] flex flex-col p-0 gap-0">
+                <DialogHeader className="px-3 py-2 border-b">
+                  <DialogTitle className="text-sm">Pré-visualização do PDF final</DialogTitle>
                 </DialogHeader>
                 <div className="flex-1 bg-muted overflow-hidden relative">
                   {previewUrl && <PdfInlineViewer key={previewUrl} url={previewUrl} />}
                 </div>
 
-                <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
-                  <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
-                    <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+                <DialogFooter className="px-3 py-2 border-t sm:justify-between gap-2 flex-wrap">
+                  <Button type="button" variant="outline" size="sm" onClick={closePreview} disabled={submitting}>
+                    <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
                   </Button>
-                  <Button type="button" onClick={onSubmit} disabled={submitting}>
+                  <Button type="button" size="sm" onClick={onSubmit} disabled={submitting}>
                     {submitting ? (
-                      <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...</>
+                      <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>
                     ) : (
-                      <><Send className="h-4 w-4 mr-2" /> Confirmar e enviar</>
+                      <><Send className="h-4 w-4 mr-1" /> Confirmar e enviar</>
                     )}
                   </Button>
                 </DialogFooter>
