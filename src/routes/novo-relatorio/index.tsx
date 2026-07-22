@@ -303,31 +303,26 @@ function NovoRelatorio() {
             ...(resp.rascunho.payload as Partial<RelatorioFormData>),
           };
           payload.numero_escala = numeroEscala;
-          if (typeof local.chefe_escala_assinatura === "string" && local.chefe_escala_assinatura.length > 50) {
-            payload.chefe_escala_assinatura = local.chefe_escala_assinatura;
-          }
-          const assMap = new Map<string, string>();
-          for (const m of local.equipe ?? []) {
-            if (m?.re && typeof m.assinatura_png === "string" && m.assinatura_png.length > 50) {
-              assMap.set(m.re, m.assinatura_png);
-            }
-          }
-          if (assMap.size > 0) {
-            payload.equipe = (payload.equipe ?? []).map((m) => {
-              const sig = m.re ? assMap.get(m.re) : undefined;
-              return sig ? { ...m, assinatura_png: sig } : m;
-            });
-          }
+          // Assinaturas NÃO são recuperadas ao retomar — regra anti-fraude:
+          // uma assinatura só vale em um único dispositivo por sessão. Ao
+          // reabrir, ela deve ser refeita.
+          payload.chefe_escala_assinatura = "";
+          payload.equipe = (payload.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
+          try {
+            const l2 = { ...local, chefe_escala_assinatura: "", equipe: (local.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })) };
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(l2));
+          } catch { /* ignore */ }
           form.reset(payload);
           const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
           setStep(etapa);
           setMaxReached(etapa);
           setStarted(true);
           void carregarSugestoesEscala(numeroEscala);
-          toast.success("Continuando de onde você parou ✓");
+          toast.success("Continuando de onde você parou — reassine as áreas necessárias ✓", { duration: 7000 });
           return;
         }
-        // "novo" ou "posse_trocada": usa o payload local para preservar progresso.
+        // "novo" ou "posse_trocada": usa o payload local para preservar progresso,
+        // mas sempre limpa as assinaturas (não podem sobreviver a reabertura).
         let savedStep = 0;
         let savedMax = 0;
         try {
@@ -337,12 +332,19 @@ function NovoRelatorio() {
           if (typeof p.step === "number") savedStep = p.step;
           if (typeof p.maxReached === "number") savedMax = p.maxReached;
         } catch { /* ignore */ }
-        form.reset({ ...defaultRelatorio, ...local, numero_escala: numeroEscala } as RelatorioFormData);
+        const localLimpo: Partial<RelatorioFormData> = {
+          ...local,
+          chefe_escala_assinatura: "",
+          equipe: (local.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" })),
+        };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(localLimpo)); } catch { /* ignore */ }
+        form.reset({ ...defaultRelatorio, ...localLimpo, numero_escala: numeroEscala } as RelatorioFormData);
         setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
         setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
         setStarted(true);
         void carregarSugestoesEscala(numeroEscala);
-        toast.success("Continuando de onde você parou ✓");
+        toast.success("Continuando de onde você parou — reassine as áreas necessárias ✓", { duration: 7000 });
+
       })();
     } catch { /* ignore */ }
   // eslint-disable-next-line react-hooks/exhaustive-deps
