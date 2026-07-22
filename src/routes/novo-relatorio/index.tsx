@@ -37,11 +37,11 @@ import {
   step4Schema,
   step5Schema,
   step6Schema,
-  step7Schema,
   stepMapaSchema,
   STORAGE_KEY,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
+
 
 export const Route = createFileRoute("/novo-relatorio/")({
   ssr: false,
@@ -56,7 +56,6 @@ const STEP_LABELS = [
   "Observações",
   "Distribuição",
   "Mapa Força",
-  "Responsáveis",
   "Revisão",
 ];
 
@@ -68,7 +67,6 @@ const STEP_SCHEMAS = [
   step5Schema,
   step6Schema,
   stepMapaSchema,
-  step7Schema,
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
@@ -79,15 +77,16 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado"],
-  ["chefe_escala_posto", "chefe_escala_nome", "chefe_escala_assinatura"],
 ];
+
 
 const TUTORIAL_STEPS = [
   { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
   { number: 2, text: "Preencha as etapas do relatório." },
-  { number: 3, text: "Cada policial assina na tela; o chefe assina no final." },
+  { number: 3, text: "O Encarregado assina uma única vez — sua assinatura vale também como Chefe de Escala." },
   { number: 4, text: "Confirme o PDF unificado (escala + relatório) e envie." },
 ];
+
 
 function TutorialBanner() {
   return (
@@ -495,6 +494,24 @@ function NovoRelatorio() {
 
   const historico = form.watch("historico") ?? "";
 
+  // Encarregado === Chefe de Escala: sincroniza automaticamente sempre que
+  // o encarregado da equipe muda (nome, posto ou assinatura).
+  const equipeWatch = form.watch("equipe") ?? [];
+  const encarregadoAtual = useMemo(
+    () => equipeWatch.find((m) => m?.encarregado && m?.nome?.trim() && m?.posto_graduacao?.trim()),
+    [equipeWatch],
+  );
+  useEffect(() => {
+    if (!encarregadoAtual) return;
+    form.setValue("chefe_escala_nome", encarregadoAtual.nome, { shouldValidate: false });
+    form.setValue("chefe_escala_posto", encarregadoAtual.posto_graduacao, { shouldValidate: false });
+    if (encarregadoAtual.assinatura_png && encarregadoAtual.assinatura_png.length > 50) {
+      form.setValue("chefe_escala_assinatura", encarregadoAtual.assinatura_png, { shouldValidate: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encarregadoAtual?.nome, encarregadoAtual?.posto_graduacao, encarregadoAtual?.assinatura_png]);
+
+
   async function goNext() {
     if (step < STEP_SCHEMAS.length) {
       const fields = STEP_FIELDS[step];
@@ -727,8 +744,8 @@ function NovoRelatorio() {
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} />}
                 {step === 6 && <StepMapa form={form} />}
-                {step === 7 && <Step7 form={form} />}
-                {step === 8 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+
               </CardContent>
             </Card>
 
@@ -1084,113 +1101,6 @@ function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   );
 }
 
-function Step7({ form }: { form: UseFormReturn<RelatorioFormData> }) {
-  const e = form.formState.errors;
-  const equipe = form.watch("equipe") ?? [];
-  const chefeNome = form.watch("chefe_escala_nome");
-  const chefePosto = form.watch("chefe_escala_posto");
-  const chefeAssinatura = form.watch("chefe_escala_assinatura") ?? "";
-
-  const options = useMemo(
-    () =>
-      equipe
-        .map((i, idx) => ({ ...i, idx }))
-        .filter((i) => i.nome.trim() && i.posto_graduacao.trim()),
-    [equipe],
-  );
-
-  const selectedIdx =
-    chefeNome && chefePosto
-      ? options.find((o) => o.nome === chefeNome && o.posto_graduacao === chefePosto)?.idx
-      : undefined;
-  const selectedValue = selectedIdx !== undefined ? selectedIdx.toString() : "";
-
-  // Pré-seleciona automaticamente o Encarregado como Chefe de Escala
-  // e reaproveita a assinatura dele — evita assinar duas vezes.
-  const encarregado = useMemo(
-    () => equipe.find((m) => m.encarregado && m.nome.trim() && m.posto_graduacao.trim()),
-    [equipe],
-  );
-  useEffect(() => {
-    if (!encarregado) return;
-    if (!chefeNome || !chefePosto) {
-      form.setValue("chefe_escala_nome", encarregado.nome, { shouldValidate: true });
-      form.setValue("chefe_escala_posto", encarregado.posto_graduacao, { shouldValidate: true });
-    }
-    const isEncarregadoSelecionado =
-      (!chefeNome && !chefePosto) ||
-      (chefeNome === encarregado.nome && chefePosto === encarregado.posto_graduacao);
-    if (
-      isEncarregadoSelecionado &&
-      !chefeAssinatura &&
-      encarregado.assinatura_png &&
-      encarregado.assinatura_png.length > 50
-    ) {
-      form.setValue("chefe_escala_assinatura", encarregado.assinatura_png, {
-        shouldValidate: true,
-      });
-    }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [encarregado?.nome, encarregado?.posto_graduacao, encarregado?.assinatura_png]);
-
-  function onSelectChefe(v: string) {
-    const item = options.find((o) => o.idx.toString() === v);
-    if (!item) return;
-    form.setValue("chefe_escala_nome", item.nome, { shouldValidate: true });
-    form.setValue("chefe_escala_posto", item.posto_graduacao, { shouldValidate: true });
-    // Se este integrante já assinou na etapa Equipe, aproveita a assinatura
-    if (item.assinatura_png && item.assinatura_png.length > 50) {
-      form.setValue("chefe_escala_assinatura", item.assinatura_png, { shouldValidate: true });
-    } else if (!chefeAssinatura) {
-      form.setValue("chefe_escala_assinatura", "", { shouldValidate: true });
-    }
-  }
-
-  return (
-    <div className="space-y-6">
-      <div className="space-y-3">
-        <h3 className="font-semibold">Chefe de Escala</h3>
-        <p className="text-sm text-muted-foreground">
-          Selecione um integrante da equipe cadastrada na etapa anterior.
-        </p>
-        <Select value={selectedValue} onValueChange={onSelectChefe}>
-          <SelectTrigger>
-            <SelectValue placeholder={options.length ? "Selecione o Chefe de Escala" : "Cadastre integrantes na etapa Equipe"} />
-          </SelectTrigger>
-          <SelectContent>
-            {options.map((o) => (
-              <SelectItem key={o.idx} value={o.idx.toString()}>
-                {o.posto_graduacao} {o.re} — {o.nome}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
-        {(e.chefe_escala_nome?.message || e.chefe_escala_posto?.message) && (
-          <p className="text-xs text-destructive">
-            {e.chefe_escala_nome?.message || e.chefe_escala_posto?.message}
-          </p>
-        )}
-      </div>
-
-      <div className="rounded-lg border p-4 bg-card space-y-3">
-        <div>
-          <h4 className="text-sm font-semibold">Assinatura do Chefe de Escala</h4>
-          <p className="text-xs text-muted-foreground">
-            Esta assinatura será aplicada <span className="font-medium text-foreground">na escala baixada</span> (campo do Comandante da Escala) e também <span className="font-medium text-foreground">no relatório</span>.
-          </p>
-        </div>
-        <SignaturePad
-          value={chefeAssinatura}
-          onChange={(v) => form.setValue("chefe_escala_assinatura", v, { shouldValidate: true })}
-          helperText="Chefe: toque em Assinar para abrir o quadro"
-        />
-        {e.chefe_escala_assinatura?.message && (
-          <p className="text-xs text-destructive">{e.chefe_escala_assinatura.message}</p>
-        )}
-      </div>
-    </div>
-  );
-}
 
 function ReviewSection({
   title,
@@ -1300,23 +1210,7 @@ function Step9({
         <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
       </ReviewSection>
 
-      <ReviewSection title="8. Chefe de Escala" onEdit={() => onEdit(7)}>
-        <Row label="Chefe" value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`} />
-        <div className="pt-2">
-          {values.chefe_escala_assinatura ? (
-            <div className="inline-flex items-center gap-2 text-xs">
-              <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5">Assinatura capturada ✓</span>
-              <img
-                src={values.chefe_escala_assinatura}
-                alt="Assinatura do chefe"
-                className="h-10 w-auto rounded border bg-white"
-              />
-            </div>
-          ) : (
-            <span className="text-xs text-destructive">Assinatura do chefe pendente</span>
-          )}
-        </div>
-      </ReviewSection>
+
 
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
         Ao clicar em <span className="font-medium text-foreground">Pré-visualizar PDF</span>, o sistema
