@@ -117,7 +117,7 @@ export function CppPickerButton({
         className="gap-1.5"
       >
         <BookOpen className="h-4 w-4" />
-        <span>CPP</span>
+        <span>{label}</span>
         {atual && (
           <Badge variant="secondary" className="ml-1 max-w-[10rem] truncate">
             {atual.nome}
