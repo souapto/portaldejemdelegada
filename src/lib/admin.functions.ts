@@ -363,11 +363,17 @@ export const regenerarRelatorioPdf = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     await assertAdmin(context.userId);
     const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const res = await gerarRelatorioPdfById(data.relatorioId);
+    await supabaseAdmin
+      .from("relatorios")
+      .update({ pdf_regerado_por: context.userId })
+      .eq("id", data.relatorioId);
     void logAdminAction({
       adminId: context.userId,
       acao: "regerar_pdf",
       relatorioId: data.relatorioId,
+      metadata: { pdf_sha256: res.pdf_sha256, pdf_versao: res.pdf_versao },
     });
     return res;
   });

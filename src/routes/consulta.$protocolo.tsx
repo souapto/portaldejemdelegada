@@ -105,6 +105,27 @@ function ConsultaPage() {
                   />
                   <Info label="Enviado em" value={fmtDate(rel.enviado_em)} />
                 </div>
+                {(rel as { pdf_sha256?: string | null; pdf_versao?: number | null }).pdf_sha256 ? (
+                  <div className="rounded-md border bg-muted/40 p-3 text-xs space-y-1">
+                    <div className="flex items-center gap-2 font-medium text-foreground">
+                      <ShieldCheck className="h-4 w-4 text-primary" />
+                      Impressão digital do PDF (SHA-256)
+                      {(rel as { pdf_versao?: number | null }).pdf_versao &&
+                      ((rel as { pdf_versao?: number | null }).pdf_versao ?? 1) > 1 ? (
+                        <Badge className="bg-amber-500 hover:bg-amber-500 text-white text-[10px]">
+                          Regerado (v{(rel as { pdf_versao?: number | null }).pdf_versao})
+                        </Badge>
+                      ) : null}
+                    </div>
+                    <div className="font-mono text-[10px] break-all text-muted-foreground">
+                      {(rel as { pdf_sha256?: string | null }).pdf_sha256}
+                    </div>
+                    <p className="text-muted-foreground">
+                      Se o SHA-256 do arquivo em mãos for igual a este valor, o PDF não foi
+                      modificado.
+                    </p>
+                  </div>
+                ) : null}
                 <div className="rounded-md border bg-primary/5 p-3 text-xs text-muted-foreground flex items-start gap-2">
                   <ShieldCheck className="h-4 w-4 text-primary shrink-0 mt-0.5" />
                   <span>

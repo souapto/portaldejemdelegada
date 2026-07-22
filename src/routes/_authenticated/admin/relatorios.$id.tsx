@@ -249,7 +249,15 @@ function RelatorioDetalhePage() {
             <Info label="OPM" value={relatorio.opm} />
             <Info label="Livro ID" value={relatorio.livro_id} />
             <Info label="Protocolo" value={relatorio.protocolo} />
-            <Info label="Data" value={fmtDateOnly(relatorio.data_servico)} />
+            <div>
+              <div className="text-xs uppercase text-muted-foreground">Data</div>
+              <div className="font-medium inline-flex items-center gap-2">
+                {fmtDateOnly(relatorio.data_servico) || "—"}
+                {(relatorio as { data_suspeita?: boolean }).data_suspeita ? (
+                  <Badge className="bg-amber-500 hover:bg-amber-500 text-white">Data suspeita</Badge>
+                ) : null}
+              </div>
+            </div>
             <Info label="Horário" value={`${fmtHora(relatorio.hora_inicio)} – ${fmtHora(relatorio.hora_termino)}`} />
             <Info label="Processo SEI" value={relatorio.processo_sei ?? "—"} />
           </Section>
@@ -361,6 +369,7 @@ function RelatorioDetalhePage() {
           </Section>
 
           <IntegridadeColetaCard relatorio={relatorio as never} />
+          <IntegridadePdfCard relatorio={relatorio as never} />
         </div>
 
         <div className="space-y-4">
@@ -542,6 +551,58 @@ function IntegridadeColetaCard({
         ) : (
           <p className="text-xs text-muted-foreground">Sem registro de trocas — preenchimento feito em um único aparelho.</p>
         )}
+      </CardContent>
+    </Card>
+  );
+}
+
+function IntegridadePdfCard({
+  relatorio,
+}: {
+  relatorio: {
+    pdf_sha256?: string | null;
+    pdf_versao?: number | null;
+    pdf_regerado_em?: string | null;
+    pdf_regerado_por?: string | null;
+  };
+}) {
+  const sha = relatorio.pdf_sha256 ?? "";
+  const versao = relatorio.pdf_versao ?? 1;
+  const regerado = !!relatorio.pdf_regerado_em && versao > 1;
+  return (
+    <Card className={regerado ? "border-amber-500/50" : undefined}>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          Integridade do PDF
+          {regerado ? (
+            <Badge className="bg-amber-500 hover:bg-amber-500 text-white">
+              Regerado ({versao}ª versão)
+            </Badge>
+          ) : (
+            <Badge variant="secondary">Original</Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-2 text-sm">
+        <div>
+          <div className="text-xs uppercase text-muted-foreground">SHA-256</div>
+          <div className="font-mono text-[11px] break-all">{sha || "—"}</div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Info label="Versão do PDF" value={String(versao)} />
+          <Info
+            label="Última regeração"
+            value={
+              relatorio.pdf_regerado_em
+                ? new Date(relatorio.pdf_regerado_em).toLocaleString("pt-BR")
+                : "—"
+            }
+          />
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          O hash é recalculado a cada regeração. Se o SHA-256 do arquivo baixado bater com este
+          valor, o PDF não foi alterado após a geração.
+        </p>
       </CardContent>
     </Card>
   );
