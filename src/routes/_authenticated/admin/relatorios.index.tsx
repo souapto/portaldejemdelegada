@@ -463,28 +463,16 @@ function RelatoriosPage() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
+              <DropdownMenuLabel>PDFs (filtro atual)</DropdownMenuLabel>
               <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
                 <FileText className="h-4 w-4 mr-2" /> PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "filtros" })}>
-                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "filtros" })}>
-                <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
               </DropdownMenuItem>
               {selected.size > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
+                  <DropdownMenuLabel>PDFs — só selecionados ({selected.size})</DropdownMenuLabel>
                   <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "selecao" })}>
-                    <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "selecao" })}>
-                    <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
                   </DropdownMenuItem>
                 </>
               )}
