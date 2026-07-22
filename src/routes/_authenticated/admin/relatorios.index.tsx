@@ -966,33 +966,6 @@ const EXPORT_HEADERS: Array<[keyof ExportRow, string]> = [
   ["enviado_em", "Enviado em"],
 ];
 
-function gerarCSV(rows: ExportRow[]) {
-  const escape = (v: unknown) => {
-    if (v === null || v === undefined) return "";
-    const s = String(v).replace(/"/g, '""');
-    return /[",\n;]/.test(s) ? `"${s}"` : s;
-  };
-  const header = EXPORT_HEADERS.map(([, l]) => escape(l)).join(";");
-  const body = rows
-    .map((r) => EXPORT_HEADERS.map(([k]) => escape(r[k])).join(";"))
-    .join("\n");
-  const csv = "\uFEFF" + header + "\n" + body;
-  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorios-${Date.now()}.csv`);
-}
-
-async function gerarXLSX(rows: ExportRow[]) {
-  const XLSX = await import("xlsx");
-  const data = rows.map((r) => {
-    const obj: Record<string, unknown> = {};
-    for (const [k, l] of EXPORT_HEADERS) obj[l] = r[k];
-    return obj;
-  });
-  const ws = XLSX.utils.json_to_sheet(data);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Relatorios");
-  XLSX.writeFile(wb, `relatorios-${Date.now()}.xlsx`);
-}
-
 async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>) {
   const { jsPDF } = await import("jspdf");
   const autoTableMod = await import("jspdf-autotable");
