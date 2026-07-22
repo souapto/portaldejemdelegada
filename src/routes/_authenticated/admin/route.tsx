@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, FileStack, FolderTree, LayoutDashboard, Tags, Users } from "lucide-react";
+import { BarChart3, CalendarClock, FileStack, FolderTree, LayoutDashboard, ScanSearch, Tags, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalShell, type NavItem } from "@/components/portal-shell";
 
@@ -10,8 +10,10 @@ const items: NavItem[] = [
   { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree },
   { title: "Categorias DEJEM", url: "/admin/dejem-subtipos", icon: Tags },
   { title: "Estatísticas", url: "/admin/estatisticas", icon: BarChart3 },
+  { title: "Parse de escalas", url: "/admin/parse-log", icon: ScanSearch },
   { title: "Usuários", url: "/admin/usuarios", icon: Users },
 ];
+
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
