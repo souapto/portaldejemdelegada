@@ -334,7 +334,7 @@ function drawEquipeTable(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 22;
+  const rowH = 20;
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
@@ -350,7 +350,8 @@ function drawEquipeTable(ctx: Ctx) {
 
   drawHeader();
 
-  const minRows = Math.max(ctx.data.equipe.length, 10);
+  const minRows = Math.max(ctx.data.equipe.length, 8);
+
   for (let i = 0; i < minRows; i++) {
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
