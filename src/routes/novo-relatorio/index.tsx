@@ -266,6 +266,82 @@ function NovoRelatorio() {
       setEscalaHistorico(JSON.parse(localStorage.getItem("hist_escala") || "[]"));
     } catch { /* ignore */ }
   }, []);
+
+  // Auto-retomada: ao recarregar, se o mesmo aparelho já iniciou um rascunho
+  // (RE + número da escala + device_id salvos no localStorage), retoma
+  // automaticamente sem exigir que o usuário digite RE e ID novamente.
+  const autoResumeTentadoRef = useRef(false);
+  useEffect(() => {
+    if (autoResumeTentadoRef.current) return;
+    if (started) return;
+    autoResumeTentadoRef.current = true;
+    try {
+      const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
+      const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!savedDevice || savedDevice !== deviceId || !savedRe || !raw) return;
+      const local = JSON.parse(raw) as Partial<RelatorioFormData>;
+      const numeroEscala = (local.numero_escala || "").trim();
+      if (!numeroEscala) return;
+      setReResponsavel(savedRe);
+      setEscalaId(numeroEscala);
+      form.setValue("numero_escala", numeroEscala, { shouldValidate: false });
+      void (async () => {
+        const resp = await iniciarPosseFn({
+          data: { numero_escala: numeroEscala, re: savedRe, device_id: deviceId },
+        }).catch(() => null);
+        if (!resp) return;
+        if (resp.status === "enviado" || resp.status === "bloqueado") return;
+        if (resp.status === "retomado" && resp.rascunho) {
+          const payload = {
+            ...defaultRelatorio,
+            ...(resp.rascunho.payload as Partial<RelatorioFormData>),
+          };
+          payload.numero_escala = numeroEscala;
+          if (typeof local.chefe_escala_assinatura === "string" && local.chefe_escala_assinatura.length > 50) {
+            payload.chefe_escala_assinatura = local.chefe_escala_assinatura;
+          }
+          const assMap = new Map<string, string>();
+          for (const m of local.equipe ?? []) {
+            if (m?.re && typeof m.assinatura_png === "string" && m.assinatura_png.length > 50) {
+              assMap.set(m.re, m.assinatura_png);
+            }
+          }
+          if (assMap.size > 0) {
+            payload.equipe = (payload.equipe ?? []).map((m) => {
+              const sig = m.re ? assMap.get(m.re) : undefined;
+              return sig ? { ...m, assinatura_png: sig } : m;
+            });
+          }
+          form.reset(payload);
+          const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
+          setStep(etapa);
+          setMaxReached(etapa);
+          setStarted(true);
+          void carregarSugestoesEscala(numeroEscala);
+          toast.success("Continuando de onde você parou ✓");
+          return;
+        }
+        // "novo" ou "posse_trocada": usa o payload local para preservar progresso.
+        let savedStep = 0;
+        let savedMax = 0;
+        try {
+          const p = JSON.parse(localStorage.getItem(`${STORAGE_KEY}:progress`) || "{}") as {
+            step?: number; maxReached?: number;
+          };
+          if (typeof p.step === "number") savedStep = p.step;
+          if (typeof p.maxReached === "number") savedMax = p.maxReached;
+        } catch { /* ignore */ }
+        form.reset({ ...defaultRelatorio, ...local, numero_escala: numeroEscala } as RelatorioFormData);
+        setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
+        setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
+        setStarted(true);
+        void carregarSugestoesEscala(numeroEscala);
+        toast.success("Continuando de onde você parou ✓");
+      })();
+    } catch { /* ignore */ }
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
   function salvarHistorico(re: string, escala: string) {
     try {
       const nre = [re, ...reHistorico.filter((x) => x !== re)].slice(0, 5);
