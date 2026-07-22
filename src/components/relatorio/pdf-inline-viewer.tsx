@@ -86,9 +86,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       } catch (e) {
         console.error("PdfInlineViewer error", e);
         if (!cancelled) {
-          setError(
-            "Não foi possível renderizar a pré-visualização neste navegador. Abra em uma nova aba ou baixe o arquivo para conferir antes de enviar."
-          );
+          setError("fallback");
           setLoading(false);
         }
       }
