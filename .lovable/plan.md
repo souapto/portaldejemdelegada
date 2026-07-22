@@ -1,35 +1,55 @@
-## Objetivo
-Permitir que administradores criem novos usuários administradores e gerenciem (promover/rebaixar/excluir) usuários existentes pelo painel `/admin/usuarios`.
+Visão geral
+-----------
+Substituir a navegação admin exclusiva pela sidebar de itens pequenos por uma **página inicial em blocos grandes** (`/admin`) que funcione como hub visual. A sidebar continua existindo, mas fica recolhida em modo ícone por padrão, liberando espaço e centralizando a navegação nos cards/blocks principais.
 
-## Escopo
-Somente administradores autenticados podem executar essas ações. Todas as operações passam por `requireSupabaseAuth` + `assertAdmin` e são registradas em `admin_auditoria`.
+Direção visual resolvida
+------------------------
+- Paleta: Navy Trust (`#0f1b3d`, `#1e3a5f`, `#3b6fa0`, `#e8edf3`)
+- Tipografia: Space Grotesk (títulos/display) + DM Sans (corpo)
+- Tom: moderno e arejado, cards com sombra sutil, espaçamento generoso, ícones em escala maior
 
-## Backend (`src/lib/admin.functions.ts`)
-Novas server functions:
+Escopo de mudanças
+------------------
 
-1. **`criarUsuarioAdmin`** — cria conta via `supabaseAdmin.auth.admin.createUser` (email + senha, `email_confirm: true`), grava `profiles` (nome, RE, posto, unidade) e insere role `administrador` em `user_roles`. Valida com Zod.
-2. **`promoverParaAdmin`** — insere role `administrador` para um `user_id` existente (idempotente).
-3. **`revogarAdmin`** — remove role `administrador` do `user_id`. Bloqueia auto-revogação e revogação do último administrador restante.
-4. **`excluirUsuarioAdmin`** — chama `supabaseAdmin.auth.admin.deleteUser` (cascata remove `profiles`/`user_roles` via FK). Bloqueia auto-exclusão e exclusão do último administrador.
-5. **`resetarSenhaUsuario`** — atualiza senha via `auth.admin.updateUserById` (senha gerada retornada ao admin uma única vez).
+1. Tipografia
+   - Adicionar carregamento da DM Sans no `head` de `src/routes/__root.tsx`.
+   - Atualizar `--font-sans` em `src/styles.css` para DM Sans.
 
-Todas registram entrada em `admin_auditoria` com nova ação (`criar_usuario`, `promover_admin`, `revogar_admin`, `excluir_usuario`, `resetar_senha`) — adicionar tipos ao union `AdminAcao`.
+2. Design tokens
+   - Refinar cores para alinhar com Navy Trust: primário `#1e3a5f`, secundário `#3b6fa0`, superfície clara `#e8edf3`, texto escuro `#0f1b3d`.
+   - Ajustar variáveis de gradiente, sombra e borda para tom institucional e arejado.
 
-## Migração
-Nenhuma alteração de schema é necessária (tabelas `profiles`/`user_roles` e enum `app_role` já existem; trigger `handle_new_user` já popula `profiles` para signups). A criação via Admin API dispara o mesmo trigger — apenas sobrescrevemos a role para `administrador` depois.
+3. Navegação em blocos (página `/admin`)
+   - Criar componente `AdminQuickNav` em `src/components/admin/admin-quick-nav.tsx`.
+   - Renderizar um grid responsivo de cards grandes (2 colunas mobile, 4 colunas desktop) com:
+     - ícone centralizado/ampliado (24-32px)
+     - título em destaque
+     - descrição curta em texto muted
+     - seta/arrow no canto
+     - hover com elevação sutil e cor de fundo accent
+   - Cards para: Painel, Relatórios, Escalas, Grupos de Escalas, Categorias DEJEM, Estatísticas, Usuários.
 
-## UI (`src/routes/_authenticated/admin/usuarios.tsx`)
-- Botão **"Novo administrador"** no cabeçalho abrindo `Dialog` com formulário (email, senha, nome, RE, posto/graduação — `Select` com hierarquia PMESP, unidade).
-- Na coluna "Ações" de cada linha da tabela: menu (`DropdownMenu`) com:
-  - **Promover a admin** (se não for admin)
-  - **Revogar admin** (se for admin) — com confirmação
-  - **Redefinir senha** — abre diálogo mostrando a nova senha gerada (com botão copiar)
-  - **Excluir usuário** — `AlertDialog` de confirmação
-- Toasts de sucesso/erro via `sonner`; `queryClient.invalidateQueries(["admin-usuarios"])` após cada mutação.
-- Desabilitar ações destrutivas no próprio usuário logado.
+4. Sidebar
+   - Manter `PortalShell` mas ajustar para que a sidebar inicie colapsada em modo ícone (`defaultOpen={false}` ou collapsible="icon").
+   - Garantir que ainda sirva como fallback de navegação em mobile/tablet.
 
-## Segurança
-- Server-side: `assertAdmin` em todas as fns.
-- Bloqueio do "último administrador" para evitar lockout.
-- Auto-ações destrutivas bloqueadas.
-- Auditoria completa com IP/User-Agent (já implementada em `logAdminAction`).
+5. Home page `/admin`
+   - Inserir o novo `AdminQuickNav` após o cabeçalho de saudação e acima dos KPIs.
+   - Manter os blocos de indicadores e gráficos existentes, mas com espaçamento e sombra ajustados ao novo visual.
+
+6. Cabeçalho
+   - Ajustar o header do admin para usar a nova tipografia, reduzir peso visual e alinhar com o tom arejado.
+
+7. Responsividade
+   - Testar grid de blocos em desktop (1335px) e mobile (360px+).
+   - Garantir que a sidebar icon-only não quebre o layout em telas médias.
+
+Validação
+---------
+- Verificar build/typecheck.
+- Capturar screenshot da página `/admin` para confirmar blocos grandes, alinhamento e paleta.
+- Navegar entre seções via blocos para garantir links corretos.
+
+Nota
+----
+Não removemos a sidebar completamente; ela continua como navegação secundária, mas a experiência principal passa a ser os blocos grandes na home.
