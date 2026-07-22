@@ -13,6 +13,11 @@ const pdfLibBundle = resolve(
   "node_modules/pdf-lib/dist/pdf-lib.esm.js",
 );
 
+const path2dPolyfill = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "node_modules/path2d-polyfill/dist/path2d-polyfill.min.js",
+);
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
