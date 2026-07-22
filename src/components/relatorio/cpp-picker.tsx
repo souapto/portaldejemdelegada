@@ -235,20 +235,21 @@ export function CppPickerButton({
                       type="button"
                       onClick={() => abrirItem(it)}
                       disabled={carregando}
-                      className="flex items-center justify-between gap-3 rounded-md border p-3 text-left transition hover:border-primary hover:bg-muted/50 disabled:opacity-60"
+                      className="flex flex-col gap-2 rounded-md border p-3 text-left transition hover:border-primary hover:bg-muted/50 disabled:opacity-60 sm:flex-row sm:items-center sm:justify-between"
                     >
-                      <div className="flex min-w-0 items-center gap-3">
+                      <div className="flex min-w-0 items-center gap-2">
                         <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
-                        <span className="truncate font-medium">{it.nome}</span>
+                        <span className="min-w-0 break-words font-medium">{it.nome}</span>
                         {atual?.id === it.id && (
                           <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
                         )}
                       </div>
-                      <Badge variant="outline" className="shrink-0">
+                      <Badge variant="outline" className="w-fit shrink-0 text-[11px]">
                         {fmtHora(it.hora_inicio)} às {fmtHora(it.hora_fim)}
                       </Badge>
                     </button>
                   ))}
+
                 </div>
               )}
             </div>
