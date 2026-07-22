@@ -803,7 +803,7 @@ export function DistribuicaoStep({
                     </>
                   ) : (
                     <>
-                      <Input {...form.register(`distribuicao.${index}.equipe` as const)} />
+                      <Input maxLength={DIST_EQUIPE_MAX} {...form.register(`distribuicao.${index}.equipe` as const)} />
                       <p className="text-xs text-muted-foreground">
                         Nenhum integrante disponível — preencha a Etapa 3 (Equipe) para
                         selecionar aqui.
