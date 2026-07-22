@@ -1417,12 +1417,14 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
       </div>
 
       <div>
-        <Textarea rows={10} {...form.register("historico")} />
+        <Textarea rows={10} maxLength={HISTORICO_MAX} {...form.register("historico")} />
         <div className="flex justify-between text-xs mt-1">
           <span className={err ? "text-destructive" : "text-muted-foreground"}>
             {err ?? "Descreva as atividades do serviço"}
           </span>
-          <span className="text-muted-foreground">{count} caracteres</span>
+          <span className={count > HISTORICO_MAX ? "text-destructive" : "text-muted-foreground"}>
+            {count}/{HISTORICO_MAX}
+          </span>
         </div>
       </div>
     </div>
