@@ -1211,8 +1211,9 @@ function NovoRelatorio() {
               aria-hidden
             />
 
-            <div className="relative mb-6 flex justify-center">
+            <div className="relative mb-6 flex flex-wrap justify-center gap-2">
               <TutorialButton />
+              <CppPickerButton atual={null} viewerOnly label="Baixar CPP" />
             </div>
 
             <div className="relative mb-6 text-center">
