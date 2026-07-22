@@ -140,6 +140,24 @@ export const stepMapaSchema = z.object({
     .regex(/^\d+$/, "Apenas números"),
 });
 
+// Janela aceita para data_servico: até 1 dia no futuro e até 30 dias no passado.
+export const DATA_SERVICO_MAX_FUTURO_DIAS = 1;
+export const DATA_SERVICO_MAX_PASSADO_DIAS = 30;
+
+export function avaliarDataServico(
+  dataISO: string,
+  agora: Date = new Date(),
+): { ok: boolean; motivo?: "futura" | "muito_antiga"; diasDiferenca: number } {
+  if (!dataISO) return { ok: false, motivo: "muito_antiga", diasDiferenca: 0 };
+  const alvo = new Date(`${dataISO}T12:00:00`);
+  if (isNaN(alvo.getTime())) return { ok: false, motivo: "muito_antiga", diasDiferenca: 0 };
+  const hoje = new Date(agora.getFullYear(), agora.getMonth(), agora.getDate(), 12, 0, 0);
+  const dias = Math.round((alvo.getTime() - hoje.getTime()) / 86400000);
+  if (dias > DATA_SERVICO_MAX_FUTURO_DIAS) return { ok: false, motivo: "futura", diasDiferenca: dias };
+  if (dias < -DATA_SERVICO_MAX_PASSADO_DIAS) return { ok: false, motivo: "muito_antiga", diasDiferenca: dias };
+  return { ok: true, diasDiferenca: dias };
+}
+
 export const relatorioSchema = step1BaseSchema
   .extend({
     oficiais: z.coerce.number().int().min(0),
@@ -178,7 +196,37 @@ export const relatorioSchema = step1BaseSchema
       message:
         "Como há integrante(s) ausente(s), informe o número do Processo SEI da parte confeccionada.",
     },
-  );
+  )
+  .superRefine((v, ctx) => {
+    // Item 6 — janela de datas plausíveis
+    const av = avaliarDataServico(v.data_servico);
+    if (!av.ok) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["data_servico"],
+        message:
+          av.motivo === "futura"
+            ? "Data do serviço não pode ser mais de 1 dia no futuro."
+            : `Data do serviço muito antiga (mais de ${DATA_SERVICO_MAX_PASSADO_DIAS} dias). Verifique.`,
+      });
+    }
+    // Item 8 — integrante duplicado por RE
+    const vistos = new Map<string, number>();
+    v.equipe.forEach((m, idx) => {
+      const re = (m.re ?? "").trim();
+      if (!re) return;
+      const anterior = vistos.get(re);
+      if (anterior !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["equipe", idx, "re"],
+          message: `RE ${re} já foi adicionado (integrante ${anterior + 1}).`,
+        });
+      } else {
+        vistos.set(re, idx);
+      }
+    });
+  });
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 // Após validação final, tipo_servico nunca é "".
