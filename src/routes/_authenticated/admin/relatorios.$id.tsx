@@ -249,7 +249,17 @@ function RelatorioDetalhePage() {
             <Info label="OPM" value={relatorio.opm} />
             <Info label="Livro ID" value={relatorio.livro_id} />
             <Info label="Protocolo" value={relatorio.protocolo} />
-            <Info label="Data" value={fmtDateOnly(relatorio.data_servico)} />
+            <Info
+              label="Data"
+              value={
+                <span className="inline-flex items-center gap-2">
+                  {fmtDateOnly(relatorio.data_servico)}
+                  {(relatorio as { data_suspeita?: boolean }).data_suspeita ? (
+                    <Badge className="bg-amber-500 hover:bg-amber-500 text-white">Data suspeita</Badge>
+                  ) : null}
+                </span>
+              }
+            />
             <Info label="Horário" value={`${fmtHora(relatorio.hora_inicio)} – ${fmtHora(relatorio.hora_termino)}`} />
             <Info label="Processo SEI" value={relatorio.processo_sei ?? "—"} />
           </Section>
