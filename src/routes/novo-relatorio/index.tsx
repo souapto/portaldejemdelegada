@@ -170,8 +170,13 @@ function TutorialBanner() {
 }
 
 function normalizeRe(re: string): string {
-  return re.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+  // Remove tudo que não for dígito e descarta o dígito verificador (se houver),
+  // permitindo casar "123456", "123456-0" e "1234560" como o mesmo RE.
+  const digits = (re || "").replace(/\D/g, "");
+  if (digits.length >= 7) return digits.slice(0, digits.length - 1);
+  return digits;
 }
+
 
 function ResponsavelBanner({
   re,
