@@ -1119,7 +1119,7 @@ function NovoRelatorio() {
       </Dialog>
 
 
-      <main className={`max-w-4xl mx-auto px-4 py-6 sm:py-10 ${started ? "pb-24 sm:pb-10" : ""}`}>
+      <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
           <div className="relative max-w-md mx-auto mt-2 sm:mt-10">
