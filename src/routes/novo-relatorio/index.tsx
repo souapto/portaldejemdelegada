@@ -1161,7 +1161,7 @@ function NovoRelatorio() {
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} />}
+                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} onEscolherCppLinha={aplicarCppNaLinha} />}
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
 
