@@ -25,8 +25,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
     (async () => {
       try {
-        // @ts-expect-error - legacy build sem tipos
-        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.js");
+        const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.js");
         // Worker carregado como URL versionada pelo Vite.
         const workerUrl = (
           await import("pdfjs-dist/legacy/build/pdf.worker.min.js?url")
