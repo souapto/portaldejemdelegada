@@ -650,6 +650,8 @@ export function DistribuicaoStep({
   // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
   const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
   const [openPopover, setOpenPopover] = useState<string | null>(null);
+  const [outroLocalIdx, setOutroLocalIdx] = useState<Record<number, boolean>>({});
+
 
 
 
