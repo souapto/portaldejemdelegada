@@ -1341,22 +1341,13 @@ function NovoRelatorio() {
             <ResponsavelBanner
               re={reResponsavel}
               sugestoes={sugestoesEscala}
-              extras={[
-                ...(form.watch("chefe_escala_re")
-                  ? [{
-                      posto_graduacao: form.getValues("chefe_escala_posto") || "",
-                      re: form.getValues("chefe_escala_re") || "",
-                      nome: form.getValues("chefe_escala_nome") || "",
-                    }]
-                  : []),
-                ...((form.watch("equipe") ?? [])
-                  .filter((m) => m?.re)
-                  .map((m) => ({
-                    posto_graduacao: m.posto_graduacao || "",
-                    re: m.re || "",
-                    nome: m.nome || "",
-                  }))),
-              ]}
+              extras={(form.watch("equipe") ?? [])
+                .filter((m) => m?.re)
+                .map((m) => ({
+                  posto_graduacao: m.posto_graduacao || "",
+                  re: m.re || "",
+                  nome: m.nome || "",
+                }))}
               posseAviso={posseAviso}
               onDismissAviso={() => setPosseAviso(null)}
             />
