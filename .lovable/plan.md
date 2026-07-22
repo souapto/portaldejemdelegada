@@ -1,27 +1,28 @@
 ## Problema
-No iPhone o modal mostra "Página 1 de 2" mas a segunda página não aparece (o iframe renderiza só a primeira página do blob multi-página, e o fallback de split por página não está sendo acionado corretamente).
+A renderização por canvas (pdfjs) e o split por página estão falhando em vários navegadores — no Android o iframe individual mostra apenas o placeholder "Abrir" ao invés do PDF. Precisamos voltar ao leitor nativo simples que funcionava na maioria dos aparelhos.
 
 ## Solução
 
-### 1. Corrigir a exibição de todas as páginas inline
+### 1. Reverter `PdfInlineViewer` para leitor nativo único
 Em `src/components/relatorio/pdf-inline-viewer.tsx`:
-- Quando o modo canvas (pdfjs) falhar no iOS antigo, **sempre** dividir o PDF em N blobs de 1 página com `pdf-lib` e renderizar cada um em um `<iframe>` separado (um por página). Assim o Safari mostra todas as páginas, cada uma no seu próprio frame.
-- Garantir que o loop de split rode antes de exibir "Página X de Y" — hoje ele está mostrando o contador mas caindo num único iframe com o PDF inteiro.
-- Ajustar altura de cada iframe dinamicamente (via proporção A4/paisagem detectada por página) para não cortar conteúdo.
+- Remover toda a lógica de pdfjs, canvas, split com pdf-lib e renderização por página.
+- Exibir um único `<iframe src={url}>` ocupando toda a área do modal, deixando o navegador usar seu leitor nativo (que já suporta multi-página com scroll/zoom em Chrome, Firefox, Edge e a maioria dos Android).
+- Manter altura 100% do container e background branco.
 
-### 2. Reintroduzir o botão "Abrir em nova aba" como fallback de segurança
-- Adicionar botão discreto no rodapé do modal: **"Abrir PDF completo em nova aba"**.
-- Também adicionar botão **"Baixar PDF"** ao lado.
-- Estes botões usam o mesmo blob URL já gerado — não interferem no fluxo de envio (o rascunho continua salvo no servidor, então mesmo se o usuário fechar a aba consegue retomar com RE + ID).
-- Aviso curto acima dos botões: *"Se não conseguir ver todas as páginas acima, abra em nova aba para conferir."*
+### 2. Botões de fallback abaixo do PDF
+Logo abaixo do iframe (dentro do mesmo scroll do modal), mostrar sempre:
+- Aviso curto: *"Se a pré-visualização acima não aparecer, use os botões abaixo."*
+- Botão **Abrir em nova aba** (`<a target="_blank" href={url}>`)
+- Botão **Baixar PDF** (`<a download>`)
 
-### 3. Manter o fluxo de envio intacto
-- Os botões **Confirmar e enviar** / **Voltar e editar** permanecem no rodapé fixo.
-- Nenhuma mudança em lógica de assinatura, rascunho ou envio.
+Sem detecção de erro — sempre visíveis, como rede de segurança universal.
+
+### 3. Manter rodapé de envio intacto
+Os botões **Confirmar e enviar** / **Voltar e editar** no rodapé fixo do modal continuam iguais. Nenhuma mudança em lógica de assinatura, rascunho ou envio.
 
 ## Arquivos afetados
-- `src/components/relatorio/pdf-inline-viewer.tsx` (única mudança)
+- `src/components/relatorio/pdf-inline-viewer.tsx` (simplificação drástica — volta a ~30 linhas)
 
 ## Resultado esperado
-- iPhone/Safari antigo: vê todas as páginas empilhadas inline (via split + iframes individuais).
-- Se ainda houver falha crítica: usuário tem botão "Abrir em nova aba" como escape, sem perder o rascunho.
+- Chrome Android / Firefox / desktop: leitor nativo mostra todas as páginas com zoom e scroll normalmente.
+- Safari iOS antigo ou navegador que não renderiza inline: usuário usa "Abrir em nova aba" logo abaixo, sem perder o rascunho (já persistido no servidor).
