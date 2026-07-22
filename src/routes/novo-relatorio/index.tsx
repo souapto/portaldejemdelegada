@@ -21,6 +21,7 @@ import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { supabase } from "@/integrations/supabase/client";
 import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
+import { CppPickerButton } from "@/components/relatorio/cpp-picker";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
