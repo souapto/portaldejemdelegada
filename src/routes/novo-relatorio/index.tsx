@@ -761,7 +761,14 @@ function NovoRelatorio() {
           chefe_escala_posto: v.chefe_escala_posto,
           chefe_escala_nome: v.chefe_escala_nome,
           chefe_escala_assinatura: v.chefe_escala_assinatura,
-          equipe: v.equipe,
+          equipe: v.equipe.map((m) => ({
+            posto_graduacao: m.posto_graduacao ?? "",
+            re: m.re ?? "",
+            nome: m.nome ?? "",
+            telefone: m.telefone ?? "",
+            assinatura_png: m.assinatura_png ?? "",
+            ausente: !!m.ausente,
+          })),
           distribuicao: v.distribuicao,
         },
       });
@@ -774,6 +781,7 @@ function NovoRelatorio() {
       setPreviewUrl(url);
       setMergedWithEscala(merged_with_escala);
       setPreviewOpen(true);
+
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao gerar pré-visualização";
       toast.error(msg);
