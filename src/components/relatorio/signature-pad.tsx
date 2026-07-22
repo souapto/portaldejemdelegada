@@ -23,26 +23,26 @@ export function SignaturePad({ value, onChange, label, helperText }: Props) {
     <div className="space-y-1.5">
       {label && <div className="text-xs font-medium">{label}</div>}
 
-      <div className="rounded-md border bg-white p-2 flex items-center gap-3">
-        <div className="flex-1 min-h-[72px] flex items-center justify-center">
+      <div className="rounded-md border bg-white p-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+        <div className="flex-1 min-w-0 min-h-[72px] flex items-center justify-center">
           {value ? (
             <img
               src={value}
               alt="Assinatura"
-              className="max-h-20 object-contain"
+              className="max-h-20 max-w-full object-contain"
             />
           ) : (
-            <span className="text-xs text-muted-foreground">
+            <span className="text-xs text-muted-foreground text-center px-2">
               {helperText ?? "Nenhuma assinatura capturada"}
             </span>
           )}
         </div>
-        <div className="flex flex-col gap-1.5">
+        <div className="flex flex-row sm:flex-col gap-1.5 sm:shrink-0">
           <Button
             type="button"
             size="sm"
             onClick={() => setOpen(true)}
-            className="h-9"
+            className="h-9 flex-1 sm:flex-none"
           >
             <PenLine className="h-4 w-4 mr-1.5" />
             {value ? "Refazer" : "Assinar"}
@@ -53,7 +53,7 @@ export function SignaturePad({ value, onChange, label, helperText }: Props) {
               size="sm"
               variant="ghost"
               onClick={() => onChange("")}
-              className="h-7 px-2 text-xs text-destructive hover:text-destructive"
+              className="h-9 sm:h-7 px-2 text-xs text-destructive hover:text-destructive"
             >
               <Eraser className="h-3 w-3 mr-1" /> Apagar
             </Button>
