@@ -334,3 +334,8 @@
     outline: none;
   }
 }
+
+/* Hide the Lovable badge in the live preview */
+#lovable-badge {
+  display: none !important;
+}
