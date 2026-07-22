@@ -130,6 +130,13 @@ const quickNavItems: QuickNavItem[] = [
     accent: "navy",
   },
   {
+    title: "Locais CPP",
+    url: "/admin/cpp-locais",
+    icon: MapPin,
+    description: "Cadastre e edite os locais CPP disponíveis por tipo de serviço.",
+    accent: "slate",
+  },
+  {
     title: "CPP",
     url: "/admin/cpp",
     icon: Layers,
