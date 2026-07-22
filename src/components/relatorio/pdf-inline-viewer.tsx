@@ -61,10 +61,12 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       return container;
     };
 
-    const makePageWrap = (label: string, maxWidthPx: number) => {
+    const makePageWrap = (label: string, maxWidthPx: number, pageIndex?: number) => {
       const pageWrap = document.createElement("div");
+      if (typeof pageIndex === "number") pageWrap.id = `pdf-preview-page-${pageIndex}`;
       pageWrap.style.margin = "0 auto 14px";
       pageWrap.style.maxWidth = `${Math.ceil(maxWidthPx)}px`;
+      pageWrap.style.scrollMarginTop = "84px";
 
       const labelEl = document.createElement("div");
       labelEl.textContent = label;
@@ -102,7 +104,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       const displayWidth = Math.min(containerWidth, width);
       const displayHeight = Math.max(480, Math.ceil(displayWidth * ratio));
 
-      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, width);
+      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, width, index + 1);
 
       const frame = document.createElement("iframe");
       frame.title = `Página ${index + 1} de ${total} do PDF final`;
@@ -114,6 +116,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       frame.style.borderRadius = "4px";
       frame.style.background = "white";
       frame.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
+      frame.style.pointerEvents = "none";
       pageWrap.appendChild(frame);
 
       const openLink = document.createElement("a");
@@ -133,7 +136,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     };
 
     const appendPageFallback = (index: number, total: number, container: HTMLDivElement) => {
-      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, 600);
+      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, 600, index + 1);
       const fallback = document.createElement("div");
       fallback.style.minHeight = "260px";
       fallback.style.display = "grid";
@@ -186,7 +189,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
           const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
           const viewport = page.getViewport({ scale });
 
-          pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width);
+          pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width, i);
 
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width * dpr);
