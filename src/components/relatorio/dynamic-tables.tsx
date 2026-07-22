@@ -607,6 +607,7 @@ export function EquipeStep({
             posto_graduacao: "",
             re: "",
             nome: "",
+            qra: "",
             telefone: "",
             assinatura_png: "",
             encarregado: false,
