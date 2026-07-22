@@ -1,35 +1,41 @@
-## Melhorias de robustez pré-produção
+Ajustar o layout mobile da tela de preenchimento do relatório para garantir que o botão Próximo permaneça visível mesmo com o teclado virtual aberto, removendo o botão de acesso à área administrativa e o tutorial explicativo das etapas de preenchimento.
 
-Implementar 4 melhorias no parser de escalas e adicionar painel administrativo de auditoria. Item 3 (coordenadas da assinatura) fica como está — a âncora dinâmica pela palavra "Assinatura" já é suficiente.
+## Alterações propostas
 
-### 1. Ler "Comandante da Escala" do próprio PDF
-Arquivo: `src/lib/escalas.functions.ts`
-- Localizar no texto extraído a linha/bloco "Comandante da Escala" e capturar o RE imediatamente associado.
-- Marcar o policial correspondente como comandante em vez de assumir o primeiro da lista.
-- Fallback: se não encontrar, mantém o comportamento atual (primeiro = comandante) e registra aviso.
+### 1. Barra de ações fixa no mobile durante o preenchimento
 
-### 2. Aceitar hífen (e apóstrofo) em nomes
-Arquivo: `src/lib/escalas.functions.ts`
-- Ampliar o regex de tokens de nome de `[A-ZÁ-Ú]+` para incluir `-` e `'` (ex: SAINT-CLAIR, D'ALMEIDA).
-- Revalidar com escalas já testadas para garantir que não quebra OPMs.
+Atualmente os botões Voltar/Próximo ficam no final do conteúdo, abaixo do Card. No celular, quando o teclado virtual abre, o usuário precisa rolar até o final da página para encontrar o botão Próximo.
 
-### 3. Aceitar variações no nome do arquivo (data/código)
-Arquivo: `src/routes/novo-relatorio/index.tsx` (`preencherDaEscala`) e `parseCodigoDoNomeArquivo`
-- Tornar o parser tolerante: aceitar separadores `_`, `-`, espaço; horários `HHhMM`/`HH:MM`/`HHMM`; datas `DDMMMYY`/`DDMMYYYY`.
-- Se não conseguir extrair data/hora do nome, seguir sem preencher esses campos (não bloquear).
+- Criar uma barra de ações fixa na parte inferior da tela (`fixed bottom-0 left-0 right-0 z-50`) para viewports pequenas (`sm:hidden` ou similar), contendo os botões Voltar e Próximo/Pré-visualizar.
+- Manter a barra de ações normal no desktop/tablet (layout atual).
+- Adicionar padding compensatório no final do `<main>` quando o preenchimento estiver iniciado (`started`), para que o conteúdo não fique coberto pela barra fixa.
+- Usar `env(safe-area-inset-bottom)` para respeitar a área de segurança em dispositivos com notch.
+- Aplicar fundo sólido com borda superior para destacar a barra.
 
-### 4. Log de auditoria de parsing incompleto
-Nova tabela `escalas_parse_log` (via migração):
-- Campos: `escala_id`, `codigo`, `quantidade_esperada` (lida do PDF), `quantidade_extraida`, `arquivo_nome`, `status` (`ok`/`incompleto`/`falha`), `detalhes` (jsonb), `created_at`.
-- RLS: apenas admins leem; inserção via service_role.
-- No `extrairPoliciais`: capturar o valor do campo "Quantidade" do PDF, comparar com o array extraído e gravar log (assíncrono, não bloqueia).
+### 2. Ocultar botão "Área do Administrador" durante o preenchimento
 
-### 5. Painel admin: "Escalas com parse incompleto"
-Nova rota: `src/routes/_authenticated/admin/parse-log.tsx`
-- Lista os registros de `escalas_parse_log` com status ≠ `ok`, mostrando código, esperado vs. extraído, data.
-- Link no menu admin existente.
-- Permite ver detalhes (JSON) para diagnóstico e marcar como revisado.
+O botão atualmente aparece no header em todas as telas. Durante o preenchimento do relatório (`started === true`), ele será ocultado para reduzir distrações e evitar cliques acidentais. Continuará visível na tela inicial de boas-vindas.
 
-### Observações
-- Item 3 original (coordenadas fixas) intencionalmente fora — a âncora atual pela palavra "Assinatura" resolve.
-- Nenhuma mudança em UX do fluxo do policial; apenas o backend fica mais tolerante e auditável.
+- Alterar o header em `src/routes/novo-relatorio/index.tsx` para renderizar o botão apenas quando `!started`.
+
+### 3. Mostrar tutorial "Como enviar seu relatório" apenas na tela inicial
+
+O tutorial atualmente aparece em todas as etapas porque a condição é `!askContinue`. Ele será exibido somente na tela inicial (quando `!started && !askContinue`).
+
+- Alterar a condição de renderização do `TutorialBanner` de `!askContinue` para `!started && !askContinue`.
+
+### 4. Ajustes de responsividade complementares (se necessário)
+
+- Verificar se a StepIndicator e os cards internos precisam de ajustes menores de espaçamento para telas pequenas.
+- Garantir que Textareas longas (Histórico e Observações) não empurrem o botão de ação para fora da viewport sem scroll.
+
+## Arquivos envolvidos
+
+- `src/routes/novo-relatorio/index.tsx` (header, condição do tutorial, barra de ações fixa)
+- `src/styles.css` (se precisar adicionar tokens de safe-area ou ajustes específicos de altura mínima)
+
+## Resultado esperado
+
+- O policial preenche o formulário no celular e o botão Próximo fica sempre acessível no rodapé da tela.
+- Durante o preenchimento não aparecem mais o botão de admin nem o tutorial explicativo, mantendo a interface focada.
+- Na tela inicial continuam sendo exibidos o tutorial e o acesso à área administrativa.
