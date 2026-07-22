@@ -124,7 +124,7 @@ const filtrosSchema = z.object({
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
   page: z.number().int().min(1).optional().default(1),
-  pageSize: z.number().int().min(1).max(500).optional().default(20),
+  pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
 
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
