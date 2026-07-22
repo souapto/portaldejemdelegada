@@ -330,7 +330,7 @@ function NovoRelatorio() {
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
     if (escalaAtual) {
       descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
     }
@@ -364,7 +364,7 @@ function NovoRelatorio() {
   }, []);
 
   function startNew() {
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setReResponsavel("");
@@ -934,7 +934,7 @@ function NovoRelatorio() {
         });
         toast.success("Relatório enviado com sucesso.", { id: toastId });
         localStorage.removeItem(STORAGE_KEY);
-        localStorage.removeItem(`${STORAGE_KEY}:progress`);
+        localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`);
         descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
         setSubmitting(false);
         navigate({
