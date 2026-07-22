@@ -1,6 +1,5 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Progress } from "@/components/ui/progress";
 
 interface StepIndicatorProps {
   steps: string[];
@@ -13,51 +12,79 @@ export function StepIndicator({ steps, current, onSelect, maxReached }: StepIndi
   const pct = ((current + 1) / steps.length) * 100;
   return (
     <div className="space-y-4">
-      <div className="flex items-center justify-between text-xs">
-        <span className="font-medium text-foreground">
-          Etapa {current + 1} de {steps.length}
-        </span>
-        <span className="text-muted-foreground">{steps[current]}</span>
+      {/* Mobile: compact bar */}
+      <div className="md:hidden">
+        <div className="flex items-center justify-between text-xs mb-2">
+          <span className="font-medium text-foreground">
+            Etapa <span className="text-gradient font-semibold">{current + 1}</span>
+            <span className="text-muted-foreground"> / {steps.length}</span>
+          </span>
+          <span className="text-muted-foreground truncate max-w-[60%] text-right">{steps[current]}</span>
+        </div>
+        <div className="relative h-1.5 w-full overflow-hidden rounded-full bg-muted">
+          <div
+            className="h-full rounded-full gradient-primary transition-all duration-500 ease-out"
+            style={{ width: `${pct}%` }}
+          />
+        </div>
       </div>
-      <Progress value={pct} className="h-2" />
-      <div className="hidden md:flex items-center justify-between gap-1">
-        {steps.map((label, i) => {
-          const done = i < current;
-          const active = i === current;
-          const clickable = i <= maxReached;
-          return (
-            <button
-              type="button"
-              key={label}
-              disabled={!clickable}
-              onClick={() => clickable && onSelect?.(i)}
-              className={cn(
-                "flex flex-col items-center gap-1 flex-1 min-w-0 rounded-md p-1 text-[10px]",
-                clickable && "hover:bg-accent cursor-pointer",
-                !clickable && "cursor-not-allowed opacity-60",
-              )}
-            >
-              <div
-                className={cn(
-                  "h-7 w-7 rounded-full grid place-items-center text-xs font-semibold border",
-                  done && "bg-primary text-primary-foreground border-primary",
-                  active && "bg-primary/10 text-primary border-primary",
-                  !done && !active && "bg-background text-muted-foreground border-border",
-                )}
-              >
-                {done ? <Check className="h-3.5 w-3.5" /> : i + 1}
-              </div>
-              <span
-                className={cn(
-                  "truncate w-full text-center",
-                  active ? "text-foreground font-medium" : "text-muted-foreground",
-                )}
-              >
-                {label}
-              </span>
-            </button>
-          );
-        })}
+
+      {/* Desktop: connected pill stepper */}
+      <div className="hidden md:block">
+        <div className="relative">
+          {/* connecting line */}
+          <div className="absolute left-4 right-4 top-4 h-[2px] bg-border" aria-hidden />
+          <div
+            className="absolute left-4 top-4 h-[2px] gradient-primary transition-all duration-500 ease-out"
+            style={{ width: `calc((100% - 2rem) * ${current / Math.max(1, steps.length - 1)})` }}
+            aria-hidden
+          />
+
+          <ol className="relative flex items-start justify-between gap-1">
+            {steps.map((label, i) => {
+              const done = i < current;
+              const active = i === current;
+              const clickable = i <= maxReached;
+              return (
+                <li key={label} className="flex-1 min-w-0">
+                  <button
+                    type="button"
+                    disabled={!clickable}
+                    onClick={() => clickable && onSelect?.(i)}
+                    className={cn(
+                      "group flex w-full flex-col items-center gap-1.5 rounded-lg px-1 py-1 text-[11px] transition-colors",
+                      clickable ? "cursor-pointer hover:bg-accent/60" : "cursor-not-allowed opacity-55",
+                    )}
+                  >
+                    <span
+                      className={cn(
+                        "relative grid h-8 w-8 place-items-center rounded-full border text-xs font-semibold transition-all",
+                        done && "gradient-primary border-transparent text-primary-foreground shadow-card",
+                        active &&
+                          "border-primary bg-background text-primary shadow-glow ring-4 ring-primary/15",
+                        !done && !active && "border-border bg-background text-muted-foreground",
+                      )}
+                    >
+                      {done ? <Check className="h-4 w-4" strokeWidth={2.5} /> : i + 1}
+                    </span>
+                    <span
+                      className={cn(
+                        "truncate w-full text-center leading-tight",
+                        active
+                          ? "text-foreground font-semibold"
+                          : done
+                            ? "text-foreground/80"
+                            : "text-muted-foreground",
+                      )}
+                    >
+                      {label}
+                    </span>
+                  </button>
+                </li>
+              );
+            })}
+          </ol>
+        </div>
       </div>
     </div>
   );

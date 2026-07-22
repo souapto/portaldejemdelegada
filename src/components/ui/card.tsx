@@ -2,11 +2,28 @@ import * as React from "react";
 
 import { cn } from "@/lib/utils";
 
-const Card = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivElement>>(
-  ({ className, ...props }, ref) => (
+type CardVariant = "default" | "elevated" | "glass" | "flat";
+
+const variantClass: Record<CardVariant, string> = {
+  default: "border bg-card shadow-card",
+  elevated: "border border-border/70 bg-card shadow-elegant",
+  glass: "glass-panel shadow-elevated",
+  flat: "border bg-card",
+};
+
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  variant?: CardVariant;
+}
+
+const Card = React.forwardRef<HTMLDivElement, CardProps>(
+  ({ className, variant = "default", ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("rounded-xl border bg-card text-card-foreground shadow", className)}
+      className={cn(
+        "rounded-2xl text-card-foreground transition-shadow",
+        variantClass[variant],
+        className,
+      )}
       {...props}
     />
   ),
@@ -24,7 +41,7 @@ const CardTitle = React.forwardRef<HTMLDivElement, React.HTMLAttributes<HTMLDivE
   ({ className, ...props }, ref) => (
     <div
       ref={ref}
-      className={cn("font-semibold leading-none tracking-tight", className)}
+      className={cn("font-display text-lg font-semibold leading-tight tracking-tight", className)}
       {...props}
     />
   ),
