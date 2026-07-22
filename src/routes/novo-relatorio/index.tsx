@@ -81,7 +81,7 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
-  ["mapa_forca", "protocolo_resultado", "sicoordop_indisponivel", "observacoes"],
+  ["mapa_forca", "protocolo_resultado", "sicoordop_indisponivel", "historico"],
 ];
 
 const CAMPO_LABELS: Record<string, string> = {
