@@ -16,7 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
-import type { RelatorioFormData } from "@/lib/relatorio-schema";
+import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
 
