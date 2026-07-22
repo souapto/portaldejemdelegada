@@ -146,20 +146,20 @@ const TUTORIAL_STEPS = [
 
 function TutorialBanner() {
   return (
-    <div className="mb-6 rounded-xl border border-primary/20 bg-primary/5 p-4 sm:p-5">
+    <div className="mb-6 rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm">
       <div className="flex items-start gap-3">
         <div className="mt-0.5 rounded-lg bg-primary grid h-8 w-8 place-items-center shrink-0 text-primary-foreground">
           <BookOpen className="h-4 w-4" />
         </div>
         <div className="flex-1">
-          <h2 className="text-sm sm:text-base font-semibold">Como enviar seu relatório</h2>
-          <ol className="mt-3 grid gap-2 text-sm text-muted-foreground">
+          <h2 className="text-sm sm:text-base font-semibold text-foreground">Como enviar seu relatório</h2>
+          <ol className="mt-3 grid gap-2 text-sm text-foreground">
             {TUTORIAL_STEPS.map((item) => (
               <li key={item.number} className="flex gap-2">
                 <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
                   {item.number}
                 </span>
-                <span>{item.text}</span>
+                <span className="leading-relaxed">{item.text}</span>
               </li>
             ))}
           </ol>
