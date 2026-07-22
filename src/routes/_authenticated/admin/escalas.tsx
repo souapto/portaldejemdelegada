@@ -3,7 +3,9 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { Clock, Download, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
+import { Clock, Download, Eye, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { supabase } from "@/integrations/supabase/client";
 import {
   listEscalasAdmin,
@@ -141,12 +143,30 @@ function AdminEscalasPage() {
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
   }
 
+  const [viewer, setViewer] = useState<{ url: string; nome: string } | null>(null);
+  const [viewerLoading, setViewerLoading] = useState(false);
+
   async function baixar(path: string, nome: string) {
     const { data, error } = await supabase.storage
       .from("escalas")
       .createSignedUrl(path, 120, { download: nome });
     if (error) return toast.error(error.message);
     window.open(data.signedUrl, "_blank");
+  }
+
+  async function visualizar(path: string, nome: string) {
+    setViewerLoading(true);
+    try {
+      const { data, error } = await supabase.storage
+        .from("escalas")
+        .createSignedUrl(path, 300);
+      if (error) throw error;
+      setViewer({ url: data.signedUrl, nome });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setViewerLoading(false);
+    }
   }
 
   const escalas = data?.escalas ?? [];
@@ -444,7 +464,10 @@ function AdminEscalasPage() {
                           </TableCell>
                           <TableCell className="text-right">
                             <div className="inline-flex gap-1">
-                              <Button size="sm" variant="ghost" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
+                              <Button size="sm" variant="ghost" title="Visualizar" onClick={() => visualizar(e.storage_path, e.nome_arquivo)} disabled={viewerLoading}>
+                                <Eye className="h-4 w-4" />
+                              </Button>
+                              <Button size="sm" variant="ghost" title="Baixar" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
                                 <Download className="h-4 w-4" />
                               </Button>
                               <Button
@@ -471,6 +494,17 @@ function AdminEscalasPage() {
           </Card>
         </TabsContent>
       </Tabs>
+
+      <Dialog open={!!viewer} onOpenChange={(o) => !o && setViewer(null)}>
+        <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 gap-0">
+          <DialogHeader className="px-4 py-3 border-b">
+            <DialogTitle className="text-base truncate pr-8">{viewer?.nome ?? "Escala"}</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0">
+            {viewer && <PdfInlineViewer url={viewer.url} />}
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
