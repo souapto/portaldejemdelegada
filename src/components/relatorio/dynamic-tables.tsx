@@ -652,7 +652,6 @@ export function DistribuicaoStep({
   const [openPopover, setOpenPopover] = useState<string | null>(null);
 
 
-  const [openPopover, setOpenPopover] = useState<string | null>(null);
 
   const opcoesIntegrantes = useMemo(
     () =>
