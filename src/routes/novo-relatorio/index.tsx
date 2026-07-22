@@ -821,7 +821,8 @@ function NovoRelatorio() {
               </CardContent>
             </Card>
 
-            <div className="flex flex-wrap items-center justify-between gap-3 mt-6">
+            {/* Desktop/tablet footer */}
+            <div className="hidden sm:flex flex-wrap items-center justify-between gap-3 mt-6">
               <div className="flex items-center gap-2">
                 <Button type="button" variant="outline" onClick={goBack} disabled={step === 0 || submitting}>
                   <ArrowLeft className="h-4 w-4 mr-2" /> Voltar
@@ -849,6 +850,40 @@ function NovoRelatorio() {
                   )}
                 </Button>
               )}
+            </div>
+
+            {/* Mobile sticky footer */}
+            <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
+              <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
+                <Button type="button" variant="outline" size="sm" onClick={goBack} disabled={step === 0 || submitting}>
+                  <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+                </Button>
+                {step < STEP_LABELS.length - 1 ? (
+                  <Button type="button" size="sm" onClick={goNext} disabled={submitting} className="flex-1">
+                    Próximo <ArrowRight className="h-4 w-4 ml-1" />
+                  </Button>
+                ) : (
+                  <Button type="button" size="sm" onClick={handlePreview} disabled={submitting || previewLoading} className="flex-1">
+                    {previewLoading ? (
+                      <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Gerando prévia...</>
+                    ) : (
+                      <><FileText className="h-4 w-4 mr-1" /> Pré-visualizar PDF</>
+                    )}
+                  </Button>
+                )}
+                <Button
+                  type="button"
+                  size="sm"
+                  variant="ghost"
+                  className="text-destructive hover:text-destructive hover:bg-destructive/10 px-2"
+                  onClick={() => setConfirmCancel(true)}
+                  disabled={submitting}
+                  title="Cancelar"
+                >
+                  <span className="sr-only">Cancelar</span>
+                  <span aria-hidden className="text-xs font-medium">X</span>
+                </Button>
+              </div>
             </div>
 
             <Dialog open={confirmCancel} onOpenChange={setConfirmCancel}>
