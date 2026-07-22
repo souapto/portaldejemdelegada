@@ -850,6 +850,10 @@ export function DistribuicaoStep({
 
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm text-foreground/90">
+        <span className="font-semibold text-primary">Instrução:</span> selecione os
+        policiais que compõem cada viatura e o CPP.
+      </div>
       {sugestoesViatura.length > 0 && (
         <datalist id={VIATURA_DATALIST_ID}>
           {sugestoesViatura.map((v) => (
