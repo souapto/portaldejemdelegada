@@ -1585,17 +1585,25 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             : "SICOORDOP indisponível? Clique aqui"}
         </button>
         {indisponivel && (
-          <div className="text-xs space-y-1">
+          <div className="text-xs space-y-2">
             <p className="text-destructive font-medium">
               Os campos MAPA FORÇA e PROTOCOLO foram bloqueados.
             </p>
             <p className="text-muted-foreground">
-              Volte à <span className="font-medium text-foreground">Etapa 5 — Observações</span> e descreva no
-              histórico o problema que impediu a obtenção dos números do SICOORDOP (mínimo 10 caracteres).
+              Descreva abaixo o motivo da indisponibilidade do SICOORDOP (mínimo 10 caracteres). O texto
+              será salvo automaticamente no campo{" "}
+              <span className="font-medium text-foreground">Observações (Etapa 5)</span>, sem necessidade de
+              voltar.
             </p>
+            <Textarea
+              rows={4}
+              maxLength={OBSERVACOES_MAX}
+              placeholder="Ex.: SICOORDOP fora do ar entre 10h e 12h por manutenção do sistema..."
+              {...form.register("observacoes")}
+            />
             <p className={justificativaOk ? "text-emerald-600" : "text-destructive"}>
-              Justificativa atual: {observacoes.trim().length}/10 caracteres{" "}
-              {justificativaOk ? "✓" : "— insuficiente"}
+              Justificativa atual: {observacoes.trim().length}/{OBSERVACOES_MAX} caracteres{" "}
+              {justificativaOk ? "✓" : "— mínimo 10"}
             </p>
             {e.observacoes?.message && (
               <p className="text-destructive">{e.observacoes.message}</p>
