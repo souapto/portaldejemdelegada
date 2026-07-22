@@ -490,6 +490,39 @@ function NovoRelatorio() {
       if (resp.status === "retomado" && resp.rascunho) {
         const payload = { ...defaultRelatorio, ...(resp.rascunho.payload as Partial<RelatorioFormData>) };
         payload.numero_escala = numeroEscala;
+
+        // Merge de assinaturas do localStorage — só se o device_id bate.
+        // Nuvem nunca guarda assinaturas (anti-fraude entre aparelhos), mas
+        // no MESMO aparelho as assinaturas ficam no localStorage e devem ser
+        // preservadas ao retomar por RE + ID.
+        let assinaturasPreservadas = false;
+        try {
+          const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
+          const raw = localStorage.getItem(STORAGE_KEY);
+          if (savedDevice === deviceId && raw) {
+            const local = JSON.parse(raw) as Partial<RelatorioFormData>;
+            if (local.numero_escala === numeroEscala) {
+              if (typeof local.chefe_escala_assinatura === "string" && local.chefe_escala_assinatura.length > 50) {
+                payload.chefe_escala_assinatura = local.chefe_escala_assinatura;
+                assinaturasPreservadas = true;
+              }
+              const assMap = new Map<string, string>();
+              for (const m of local.equipe ?? []) {
+                if (m?.re && typeof m.assinatura_png === "string" && m.assinatura_png.length > 50) {
+                  assMap.set(m.re, m.assinatura_png);
+                }
+              }
+              if (assMap.size > 0) {
+                payload.equipe = (payload.equipe ?? []).map((m) => {
+                  const sig = m.re ? assMap.get(m.re) : undefined;
+                  return sig ? { ...m, assinatura_png: sig } : m;
+                });
+                assinaturasPreservadas = true;
+              }
+            }
+          }
+        } catch { /* ignore */ }
+
         form.reset(payload);
         const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
         setStep(etapa);
@@ -500,7 +533,8 @@ function NovoRelatorio() {
         const quando = resp.rascunho.atualizado_em
           ? new Date(resp.rascunho.atualizado_em).toLocaleString("pt-BR")
           : "";
-        toast.success(quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado");
+        const base = quando ? `Rascunho recuperado (atualizado em ${quando})` : "Rascunho recuperado";
+        toast.success(assinaturasPreservadas ? `${base} — assinaturas preservadas neste aparelho ✓` : base);
         void carregarSugestoesEscala(numeroEscala);
         return false; // já entrou no fluxo, não precisa continuar handleStart
       }
@@ -609,6 +643,7 @@ function NovoRelatorio() {
     const t = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+        localStorage.setItem(`${STORAGE_KEY}:device`, deviceId);
         if (reResponsavel.trim()) localStorage.setItem(`${STORAGE_KEY}:re`, reResponsavel.trim());
       } catch { /* ignore */ }
       const stripped = {
