@@ -328,7 +328,7 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       relatorioId: data.relatorioId,
     });
 
-    return { n: signedUrl, filename: downloadName };
+    return { signed_url: signedUrl, filename: downloadName };
   });
 
 function sanitizeFilename(name: string): string {
