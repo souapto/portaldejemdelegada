@@ -77,24 +77,26 @@ export function CppPickerButton({
 
   async function baixar() {
     if (!itemSel) return;
+    // iOS Safari bloqueia window.open após await — abrimos uma aba imediatamente
+    // no clique e depois definimos a URL, garantindo o download/visualização.
+    const novaAba = window.open("", "_blank");
     setCarregando(true);
     try {
-      const { url, nome } = await urlFn({ data: { id: itemSel.id } });
-      const a = document.createElement("a");
-      a.href = url;
-      a.download = nome || "cpp.pdf";
-      a.target = "_blank";
-      a.rel = "noopener";
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      
+      const { url } = await urlFn({ data: { id: itemSel.id } });
+      if (novaAba && !novaAba.closed) {
+        novaAba.location.href = url;
+      } else {
+        // Fallback: navega na mesma aba (Safari pode ter bloqueado popup)
+        window.location.href = url;
+      }
     } catch (e) {
+      if (novaAba && !novaAba.closed) novaAba.close();
       toast.error((e as Error).message);
     } finally {
       setCarregando(false);
     }
   }
+
 
   function usar() {
     if (!itemSel || !grupo) return;
