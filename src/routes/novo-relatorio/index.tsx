@@ -888,12 +888,10 @@ function NovoRelatorio() {
     const next = Math.min(step + 1, STEP_LABELS.length - 1);
     setStep(next);
     setMaxReached((m) => Math.max(m, next));
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function goBack() {
     setStep((s) => Math.max(0, s - 1));
-    window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
   function reportarErros(issues: readonly { path: (string | number)[]; message: string }[]) {
