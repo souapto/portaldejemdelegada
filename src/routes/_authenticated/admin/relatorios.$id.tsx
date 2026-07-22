@@ -359,6 +359,8 @@ function RelatorioDetalhePage() {
               <Info label="Enviado por" value={`${autor.posto_graduacao ?? ""} ${autor.nome ?? ""} ${autor.re ? `(RE ${autor.re})` : ""}`.trim()} />
             ) : null}
           </Section>
+
+          <IntegridadeColetaCard relatorio={relatorio as never} />
         </div>
 
         <div className="space-y-4">
