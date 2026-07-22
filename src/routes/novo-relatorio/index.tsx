@@ -251,6 +251,24 @@ function NovoRelatorio() {
   const [started, setStarted] = useState(false);
   const [escalaId, setEscalaId] = useState("");
   const [reResponsavel, setReResponsavel] = useState("");
+  const [reHistorico, setReHistorico] = useState<string[]>([]);
+  const [escalaHistorico, setEscalaHistorico] = useState<string[]>([]);
+  useEffect(() => {
+    try {
+      setReHistorico(JSON.parse(localStorage.getItem("hist_re") || "[]"));
+      setEscalaHistorico(JSON.parse(localStorage.getItem("hist_escala") || "[]"));
+    } catch { /* ignore */ }
+  }, []);
+  function salvarHistorico(re: string, escala: string) {
+    try {
+      const nre = [re, ...reHistorico.filter((x) => x !== re)].slice(0, 5);
+      const nesc = [escala, ...escalaHistorico.filter((x) => x !== escala)].slice(0, 8);
+      localStorage.setItem("hist_re", JSON.stringify(nre));
+      localStorage.setItem("hist_escala", JSON.stringify(nesc));
+      setReHistorico(nre);
+      setEscalaHistorico(nesc);
+    } catch { /* ignore */ }
+  }
   const [escalaError, setEscalaError] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
