@@ -158,7 +158,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
           </header>
           <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6">{children}</main>
         </div>
-        <PortalBottomNav items={items.slice(0, 5)} />
+        <PortalBottomNav items={items} />
       </div>
     </SidebarProvider>
   );
