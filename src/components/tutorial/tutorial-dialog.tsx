@@ -24,19 +24,19 @@ export function TutorialButton() {
     <>
       <Button
         type="button"
-        variant="soft"
-        size="sm"
+        variant="default"
+        size="default"
         onClick={() => {
           reset();
           setOpen(true);
         }}
-        className="rounded-full h-9 px-4"
+        className="rounded-full h-10 px-5 font-semibold shadow-sm"
       >
-        <span className="grid h-5 w-5 place-items-center rounded-full bg-primary/15">
-          <HelpCircle className="h-3.5 w-3.5" />
+        <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
+          <HelpCircle className="h-3.5 w-3.5 text-primary-foreground" />
         </span>
-        Tutorial guiado
-        <Sparkles className="h-3.5 w-3.5 opacity-60" />
+        <span className="text-primary-foreground">Tutorial guiado</span>
+        <Sparkles className="h-3.5 w-3.5 text-primary-foreground/90" />
       </Button>
 
       <Dialog
