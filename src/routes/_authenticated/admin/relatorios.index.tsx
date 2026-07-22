@@ -11,7 +11,6 @@ import {
   Download,
   Eye,
   FileArchive,
-  FileSpreadsheet,
   FileStack,
   FileText,
   Filter as FilterIcon,
