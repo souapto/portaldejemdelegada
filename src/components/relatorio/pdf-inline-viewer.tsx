@@ -167,10 +167,11 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         const frame = document.createElement("iframe");
         frame.title = `Página ${index + 1} de ${total} do PDF final`;
         frame.src = objectUrl;
+        const displayWidth = Math.min(container.clientWidth || width, width);
+        const displayHeight = Math.max(420, Math.ceil(displayWidth * ratio));
         frame.style.display = "block";
         frame.style.width = "100%";
-        frame.style.height = `min(${Math.ceil(ratio * 100)}vw, ${Math.ceil(height)}px)`;
-        frame.style.minHeight = "420px";
+        frame.style.height = `${displayHeight}px`;
         frame.style.border = "0";
         frame.style.borderRadius = "4px";
         frame.style.background = "white";
