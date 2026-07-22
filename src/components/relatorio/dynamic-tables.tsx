@@ -763,6 +763,7 @@ export function DistribuicaoStep({
                     list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
                     autoComplete="off"
                     placeholder="Ex.: M-12345"
+                    maxLength={DIST_VIATURA_MAX}
                     {...form.register(`distribuicao.${index}.viatura` as const)}
                   />
                   {rowErr?.viatura && (
