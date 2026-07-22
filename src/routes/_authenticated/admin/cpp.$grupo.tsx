@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { ArrowLeft, Eye, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
+import { ArrowLeft, Download, ExternalLink, Eye, FileText, Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   Card,
   CardContent,
@@ -352,11 +352,33 @@ function AdminCppGrupoPage() {
       </Dialog>
 
       <Dialog open={!!viewer} onOpenChange={(v) => !v && setViewer(null)}>
-        <DialogContent className="max-w-5xl">
-          <DialogHeader>
-            <DialogTitle className="truncate">{viewer?.nome}</DialogTitle>
+        <DialogContent
+          className="max-w-[100vw] sm:max-w-[95vw] w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-[92vh] p-0 gap-0 overflow-hidden flex flex-col rounded-none sm:rounded-lg"
+        >
+          <DialogHeader className="px-3 sm:px-4 py-2.5 border-b flex-row items-center justify-between gap-2 space-y-0 shrink-0">
+            <DialogTitle className="truncate text-sm sm:text-base flex-1 min-w-0">
+              {viewer?.nome}
+            </DialogTitle>
+            {viewer && (
+              <div className="flex items-center gap-1 shrink-0">
+                <Button asChild size="sm" variant="outline">
+                  <a href={viewer.url} target="_blank" rel="noopener noreferrer">
+                    <ExternalLink className="h-4 w-4 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Abrir</span>
+                  </a>
+                </Button>
+                <Button asChild size="sm" variant="outline">
+                  <a href={viewer.url} download={viewer.nome}>
+                    <Download className="h-4 w-4 sm:mr-1.5" />
+                    <span className="hidden sm:inline">Baixar</span>
+                  </a>
+                </Button>
+              </div>
+            )}
           </DialogHeader>
-          {viewer && <PdfInlineViewer url={viewer.url} />}
+          <div className="flex-1 min-h-0 overflow-hidden bg-muted">
+            {viewer && <PdfInlineViewer url={viewer.url} />}
+          </div>
         </DialogContent>
       </Dialog>
     </div>
