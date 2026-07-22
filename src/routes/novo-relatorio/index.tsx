@@ -1432,13 +1432,23 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
 }
 
 function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+  const obs = form.watch("observacoes") ?? "";
+  const err = form.formState.errors.observacoes?.message;
   return (
     <div className="space-y-3">
       <div>
         <h3 className="font-semibold uppercase text-sm">CONSTAR QUALQUER ALTERAÇÃO OU REMANEJAMENTO DAS EQUIPES REALIZADO NO DECORRER DO TURNO</h3>
         <p className="text-sm text-muted-foreground whitespace-pre-line">{"\n"}</p>
       </div>
-      <Textarea rows={8} {...form.register("observacoes")} />
+      <Textarea rows={8} maxLength={OBSERVACOES_MAX} {...form.register("observacoes")} />
+      <div className="flex justify-between text-xs">
+        <span className={err ? "text-destructive" : "text-muted-foreground"}>
+          {err ?? "Campo opcional — cabe em uma caixa de tamanho fixo no PDF."}
+        </span>
+        <span className={obs.length > OBSERVACOES_MAX ? "text-destructive" : "text-muted-foreground"}>
+          {obs.length}/{OBSERVACOES_MAX}
+        </span>
+      </div>
     </div>
   );
 }
