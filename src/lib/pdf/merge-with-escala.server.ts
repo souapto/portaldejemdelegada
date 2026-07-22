@@ -283,6 +283,7 @@ export async function mergeEscalaWithRelatorio(opts: {
   escalaBytes: Uint8Array | null;
   relatorioBytes: Uint8Array;
   chefeAssinaturaPng?: string | null;
+  ausentes?: { re: string; nome: string }[];
 }): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
   const merged = await PDFDocument.create();
   let escalaIncluded = false;
