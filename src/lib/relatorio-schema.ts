@@ -142,9 +142,12 @@ export const step5Schema = z.object({
   observacoes: z.string().trim().max(10000),
 });
 
-export const step6Schema = z.object({
-  distribuicao: z.array(distribuicaoSchema).optional().default([]),
-});
+export const step6Schema = z
+  .object({
+    distribuicao: z.array(distribuicaoSchema).optional().default([]),
+  })
+  .superRefine((v, ctx) => validarDistribuicao(v.distribuicao, ctx));
+
 
 export const step7Schema = z.object({
   chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50),
