@@ -20,6 +20,7 @@ import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tab
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
+import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
@@ -1087,6 +1088,9 @@ function NovoRelatorio() {
         {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
+            <div className="mb-4 flex justify-center">
+              <TutorialButton />
+            </div>
             <div className="mb-6 text-center">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 Iniciar Relatório de Serviço
