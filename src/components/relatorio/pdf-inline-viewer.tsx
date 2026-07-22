@@ -314,25 +314,14 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Nova aba
-              </a>
-              <a
-                href={url}
-                download="relatorio-final.pdf"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs font-semibold text-foreground"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Baixar
-              </a>
-            </div>
+            <a
+              href={url}
+              download="relatorio-final.pdf"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Baixar PDF
+            </a>
           </div>
         </div>
       )}
