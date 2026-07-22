@@ -94,6 +94,21 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
                 </SidebarMenu>
               </SidebarGroupContent>
             </SidebarGroup>
+            <SidebarGroup>
+              <SidebarGroupLabel>Navegação</SidebarGroupLabel>
+              <SidebarGroupContent>
+                <SidebarMenu>
+                  <SidebarMenuItem>
+                    <SidebarMenuButton asChild tooltip="Voltar ao portal">
+                      <Link to="/app" className="flex items-center gap-2">
+                        <ArrowLeft className="h-4 w-4" />
+                        <span>Voltar ao portal</span>
+                      </Link>
+                    </SidebarMenuButton>
+                  </SidebarMenuItem>
+                </SidebarMenu>
+              </SidebarGroupContent>
+            </SidebarGroup>
           </SidebarContent>
           <SidebarFooter className="border-t">
             <div className="flex items-center gap-2 p-2">
