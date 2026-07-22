@@ -89,6 +89,33 @@ export function EquipeStep({
     }
   }, [pendingExpandNew, fields]);
 
+  // Auto-preenche a equipe com as sugestões da escala na primeira vez que elas chegam,
+  // desde que ainda não haja integrantes preenchidos (evita duplicação em rascunhos).
+  const autoPopuladoRef = useRef(false);
+  useEffect(() => {
+    if (autoPopuladoRef.current) return;
+    if (!sugestoes || sugestoes.length === 0) return;
+    const atual = form.getValues("equipe") ?? [];
+    const algumPreenchido = atual.some((m) => (m.re || "").trim() || (m.nome || "").trim());
+    if (algumPreenchido) {
+      autoPopuladoRef.current = true;
+      return;
+    }
+    autoPopuladoRef.current = true;
+    const novos = sugestoes.map((p) => ({
+      posto_graduacao: p.posto_graduacao,
+      re: p.re,
+      nome: p.nome,
+      qra: "",
+      telefone: "",
+      assinatura_png: "",
+      encarregado: false,
+      ausente: false,
+    }));
+    form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sugestoes]);
+
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
       const first = equipe?.[0];
@@ -170,13 +197,13 @@ export function EquipeStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-        Cada integrante deve <span className="font-medium text-foreground">assinar na tela</span>{" "}
-        e ter <span className="font-medium text-foreground">telefone informado</span>. Marque{" "}
-        <span className="font-medium text-foreground">Encarregado da escala</span> em quem
+      <div className="rounded-lg border border-border bg-muted/60 p-3 text-xs text-foreground leading-relaxed">
+        Cada integrante deve <span className="font-semibold">assinar na tela</span>{" "}
+        e ter <span className="font-semibold">telefone informado</span>. Marque{" "}
+        <span className="font-semibold">Encarregado da escala</span> em quem
         comanda a equipe — os dados dele serão usados no bloco do Chefe de Escala.
-        Se algum policial <span className="font-medium text-foreground">não compareceu</span>,
-        toque em <span className="font-medium text-foreground">AUSENTE</span> — telefone e
+        Se algum policial <span className="font-semibold">não compareceu</span>,
+        toque em <span className="font-semibold">AUSENTE</span> — telefone e
         assinatura ficam dispensados.
       </div>
 
