@@ -102,7 +102,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             pageWrap.appendChild(label);
             pageWrap.appendChild(canvas);
             container.appendChild(pageWrap);
-            await page.render({ canvas, canvasContext: ctx, viewport }).promise;
+            await page.render({ canvasContext: ctx, viewport }).promise;
           } catch (pageError) {
             console.error(`PdfInlineViewer page ${i} error`, pageError);
             const pageErrorBox = document.createElement("div");
