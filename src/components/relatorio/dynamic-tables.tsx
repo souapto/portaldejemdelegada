@@ -820,7 +820,7 @@ export function DistribuicaoStep({
                     value={localSelectValue}
                     onValueChange={(v) => {
                       if (v === "__OUTRO__") {
-                        // Se já estava em "Outro" com texto, preserva; senão limpa.
+                        setOutroLocalIdx((p) => ({ ...p, [index]: true }));
                         if (!localEhOutro) {
                           form.setValue(`distribuicao.${index}.local` as const, "", {
                             shouldDirty: true,
@@ -828,6 +828,7 @@ export function DistribuicaoStep({
                           });
                         }
                       } else {
+                        setOutroLocalIdx((p) => ({ ...p, [index]: false }));
                         form.setValue(`distribuicao.${index}.local` as const, v, {
                           shouldDirty: true,
                           shouldValidate: true,
@@ -847,9 +848,10 @@ export function DistribuicaoStep({
                       <SelectItem value="__OUTRO__">Outro (digitar)</SelectItem>
                     </SelectContent>
                   </Select>
-                  {localSelectValue === "__OUTRO__" && (
+                  {outroModo && (
                     <Input
-                      placeholder="Digite o local"
+                      placeholder="Digite o local (ex.: CPP-11, Base X, etc.)"
+                      autoFocus
                       value={localAtual}
                       onChange={(e) =>
                         form.setValue(
@@ -860,6 +862,7 @@ export function DistribuicaoStep({
                       }
                     />
                   )}
+
                   {rowErr?.local && (
                     <p className="text-xs text-destructive">{rowErr.local.message}</p>
                   )}
