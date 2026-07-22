@@ -1,46 +1,52 @@
-## Novo menu "CPP" no painel do administrador
+## Problema
 
-Criar um bloco **CPP** na home do admin com dois cards: **CPP DEJEM** e **CPP DELEGADA**. Cada card abre uma tela onde o administrador cadastra, edita e exclui itens compostos por: nome, horário (início/fim) e um PDF anexo.
+- **Regerar PDF (admin)** → `gerarRelatorioPdfById` → `mergeEscalaWithRelatorio({ ausentes })` → carimba "AUSENTE" corretamente.
+- **Pré-visualização (Etapa 5, antes de enviar)** → `previewRelatorioPdf` → mesma função `mergeEscalaWithRelatorio` → **não** aparece o carimbo.
 
-### Fluxo do usuário
+Como o pipeline de merge/stamp é literalmente o mesmo, só há três lugares onde os fluxos divergem:
 
-1. Home admin → novo bloco "CPP" com dois cards (DEJEM, DELEGADA).
-2. Clicar em um card → lista dos CPPs daquele grupo, com botão "Novo CPP".
-3. Formulário (criar/editar): nome (ex.: "Operações"), hora início, hora fim, upload de PDF.
-4. Lista mostra nome, horário formatado ("Operações — 14h00 às 22h00"), botão visualizar PDF (usa `PdfInlineViewer` já existente), botão editar, botão excluir (com confirmação).
+1. **Fonte da escala**: preview usa `fetchEscalaBytes` (só bytes), regenerar usa `fetchEscalaInfo` (bytes + nome). Ambos consultam a mesma linha de `escalas`, mas se o preview cair no fallback e a escala vier `null`, o `stampAusentes` nem é chamado (o `if (opts.escalaBytes)` é `false`).
+2. **Payload da equipe**: o cliente envia `equipe: v.equipe` direto para `previewRelatorioPdf`. O `previewSchema.integranteInputSchema` tem `ausente: z.boolean().optional().default(false)` — se o form estiver mandando `ausente: undefined` (ou o campo estiver sendo perdido em algum `setValue`/reset), o zod vira `false` silenciosamente e o array de ausentes vai vazio.
+3. **Cache do navegador**: o `preview` gera um `blob:` novo e o `PdfInlineViewer` mantém o `URL.createObjectURL` antigo se o usuário não fechou o modal antes de re-abrir — pode estar exibindo o PDF anterior (sem o ausente marcado).
 
-### Modelagem
+## Diagnóstico (uma passada)
 
-Migração criando tabela `cpp_itens`:
-- `grupo` (`'DEJEM' | 'DELEGADA'`)
-- `nome` (text)
-- `hora_inicio`, `hora_fim` (time)
-- `pdf_path` (text — path no bucket)
-- `criado_por` (uuid → auth.users)
-- `criado_em`, `atualizado_em`
-- RLS: só administradores leem/escrevem (`has_role(auth.uid(),'administrador')`).
-- GRANT authenticated + service_role; trigger de `updated_at`.
+Antes de "corrigir no chute", instrumentar as duas pontas para saber qual das 3 hipóteses é a real, com 4 `console.log` cirúrgicos (apagados depois):
 
-Novo bucket privado **`cpp_pdfs`** (armazenamento dos PDFs) com policies restritas a administradores. Leitura via URL assinada (mesmo padrão de `escalas`).
+- Em `previewRelatorioPdf.handler`: logar `data.equipe.length`, quantos têm `ausente:true`, e se `escalaBytes` veio `null` ou com N bytes.
+- Em `stampAusentes`: logar `ausentes.length` recebido e, para cada ausente, se caiu em algum dos 3 matchers ou no fallback pelo sobrenome (já existe um `console.warn` no "não localizado").
+- No cliente, dentro de `handlePreview`, `console.log` do `equipe` que está sendo enviado (contagem total e contagem `ausente:true`).
 
-### Server functions (`src/lib/cpp.functions.ts`)
+Reproduzir 1x, ler os logs, e a causa fica óbvia.
 
-Todas com `requireSupabaseAuth` + checagem `has_role('administrador')`:
-- `listarCpps({ grupo })`
-- `criarCpp({ grupo, nome, hora_inicio, hora_fim, pdf_base64, pdf_nome })` — grava PDF no bucket via `supabaseAdmin` importado dentro do handler.
-- `atualizarCpp({ id, ...campos, pdf_base64? })` — substitui PDF se enviado.
-- `excluirCpp({ id })` — remove linha e apaga arquivo do bucket.
-- `obterCppPdfUrl({ id })` — retorna URL assinada (10 min).
+## Correções (aplicadas conforme o diagnóstico)
 
-### Rotas / UI
+### A) Se a escala vier `null` no preview
+- Unificar preview para usar `fetchEscalaInfo` (mesma função da regeração) e, se retornar `null`, mostrar `toast.warning("Escala não encontrada no acervo — a pré-visualização não terá o PDF da escala nem o carimbo AUSENTE")`. Hoje o preview falha silenciosamente.
 
-- `src/routes/_authenticated/admin/cpp.index.tsx` — landing com dois cards grandes (DEJEM, DELEGADA), no mesmo estilo dos blocos atuais da home admin.
-- `src/routes/_authenticated/admin/cpp.$grupo.tsx` — lista + diálogo de criar/editar + diálogo de visualização de PDF.
-- Adicionar bloco "CPP" na home admin (`admin/index.tsx`) apontando para `/admin/cpp`.
+### B) Se o `ausente` estiver chegando `false` no servidor
+- No `handlePreview` do `src/routes/novo-relatorio/index.tsx`, mapear explicitamente a equipe antes de enviar (não confiar no spread do form):
+  ```ts
+  equipe: v.equipe.map((m) => ({
+    posto_graduacao: m.posto_graduacao,
+    re: m.re,
+    nome: m.nome,
+    telefone: m.telefone,
+    assinatura_png: m.assinatura_png ?? "",
+    ausente: !!m.ausente,
+  }))
+  ```
+- Isso alinha o payload do preview com o do submit (que já faz esse map em `submitRelatorio`).
 
-### Detalhes técnicos
+### C) Se for cache do blob no viewer
+- Em `handlePreview`, sempre `URL.revokeObjectURL(previewUrl)` **antes** de criar o novo (hoje só revoga se `previewUrl` existir logo depois do `setPreviewUrl`, o que às vezes ocorre com o modal ainda aberto).
+- Adicionar `key={previewUrl}` no `<PdfInlineViewer />` para forçar remount quando o blob muda.
 
-- Upload: converter File → base64 no cliente, enviar para server function (mesmo padrão já usado para escalas).
-- Visualizador: reutilizar `PdfInlineViewer` dentro de um `Dialog`.
-- Validação: nome obrigatório (máx 80), horários obrigatórios, PDF obrigatório na criação (opcional na edição).
-- Sem alterações no fluxo do usuário comum — recurso 100% administrativo.
+### D) Independente da causa
+- Extrair um helper único `buildFinalPdf({ values, codigo, protocolo, qrPng, chefeAssinatura })` compartilhado por `previewRelatorioPdf`, `submitRelatorio` e `gerarRelatorioPdfById`, para que os três fluxos usem exatamente o mesmo código e essa divergência não volte a acontecer.
+
+## Detalhes técnicos
+
+- Arquivos tocados: `src/lib/relatorio.functions.ts`, `src/lib/relatorio-pdf.server.ts`, `src/lib/pdf/merge-with-escala.server.ts` (log temporário), `src/routes/novo-relatorio/index.tsx`, `src/components/relatorio/pdf-inline-viewer.tsx`.
+- Sem migração de banco; sem alteração de schema; sem mudança visual no relatório final.
+- Após confirmar a correção, remover os `console.log` de diagnóstico.

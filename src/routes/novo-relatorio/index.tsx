@@ -740,7 +740,9 @@ function NovoRelatorio() {
     try {
       const v = parsed.data;
       const { previewRelatorioPdf } = await import("@/lib/relatorio.functions");
-      const { pdf_base64, merged_with_escala } = await previewRelatorioPdf({
+      const ausentesLocais = (v.equipe ?? []).filter((m) => !!m.ausente);
+      console.log("[handlePreview] equipe=", v.equipe.length, "ausentes=", ausentesLocais.length, ausentesLocais.map((m) => ({ re: m.re, nome: m.nome })));
+      const resp = await previewRelatorioPdf({
         data: {
           tipo_servico: v.tipo_servico,
           dejem_subtipo: v.dejem_subtipo || "",
@@ -761,19 +763,35 @@ function NovoRelatorio() {
           chefe_escala_posto: v.chefe_escala_posto,
           chefe_escala_nome: v.chefe_escala_nome,
           chefe_escala_assinatura: v.chefe_escala_assinatura,
-          equipe: v.equipe,
+          equipe: v.equipe.map((m) => ({
+            posto_graduacao: m.posto_graduacao ?? "",
+            re: m.re ?? "",
+            nome: m.nome ?? "",
+            telefone: m.telefone ?? "",
+            assinatura_png: m.assinatura_png ?? "",
+            ausente: !!m.ausente,
+          })),
           distribuicao: v.distribuicao,
         },
       });
+      const { pdf_base64, merged_with_escala } = resp;
+      const escalaEncontrada = (resp as { escala_encontrada?: boolean }).escala_encontrada;
       const bin = atob(pdf_base64);
       const arr = new Uint8Array(bin.length);
       for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
       const blob = new Blob([arr], { type: "application/pdf" });
-      const url = URL.createObjectURL(blob);
       if (previewUrl) URL.revokeObjectURL(previewUrl);
+      const url = URL.createObjectURL(blob);
       setPreviewUrl(url);
       setMergedWithEscala(merged_with_escala);
       setPreviewOpen(true);
+      if (ausentesLocais.length > 0 && !escalaEncontrada) {
+        toast.warning(
+          "Escala original não encontrada no acervo — o carimbo AUSENTE só aparece quando a escala está anexada. Peça ao administrador para cadastrar o PDF da escala.",
+        );
+      }
+
+
     } catch (err) {
       const msg = err instanceof Error ? err.message : "Erro ao gerar pré-visualização";
       toast.error(msg);
@@ -1201,7 +1219,7 @@ function NovoRelatorio() {
                   </p>
                 </DialogHeader>
                 <div className="flex-1 bg-muted overflow-hidden relative">
-                  {previewUrl && <PdfInlineViewer url={previewUrl} />}
+                  {previewUrl && <PdfInlineViewer key={previewUrl} url={previewUrl} />}
                 </div>
 
                 <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
