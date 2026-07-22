@@ -151,9 +151,13 @@ async function stampAusentes(
 
 
       if (!found) {
-        console.warn("[stampAusentes] linha não localizada", ausente);
+        console.warn("[stampAusentes] linha não localizada para", ausente, {
+          re: normalizeRe(ausente.re),
+          totalPaginas: rowsByPage.length,
+        });
         continue;
       }
+
 
       const { pageIdx, row } = found;
       const page = pdfPages[pageIdx];
