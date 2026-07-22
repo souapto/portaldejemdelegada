@@ -1,5 +1,5 @@
 import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
-import { LogOut, type LucideIcon } from "lucide-react";
+import { ArrowLeft, LogOut, type LucideIcon } from "lucide-react";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 import { useQueryClient } from "@tanstack/react-query";
 import type { ReactNode } from "react";
