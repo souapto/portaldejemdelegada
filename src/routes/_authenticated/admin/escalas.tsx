@@ -402,9 +402,9 @@ function AdminEscalasPage() {
                     ) : escalasFiltradas.length === 0 ? (
                       <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                     ) : (
-                      escalasFiltradas.map((e, idx, arr) => {
+                      escalasFiltradas.map((e) => {
                         const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
-                        const isLatest = arr.findIndex((x) => x.codigo === e.codigo) === idx;
+                        const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
                         return (
                         <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
                           <TableCell className="font-mono">{e.codigo}</TableCell>
