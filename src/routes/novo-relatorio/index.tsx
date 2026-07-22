@@ -681,6 +681,44 @@ function NovoRelatorio() {
         </DialogContent>
       </Dialog>
 
+      <Dialog open={!!posseTomada} onOpenChange={() => { /* bloqueado até o usuário decidir */ }}>
+        <DialogContent className="max-w-md" onEscapeKeyDown={(e) => e.preventDefault()} onPointerDownOutside={(e) => e.preventDefault()}>
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5" /> Posse perdida
+            </DialogTitle>
+          </DialogHeader>
+          <div className="text-sm text-muted-foreground space-y-2">
+            <p>
+              Esta escala foi assumida por outro aparelho
+              {posseTomada?.re ? <> (RE <b>{posseTomada.re}</b>)</> : null}
+              {posseTomada?.em ? <> às <b>{new Date(posseTomada.em).toLocaleString("pt-BR")}</b></> : null}.
+              Você foi desconectado do preenchimento.
+            </p>
+            <p>
+              Se você retomar a posse neste aparelho, todas as assinaturas coletadas serão apagadas e precisarão ser refeitas aqui. Este evento fica registrado para o administrador.
+            </p>
+          </div>
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => { setPosseTomada(null); cancelarPreenchimento(); }}>
+              Sair
+            </Button>
+            <Button
+              onClick={async () => {
+                const numeroEscala = (form.getValues("numero_escala") || escalaId).trim();
+                const re = reResponsavel.trim();
+                if (!numeroEscala || !re) { setPosseTomada(null); cancelarPreenchimento(); return; }
+                setPosseTomada(null);
+                await reivindicarPosse(numeroEscala, re);
+              }}
+            >
+              Recuperar posse
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
