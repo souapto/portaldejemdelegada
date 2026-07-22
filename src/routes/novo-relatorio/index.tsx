@@ -357,8 +357,7 @@ function NovoRelatorio() {
   }, []);
 
   function startNew() {
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(CPP_STORAGE_KEY); } catch { /* ignore */ }
-    setCppEscolhidoState(null);
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     form.reset(defaultRelatorio);
     setEscalaId("");
     setReResponsavel("");
