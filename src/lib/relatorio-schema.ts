@@ -254,6 +254,12 @@ export const stepMapaSchema = z
       .max(OBSERVACOES_MAX, `Máximo ${OBSERVACOES_MAX} caracteres`)
       .optional()
       .default(""),
+    historico: z
+      .string()
+      .trim()
+      .max(HISTORICO_MAX, `Máximo ${HISTORICO_MAX} caracteres`)
+      .optional()
+      .default(""),
   })
   .superRefine((v, ctx) => {
     if (v.sicoordop_indisponivel) {
