@@ -19,7 +19,7 @@ import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
-import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
+import { supabase } from "@/integrations/supabase/client";
 import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -285,40 +285,31 @@ function NovoRelatorio() {
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
-  const CPP_STORAGE_KEY = `${STORAGE_KEY}:cpp`;
-  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(null);
-  // Hidrata do localStorage após montar no cliente (evita mismatch de SSR).
+  // Opções dinâmicas de "Local de Emprego" (CPP) baseadas no tipo de serviço.
+  const tipoServicoAtual = form.watch("tipo_servico");
+  const [opcoesLocalCpp, setOpcoesLocalCpp] = useState<string[]>([]);
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(CPP_STORAGE_KEY);
-      if (raw) setCppEscolhidoState(JSON.parse(raw) as CppEscolhido);
-    } catch { /* ignore */ }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-  function persistCpp(v: CppEscolhido | null) {
-    setCppEscolhidoState(v);
-    try {
-      if (v) localStorage.setItem(CPP_STORAGE_KEY, JSON.stringify(v));
-      else localStorage.removeItem(CPP_STORAGE_KEY);
-    } catch { /* ignore */ }
-  }
-  function aplicarCpp(cpp: CppEscolhido) {
-    persistCpp(cpp);
-    const dist = form.getValues("distribuicao") ?? [];
-    dist.forEach((_, i) => {
-      form.setValue(`distribuicao.${i}.local` as const, cpp.nome, {
-        shouldDirty: true,
-        shouldValidate: true,
+    let ativo = true;
+    if (tipoServicoAtual !== "DEJEM" && tipoServicoAtual !== "DELEGADA") {
+      setOpcoesLocalCpp([]);
+      return;
+    }
+    supabase
+      .from("cpp_locais")
+      .select("nome, ordem")
+      .eq("grupo", tipoServicoAtual)
+      .eq("ativo", true)
+      .order("ordem", { ascending: true })
+      .order("nome", { ascending: true })
+      .then(({ data }) => {
+        if (!ativo) return;
+        setOpcoesLocalCpp((data ?? []).map((r) => r.nome));
       });
-    });
-  }
-  // Aplica CPP a uma equipe específica (não altera o CPP global).
-  function aplicarCppNaLinha(index: number, cpp: CppEscolhido) {
-    form.setValue(`distribuicao.${index}.local` as const, cpp.nome, {
-      shouldDirty: true,
-      shouldValidate: true,
-    });
-  }
+    return () => {
+      ativo = false;
+    };
+  }, [tipoServicoAtual]);
+
 
 
   // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
