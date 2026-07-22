@@ -3,9 +3,8 @@ import { ExternalLink, Loader2 } from "lucide-react";
 
 /**
  * Pré-visualização de PDF inline (mesma tela).
- * Usa pdfjs-dist (build legacy) para renderizar cada página em canvas,
+ * Renderiza cada página em <canvas> usando pdfjs-dist com worker próprio,
  * garantindo compatibilidade em Android/iOS onde o iframe nativo não abre.
- * Se a renderização falhar, mostra fallback com "Abrir em nova aba".
  */
 export function PdfInlineViewer({ url }: { url: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -28,15 +27,19 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       try {
         // @ts-expect-error - legacy build sem tipos
         const pdfjs = await import("pdfjs-dist/legacy/build/pdf.js");
-        pdfjs.GlobalWorkerOptions.workerSrc = "";
+        // Worker carregado como URL versionada pelo Vite.
+        const workerUrl = (
+          await import("pdfjs-dist/legacy/build/pdf.worker.min.js?url")
+        ).default;
+        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
 
         const res = await fetch(url);
-        if (!res.ok) throw new Error("fetch failed");
+        if (!res.ok) throw new Error(`fetch failed: ${res.status}`);
         const buf = await res.arrayBuffer();
+        if (cancelled) return;
 
         const loadingTask = pdfjs.getDocument({
           data: new Uint8Array(buf),
-          disableWorker: true,
           isEvalSupported: false,
           useSystemFonts: true,
         });
@@ -109,9 +112,6 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         <div ref={containerRef} className="mx-auto w-full max-w-3xl" />
       </div>
       <div className="shrink-0 border-t bg-card px-3 py-2">
-        <p className="mb-2 text-center text-xs leading-snug text-muted-foreground">
-          Se a pré-visualização não abrir, use o botão abaixo.
-        </p>
         <div className="flex justify-center">
           <a
             href={url}
