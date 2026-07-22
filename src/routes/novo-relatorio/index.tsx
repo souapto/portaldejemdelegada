@@ -1404,10 +1404,10 @@ function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total:
     <div className="space-y-5">
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Quantidade de Oficiais" error={e.oficiais?.message}>
-          <Input type="number" min={0} {...form.register("oficiais")} />
+          <Input type="number" min={0} {...form.register("oficiais")} onFocus={clearZeroOnFocus} />
         </Field>
         <Field label="Quantidade de Praças" error={e.pracas?.message}>
-          <Input type="number" min={0} {...form.register("pracas")} />
+          <Input type="number" min={0} {...form.register("pracas")} onFocus={clearZeroOnFocus} />
         </Field>
       </div>
       <div className="rounded-lg border bg-primary/5 p-4 flex items-center justify-between">
@@ -1418,10 +1418,10 @@ function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total:
       </div>
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
         <Field label="Viaturas 4 Rodas" error={e.viaturas_4_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_4_rodas")} />
+          <Input type="number" min={0} {...form.register("viaturas_4_rodas")} onFocus={clearZeroOnFocus} />
         </Field>
         <Field label="Viaturas 2 Rodas" error={e.viaturas_2_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_2_rodas")} />
+          <Input type="number" min={0} {...form.register("viaturas_2_rodas")} onFocus={clearZeroOnFocus} />
         </Field>
       </div>
     </div>
