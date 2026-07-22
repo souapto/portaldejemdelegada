@@ -522,9 +522,9 @@ function drawDistribuicao(ctx: Ctx) {
   ctx.y = ty;
 
   const cols = [
-    { label: "VIATURA", w: 0.18 },
-    { label: "EQUIPE", w: 0.5 },
-    { label: "LOCAL", w: 0.32 },
+    { label: "VIATURA", w: 0.14 },
+    { label: "EQUIPE", w: 0.62 },
+    { label: "LOCAL", w: 0.24 },
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
