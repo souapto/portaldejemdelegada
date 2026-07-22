@@ -82,7 +82,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             label.textContent = `Página ${i} de ${pdf.numPages}`;
             label.style.fontSize = "12px";
             label.style.fontWeight = "600";
-            label.style.color = "hsl(var(--muted-foreground))";
+            label.style.color = "var(--muted-foreground)";
             label.style.margin = "0 0 6px 2px";
 
             const canvas = document.createElement("canvas");
@@ -111,9 +111,9 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             pageErrorBox.style.padding = "16px";
             pageErrorBox.style.maxWidth = "640px";
             pageErrorBox.style.borderRadius = "8px";
-            pageErrorBox.style.background = "hsl(var(--card))";
-            pageErrorBox.style.color = "hsl(var(--destructive))";
-            pageErrorBox.style.border = "1px solid hsl(var(--border))";
+            pageErrorBox.style.background = "var(--card)";
+            pageErrorBox.style.color = "var(--destructive)";
+            pageErrorBox.style.border = "1px solid var(--border)";
             container.appendChild(pageErrorBox);
           }
           setProgress({ current: i, total: pdf.numPages });
