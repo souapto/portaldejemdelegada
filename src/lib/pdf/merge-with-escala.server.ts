@@ -94,11 +94,11 @@ async function stampAusentes(
     // "152083-1" chega como "152083" + "-" + "1"), então precisamos casar o
     // RE contra o texto CONCATENADO da linha, não item a item.
     type Row = { y: number; items: TextItem[]; text: string; digits: string };
-    const rowsByPage: Row[][] = pagesItems.map((items) => {
+    const groupRows = (items: TextItem[], tol: number): Row[] => {
       const sorted = [...items].sort((a, b) => b.y - a.y);
       const rows: Row[] = [];
       for (const it of sorted) {
-        const row = rows.find((r) => Math.abs(r.y - it.y) < 4);
+        const row = rows.find((r) => Math.abs(r.y - it.y) < tol);
         if (row) row.items.push(it);
         else rows.push({ y: it.y, items: [it], text: "", digits: "" });
       }
@@ -108,7 +108,8 @@ async function stampAusentes(
         r.digits = r.text.replace(/\D/g, "");
       }
       return rows;
-    });
+    };
+    const rowsByPage: Row[][] = pagesItems.map((items) => groupRows(items, 4));
 
     for (const ausente of ausentes) {
       const targetRe = normalizeRe(ausente.re);
@@ -117,18 +118,47 @@ async function stampAusentes(
 
       // 1) Casa pelo RE dentro da linha inteira (dígitos concatenados).
       //    Prioriza linhas que contenham um horário HH:MM (linhas da tabela).
-      for (let pi = 0; pi < rowsByPage.length && !found; pi++) {
-        const candidatos = rowsByPage[pi].filter((r) => {
-          if (!targetRe) return false;
-          return r.digits.includes(targetRe);
-        });
-        const comHora = candidatos.find((r) => r.items.some((it) => horaRegex.test(it.str)));
-        const escolhido = comHora ?? candidatos[0];
-        if (escolhido) {
-          const reItem =
-            escolhido.items.find((it) => normalizeRe(it.str).includes(targetRe)) ??
-            escolhido.items[0];
-          found = { pageIdx: pi, row: escolhido.items, reItem };
+      const tryMatchByRe = (rowsByP: Row[][]) => {
+        for (let pi = 0; pi < rowsByP.length; pi++) {
+          const candidatos = rowsByP[pi].filter((r) => {
+            if (!targetRe) return false;
+            return r.digits.includes(targetRe);
+          });
+          const comHora = candidatos.find((r) => r.items.some((it) => horaRegex.test(it.str)));
+          const escolhido = comHora ?? candidatos[0];
+          if (escolhido) {
+            const reItem =
+              escolhido.items.find((it) => normalizeRe(it.str).includes(targetRe)) ??
+              escolhido.items[0];
+            return { pageIdx: pi, row: escolhido.items, reItem };
+          }
+        }
+        return null;
+      };
+      found = tryMatchByRe(rowsByPage);
+
+      // 1b) Fallback: reagrupa com tolerância maior (linhas com espaçamento irregular).
+      if (!found) {
+        const relaxed = pagesItems.map((items) => groupRows(items, 8));
+        found = tryMatchByRe(relaxed);
+      }
+
+      // 1c) Fallback: localiza o item RE isolado e reconstrói a linha por proximidade.
+      if (!found && targetRe) {
+        for (let pi = 0; pi < pagesItems.length && !found; pi++) {
+          const items = pagesItems[pi];
+          const reItem = items.find((it) => {
+            const d = normalizeRe(it.str);
+            return d.length >= targetRe.length && d.includes(targetRe);
+          });
+          if (reItem) {
+            const linha = items
+              .filter((it) => Math.abs(it.y - reItem.y) < 10)
+              .sort((a, b) => a.x - b.x);
+            if (linha.some((it) => horaRegex.test(it.str))) {
+              found = { pageIdx: pi, row: linha, reItem };
+            }
+          }
         }
       }
 
