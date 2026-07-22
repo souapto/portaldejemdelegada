@@ -434,18 +434,66 @@ export function EquipeStep({
                       </span>
                     )}
                   </Label>
-                  <Input
-                    id={`qra-${index}`}
-                    placeholder="ex.: SILVA"
-                    maxLength={20}
-                    value={qra}
-                    onChange={(e) => {
-                      const v = e.target.value.toUpperCase();
-                      form.setValue(`equipe.${index}.qra` as const, v, { shouldDirty: true, shouldValidate: true });
-                    }}
-                  />
+                  {(() => {
+                    const tokens = (nome || "")
+                      .split(/\s+/)
+                      .map((t) => t.trim())
+                      .filter((t) => t.length > 0 && !CONECTIVOS_QRA.has(t.toUpperCase()));
+                    const qraUpper = (qra || "").toUpperCase();
+                    const naListaTokens = tokens.some((t) => t.toUpperCase() === qraUpper);
+                    return (
+                      <>
+                        {tokens.length > 0 ? (
+                          <div className="flex flex-wrap gap-1.5">
+                            {tokens.map((t, ti) => {
+                              const ativo = t.toUpperCase() === qraUpper;
+                              return (
+                                <button
+                                  key={`${t}-${ti}`}
+                                  type="button"
+                                  onClick={() =>
+                                    form.setValue(
+                                      `equipe.${index}.qra` as const,
+                                      t.toUpperCase(),
+                                      { shouldDirty: true, shouldValidate: true },
+                                    )
+                                  }
+                                  className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
+                                    ativo
+                                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                      : "bg-background hover:bg-primary/5 hover:border-primary/40 active:scale-[0.98]"
+                                  }`}
+                                >
+                                  {t.toUpperCase()}
+                                </button>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <p className="text-[11px] text-muted-foreground">
+                            Preencha o nome completo acima para escolher o QRA.
+                          </p>
+                        )}
+                        <div className="pt-1">
+                          <Label htmlFor={`qra-${index}`} className="text-[11px] text-muted-foreground">
+                            Ou digite outro QRA (opcional)
+                          </Label>
+                          <Input
+                            id={`qra-${index}`}
+                            placeholder="ex.: SILVA"
+                            maxLength={20}
+                            value={!naListaTokens ? qra : ""}
+                            onChange={(e) => {
+                              const v = e.target.value.toUpperCase();
+                              form.setValue(`equipe.${index}.qra` as const, v, { shouldDirty: true, shouldValidate: true });
+                            }}
+                          />
+                        </div>
+                      </>
+                    );
+                  })()}
                   <p className="text-[11px] text-muted-foreground">
-                    Como o policial é chamado (não precisa ser o último sobrenome). Usado na Etapa 6.
+                    Toque no nome pelo qual o policial é chamado. Usado na Etapa 6.
                   </p>
                   {(rowErr as any)?.qra && (
                     <p className="text-xs text-destructive">{(rowErr as any).qra.message}</p>
