@@ -98,7 +98,7 @@ export function CppPickerButton({
 
   function usar() {
     if (!itemSel || !grupo) return;
-    onEscolher({ id: itemSel.id, nome: itemSel.nome, grupo });
+    onEscolher?.({ id: itemSel.id, nome: itemSel.nome, grupo });
     toast.success(`CPP "${itemSel.nome}" selecionado — será usado em Distribuição.`);
     setOpen(false);
     reset();
