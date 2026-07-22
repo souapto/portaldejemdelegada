@@ -144,7 +144,7 @@ function EstatisticasPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6">
+    <div className="mx-auto w-full max-w-7xl space-y-6 font-admin-body">
       {/* Header */}
       <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
@@ -167,7 +167,7 @@ function EstatisticasPage() {
       </div>
 
       {/* Filtros */}
-      <Card className="border-border/60 shadow-sm">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardContent className="p-3">
           <div className="flex flex-wrap items-end gap-2">
             <div className="flex items-center gap-1.5 pr-2 text-xs font-medium uppercase tracking-wide text-muted-foreground">
@@ -258,7 +258,7 @@ function EstatisticasPage() {
 
           {/* Séries temporais */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card className="border-border/60 shadow-sm lg:col-span-2">
+            <Card className="admin-card shadow-admin-card border-border/60 lg:col-span-2">
               <CardHeader className="pb-2">
                 <div className="flex items-center justify-between gap-2">
                   <div>
@@ -287,7 +287,7 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Distribuição por tipo</CardTitle>
                 <CardDescription>DEJEM × Delegada.</CardDescription>
@@ -313,7 +313,7 @@ function EstatisticasPage() {
 
           {/* Volume por dia (se mês selecionado) + dia da semana */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
-            <Card className="border-border/60 shadow-sm lg:col-span-2">
+            <Card className="admin-card shadow-admin-card border-border/60 lg:col-span-2">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">
                   {mes ? `Volume por dia — ${MESES[Number(mes) - 1]}/${ano}` : "Tendência diária"}
@@ -337,7 +337,7 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Por dia da semana</CardTitle>
                 <CardDescription>Concentração operacional.</CardDescription>
@@ -362,7 +362,7 @@ function EstatisticasPage() {
 
           {/* Subtipos DEJEM + Top usuários */}
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Subtipos DEJEM</CardTitle>
                 <CardDescription>Distribuição por categoria.</CardDescription>
@@ -374,7 +374,7 @@ function EstatisticasPage() {
               </CardContent>
             </Card>
 
-            <Card className="border-border/60 shadow-sm">
+            <Card className="admin-card shadow-admin-card border-border/60">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Top 10 usuários</CardTitle>
                 <CardDescription>Policiais que mais enviaram relatórios.</CardDescription>
@@ -400,7 +400,7 @@ function EstatisticasPage() {
           </div>
 
           {/* Heatmap dow × faixa horária */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Concentração — dia da semana × faixa horária</CardTitle>
               <CardDescription>Baseado no horário de início da escala.</CardDescription>
@@ -411,7 +411,7 @@ function EstatisticasPage() {
           </Card>
 
           {/* Top OPMs */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
               <CardTitle className="text-base">Top 15 OPMs</CardTitle>
               <CardDescription>Unidades com maior volume no período.</CardDescription>
@@ -424,7 +424,7 @@ function EstatisticasPage() {
           </Card>
 
           {/* Detalhamento por OPM */}
-          <Card className="border-border/60 shadow-sm">
+          <Card className="admin-card shadow-admin-card border-border/60">
             <CardHeader className="pb-2">
               <div className="flex items-center justify-between gap-2">
                 <div>

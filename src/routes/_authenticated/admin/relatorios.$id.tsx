@@ -156,14 +156,14 @@ function RelatorioDetalhePage() {
   const { relatorio, equipe, distribuicao, autor } = query.data;
 
   return (
-    <div className="max-w-6xl mx-auto space-y-4">
+    <div className="max-w-6xl mx-auto space-y-5 font-admin-body">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           <Button asChild variant="ghost" size="sm">
             <Link to="/admin/relatorios"><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
           </Button>
           <div className="min-w-0">
-            <h2 className="text-xl font-bold tracking-tight flex items-center gap-2">
+            <h2 className="font-admin-display text-xl font-bold tracking-tight flex items-center gap-2">
               <span className="font-mono text-sm">{relatorio.codigo_relatorio}</span>
               <Badge variant={relatorio.tipo_servico === "DEJEM" ? "default" : "secondary"}>
                 {relatorio.tipo_servico}
@@ -259,16 +259,16 @@ function RelatorioDetalhePage() {
             <Info label="Vtr 2 rodas" value={String(relatorio.viaturas_2_rodas ?? 0)} />
           </Section>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Equipe ({equipe.length})</CardTitle></CardHeader>
+          <Card className="admin-card">
+            <CardHeader><CardTitle className="text-base font-admin-display">Equipe ({equipe.length})</CardTitle></CardHeader>
             <CardContent>
               {equipe.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sem integrantes cadastrados.</p>
               ) : (
-                <div className="rounded border overflow-x-auto">
+                <div className="rounded-lg border border-border/60 overflow-x-auto">
                   <Table>
-                    <TableHeader>
-                      <TableRow>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow className="border-b border-border/60">
                         <TableHead>Posto</TableHead>
                         <TableHead>RE</TableHead>
                         <TableHead>Nome</TableHead>
@@ -299,16 +299,16 @@ function RelatorioDetalhePage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Distribuição ({distribuicao.length})</CardTitle></CardHeader>
+          <Card className="admin-card">
+            <CardHeader><CardTitle className="text-base font-admin-display">Distribuição ({distribuicao.length})</CardTitle></CardHeader>
             <CardContent>
               {distribuicao.length === 0 ? (
                 <p className="text-sm text-muted-foreground">Sem distribuição cadastrada.</p>
               ) : (
-                <div className="rounded border overflow-x-auto">
+                <div className="rounded-lg border border-border/60 overflow-x-auto">
                   <Table>
-                    <TableHeader>
-                      <TableRow>
+                    <TableHeader className="bg-muted/40">
+                      <TableRow className="border-b border-border/60">
                         <TableHead>Viatura</TableHead>
                         <TableHead>Equipe</TableHead>
                         <TableHead>Local</TableHead>
@@ -329,20 +329,20 @@ function RelatorioDetalhePage() {
             </CardContent>
           </Card>
 
-          <Card>
-            <CardHeader><CardTitle className="text-base">Histórico</CardTitle></CardHeader>
+          <Card className="admin-card">
+            <CardHeader><CardTitle className="text-base font-admin-display">Histórico</CardTitle></CardHeader>
             <CardContent>
-              <div className="whitespace-pre-wrap text-sm rounded border p-3 bg-muted/30">
+              <div className="whitespace-pre-wrap text-sm rounded-lg border border-border/60 p-3 bg-muted/40">
                 {relatorio.historico || "—"}
               </div>
             </CardContent>
           </Card>
 
           {relatorio.observacoes ? (
-            <Card>
-              <CardHeader><CardTitle className="text-base">Observações</CardTitle></CardHeader>
+            <Card className="admin-card">
+              <CardHeader><CardTitle className="text-base font-admin-display">Observações</CardTitle></CardHeader>
               <CardContent>
-                <div className="whitespace-pre-wrap text-sm rounded border p-3 bg-muted/30">
+                <div className="whitespace-pre-wrap text-sm rounded-lg border border-border/60 p-3 bg-muted/40">
                   {relatorio.observacoes}
                 </div>
               </CardContent>
@@ -362,9 +362,9 @@ function RelatorioDetalhePage() {
         </div>
 
         <div className="space-y-4">
-          <Card>
+          <Card className="admin-card">
             <CardHeader>
-              <CardTitle className="text-base flex items-center gap-2">
+              <CardTitle className="text-base font-admin-display flex items-center gap-2">
                 <Eye className="h-4 w-4" /> Pré-visualização
               </CardTitle>
             </CardHeader>
@@ -409,9 +409,9 @@ function RelatorioDetalhePage() {
 
 function Section({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardHeader><CardTitle className="text-base">{title}</CardTitle></CardHeader>
-      <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-3 text-sm">{children}</CardContent>
+    <Card className="admin-card">
+      <CardHeader><CardTitle className="text-base font-admin-display">{title}</CardTitle></CardHeader>
+      <CardContent className="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">{children}</CardContent>
     </Card>
   );
 }
@@ -419,8 +419,8 @@ function Section({ title, children }: { title: string; children: React.ReactNode
 function Info({ label, value }: { label: string; value?: string | null }) {
   return (
     <div>
-      <div className="text-xs uppercase text-muted-foreground">{label}</div>
-      <div className="font-medium">{value && value.trim() ? value : "—"}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">{label}</div>
+      <div className="mt-0.5 font-medium">{value && value.trim() ? value : "—"}</div>
     </div>
   );
 }
@@ -428,21 +428,21 @@ function Info({ label, value }: { label: string; value?: string | null }) {
 function PreviewBox({ url, loading, empty }: { url: string | null; loading: boolean; empty: string }) {
   if (loading) {
     return (
-      <div className="h-[500px] grid place-items-center rounded border bg-muted/30 text-muted-foreground text-sm">
+      <div className="h-[500px] grid place-items-center rounded-lg border border-border/60 bg-muted/40 text-muted-foreground text-sm">
         <div><Loader2 className="inline h-4 w-4 animate-spin mr-2" /> Carregando…</div>
       </div>
     );
   }
   if (!url) {
     return (
-      <div className="h-[500px] grid place-items-center rounded border bg-muted/30 text-sm text-muted-foreground">
+      <div className="h-[500px] grid place-items-center rounded-lg border border-border/60 bg-muted/40 text-sm text-muted-foreground">
         {empty}
       </div>
     );
   }
   return (
     <div className="space-y-2">
-      <iframe title="Pré-visualização" src={url} className="w-full h-[500px] rounded border bg-background" />
+      <iframe title="Pré-visualização" src={url} className="w-full h-[500px] rounded-lg border border-border/60 bg-background" />
       <div className="text-right">
         <Button size="sm" variant="ghost" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
           <ExternalLink className="h-4 w-4 mr-1" /> Abrir em nova aba
@@ -482,9 +482,9 @@ function IntegridadeColetaCard({
     : [];
   const trocou = !!relatorio.trocou_de_dispositivo;
   return (
-    <Card className={trocou ? "border-amber-500/50" : undefined}>
+    <Card className={trocou ? "admin-card border-amber-500/50" : "admin-card"}>
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle className="text-base font-admin-display flex items-center gap-2">
           Integridade da coleta
           {trocou ? (
             <Badge variant="destructive" className="bg-amber-500 hover:bg-amber-500 text-white">
@@ -502,11 +502,11 @@ function IntegridadeColetaCard({
           <Info label="Trocas de posse" value={String(historico.filter((h) => h.tipo === "posse_trocada").length)} />
         </div>
         {historico.length > 0 ? (
-          <div className="rounded border">
-            <div className="px-3 py-2 border-b text-xs font-medium uppercase text-muted-foreground bg-muted/30">
+          <div className="rounded-lg border border-border/60">
+            <div className="px-3 py-2 border-b border-border/60 text-xs font-semibold uppercase tracking-wide text-muted-foreground bg-muted/40">
               Histórico de posses
             </div>
-            <ul className="divide-y">
+            <ul className="divide-y divide-border/60">
               {historico.map((h, i) => (
                 <li key={i} className="px-3 py-2 text-sm">
                   <div className="flex flex-wrap items-center gap-2">
@@ -559,9 +559,9 @@ function IntegridadePdfCard({
   const versao = relatorio.pdf_versao ?? 1;
   const regerado = !!relatorio.pdf_regerado_em && versao > 1;
   return (
-    <Card className={regerado ? "border-amber-500/50" : undefined}>
+    <Card className={regerado ? "admin-card border-amber-500/50" : "admin-card"}>
       <CardHeader>
-        <CardTitle className="text-base flex items-center gap-2">
+        <CardTitle className="text-base font-admin-display flex items-center gap-2">
           Integridade do PDF
           {regerado ? (
             <Badge className="bg-amber-500 hover:bg-amber-500 text-white">

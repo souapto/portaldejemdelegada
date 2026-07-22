@@ -230,15 +230,15 @@ function AdminEscalasPage() {
             <UploadCloud className="h-3.5 w-3.5" />
             Operacional
           </div>
-          <h1 className="mt-1 font-display text-3xl font-bold tracking-tight">Escalas</h1>
-          <p className="mt-1 max-w-2xl text-sm text-muted-foreground">
+          <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Escalas</h1>
+          <p className="mt-1 max-w-2xl font-admin-body text-sm text-muted-foreground">
             Envie os PDFs separadamente por tipo de serviço. As escalas DEJEM ficam organizadas
             por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo e
             disponibiliza sempre a versão mais recente aos usuários.
           </p>
         </div>
         <div className="flex items-center gap-2">
-          <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums">
+          <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
             {data?.total ?? 0} arquivo(s)
           </span>
           <Button asChild variant="outline" size="sm">
@@ -265,10 +265,10 @@ function AdminEscalasPage() {
         </TabsList>
 
         <TabsContent value="enviar" className="space-y-4 mt-4">
-          <Card className="border-primary/30 bg-primary/5">
+          <Card className="admin-card border-primary/30 bg-primary/10 shadow-admin-card">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base flex items-center gap-2">
-                <FolderTree className="h-4 w-4" /> Grupo (pasta) para as escalas DEJEM
+              <CardTitle className="font-admin-display text-base flex items-center gap-2">
+                <FolderTree className="h-4 w-4 text-primary" /> Grupo (pasta) para as escalas DEJEM
               </CardTitle>
               <CardDescription>
                 Escolha em qual pasta as próximas escalas DEJEM enviadas serão arquivadas. Crie ou
@@ -312,7 +312,7 @@ function AdminEscalasPage() {
               tipo="DELEGADA"
               icon={<Siren className="h-4 w-4" />}
               exemplo="01JUL26_8581106_DAS 04H55 ÀS 12H55 BTL - OPERAÇÕES.pdf"
-              accent="border-amber-500/30 bg-amber-500/5"
+              accent="border-secondary/40 bg-secondary/10"
               inputRef={delegadaRef}
               uploadingCount={uploading.DELEGADA}
               onChange={(fs) => handleFiles("DELEGADA", fs, delegadaRef)}
@@ -321,10 +321,10 @@ function AdminEscalasPage() {
         </TabsContent>
 
         <TabsContent value="ultimos" className="mt-4">
-          <Card>
+          <Card className="admin-card shadow-admin-card">
             <CardHeader>
-              <CardTitle className="flex items-center gap-2">
-                <Clock className="h-4 w-4" /> Último envio por pasta/grupo
+              <CardTitle className="font-admin-display flex items-center gap-2">
+                <Clock className="h-4 w-4 text-muted-foreground" /> Último envio por pasta/grupo
               </CardTitle>
               <CardDescription>
                 Visualize em verde a data/hora do upload mais recente de cada grupo.
@@ -338,7 +338,7 @@ function AdminEscalasPage() {
                   {ultimoPorGrupo.map(([key, item]) => (
                     <div
                       key={key}
-                      className="rounded-lg border border-green-500/30 bg-green-500/5 p-3 flex items-center justify-between"
+                      className="rounded-lg border border-border/60 bg-muted/40 p-3 flex items-center justify-between"
                     >
                       <div className="min-w-0">
                         <div className="text-sm font-medium truncate">{item.nome}</div>
@@ -346,7 +346,7 @@ function AdminEscalasPage() {
                       </div>
                       <div className="text-right shrink-0">
                         <div className="text-xs text-muted-foreground">{item.tipo}</div>
-                        <div className="text-sm font-semibold text-green-700">
+                        <div className="text-sm font-semibold text-primary">
                           {item.enviado_em ? fmtDate(item.enviado_em) : "—"}
                         </div>
                       </div>
@@ -359,9 +359,9 @@ function AdminEscalasPage() {
         </TabsContent>
 
         <TabsContent value="disponiveis" className="mt-4">
-          <Card>
+          <Card className="admin-card shadow-admin-card">
             <CardHeader>
-              <CardTitle>Escalas disponíveis</CardTitle>
+              <CardTitle className="font-admin-display">Escalas disponíveis</CardTitle>
               <CardDescription>
                 Atuais: {totAtuais} • Anteriores: {totAnteriores} • DEJEM: {totDejem} • DELEGADA: {totDelegada}.
                 O sistema sempre entrega a versão mais recente ao policial — as versões antigas ficam arquivadas na aba "Anteriores".
@@ -403,7 +403,7 @@ function AdminEscalasPage() {
                   </TabsList>
                 </Tabs>
               </div>
-              <div className="rounded-md border overflow-x-auto">
+              <div className="rounded-md border border-border/60 overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
@@ -426,7 +426,7 @@ function AdminEscalasPage() {
                         const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
                         const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
                         return (
-                        <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
+                        <TableRow key={e.id} className={isLatest ? "bg-primary/5" : undefined}>
                           <TableCell className="font-mono">{e.codigo}</TableCell>
                           <TableCell className="max-w-[380px] truncate">
                             <span className="inline-flex items-center gap-2">
@@ -453,10 +453,10 @@ function AdminEscalasPage() {
                           </TableCell>
                           <TableCell>{fmtBytes(e.tamanho_bytes)}</TableCell>
                           <TableCell>
-                            <span className={isLatest ? "inline-flex items-center gap-2 text-green-600 font-medium" : undefined}>
+                            <span className={isLatest ? "inline-flex items-center gap-2 text-primary font-medium" : undefined}>
                               {fmtDate(e.enviado_em)}
                               {isLatest && (
-                                <Badge className="bg-green-500/15 text-green-700 hover:bg-green-500/20 border-green-500/30 font-normal" variant="outline">
+                                <Badge className="bg-primary/15 text-primary hover:bg-primary/20 border-primary/30 font-normal" variant="outline">
                                   última versão
                                 </Badge>
                               )}
@@ -548,9 +548,9 @@ function UploadCard({
   }
 
   return (
-    <Card className={accent}>
+    <Card className={`admin-card shadow-admin-card ${accent}`}>
       <CardHeader>
-        <CardTitle className="flex items-center gap-2">
+        <CardTitle className="font-admin-display flex items-center gap-2">
           <UploadCloud className="h-4 w-4" /> Enviar escalas — {tipo}
           {uploading && (
             <Badge variant="secondary" className="ml-auto gap-1 font-normal">
@@ -592,7 +592,7 @@ function UploadCard({
           onKeyDown={(e) => { if ((e.key === "Enter" || e.key === " ") && !blocked) inputRef.current?.click(); }}
           className={[
             "relative flex flex-col items-center justify-center gap-2 rounded-lg border-2 border-dashed p-6 text-center cursor-pointer transition-colors",
-            dragOver ? "border-primary bg-primary/10" : "border-muted-foreground/25 hover:border-primary/50 hover:bg-muted/40",
+            dragOver ? "border-primary bg-primary/10" : "border-border hover:border-primary/50 hover:bg-muted/40",
             blocked ? "opacity-60 cursor-not-allowed" : "",
           ].join(" ")}
         >

@@ -196,7 +196,7 @@ function AdminCppGrupoPage() {
   }
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
+    <div className="mx-auto w-full max-w-6xl space-y-6 font-admin-body">
       <div className="flex items-start justify-between gap-4">
         <div>
           <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
@@ -214,13 +214,13 @@ function AdminCppGrupoPage() {
         </Button>
       </div>
 
-      <Card>
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
-          <CardTitle>Itens cadastrados</CardTitle>
+          <CardTitle className="font-admin-display">Itens cadastrados</CardTitle>
           <CardDescription>Ordenados por horário de início.</CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="rounded-lg border border-border/60 bg-muted/20 overflow-x-auto">
             <Table>
               <TableHeader>
                 <TableRow>

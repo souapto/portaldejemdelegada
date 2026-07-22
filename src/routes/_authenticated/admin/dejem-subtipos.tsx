@@ -80,18 +80,19 @@ function AdminDejemSubtiposPage() {
   });
 
   return (
-    <div className="space-y-6">
+    <div className="mx-auto w-full max-w-4xl space-y-6">
       <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Categorias DEJEM</h1>
-        <p className="text-sm text-muted-foreground">
+        <p className="admin-section-title">Configurações</p>
+        <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Categorias DEJEM</h1>
+        <p className="mt-1 text-sm text-muted-foreground">
           Gerencie as opções que aparecem para o usuário ao selecionar o tipo de escala DEJEM
           no formulário de novo relatório.
         </p>
       </div>
 
-      <Card>
+      <Card className="admin-card">
         <CardHeader>
-          <CardTitle>Adicionar nova categoria</CardTitle>
+          <CardTitle className="font-admin-display text-base">Adicionar nova categoria</CardTitle>
           <CardDescription>
             O nome é padronizado em MAIÚSCULAS. A ordem define a posição na lista (menor primeiro).
           </CardDescription>
@@ -106,7 +107,7 @@ function AdminDejemSubtiposPage() {
             }}
           >
             <div className="flex-1 w-full space-y-1.5">
-              <label className="text-xs font-medium">Nome</label>
+              <label className="text-xs font-medium text-muted-foreground">Nome</label>
               <Input
                 value={nome}
                 onChange={(e) => setNome(e.target.value)}
@@ -115,7 +116,7 @@ function AdminDejemSubtiposPage() {
               />
             </div>
             <div className="w-full sm:w-28 space-y-1.5">
-              <label className="text-xs font-medium">Ordem</label>
+              <label className="text-xs font-medium text-muted-foreground">Ordem</label>
               <Input
                 type="number"
                 min={0}
@@ -136,30 +137,30 @@ function AdminDejemSubtiposPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="admin-card">
         <CardHeader>
-          <CardTitle>Categorias existentes</CardTitle>
+          <CardTitle className="font-admin-display text-base">Categorias existentes</CardTitle>
           <CardDescription>
             Desative categorias que não devem mais aparecer para os usuários — o histórico dos
             relatórios anteriores é preservado.
           </CardDescription>
         </CardHeader>
         <CardContent>
-          <div className="rounded-md border overflow-x-auto">
+          <div className="rounded-xl border border-border/60 overflow-x-auto">
             <Table>
-              <TableHeader>
+              <TableHeader className="bg-muted/40">
                 <TableRow>
-                  <TableHead>Nome</TableHead>
-                  <TableHead className="w-24">Ordem</TableHead>
-                  <TableHead className="w-24">Ativa</TableHead>
-                  <TableHead className="text-right">Ações</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Nome</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24">Ordem</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground w-24">Ativa</TableHead>
+                  <TableHead className="text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ações</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
                 {isLoading ? (
                   <TableRow>
                     <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
-                      Carregando…
+                      <Loader2 className="inline h-4 w-4 animate-spin mr-2" /> Carregando…
                     </TableCell>
                   </TableRow>
                 ) : rows.length === 0 ? (
@@ -170,7 +171,7 @@ function AdminDejemSubtiposPage() {
                   </TableRow>
                 ) : (
                   rows.map((r) => (
-                    <TableRow key={r.id}>
+                    <TableRow key={r.id} className="border-b border-border/40">
                       <TableCell className="font-medium">
                         {r.nome}{" "}
                         {!r.ativo && (
