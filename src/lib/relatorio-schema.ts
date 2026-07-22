@@ -40,10 +40,37 @@ export type Integrante = z.infer<typeof integranteSchema>;
 
 export const distribuicaoSchema = z.object({
   viatura: z.string().trim().max(50).optional().default(""),
-  equipe: z.string().trim().max(120).optional().default(""),
+  equipe: z.string().trim().max(500).optional().default(""),
   local: z.string().trim().max(200).optional().default(""),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
+
+// Uma linha é considerada "iniciada" quando o usuário preencheu viatura
+// ou local — nesse caso é obrigatório selecionar pelo menos um integrante
+// (com QRA) para a equipe.
+function linhaDistribuicaoIniciada(d: { viatura?: string; local?: string; equipe?: string }): boolean {
+  return (
+    (d.viatura ?? "").trim().length > 0 ||
+    (d.local ?? "").trim().length > 0 ||
+    (d.equipe ?? "").trim().length > 0
+  );
+}
+function validarDistribuicao(
+  dist: { viatura?: string; equipe?: string; local?: string }[] | undefined,
+  ctx: z.RefinementCtx,
+) {
+  (dist ?? []).forEach((linha, idx) => {
+    if (!linhaDistribuicaoIniciada(linha)) return;
+    const equipe = (linha.equipe ?? "").trim();
+    if (equipe.length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["distribuicao", idx, "equipe"],
+        message: "Selecione ao menos 1 integrante (com QRA) para esta equipe.",
+      });
+    }
+  });
+}
 
 export const step1BaseSchema = z.object({
   // Aceita "" como estado inicial (rascunho), mas é validado abaixo.
@@ -115,9 +142,12 @@ export const step5Schema = z.object({
   observacoes: z.string().trim().max(10000),
 });
 
-export const step6Schema = z.object({
-  distribuicao: z.array(distribuicaoSchema).optional().default([]),
-});
+export const step6Schema = z
+  .object({
+    distribuicao: z.array(distribuicaoSchema).optional().default([]),
+  })
+  .superRefine((v, ctx) => validarDistribuicao(v.distribuicao, ctx));
+
 
 export const step7Schema = z.object({
   chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50),
@@ -226,7 +256,10 @@ export const relatorioSchema = step1BaseSchema
         vistos.set(re, idx);
       }
     });
+    // Distribuição — se a linha foi iniciada, QRA/integrantes são obrigatórios.
+    validarDistribuicao(v.distribuicao, ctx);
   });
+
 
 export type RelatorioFormData = z.infer<typeof relatorioSchema>;
 // Após validação final, tipo_servico nunca é "".

@@ -403,3 +403,35 @@ export const listarMeusRelatorios = createServerFn({ method: "GET" })
     return { relatorios: data ?? [] };
   });
 
+/**
+ * Lista sugestões de viaturas já usadas em relatórios anteriores.
+ * Endpoint público (sem PII) — retorna apenas o texto da viatura,
+ * ordenado por frequência de uso.
+ */
+export const listarSugestoesViatura = createServerFn({ method: "GET" }).handler(
+  async () => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data, error } = await supabaseAdmin
+      .from("distribuicao")
+      .select("viatura")
+      .not("viatura", "is", null)
+      .limit(2000);
+    if (error) throw new Error(error.message);
+    const contagem = new Map<string, { label: string; count: number }>();
+    for (const row of data ?? []) {
+      const raw = ((row as { viatura: string | null }).viatura ?? "").trim();
+      if (!raw) continue;
+      const key = raw.toUpperCase();
+      const atual = contagem.get(key);
+      if (atual) atual.count += 1;
+      else contagem.set(key, { label: raw, count: 1 });
+    }
+    const sugestoes = Array.from(contagem.values())
+      .sort((a, b) => b.count - a.count || a.label.localeCompare(b.label))
+      .slice(0, 100)
+      .map((s) => s.label);
+    return { sugestoes };
+  },
+);
+
+

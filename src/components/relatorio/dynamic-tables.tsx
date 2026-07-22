@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Pencil, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +15,11 @@ import {
 } from "@/components/ui/select";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
+import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import type { RelatorioFormData } from "@/lib/relatorio-schema";
+
+const VIATURA_DATALIST_ID = "viatura-sugestoes";
+
 
 const GRADUACOES_PMESP = [
   "Sd PM",
@@ -624,10 +629,29 @@ export function DistribuicaoStep({
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
 
+  // Sugestões de viaturas usadas em relatórios anteriores.
+  const fetchSugestoes = useServerFn(listarSugestoesViatura);
+  const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
+  useEffect(() => {
+    let ativo = true;
+    fetchSugestoes()
+      .then((r) => {
+        if (ativo) setSugestoesViatura(r?.sugestoes ?? []);
+      })
+      .catch(() => {
+        /* silencioso — sugestões são um "nice-to-have" */
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [fetchSugestoes]);
+
   // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
   // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
   const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
   const [openPopover, setOpenPopover] = useState<string | null>(null);
+
+
 
   const opcoesIntegrantes = useMemo(
     () =>
@@ -694,6 +718,13 @@ export function DistribuicaoStep({
 
   return (
     <div className="space-y-4">
+      {sugestoesViatura.length > 0 && (
+        <datalist id={VIATURA_DATALIST_ID}>
+          {sugestoesViatura.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      )}
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
@@ -724,7 +755,12 @@ export function DistribuicaoStep({
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
                   <Label>Viatura</Label>
-                  <Input {...form.register(`distribuicao.${index}.viatura` as const)} />
+                  <Input
+                    list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
+                    autoComplete="off"
+                    placeholder="Ex.: M-12345"
+                    {...form.register(`distribuicao.${index}.viatura` as const)}
+                  />
                   {rowErr?.viatura && (
                     <p className="text-xs text-destructive">{rowErr.viatura.message}</p>
                   )}
