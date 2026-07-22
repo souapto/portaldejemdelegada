@@ -356,12 +356,10 @@ function NovoRelatorio() {
   >(null);
 
 
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    const raw = localStorage.getItem(STORAGE_KEY);
-    if (raw) setAskContinue(true);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  // O banner "Continuar rascunho" foi removido. Ao retornar à aba, o usuário
+  // vai direto à tela de RE + ID; a recuperação do rascunho acontece
+  // automaticamente no servidor via iniciarOuAssumirRascunho.
+
 
   function startNew() {
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
