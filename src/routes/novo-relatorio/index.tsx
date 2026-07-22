@@ -853,19 +853,14 @@ function NovoRelatorio() {
             <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain" />
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
-          {started ? (
+          {started && (
             <span className="text-[11px] sm:text-xs text-muted-foreground">
               {ultimoSalvo
                 ? `Salvo às ${ultimoSalvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                 : "Salvando…"}
             </span>
-          ) : (
-            <Button asChild variant="outline" size="sm">
-              <Link to="/auth">
-                <img src={logo7bc.url} alt="" className="h-4 w-4 mr-1.5 object-contain" /> Área do Administrador
-              </Link>
-            </Button>
           )}
+
         </div>
       </header>
 
