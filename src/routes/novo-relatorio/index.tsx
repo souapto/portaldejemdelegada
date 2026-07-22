@@ -379,7 +379,10 @@ function NovoRelatorio() {
     const draft = loadDraft();
     form.reset(draft);
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
-    if (draft.re_responsavel) setReResponsavel(draft.re_responsavel);
+    try {
+      const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
+      if (savedRe) setReResponsavel(savedRe);
+    } catch { /* ignore */ }
     // Retoma a etapa em que o usuário parou (se salva).
     let savedStep = 0;
     let savedMax = 0;
