@@ -182,6 +182,9 @@ function AdminDashboard() {
         </Button>
       </motion.section>
 
+      {/* Navegação em blocos grandes */}
+      <AdminQuickNav items={quickNavItems} />
+
       {/* Bento de KPIs */}
       <section>
         <div className="mb-3 flex items-center gap-2 px-1">
