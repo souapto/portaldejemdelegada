@@ -609,6 +609,7 @@ function NovoRelatorio() {
     const t = setTimeout(() => {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(watched));
+        localStorage.setItem(`${STORAGE_KEY}:device`, deviceId);
         if (reResponsavel.trim()) localStorage.setItem(`${STORAGE_KEY}:re`, reResponsavel.trim());
       } catch { /* ignore */ }
       const stripped = {
