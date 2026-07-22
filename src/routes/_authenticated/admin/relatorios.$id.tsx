@@ -112,13 +112,13 @@ function RelatorioDetalhePage() {
 
   const baixarPdf = useMutation({
     mutationFn: () => pdfFn({ data: { relatorioId: id, intent: "baixar" } }),
-    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
+    onSuccess: (res) => abrirUrlDownload(res.signed_url, res.filename),
     onError: (e: Error) => toast.error(e.message || "Falha ao baixar PDF"),
   });
 
   const baixarEscala = useMutation({
     mutationFn: (path: string) => escalaFn({ data: { path, relatorioId: id, intent: "baixar" } }),
-    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
+    onSuccess: (res) => abrirUrlDownload(res.signed_url),
     onError: (e: Error) => toast.error(e.message || "Falha ao baixar escala"),
   });
 

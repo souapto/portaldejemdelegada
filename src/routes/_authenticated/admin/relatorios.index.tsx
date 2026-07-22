@@ -263,7 +263,7 @@ function RelatoriosPage() {
 
   const openPdf = useMutation({
     mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "baixar" } }),
-    onSuccess: (res) => window.open(res.signed_url, "_blank", "noopener,noreferrer"),
+    onSuccess: (res) => abrirUrlDownload(res.signed_url, res.filename),
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
   });
 
