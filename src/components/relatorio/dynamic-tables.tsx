@@ -650,6 +650,8 @@ export function DistribuicaoStep({
   // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
   const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
   const [openPopover, setOpenPopover] = useState<string | null>(null);
+  const [outroLocalIdx, setOutroLocalIdx] = useState<Record<number, boolean>>({});
+
 
 
 
@@ -732,11 +734,13 @@ export function DistribuicaoStep({
           const selecionados = parseEquipeSelection(equipeStr);
           const localAtual = distribuicao?.[index]?.local ?? "";
           const localEhOutro = localAtual.length > 0 && !LOCAIS_CPP.includes(localAtual);
-          const localSelectValue = localAtual.length === 0
-            ? ""
-            : localEhOutro
-              ? "__OUTRO__"
+          const outroModo = outroLocalIdx[index] === true || localEhOutro;
+          const localSelectValue = outroModo
+            ? "__OUTRO__"
+            : localAtual.length === 0
+              ? ""
               : localAtual;
+
           return (
             <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
               <div className="flex items-center justify-between">
@@ -816,7 +820,7 @@ export function DistribuicaoStep({
                     value={localSelectValue}
                     onValueChange={(v) => {
                       if (v === "__OUTRO__") {
-                        // Se já estava em "Outro" com texto, preserva; senão limpa.
+                        setOutroLocalIdx((p) => ({ ...p, [index]: true }));
                         if (!localEhOutro) {
                           form.setValue(`distribuicao.${index}.local` as const, "", {
                             shouldDirty: true,
@@ -824,6 +828,7 @@ export function DistribuicaoStep({
                           });
                         }
                       } else {
+                        setOutroLocalIdx((p) => ({ ...p, [index]: false }));
                         form.setValue(`distribuicao.${index}.local` as const, v, {
                           shouldDirty: true,
                           shouldValidate: true,
@@ -843,9 +848,10 @@ export function DistribuicaoStep({
                       <SelectItem value="__OUTRO__">Outro (digitar)</SelectItem>
                     </SelectContent>
                   </Select>
-                  {localSelectValue === "__OUTRO__" && (
+                  {outroModo && (
                     <Input
-                      placeholder="Digite o local"
+                      placeholder="Digite o local (ex.: CPP-11, Base X, etc.)"
+                      autoFocus
                       value={localAtual}
                       onChange={(e) =>
                         form.setValue(
@@ -856,6 +862,7 @@ export function DistribuicaoStep({
                       }
                     />
                   )}
+
                   {rowErr?.local && (
                     <p className="text-xs text-destructive">{rowErr.local.message}</p>
                   )}
