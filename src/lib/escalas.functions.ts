@@ -196,10 +196,17 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
 
     let text = "";
     try {
+      // Polyfill DOMMatrix — o runtime Cloudflare workerd não expõe DOMMatrix,
+      // e o pdf.js (usado internamente pelo unpdf) requer o construtor global.
+      if (typeof (globalThis as any).DOMMatrix === "undefined") {
+        const DOMMatrixMod = await import("dommatrix");
+        (globalThis as any).DOMMatrix = (DOMMatrixMod as any).default ?? DOMMatrixMod;
+      }
       const { extractText, getDocumentProxy } = await import("unpdf");
       const pdf = await getDocumentProxy(buffer);
       const { text: pageTexts } = await extractText(pdf, { mergePages: true });
       text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
+
     } catch (e) {
       console.error("Falha ao extrair texto da escala", e);
       await supabaseAdmin.from("escalas_parse_log").insert({

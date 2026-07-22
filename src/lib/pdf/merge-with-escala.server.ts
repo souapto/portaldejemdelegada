@@ -24,11 +24,20 @@ function calcHorasNegativas(cell: string): string {
   return "-00:00";
 }
 
+async function ensureDOMMatrix() {
+  if (typeof (globalThis as any).DOMMatrix === "undefined") {
+    const DOMMatrixMod = await import("dommatrix");
+    (globalThis as any).DOMMatrix = (DOMMatrixMod as any).default ?? DOMMatrixMod;
+  }
+}
+
 async function loadPageItems(
   escalaBytes: Uint8Array,
 ): Promise<TextItem[][]> {
+  await ensureDOMMatrix();
   const { getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(escalaBytes);
+
   const pages: TextItem[][] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const page = await pdf.getPage(p);
@@ -346,8 +355,10 @@ async function detectChefeSigBox(
   pageHeight: number,
 ): Promise<{ x: number; y: number; w: number; h: number } | null> {
   try {
+    await ensureDOMMatrix();
     const { getDocumentProxy } = await import("unpdf");
     const pdf = await getDocumentProxy(escalaBytes);
+
     const lastPage = await pdf.getPage(pdf.numPages);
     const content = await lastPage.getTextContent();
     type Item = { str: string; x: number; y: number; w: number; h: number };
