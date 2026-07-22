@@ -359,6 +359,8 @@ function RelatorioDetalhePage() {
               <Info label="Enviado por" value={`${autor.posto_graduacao ?? ""} ${autor.nome ?? ""} ${autor.re ? `(RE ${autor.re})` : ""}`.trim()} />
             ) : null}
           </Section>
+
+          <IntegridadeColetaCard relatorio={relatorio as never} />
         </div>
 
         <div className="space-y-4">
@@ -449,5 +451,98 @@ function PreviewBox({ url, loading, empty }: { url: string | null; loading: bool
         </Button>
       </div>
     </div>
+  );
+}
+
+type PosseEvento = {
+  em?: string;
+  tipo?: "criado" | "posse_trocada";
+  re_anterior?: string | null;
+  re_novo?: string;
+  device_anterior?: string | null;
+  device_novo?: string;
+  assinaturas_apagadas?: boolean;
+};
+
+function short(id?: string | null) {
+  if (!id) return "—";
+  return id.length > 10 ? `…${id.slice(-8)}` : id;
+}
+
+function IntegridadeColetaCard({
+  relatorio,
+}: {
+  relatorio: {
+    re_responsavel?: string | null;
+    device_id?: string | null;
+    trocou_de_dispositivo?: boolean | null;
+    historico_posses?: PosseEvento[] | null;
+  };
+}) {
+  const historico: PosseEvento[] = Array.isArray(relatorio.historico_posses)
+    ? relatorio.historico_posses
+    : [];
+  const trocou = !!relatorio.trocou_de_dispositivo;
+  return (
+    <Card className={trocou ? "border-amber-500/50" : undefined}>
+      <CardHeader>
+        <CardTitle className="text-base flex items-center gap-2">
+          Integridade da coleta
+          {trocou ? (
+            <Badge variant="destructive" className="bg-amber-500 hover:bg-amber-500 text-white">
+              Trocou de dispositivo
+            </Badge>
+          ) : (
+            <Badge variant="secondary">Mesmo dispositivo</Badge>
+          )}
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="space-y-3 text-sm">
+        <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
+          <Info label="RE responsável" value={relatorio.re_responsavel ?? "—"} />
+          <Info label="Dispositivo final" value={short(relatorio.device_id)} />
+          <Info label="Trocas de posse" value={String(historico.filter((h) => h.tipo === "posse_trocada").length)} />
+        </div>
+        {historico.length > 0 ? (
+          <div className="rounded border">
+            <div className="px-3 py-2 border-b text-xs font-medium uppercase text-muted-foreground bg-muted/30">
+              Histórico de posses
+            </div>
+            <ul className="divide-y">
+              {historico.map((h, i) => (
+                <li key={i} className="px-3 py-2 text-sm">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="text-xs text-muted-foreground">
+                      {h.em ? new Date(h.em).toLocaleString("pt-BR") : "—"}
+                    </span>
+                    {h.tipo === "posse_trocada" ? (
+                      <Badge className="bg-amber-500 hover:bg-amber-500 text-white">Posse trocada</Badge>
+                    ) : (
+                      <Badge variant="secondary">Iniciado</Badge>
+                    )}
+                  </div>
+                  <div className="mt-1 text-xs">
+                    {h.tipo === "posse_trocada" ? (
+                      <>
+                        RE <strong>{h.re_anterior ?? "—"}</strong> (aparelho {short(h.device_anterior)}){" "}
+                        → RE <strong>{h.re_novo}</strong> (aparelho {short(h.device_novo)}).{" "}
+                        {h.assinaturas_apagadas ? "Assinaturas anteriores foram apagadas." : ""}
+                      </>
+                    ) : (
+                      <>
+                        Preenchimento iniciado por RE <strong>{h.re_novo}</strong>{" "}
+                        no aparelho {short(h.device_novo)}.
+                      </>
+                    )}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground">Sem registro de trocas — preenchimento feito em um único aparelho.</p>
+        )}
+      </CardContent>
+    </Card>
   );
 }

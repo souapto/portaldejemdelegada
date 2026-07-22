@@ -5,11 +5,175 @@ const chaveSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
 });
 
+const iniciarSchema = z.object({
+  numero_escala: z.string().trim().min(1).max(50),
+  re: z.string().trim().min(1).max(30),
+  device_id: z.string().trim().min(8).max(128),
+});
+
 const salvarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
   payload: z.record(z.string(), z.unknown()),
   etapa: z.number().int().min(0).max(20),
+  device_id: z.string().trim().min(8).max(128).optional(),
+  re: z.string().trim().min(1).max(30).optional(),
 });
+
+type PosseEvento = {
+  em: string;
+  tipo: "criado" | "posse_trocada";
+  re_anterior?: string | null;
+  re_novo: string;
+  device_anterior?: string | null;
+  device_novo: string;
+  assinaturas_apagadas?: boolean;
+};
+
+/**
+ * Inicia (ou retoma) um rascunho. Regras:
+ *  - Se a escala já foi enviada como relatório final → bloqueia.
+ *  - Se não há rascunho → cria novo com este RE + device_id.
+ *  - Se há rascunho e device_id bate → apenas retoma.
+ *  - Se há rascunho e device_id NÃO bate → troca de posse:
+ *      * limpa assinaturas do payload (chefe + integrantes)
+ *      * registra evento em historico_posses
+ *      * atualiza device_id / re / nome_responsavel
+ */
+export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => iniciarSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // 1. Verifica se já existe relatório enviado para esta escala.
+    const { data: enviado } = await supabaseAdmin
+      .from("relatorios")
+      .select("codigo_relatorio, enviado_em, chefe_escala_nome, re_responsavel")
+      .eq("numero_escala", data.numero_escala)
+      .maybeSingle();
+
+    if (enviado) {
+      const quando = enviado.enviado_em
+        ? new Date(enviado.enviado_em).toLocaleString("pt-BR")
+        : "";
+      const quem =
+        (enviado as { re_responsavel?: string | null }).re_responsavel ||
+        enviado.chefe_escala_nome ||
+        "outro usuário";
+      throw new Error(
+        `Esta escala já foi enviada em ${quando} por ${quem}. Não é possível preencher novamente.`,
+      );
+    }
+
+    // 2. Busca rascunho atual.
+    const { data: atual, error: selErr } = await supabaseAdmin
+      .from("relatorio_rascunhos")
+      .select("payload, etapa, atualizado_em, device_id, re_responsavel, nome_responsavel, historico_posses, iniciado_em")
+      .eq("numero_escala", data.numero_escala)
+      .maybeSingle();
+    if (selErr) throw new Error(selErr.message);
+
+    const agora = new Date().toISOString();
+
+    // 3. Não existe → cria vazio.
+    if (!atual) {
+      const evento: PosseEvento = {
+        em: agora,
+        tipo: "criado",
+        re_novo: data.re,
+        device_novo: data.device_id,
+      };
+      const { error } = await supabaseAdmin
+        .from("relatorio_rascunhos")
+        .insert({
+          numero_escala: data.numero_escala,
+          payload: { numero_escala: data.numero_escala } as never,
+          etapa: 0,
+          device_id: data.device_id,
+          re_responsavel: data.re,
+          iniciado_em: agora,
+          atualizado_em: agora,
+          historico_posses: [evento] as never,
+        });
+      if (error) throw new Error(error.message);
+      return {
+        status: "novo" as const,
+        rascunho: null,
+        posse_trocada: false,
+        assinaturas_apagadas: false,
+      };
+    }
+
+    // 4. Mesmo device → apenas retoma.
+    if (atual.device_id && atual.device_id === data.device_id) {
+      // Atualiza RE apenas se mudou (mesmo device, outro usuário digitou o RE).
+      if (atual.re_responsavel !== data.re) {
+        await supabaseAdmin
+          .from("relatorio_rascunhos")
+          .update({ re_responsavel: data.re })
+          .eq("numero_escala", data.numero_escala);
+      }
+      return {
+        status: "retomado" as const,
+        rascunho: {
+          payload: atual.payload,
+          etapa: atual.etapa,
+          atualizado_em: atual.atualizado_em,
+        },
+        posse_trocada: false,
+        assinaturas_apagadas: false,
+      };
+    }
+
+    // 5. Device diferente → posse trocada. Limpa assinaturas.
+    const payload = (atual.payload ?? {}) as Record<string, unknown>;
+    const equipeOriginal = Array.isArray(payload.equipe) ? (payload.equipe as Array<Record<string, unknown>>) : [];
+    const equipeLimpa = equipeOriginal.map((m) => ({ ...m, assinatura_png: "" }));
+    const payloadLimpo = {
+      ...payload,
+      chefe_escala_assinatura: "",
+      equipe: equipeLimpa,
+    };
+
+    const historico = Array.isArray(atual.historico_posses)
+      ? (atual.historico_posses as PosseEvento[])
+      : [];
+    const evento: PosseEvento = {
+      em: agora,
+      tipo: "posse_trocada",
+      re_anterior: atual.re_responsavel ?? null,
+      re_novo: data.re,
+      device_anterior: atual.device_id ?? null,
+      device_novo: data.device_id,
+      assinaturas_apagadas: true,
+    };
+    const novoHistorico = [...historico, evento];
+
+    // Rascunhos anteriores podem não ter iniciado_em → volta para o instante
+    // atual só para não ter null; a coluna já tem default.
+    const { error: upErr } = await supabaseAdmin
+      .from("relatorio_rascunhos")
+      .update({
+        payload: payloadLimpo as never,
+        device_id: data.device_id,
+        re_responsavel: data.re,
+        historico_posses: novoHistorico as never,
+        atualizado_em: agora,
+      })
+      .eq("numero_escala", data.numero_escala);
+    if (upErr) throw new Error(upErr.message);
+
+    return {
+      status: "posse_trocada" as const,
+      rascunho: {
+        payload: payloadLimpo,
+        etapa: atual.etapa,
+        atualizado_em: agora,
+      },
+      posse_trocada: true,
+      assinaturas_apagadas: true,
+      re_anterior: atual.re_responsavel,
+    };
+  });
 
 export const carregarRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chaveSchema.parse(input))
@@ -17,7 +181,7 @@ export const carregarRascunho = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("relatorio_rascunhos")
-      .select("payload, etapa, atualizado_em")
+      .select("payload, etapa, atualizado_em, device_id, re_responsavel")
       .eq("numero_escala", data.numero_escala)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -28,6 +192,21 @@ export const salvarRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => salvarSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Se veio device_id, só grava se bater com o registrado (proteção contra
+    // sobreposição por outro aparelho que ainda não pediu posse).
+    if (data.device_id) {
+      const { data: cur } = await supabaseAdmin
+        .from("relatorio_rascunhos")
+        .select("device_id")
+        .eq("numero_escala", data.numero_escala)
+        .maybeSingle();
+      if (cur && cur.device_id && cur.device_id !== data.device_id) {
+        // Não é este aparelho; ignora silenciosamente para não sobrescrever.
+        return { ok: false, ignorado: true as const };
+      }
+    }
+
     const { error } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .upsert(
@@ -35,6 +214,8 @@ export const salvarRascunho = createServerFn({ method: "POST" })
           numero_escala: data.numero_escala,
           payload: data.payload as never,
           etapa: data.etapa,
+          ...(data.device_id ? { device_id: data.device_id } : {}),
+          ...(data.re ? { re_responsavel: data.re } : {}),
           atualizado_em: new Date().toISOString(),
         },
         { onConflict: "numero_escala" },
@@ -53,4 +234,20 @@ export const descartarRascunho = createServerFn({ method: "POST" })
       .eq("numero_escala", data.numero_escala);
     if (error) throw new Error(error.message);
     return { ok: true };
+  });
+
+/**
+ * Lê rascunho + histórico de posses para uso do submit final (para copiar
+ * historico_posses e re_responsavel para a tabela relatorios).
+ */
+export const lerPosseRascunho = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => chaveSchema.parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("relatorio_rascunhos")
+      .select("device_id, re_responsavel, nome_responsavel, historico_posses, iniciado_em")
+      .eq("numero_escala", data.numero_escala)
+      .maybeSingle();
+    return { posse: row ?? null };
   });
