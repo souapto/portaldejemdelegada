@@ -15,6 +15,7 @@ import {
   FolderTree,
   Layers,
   Loader2,
+  MapPin,
   ShieldCheck,
   Tags,
   TrendingUp,
