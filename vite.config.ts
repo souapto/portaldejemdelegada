@@ -13,6 +13,11 @@ const pdfLibBundle = resolve(
   "node_modules/pdf-lib/dist/pdf-lib.esm.js",
 );
 
+const path2dPolyfill = resolve(
+  fileURLToPath(new URL(".", import.meta.url)),
+  "node_modules/path2d-polyfill/dist/path2d-polyfill.min.js",
+);
+
 export default defineConfig({
   tanstackStart: {
     // Redirect TanStack Start's bundled server entry to src/server.ts (our SSR error wrapper).
@@ -25,6 +30,12 @@ export default defineConfig({
         // Use pdf-lib's self-contained ESM bundle so the Worker runtime does not
         // trip over the package's tslib CommonJS interop during PDF preview.
         { find: /^pdf-lib$/, replacement: pdfLibBundle },
+        // path2d-polyfill (dep of pdfjs-dist) only exports under the `browser`
+        // condition, which Rolldown does not resolve for the Cloudflare worker
+        // SSR build. Point directly at the built file so resolution works in
+        // every environment; the module is loaded only inside a client-only
+        // dynamic import, so shipping it to SSR has no runtime effect.
+        { find: /^path2d-polyfill$/, replacement: path2dPolyfill },
       ],
     },
     build: {
