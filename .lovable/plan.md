@@ -1,55 +1,73 @@
-Visão geral
------------
-Substituir a navegação admin exclusiva pela sidebar de itens pequenos por uma **página inicial em blocos grandes** (`/admin`) que funcione como hub visual. A sidebar continua existindo, mas fica recolhida em modo ícone por padrão, liberando espaço e centralizando a navegação nos cards/blocks principais.
+# Painel de Estatísticas — versão robusta
 
-Direção visual resolvida
-------------------------
-- Paleta: Navy Trust (`#0f1b3d`, `#1e3a5f`, `#3b6fa0`, `#e8edf3`)
-- Tipografia: Space Grotesk (títulos/display) + DM Sans (corpo)
-- Tom: moderno e arejado, cards com sombra sutil, espaçamento generoso, ícones em escala maior
+Hoje o painel mostra apenas 4 KPIs (total, efetivo, viaturas) + 3 gráficos básicos e o mesmo período em todos os cards. Vou transformá-lo num verdadeiro cockpit operacional, com múltiplas dimensões de análise, comparativos e drill-down.
 
-Escopo de mudanças
-------------------
+## O que passa a ser exibido
 
-1. Tipografia
-   - Adicionar carregamento da DM Sans no `head` de `src/routes/__root.tsx`.
-   - Atualizar `--font-sans` em `src/styles.css` para DM Sans.
+### 1. Barra de filtros aprimorada
+- Filtros atuais (Ano, Mês, Tipo, OPM) + novos:
+  - **Intervalo customizado** (data inicial / final) alternativo ao Ano+Mês
+  - **Subtipo DEJEM** (busca em `dejem_subtipos`)
+  - **Dia da semana** (seg–dom)
+- Botão **"Exportar CSV"** dos dados filtrados
 
-2. Design tokens
-   - Refinar cores para alinhar com Navy Trust: primário `#1e3a5f`, secundário `#3b6fa0`, superfície clara `#e8edf3`, texto escuro `#0f1b3d`.
-   - Ajustar variáveis de gradiente, sombra e borda para tom institucional e arejado.
+### 2. KPIs principais (linha 1 — 6 cards)
+- Total de relatórios *(+variação vs. período anterior equivalente)*
+- Efetivo total *(oficiais/praças)*
+- Viaturas 4R e 2R
+- **Média diária** de relatórios no período
+- **Ticket médio de efetivo** (efetivo ÷ relatórios)
+- **% Delegada vs. DEJEM**
 
-3. Navegação em blocos (página `/admin`)
-   - Criar componente `AdminQuickNav` em `src/components/admin/admin-quick-nav.tsx`.
-   - Renderizar um grid responsivo de cards grandes (2 colunas mobile, 4 colunas desktop) com:
-     - ícone centralizado/ampliado (24-32px)
-     - título em destaque
-     - descrição curta em texto muted
-     - seta/arrow no canto
-     - hover com elevação sutil e cor de fundo accent
-   - Cards para: Painel, Relatórios, Escalas, Grupos de Escalas, Categorias DEJEM, Estatísticas, Usuários.
+### 3. Cards de qualidade/integridade (linha 2 — 4 cards)
+- Relatórios com **data suspeita** (`data_suspeita = true`)
+- Relatórios com **troca de dispositivo** (`trocou_de_dispositivo = true`)
+- Relatórios **regerados** (`pdf_versao > 1`)
+- **Tempo médio** entre `data_servico` e `enviado_em` (atraso de envio)
 
-4. Sidebar
-   - Manter `PortalShell` mas ajustar para que a sidebar inicie colapsada em modo ícone (`defaultOpen={false}` ou collapsible="icon").
-   - Garantir que ainda sirva como fallback de navegação em mobile/tablet.
+### 4. Séries temporais (2 gráficos lado a lado)
+- **Volume por mês** (barras empilhadas DEJEM/Delegada) — comparativo com ano anterior sobreposto (linha)
+- **Volume por dia** dentro do mês selecionado (barras) — quando um mês está selecionado
 
-5. Home page `/admin`
-   - Inserir o novo `AdminQuickNav` após o cabeçalho de saudação e acima dos KPIs.
-   - Manter os blocos de indicadores e gráficos existentes, mas com espaçamento e sombra ajustados ao novo visual.
+### 5. Distribuições (3 cards)
+- **Por tipo de serviço** (pizza DEJEM x Delegada)
+- **Por subtipo DEJEM** (barras horizontais)
+- **Por dia da semana** (barras — seg a dom)
 
-6. Cabeçalho
-   - Ajustar o header do admin para usar a nova tipografia, reduzir peso visual e alinhar com o tom arejado.
+### 6. Rankings (2 cards lado a lado)
+- **Top 15 OPMs** (barras horizontais, com % do total)
+- **Top 10 usuários** (policiais que mais enviaram) — nome + RE + total
 
-7. Responsividade
-   - Testar grid de blocos em desktop (1335px) e mobile (360px+).
-   - Garantir que a sidebar icon-only não quebre o layout em telas médias.
+### 7. Heatmap operacional
+- **Heatmap Dia da semana × Faixa horária** (00–06, 06–12, 12–18, 18–24) baseado em `hora_inicio`, mostrando concentração de escalas
 
-Validação
----------
-- Verificar build/typecheck.
-- Capturar screenshot da página `/admin` para confirmar blocos grandes, alinhamento e paleta.
-- Navegar entre seções via blocos para garantir links corretos.
+### 8. Tabela detalhada (rodapé)
+- **Detalhamento por OPM** com colunas: OPM, Total, DEJEM, Delegada, Efetivo, Viaturas 4R, Viaturas 2R, Média efetivo/relatório
+- Ordenável por qualquer coluna; exportável em CSV
 
-Nota
-----
-Não removemos a sidebar completamente; ela continua como navegação secundária, mas a experiência principal passa a ser os blocos grandes na home.
+## Detalhes técnicos
+
+**Backend (`src/lib/admin.functions.ts`)**
+- Ampliar `getAdminEstatisticas` para retornar também: variação vs. período anterior, série diária, distribuição por dia da semana, por subtipo, top usuários, contadores de integridade, atraso médio de envio, heatmap e detalhamento por OPM.
+- Novas RPCs SQL (migration) `SECURITY DEFINER` com `has_role(auth.uid(), 'administrador')`:
+  - `admin_estatisticas_por_dia(_di, _df, _tipo, _opm)`
+  - `admin_estatisticas_por_dow(...)` — dia da semana
+  - `admin_estatisticas_por_subtipo(...)`
+  - `admin_estatisticas_top_usuarios(..., _limit)` — join com `profiles`
+  - `admin_estatisticas_integridade(...)` — devolve contagens de suspeita/troca/regerados + atraso médio
+  - `admin_estatisticas_heatmap(...)` — dow × faixa horária
+  - `admin_estatisticas_detalhe_opm(...)` — agregados por OPM (todos, não só top)
+- Nova server function `exportarEstatisticasCSV` que devolve o detalhamento por OPM como string CSV.
+
+**Frontend (`src/routes/_authenticated/admin/estatisticas.tsx`)**
+- Reescrever com nova estrutura de seções (mantendo a estética atual: Cards `border-border/60`, `font-display`, Recharts).
+- Novos componentes locais: `KpiDelta` (número + seta ▲▼ com variação %), `Heatmap` (grid CSS colorido por intensidade), `RankingBars` (lista com barra proporcional — reaproveitável), `DataTable` simples para o detalhamento OPM.
+- Cálculo do "período anterior equivalente" no cliente a partir dos filtros ativos (chama a mesma server fn com o range deslocado).
+- Todas as consultas via `useQuery` com `queryKey` incluindo filtros; loading skeletons por card em vez de spinner único.
+
+**Sem mudança de dados/negócio** — só leitura agregada; nenhuma alteração em rascunhos, envio ou PDFs.
+
+## Fora do escopo
+- Exportar em PDF/Excel (só CSV nesta iteração)
+- Alertas/agendamento por e-mail
+- Drill-down clicando no gráfico para abrir a lista filtrada de relatórios (pode vir numa próxima fase)

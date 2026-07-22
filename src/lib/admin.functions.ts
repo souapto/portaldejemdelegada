@@ -475,8 +475,6 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => estatisticasSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
-    // As RPCs no banco fazem a checagem de admin via has_role(auth.uid()).
-    // Precisamos usar o cliente autenticado do usuário (context.supabase).
     const supabase = context.supabase;
     const args = {
       _ano: data.ano || null,
@@ -486,27 +484,45 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
     };
 
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    const [porMes, porOpm, totais] = await Promise.all([
-      (supabase.rpc as any)("admin_estatisticas_por_mes", args),
-      (supabase.rpc as any)("admin_estatisticas_por_opm", { ...args, _limit: 10 }),
-      (supabase.rpc as any)("admin_estatisticas_totais", args),
+    const rpc = supabase.rpc as any;
+    const [
+      porMes, porOpm, totais,
+      porDia, porDow, porSubtipo,
+      topUsuarios, integridade, heatmap, detalheOpm,
+    ] = await Promise.all([
+      rpc("admin_estatisticas_por_mes", args),
+      rpc("admin_estatisticas_por_opm", { ...args, _limit: 15 }),
+      rpc("admin_estatisticas_totais", args),
+      rpc("admin_estatisticas_por_dia", args),
+      rpc("admin_estatisticas_por_dow", args),
+      rpc("admin_estatisticas_por_subtipo", args),
+      rpc("admin_estatisticas_top_usuarios", { ...args, _limit: 10 }),
+      rpc("admin_estatisticas_integridade", args),
+      rpc("admin_estatisticas_heatmap", args),
+      rpc("admin_estatisticas_detalhe_opm", args),
     ]);
 
-    if (porMes.error) throw new Error(porMes.error.message);
-    if (porOpm.error) throw new Error(porOpm.error.message);
-    if (totais.error) throw new Error(totais.error.message);
+    for (const r of [porMes, porOpm, totais, porDia, porDow, porSubtipo, topUsuarios, integridade, heatmap, detalheOpm]) {
+      if (r.error) throw new Error(r.error.message);
+    }
 
     type MesRow = { mes: string; dejem: number; delegada: number; total: number };
     type OpmRow = { opm: string; total: number };
     type TotaisRow = {
-      total: number;
-      dejem: number;
-      delegada: number;
-      efetivo: number;
-      oficiais: number;
-      pracas: number;
-      viaturas4: number;
-      viaturas2: number;
+      total: number; dejem: number; delegada: number;
+      efetivo: number; oficiais: number; pracas: number;
+      viaturas4: number; viaturas2: number;
+    };
+    type DiaRow = { dia: string; dejem: number; delegada: number; total: number };
+    type DowRow = { dow: number; total: number };
+    type SubRow = { subtipo: string; total: number };
+    type UsuarioRow = { usuario_id: string | null; nome: string; re: string; total: number };
+    type IntegRow = { data_suspeita: number; trocou_dispositivo: number; regerados: number; atraso_medio_horas: number | null };
+    type HeatRow = { dow: number; faixa: number; total: number };
+    type DetalheOpmRow = {
+      opm: string; total: number; dejem: number; delegada: number;
+      efetivo: number; oficiais: number; pracas: number;
+      viaturas4: number; viaturas2: number;
     };
 
     const seriePorMes = ((porMes.data ?? []) as MesRow[]).map((r) => ({
@@ -516,10 +532,39 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
       total: Number(r.total ?? 0),
     }));
     const topOpm = ((porOpm.data ?? []) as OpmRow[]).map((r) => ({
-      opm: r.opm,
-      total: Number(r.total ?? 0),
+      opm: r.opm, total: Number(r.total ?? 0),
     }));
     const t = (totais.data?.[0] ?? {}) as Partial<TotaisRow>;
+    const seriePorDia = ((porDia.data ?? []) as DiaRow[]).map((r) => ({
+      dia: r.dia,
+      DEJEM: Number(r.dejem ?? 0),
+      DELEGADA: Number(r.delegada ?? 0),
+      total: Number(r.total ?? 0),
+    }));
+    const porDiaSemana = ((porDow.data ?? []) as DowRow[]).map((r) => ({
+      dow: Number(r.dow), total: Number(r.total ?? 0),
+    }));
+    const subtipos = ((porSubtipo.data ?? []) as SubRow[]).map((r) => ({
+      subtipo: r.subtipo, total: Number(r.total ?? 0),
+    }));
+    const usuarios = ((topUsuarios.data ?? []) as UsuarioRow[]).map((r) => ({
+      usuario_id: r.usuario_id, nome: r.nome, re: r.re, total: Number(r.total ?? 0),
+    }));
+    const integ = (integridade.data?.[0] ?? {}) as Partial<IntegRow>;
+    const heat = ((heatmap.data ?? []) as HeatRow[]).map((r) => ({
+      dow: Number(r.dow), faixa: Number(r.faixa), total: Number(r.total ?? 0),
+    }));
+    const opmDetalhe = ((detalheOpm.data ?? []) as DetalheOpmRow[]).map((r) => ({
+      opm: r.opm,
+      total: Number(r.total ?? 0),
+      dejem: Number(r.dejem ?? 0),
+      delegada: Number(r.delegada ?? 0),
+      efetivo: Number(r.efetivo ?? 0),
+      oficiais: Number(r.oficiais ?? 0),
+      pracas: Number(r.pracas ?? 0),
+      viaturas4: Number(r.viaturas4 ?? 0),
+      viaturas2: Number(r.viaturas2 ?? 0),
+    }));
 
     return {
       total: Number(t.total ?? 0),
@@ -534,10 +579,23 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
         viaturas4: Number(t.viaturas4 ?? 0),
         viaturas2: Number(t.viaturas2 ?? 0),
       },
+      integridade: {
+        dataSuspeita: Number(integ.data_suspeita ?? 0),
+        trocouDispositivo: Number(integ.trocou_dispositivo ?? 0),
+        regerados: Number(integ.regerados ?? 0),
+        atrasoMedioHoras: integ.atraso_medio_horas != null ? Number(integ.atraso_medio_horas) : null,
+      },
       seriePorMes,
+      seriePorDia,
+      porDiaSemana,
+      subtipos,
+      usuarios,
+      heatmap: heat,
+      opmDetalhe,
       topOpm,
     };
   });
+
 
 // ============= Usuários (mantido) =============
 export const listUsuariosAdmin = createServerFn({ method: "POST" })

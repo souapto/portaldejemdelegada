@@ -625,6 +625,53 @@ export type Database = {
           usuario_id: string
         }[]
       }
+      admin_estatisticas_detalhe_opm: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dejem: number
+          delegada: number
+          efetivo: number
+          oficiais: number
+          opm: string
+          pracas: number
+          total: number
+          viaturas2: number
+          viaturas4: number
+        }[]
+      }
+      admin_estatisticas_heatmap: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dow: number
+          faixa: number
+          total: number
+        }[]
+      }
+      admin_estatisticas_integridade: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          atraso_medio_horas: number
+          data_suspeita: number
+          regerados: number
+          trocou_dispositivo: number
+        }[]
+      }
+      admin_estatisticas_por_dia: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dejem: number
+          delegada: number
+          dia: string
+          total: number
+        }[]
+      }
+      admin_estatisticas_por_dow: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          dow: number
+          total: number
+        }[]
+      }
       admin_estatisticas_por_mes: {
         Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
         Returns: {
@@ -645,6 +692,28 @@ export type Database = {
         Returns: {
           opm: string
           total: number
+        }[]
+      }
+      admin_estatisticas_por_subtipo: {
+        Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
+        Returns: {
+          subtipo: string
+          total: number
+        }[]
+      }
+      admin_estatisticas_top_usuarios: {
+        Args: {
+          _ano?: string
+          _limit?: number
+          _mes?: string
+          _opm?: string
+          _tipo?: string
+        }
+        Returns: {
+          nome: string
+          re: string
+          total: number
+          usuario_id: string
         }[]
       }
       admin_estatisticas_totais: {
