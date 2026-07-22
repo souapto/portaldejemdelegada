@@ -135,29 +135,30 @@ export function CppPickerButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="max-w-lg">
+        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg p-4 sm:p-6">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2">
+            <DialogTitle className="flex flex-wrap items-center gap-2 pr-6 text-base sm:text-lg">
               {itemSel ? (
                 <>
-                  <FileText className="h-5 w-5" />
-                  <span className="truncate">{itemSel.nome}</span>
-                  <Badge variant="outline">
+                  <FileText className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 flex-1 break-words">{itemSel.nome}</span>
+                  <Badge variant="outline" className="shrink-0 text-[11px]">
                     {fmtHora(itemSel.hora_inicio)} às {fmtHora(itemSel.hora_fim)}
                   </Badge>
                 </>
               ) : grupo ? (
                 <>
-                  {grupo === "DEJEM" ? <ShieldCheck className="h-5 w-5" /> : <Siren className="h-5 w-5" />}
-                  <span>CPP {grupo}</span>
+                  {grupo === "DEJEM" ? <ShieldCheck className="h-5 w-5 shrink-0" /> : <Siren className="h-5 w-5 shrink-0" />}
+                  <span className="min-w-0 break-words">CPP {grupo}</span>
                 </>
               ) : (
                 <>
-                  <BookOpen className="h-5 w-5" />
-                  <span>Selecionar CPP</span>
+                  <BookOpen className="h-5 w-5 shrink-0" />
+                  <span className="min-w-0 break-words">Selecionar CPP</span>
                 </>
               )}
             </DialogTitle>
+
             {!grupo && (
               <DialogDescription>
                 Escolha o grupo do serviço para ver os CPPs disponíveis.
