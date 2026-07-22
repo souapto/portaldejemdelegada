@@ -119,6 +119,7 @@ const filtrosSchema = z.object({
   tipo: z.enum(["TODOS", "DEJEM", "DELEGADA"]).optional().default("TODOS"),
   dataInicio: z.string().optional().default(""),
   dataFim: z.string().optional().default(""),
+  campoData: z.enum(["servico", "envio"]).optional().default("servico"),
   ano: z.string().optional().default(""),
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
@@ -142,8 +143,14 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
-    if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
-    if (data.dataFim) q = q.lte("data_servico", data.dataFim);
+    if (data.campoData === "envio") {
+      // enviado_em é timestamptz — usa janela local (-03:00) para o dia YYYY-MM-DD
+      if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
+      if (data.dataFim) q = q.lte("enviado_em", `${data.dataFim}T23:59:59.999-03:00`);
+    } else {
+      if (data.dataInicio) q = q.gte("data_servico", data.dataInicio);
+      if (data.dataFim) q = q.lte("data_servico", data.dataFim);
+    }
     if (data.ano) {
       const y = parseInt(data.ano, 10);
       if (!isNaN(y)) {
