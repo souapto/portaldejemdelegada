@@ -292,9 +292,11 @@ export function CppPickerButton({
                   )}
                   Baixar PDF
                 </Button>
-                <Button type="button" onClick={usar} className="w-full">
-                  <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
-                </Button>
+                {!viewerOnly && (
+                  <Button type="button" onClick={usar} className="w-full">
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
+                  </Button>
+                )}
               </div>
             </div>
           )}
