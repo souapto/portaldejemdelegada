@@ -59,9 +59,13 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         (enviado as { re_responsavel?: string | null }).re_responsavel ||
         enviado.chefe_escala_nome ||
         "outro usuário";
-      throw new Error(
-        `Esta escala já foi enviada em ${quando} por ${quem}. Não é possível preencher novamente.`,
-      );
+      return {
+        status: "enviado" as const,
+        rascunho: null,
+        posse_trocada: false,
+        assinaturas_apagadas: false,
+        mensagem: `Esta escala já foi enviada em ${quando} por ${quem}. Não é possível preencher novamente.`,
+      };
     }
 
     // 2. Busca rascunho atual.
