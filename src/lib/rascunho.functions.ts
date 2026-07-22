@@ -138,9 +138,14 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
       (e) => e.tipo === "posse_trocada" && new Date(e.em).getTime() >= cincoMinAtras,
     ).length;
     if (trocasRecentes >= 3) {
-      throw new Error(
-        "Esta escala teve muitas trocas de posse em pouco tempo (proteção anti-fraude). Aguarde alguns minutos ou contate o administrador.",
-      );
+      return {
+        status: "bloqueado" as const,
+        rascunho: null,
+        posse_trocada: false,
+        assinaturas_apagadas: false,
+        mensagem:
+          "Esta escala teve muitas trocas de posse em pouco tempo (proteção anti-fraude). Aguarde alguns minutos ou contate o administrador.",
+      };
     }
 
     const payload = (atual.payload ?? {}) as Record<string, unknown>;
