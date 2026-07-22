@@ -12,7 +12,7 @@ import {
   Loader2,
   Paperclip,
   Printer,
-  RefreshCw,
+  Trash2 as _Trash2Placeholder,
   Trash2,
 } from "lucide-react";
 
