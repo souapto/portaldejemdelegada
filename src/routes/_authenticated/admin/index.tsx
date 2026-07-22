@@ -85,6 +85,51 @@ function fmtToday() {
   });
 }
 
+const quickNavItems: QuickNavItem[] = [
+  {
+    title: "Relatórios",
+    url: "/admin/relatorios",
+    icon: FileStack,
+    description: "Consulte, filtre e gerencie os relatórios de serviço enviados.",
+    accent: "navy",
+  },
+  {
+    title: "Escalas",
+    url: "/admin/escalas",
+    icon: CalendarClock,
+    description: "Gerencie as escalas atuais e anteriores importadas no sistema.",
+    accent: "slate",
+  },
+  {
+    title: "Grupos de Escalas",
+    url: "/admin/escala-grupos",
+    icon: FolderTree,
+    description: "Organize escalas em grupos para facilitar a publicação.",
+    accent: "steel",
+  },
+  {
+    title: "Categorias DEJEM",
+    url: "/admin/dejem-subtipos",
+    icon: Tags,
+    description: "Configure os tipos e subtipos de serviço disponíveis.",
+    accent: "navy",
+  },
+  {
+    title: "Estatísticas",
+    url: "/admin/estatisticas",
+    icon: BarChart3,
+    description: "Visualize indicadores, gráficos e rankings de produtividade.",
+    accent: "slate",
+  },
+  {
+    title: "Usuários",
+    url: "/admin/usuarios",
+    icon: Users,
+    description: "Crie e administre contas de administradores do sistema.",
+    accent: "navy",
+  },
+];
+
 function AdminDashboard() {
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
