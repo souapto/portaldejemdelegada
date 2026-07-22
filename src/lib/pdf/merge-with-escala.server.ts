@@ -1,5 +1,148 @@
-import { PDFDocument } from "pdf-lib";
+import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { cleanSignaturePngBytes } from "../signature-png";
+
+type TextItem = { str: string; x: number; y: number; w: number; h: number };
+
+function normalizeRe(re: string): string {
+  return (re || "").replace(/\D/g, "");
+}
+
+/** Retorna "-HH:MM" a partir do texto da célula de horário. */
+function calcHorasNegativas(cell: string): string {
+  const s = (cell || "").replace(/[Hh]/g, ":").replace(/\s+/g, "");
+  const two = s.match(/(\d{1,2}):(\d{2}).*?(\d{1,2}):(\d{2})/);
+  if (two) {
+    const [h1, m1, h2, m2] = [+two[1], +two[2], +two[3], +two[4]];
+    let mins = h2 * 60 + m2 - (h1 * 60 + m1);
+    if (mins <= 0) mins += 24 * 60;
+    const hh = String(Math.floor(mins / 60)).padStart(2, "0");
+    const mm = String(mins % 60).padStart(2, "0");
+    return `-${hh}:${mm}`;
+  }
+  const one = s.match(/(\d{1,2}):(\d{2})/);
+  if (one) return `-${String(+one[1]).padStart(2, "0")}:${one[2]}`;
+  return "-00:00";
+}
+
+async function loadPageItems(
+  escalaBytes: Uint8Array,
+): Promise<TextItem[][]> {
+  const { getDocumentProxy } = await import("unpdf");
+  const pdf = await getDocumentProxy(escalaBytes);
+  const pages: TextItem[][] = [];
+  for (let p = 1; p <= pdf.numPages; p++) {
+    const page = await pdf.getPage(p);
+    const content = await page.getTextContent();
+    const items: TextItem[] = [];
+    for (const it of content.items as Array<{
+      str?: string;
+      transform?: number[];
+      width?: number;
+      height?: number;
+    }>) {
+      if (!it || typeof it.str !== "string" || !it.transform) continue;
+      const s = it.str.trim();
+      if (!s) continue;
+      items.push({
+        str: s,
+        x: it.transform[4],
+        y: it.transform[5],
+        w: it.width ?? 0,
+        h: it.height ?? 0,
+      });
+    }
+    pages.push(items);
+  }
+  return pages;
+}
+
+/**
+ * Estampa "AUSENTE" (vermelho) entre a coluna OPM e a coluna de horário,
+ * e "-HH:MM" (vermelho) após o horário, na linha de cada policial ausente.
+ */
+async function stampAusentes(
+  escalaPdf: PDFDocument,
+  escalaBytes: Uint8Array,
+  ausentes: { re: string; nome: string }[],
+): Promise<void> {
+  if (!ausentes || ausentes.length === 0) return;
+  try {
+    const pagesItems = await loadPageItems(escalaBytes);
+    const font = await escalaPdf.embedFont(StandardFonts.HelveticaBold);
+    const red = rgb(0.85, 0, 0);
+    const pdfPages = escalaPdf.getPages();
+
+    for (const ausente of ausentes) {
+      const targetRe = normalizeRe(ausente.re);
+      const lastName = (ausente.nome || "").trim().split(/\s+/).pop()?.toUpperCase() ?? "";
+      let found: { pageIdx: number; row: TextItem[]; reItem: TextItem } | null = null;
+
+      for (let pi = 0; pi < pagesItems.length; pi++) {
+        const items = pagesItems[pi];
+        let reItem = targetRe
+          ? items.find((it) => normalizeRe(it.str) === targetRe)
+          : undefined;
+        if (!reItem && lastName) {
+          reItem = items.find((it) => it.str.toUpperCase().includes(lastName));
+        }
+        if (!reItem) continue;
+        const row = items
+          .filter((it) => Math.abs(it.y - reItem!.y) < 3)
+          .sort((a, b) => a.x - b.x);
+        found = { pageIdx: pi, row, reItem };
+        break;
+      }
+
+      if (!found) {
+        console.warn("[stampAusentes] linha não localizada", ausente);
+        continue;
+      }
+
+      const { pageIdx, row } = found;
+      const page = pdfPages[pageIdx];
+      const pageH = page.getHeight();
+      // pdfjs origin: bottom-left, same as pdf-lib — mas y do textContent
+      // já corresponde à baseline. Usamos direto.
+      const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
+      const horaItem = row.find((it) => horaRegex.test(it.str));
+      if (!horaItem) {
+        console.warn("[stampAusentes] horário não localizado", ausente);
+        continue;
+      }
+      const opmItem = [...row]
+        .filter((it) => it.x + it.w <= horaItem.x + 0.5 && it !== horaItem)
+        .pop();
+
+      const rowY = horaItem.y;
+      // Ausente entre OPM e horário
+      const leftBound = opmItem ? opmItem.x + (opmItem.w || 0) + 3 : horaItem.x - 60;
+      const rightBound = horaItem.x - 3;
+      const gap = Math.max(rightBound - leftBound, 0);
+      let size = 8;
+      let tw = font.widthOfTextAtSize("AUSENTE", size);
+      while (tw > gap && size > 5) {
+        size -= 0.5;
+        tw = font.widthOfTextAtSize("AUSENTE", size);
+      }
+      const ausenteX = leftBound + Math.max((gap - tw) / 2, 0);
+      // clamp para não sair do topo/rodapé
+      const yDraw = Math.max(2, Math.min(pageH - size, rowY));
+      page.drawText("AUSENTE", { x: ausenteX, y: yDraw, size, font, color: red });
+
+      // Horas negativas após o horário
+      const neg = calcHorasNegativas(horaItem.str);
+      page.drawText(neg, {
+        x: horaItem.x + (horaItem.w || 0) + 4,
+        y: yDraw,
+        size: 8,
+        font,
+        color: red,
+      });
+    }
+  } catch (e) {
+    console.warn("[stampAusentes] falhou", e);
+  }
+}
 
 /**
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
@@ -140,6 +283,7 @@ export async function mergeEscalaWithRelatorio(opts: {
   escalaBytes: Uint8Array | null;
   relatorioBytes: Uint8Array;
   chefeAssinaturaPng?: string | null;
+  ausentes?: { re: string; nome: string }[];
 }): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
   const merged = await PDFDocument.create();
   let escalaIncluded = false;
@@ -181,6 +325,11 @@ export async function mergeEscalaWithRelatorio(opts: {
         } catch (e) {
           console.warn("[mergeEscala] falha ao estampar assinatura", e);
         }
+      }
+
+      // Estampa marcações de AUSENTE (texto vermelho) sobre a tabela.
+      if (opts.ausentes && opts.ausentes.length > 0) {
+        await stampAusentes(escalaPdf, opts.escalaBytes, opts.ausentes);
       }
 
       const escalaFinal = await escalaPdf.save();
