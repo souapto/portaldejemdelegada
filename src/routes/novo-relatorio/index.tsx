@@ -1343,7 +1343,7 @@ function NovoRelatorio() {
             </div>
 
             {/* Mobile sticky footer */}
-            <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t">
+            <div className="sm:hidden fixed bottom-0 left-0 right-0 z-50 bg-background border-t" style={{ paddingBottom: "72px" }}>
               <div className="max-w-4xl mx-auto px-4 py-3 flex items-center justify-between gap-2" style={{ paddingBottom: "calc(0.75rem + env(safe-area-inset-bottom))" }}>
                 <Button type="button" variant="outline" size="sm" onClick={goBack} disabled={step === 0 || submitting}>
                   <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
