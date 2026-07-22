@@ -111,6 +111,13 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     };
   });
 
+async function sha256Hex(bytes: Uint8Array): Promise<string> {
+  const buf = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
+  return Array.from(new Uint8Array(buf))
+    .map((b) => b.toString(16).padStart(2, "0"))
+    .join("");
+}
+
 export const submitRelatorio = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => submitSchema.parse(input))
   .handler(async ({ data }) => {
@@ -120,6 +127,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       "@/lib/pdf/merge-with-escala.server"
     );
     const QRCode = (await import("qrcode")).default;
+    const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
@@ -128,6 +136,30 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const tipoServico = values.tipo_servico;
     const relatorioId = crypto.randomUUID();
     const enviadoEm = new Date().toISOString();
+
+    // Item 6 — revalida a data com o relógio do servidor.
+    const avaliacaoData = avaliarDataServico(values.data_servico);
+    if (!avaliacaoData.ok) {
+      throw new Error(
+        avaliacaoData.motivo === "futura"
+          ? "Data do serviço não pode ser mais de 1 dia no futuro."
+          : "Data do serviço muito antiga. Verifique antes de enviar.",
+      );
+    }
+    // Bloqueia envios com data mais de 7 dias no passado como "suspeita" — permite gravar mas marca.
+    const dataSuspeita = avaliacaoData.diasDiferenca < -7;
+
+    // Item 8 — dedup RE na equipe (server-side, defesa em profundidade).
+    const vistos = new Set<string>();
+    for (const m of values.equipe) {
+      const re = (m.re ?? "").trim();
+      if (!re) continue;
+      if (vistos.has(re)) {
+        throw new Error(`RE ${re} aparece duplicado na equipe. Cada policial só pode ser adicionado uma vez.`);
+      }
+      vistos.add(re);
+    }
+
 
     // 1. Reserve código
     const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
