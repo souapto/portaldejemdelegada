@@ -494,6 +494,24 @@ function NovoRelatorio() {
 
   const historico = form.watch("historico") ?? "";
 
+  // Encarregado === Chefe de Escala: sincroniza automaticamente sempre que
+  // o encarregado da equipe muda (nome, posto ou assinatura).
+  const equipeWatch = form.watch("equipe") ?? [];
+  const encarregadoAtual = useMemo(
+    () => equipeWatch.find((m) => m?.encarregado && m?.nome?.trim() && m?.posto_graduacao?.trim()),
+    [equipeWatch],
+  );
+  useEffect(() => {
+    if (!encarregadoAtual) return;
+    form.setValue("chefe_escala_nome", encarregadoAtual.nome, { shouldValidate: false });
+    form.setValue("chefe_escala_posto", encarregadoAtual.posto_graduacao, { shouldValidate: false });
+    if (encarregadoAtual.assinatura_png && encarregadoAtual.assinatura_png.length > 50) {
+      form.setValue("chefe_escala_assinatura", encarregadoAtual.assinatura_png, { shouldValidate: false });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [encarregadoAtual?.nome, encarregadoAtual?.posto_graduacao, encarregadoAtual?.assinatura_png]);
+
+
   async function goNext() {
     if (step < STEP_SCHEMAS.length) {
       const fields = STEP_FIELDS[step];
