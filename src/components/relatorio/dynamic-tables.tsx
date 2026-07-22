@@ -848,7 +848,15 @@ export function DistribuicaoStep({
                 </div>
 
                 <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Local de Emprego</Label>
+                  <div className="flex items-center justify-between gap-2 flex-wrap">
+                    <Label>Local de Emprego</Label>
+                    {onEscolherCppLinha && (
+                      <CppPickerButton
+                        atual={null}
+                        onEscolher={(cpp) => onEscolherCppLinha(index, cpp)}
+                      />
+                    )}
+                  </div>
                   <Select
                     value={localSelectValue}
                     onValueChange={(v) => {
