@@ -353,7 +353,7 @@ export const consultarPorProtocolo = createServerFn({ method: "POST" })
     const { data: rel, error } = await supabaseAdmin
       .from("relatorios")
       .select(
-        "protocolo, codigo_relatorio, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_posto, chefe_escala_nome, enviado_em",
+        "protocolo, codigo_relatorio, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_posto, chefe_escala_nome, enviado_em, pdf_sha256, pdf_versao",
       )
       .eq("protocolo", data.protocolo)
       .maybeSingle();
