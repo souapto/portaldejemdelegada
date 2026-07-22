@@ -54,7 +54,15 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
   const qrUrl = protocolo ? `${siteUrl()}/consulta/${encodeURIComponent(protocolo)}` : "";
   const qrPng = protocolo ? await makeQrPng(qrUrl) : null;
 
-  const pdfBytes = await generateRelatorioPdf({
+  const equipeNorm = (equipe ?? []).map((integrante) => ({
+    posto_graduacao: integrante.posto_graduacao ?? "",
+    re: integrante.re ?? "",
+    nome: integrante.nome ?? "",
+    telefone: integrante.telefone ?? "",
+    ausente: !!integrante.ausente,
+  }));
+
+  const pdfRelatorio = await generateRelatorioPdf({
     codigo_relatorio: rel.codigo_relatorio,
     protocolo,
     tipo_servico: rel.tipo_servico as "DEJEM" | "DELEGADA",
@@ -70,17 +78,13 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     viaturas_2_rodas: rel.viaturas_2_rodas ?? 0,
     historico: rel.historico ?? "",
     observacoes: rel.observacoes,
+    mapa_forca: (rel as { mapa_forca?: string | null }).mapa_forca ?? null,
+    protocolo_resultado: (rel as { protocolo_resultado?: string | null }).protocolo_resultado ?? null,
     processo_sei: rel.processo_sei ?? null,
     chefe_escala_posto: rel.chefe_escala_posto ?? "",
     chefe_escala_nome: rel.chefe_escala_nome ?? "",
     enviado_em: rel.enviado_em ?? new Date().toISOString(),
-    equipe: (equipe ?? []).map((integrante) => ({
-      posto_graduacao: integrante.posto_graduacao ?? "",
-      re: integrante.re ?? "",
-      nome: integrante.nome ?? "",
-      telefone: integrante.telefone ?? "",
-      ausente: !!integrante.ausente,
-    })),
+    equipe: equipeNorm,
     distribuicao: (distribuicao ?? []).map((item) => ({
       viatura: item.viatura ?? "",
       equipe: item.equipe ?? "",
@@ -88,6 +92,19 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     })),
     qr_png: qrPng,
   });
+
+  // Ao regerar, mescla com a escala original e re-carimba os AUSENTES.
+  // Assinaturas não são persistidas, então a versão regerada não terá assinaturas visíveis.
+  const escalaInfo = rel.numero_escala ? await fetchEscalaInfo(rel.numero_escala) : null;
+  const merged = await mergeEscalaWithRelatorio({
+    escalaBytes: escalaInfo?.bytes ?? null,
+    relatorioBytes: pdfRelatorio,
+    chefeAssinaturaPng: null,
+    ausentes: equipeNorm
+      .filter((m) => m.ausente)
+      .map((m) => ({ re: m.re, nome: m.nome })),
+  });
+  const pdfBytes = merged.bytes;
 
   const path = `${rel.codigo_relatorio}.pdf`;
   const { error: upErr } = await supabaseAdmin.storage
