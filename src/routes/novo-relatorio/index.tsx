@@ -1088,6 +1088,9 @@ function NovoRelatorio() {
         {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
           <div className="max-w-md mx-auto mt-6 sm:mt-16">
+            <div className="mb-4 flex justify-center">
+              <TutorialButton />
+            </div>
             <div className="mb-6 text-center">
               <h1 className="text-2xl sm:text-3xl font-bold tracking-tight">
                 Iniciar Relatório de Serviço
