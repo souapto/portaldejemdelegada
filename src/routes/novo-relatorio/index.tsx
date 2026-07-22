@@ -1076,8 +1076,8 @@ function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   return (
     <div className="space-y-3">
       <div>
-        <h3 className="font-semibold">Observações e Sugestões</h3>
-        <p className="text-sm text-muted-foreground">Campo opcional.</p>
+        <h3 className="font-semibold uppercase text-sm">CONSTAR QUALQUER ALTERAÇÃO OU REMANEJAMENTO DAS EQUIPES REALIZADO NO DECORRER DO TURNO</h3>
+        <p className="text-sm text-muted-foreground whitespace-pre-line">{"\n"}</p>
       </div>
       <Textarea rows={8} {...form.register("observacoes")} />
     </div>
