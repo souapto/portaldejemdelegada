@@ -1,6 +1,6 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Pencil, Plus, Star, Trash2, UserPlus, Users, UserX } from "lucide-react";
+import { AlertTriangle, Check, ChevronDown, ChevronUp, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -13,7 +13,8 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+
+import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
@@ -102,6 +103,7 @@ export function EquipeStep({
           posto_graduacao: p.posto_graduacao,
           re: p.re,
           nome: p.nome,
+          qra: "",
           telefone: "",
           assinatura_png: "",
           encarregado: false,
@@ -262,8 +264,10 @@ export function EquipeStep({
           const posto = equipe?.[index]?.posto_graduacao ?? "";
           const re = equipe?.[index]?.re ?? "";
           const nome = equipe?.[index]?.nome ?? "";
+          const qra = equipe?.[index]?.qra ?? "";
+          const qraFaltando = !isAusente && !qra.trim();
           const previewNome = nome || "(sem nome)";
-          const previewMeta = [posto, re].filter((s) => s && s.trim().length > 0).join(" · ");
+          const previewMeta = [posto, re, qra && `QRA: ${qra}`].filter((s) => s && String(s).trim().length > 0).join(" · ");
           return (
             <div
               key={field.id}
@@ -390,6 +394,36 @@ export function EquipeStep({
                     Marcar como <span className="font-medium">Encarregado / Chefe de Escala</span>
                   </span>
                 </label>
+              )}
+
+              {/* QRA (nome de guerra) — sempre visível quando presente. Necessário para a Etapa 6. */}
+              {!isAusente && (
+                <div className={`space-y-1.5 rounded-md border p-2.5 ${qraFaltando ? "border-amber-500/60 bg-amber-500/5" : "bg-muted/30"}`}>
+                  <Label htmlFor={`qra-${index}`} className="text-xs flex items-center gap-1">
+                    QRA (nome de guerra) <span className="text-destructive">*</span>
+                    {qraFaltando && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="h-3 w-3" /> Obrigatório
+                      </span>
+                    )}
+                  </Label>
+                  <Input
+                    id={`qra-${index}`}
+                    placeholder="ex.: SILVA"
+                    maxLength={20}
+                    value={qra}
+                    onChange={(e) => {
+                      const v = e.target.value.toUpperCase();
+                      form.setValue(`equipe.${index}.qra` as const, v, { shouldDirty: true, shouldValidate: true });
+                    }}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Como o policial é chamado (não precisa ser o último sobrenome). Usado na Etapa 6.
+                  </p>
+                  {(rowErr as any)?.qra && (
+                    <p className="text-xs text-destructive">{(rowErr as any).qra.message}</p>
+                  )}
+                </div>
               )}
 
               {/* Telefone e assinatura sempre acessíveis (sem expandir) */}
@@ -606,6 +640,7 @@ export function EquipeStep({
             posto_graduacao: "",
             re: "",
             nome: "",
+            qra: "",
             telefone: "",
             assinatura_png: "",
             encarregado: false,
@@ -632,6 +667,7 @@ type IntegranteMin = {
   posto_graduacao?: string;
   nome?: string;
   re?: string;
+  qra?: string;
   ausente?: boolean;
 };
 
@@ -669,6 +705,8 @@ function parseEquipeSelection(value: string): Set<string> {
   );
 }
 
+type IntegOpcao = { key: string; posto: string; nome: string; re: string; qra: string };
+
 export function DistribuicaoStep({
   form,
   integrantes = [],
@@ -692,30 +730,23 @@ export function DistribuicaoStep({
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
 
-  // Sugestões de viaturas usadas em relatórios anteriores.
   const fetchSugestoes = useServerFn(listarSugestoesViatura);
   const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
   useEffect(() => {
     let ativo = true;
     fetchSugestoes()
-      .then((r) => {
-        if (ativo) setSugestoesViatura(r?.sugestoes ?? []);
-      })
-      .catch(() => {
-        /* silencioso — sugestões são um "nice-to-have" */
-      });
-    return () => {
-      ativo = false;
-    };
+      .then((r) => { if (ativo) setSugestoesViatura(r?.sugestoes ?? []); })
+      .catch(() => { /* silencioso */ });
+    return () => { ativo = false; };
   }, [fetchSugestoes]);
 
-  // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
-  // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
+  // Mapa por linha: chave-do-integrante -> label salvo (para recuperação e move-entre-equipes)
   const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
-  const [openPopover, setOpenPopover] = useState<string | null>(null);
   const [outroLocalIdx, setOutroLocalIdx] = useState<Record<number, boolean>>({});
+  const [sheetAberto, setSheetAberto] = useState<number | null>(null);
+  const cardRefs = useRef<Record<number, HTMLDivElement | null>>({});
 
-  const opcoesIntegrantes = useMemo(
+  const opcoesIntegrantes: IntegOpcao[] = useMemo(
     () =>
       (integrantes ?? [])
         .map((m, i) => ({
@@ -723,42 +754,39 @@ export function DistribuicaoStep({
           posto: (m.posto_graduacao ?? "").trim(),
           nome: (m.nome ?? "").trim(),
           re: (m.re ?? "").trim(),
+          qra: (m.qra ?? "").trim(),
           ausente: !!m.ausente,
         }))
         .filter((o) => !o.ausente && (o.posto.length > 0 || o.nome.length > 0)),
     [integrantes],
   );
 
-  // Para cada linha, quais keys de integrantes já estão em OUTRAS linhas.
-  // Usa labelsMap (autoritativo do que o usuário escolheu) para saber a que integrante
-  // cada label pertence, cruzando com a string atual salva em `equipe`.
-  const keysUsadasEmOutras = useMemo(() => {
-    const usoPorLinha: Record<number, { key: string; equipeIndex: number }[]> = {};
+  const semQra = useMemo(
+    () => opcoesIntegrantes.filter((o) => o.qra.length === 0),
+    [opcoesIntegrantes],
+  );
+
+  // Onde cada integrante está atribuído (linha -1 = não atribuído)
+  const atribuicaoPorKey = useMemo(() => {
+    const m = new Map<string, number>();
     (distribuicao ?? []).forEach((linha, i) => {
       const labels = parseEquipeSelection(linha?.equipe ?? "");
       const mapaLinha = labelsMap[i] ?? {};
-      const registros: { key: string; equipeIndex: number }[] = [];
       for (const [k, lbl] of Object.entries(mapaLinha)) {
-        if (labels.has(lbl)) registros.push({ key: k, equipeIndex: i });
+        if (labels.has(lbl)) m.set(k, i);
       }
-      usoPorLinha[i] = registros;
     });
-    const outras: Record<number, Map<string, number>> = {};
-    const rows = (distribuicao ?? []).length;
-    for (let i = 0; i < rows; i++) {
-      const m = new Map<string, number>();
-      for (let j = 0; j < rows; j++) {
-        if (j === i) continue;
-        for (const r of usoPorLinha[j] ?? []) m.set(r.key, j);
-      }
-      outras[i] = m;
-    }
-    return outras;
+    return m;
   }, [distribuicao, labelsMap]);
 
-  // Rehidrata `labelsMap` a partir da string salva em `distribuicao[i].equipe`.
-  // Sem isso, ao trocar de aba e voltar, o mapa fica vazio e os chips perdem
-  // o estado "selecionado" (embora o valor continue salvo no formulário).
+  const totalPolic = opcoesIntegrantes.length;
+  const atribuidosCount = atribuicaoPorKey.size;
+  const naoAtribuidos = useMemo(
+    () => opcoesIntegrantes.filter((o) => !atribuicaoPorKey.has(o.key)),
+    [opcoesIntegrantes, atribuicaoPorKey],
+  );
+
+  // Rehidrata labelsMap a partir da string salva (compatibilidade com dados antigos)
   useEffect(() => {
     if (opcoesIntegrantes.length === 0) return;
     const linhas = distribuicao ?? [];
@@ -772,15 +800,14 @@ export function DistribuicaoStep({
       for (const label of labels) {
         if (jaMapeados.has(label)) continue;
         const tokens = label.trim().split(/\s+/);
-        const qra = tokens[tokens.length - 1] ?? "";
-        const postoLabel = tokens.slice(0, -1).join(" ").trim().toUpperCase();
+        const qraLbl = tokens[tokens.length - 1] ?? "";
+        const postoLbl = tokens.slice(0, -1).join(" ").trim().toUpperCase();
         const match = opcoesIntegrantes.find((o) => {
           if (Object.prototype.hasOwnProperty.call(mapaLinha, o.key)) return false;
-          const postoOk = (o.posto ?? "").trim().toUpperCase() === postoLabel;
-          const nomeOk = palavrasNome(o.nome).some(
-            (p) => p.toUpperCase() === qra.toUpperCase(),
-          );
-          return postoOk && nomeOk;
+          const postoOk = o.posto.toUpperCase() === postoLbl;
+          const qraOk = o.qra && o.qra.toUpperCase() === qraLbl.toUpperCase();
+          const nomeOk = palavrasNome(o.nome).some((p) => p.toUpperCase() === qraLbl.toUpperCase());
+          return postoOk && (qraOk || nomeOk);
         });
         if (match) {
           mapaLinha[match.key] = label;
@@ -796,44 +823,31 @@ export function DistribuicaoStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [opcoesIntegrantes, distribuicao]);
 
-
-
-
-
-  function removerRotulo(index: number, label: string) {
-    const atual = distribuicao?.[index]?.equipe ?? "";
+  function removerIntegrante(index: number, integKey: string) {
+    const label = labelsMap[index]?.[integKey];
+    if (!label) return;
+    const atual = form.getValues(`distribuicao.${index}.equipe` as const) ?? "";
     const sel = parseEquipeSelection(atual);
     sel.delete(label);
-    // remove do mapa também
     setLabelsMap((prev) => {
       const copy = { ...(prev[index] ?? {}) };
-      for (const [k, v] of Object.entries(copy)) {
-        if (v === label) delete copy[k];
-      }
+      delete copy[integKey];
       return { ...prev, [index]: copy };
     });
-    // reconstrói na ordem original dos integrantes
-    const ordered = opcoesIntegrantes
-      .map((o) => labelsMap[index]?.[o.key])
-      .filter((l): l is string => !!l && sel.has(l));
-    const livres = Array.from(sel).filter(
-      (l) => !opcoesIntegrantes.some((o) => labelsMap[index]?.[o.key] === l),
-    );
     form.setValue(
       `distribuicao.${index}.equipe` as const,
-      [...ordered, ...livres].join("; "),
+      Array.from(sel).join("; "),
       { shouldDirty: true, shouldValidate: true },
     );
   }
 
-  function confirmarQra(index: number, integ: { key: string; posto: string; nome: string }, qra: string) {
-    const novoLabel = formatLabel(integ.posto, qra);
-    const antigoLabel = labelsMap[index]?.[integ.key];
-
-    // 1) Remove esse integrante de QUALQUER outra equipe onde já esteja selecionado
-    //    — permite "mover" o policial entre equipes com um único clique.
-    const distSnap = form.getValues("distribuicao") ?? [];
+  function adicionarIntegrante(index: number, integ: IntegOpcao) {
+    if (!integ.qra) return; // segurança — botão fica desabilitado sem QRA
+    const novoLabel = formatLabel(integ.posto, integ.qra);
     const novoLabelsMap: Record<number, Record<string, string>> = { ...labelsMap };
+
+    // Remove de outras equipes (move automático)
+    const distSnap = form.getValues("distribuicao") ?? [];
     distSnap.forEach((linha, i) => {
       if (i === index) return;
       const lblOutro = labelsMap[i]?.[integ.key];
@@ -843,52 +857,104 @@ export function DistribuicaoStep({
       const mapOutro = { ...(labelsMap[i] ?? {}) };
       delete mapOutro[integ.key];
       novoLabelsMap[i] = mapOutro;
-      const orderedOutro = opcoesIntegrantes
-        .map((o) => mapOutro[o.key])
-        .filter((l): l is string => !!l && selOutro.has(l));
-      const livresOutro = Array.from(selOutro).filter((l) => !orderedOutro.includes(l));
       form.setValue(
         `distribuicao.${i}.equipe` as const,
-        [...orderedOutro, ...livresOutro].join("; "),
+        Array.from(selOutro).join("; "),
         { shouldDirty: true, shouldValidate: true },
       );
     });
 
-    // 2) Adiciona/atualiza nesta equipe
+    // Adiciona nesta
     const atual = form.getValues(`distribuicao.${index}.equipe` as const) ?? "";
     const sel = parseEquipeSelection(atual);
-    if (antigoLabel) sel.delete(antigoLabel);
     sel.add(novoLabel);
-    const novoMapaIndex = { ...(novoLabelsMap[index] ?? {}), [integ.key]: novoLabel };
-    novoLabelsMap[index] = novoMapaIndex;
+    novoLabelsMap[index] = { ...(novoLabelsMap[index] ?? {}), [integ.key]: novoLabel };
     setLabelsMap(novoLabelsMap);
-    const ordered = opcoesIntegrantes
-      .map((o) => (o.key === integ.key ? novoLabel : novoMapaIndex[o.key]))
-      .filter((l): l is string => !!l && sel.has(l));
-    const livres = Array.from(sel).filter((l) => !ordered.includes(l));
     form.setValue(
       `distribuicao.${index}.equipe` as const,
-      [...ordered, ...livres].join("; "),
+      Array.from(sel).join("; "),
       { shouldDirty: true, shouldValidate: true },
     );
-    setOpenPopover(null);
   }
 
+  function focarCard(index: number) {
+    const el = cardRefs.current[index];
+    if (!el) return;
+    el.scrollIntoView({ behavior: "smooth", block: "center" });
+    el.classList.add("ring-2", "ring-primary/60");
+    setTimeout(() => el.classList.remove("ring-2", "ring-primary/60"), 1400);
+  }
 
+  const progressoPct = totalPolic > 0 ? Math.round((atribuidosCount / totalPolic) * 100) : 0;
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-primary/20 bg-primary/5 px-3 py-2.5 text-sm text-foreground/90">
-        <span className="font-semibold text-primary">Instrução:</span> selecione os
-        policiais que compõem cada viatura e o CPP.
-      </div>
       {sugestoesViatura.length > 0 && (
         <datalist id={VIATURA_DATALIST_ID}>
-          {sugestoesViatura.map((v) => (
-            <option key={v} value={v} />
-          ))}
+          {sugestoesViatura.map((v) => (<option key={v} value={v} />))}
         </datalist>
       )}
+
+      {/* PAINEL DE RESUMO — sticky no topo */}
+      <div className="sticky top-2 z-20 rounded-xl border bg-card/95 backdrop-blur px-3 py-3 shadow-sm space-y-2">
+        <div className="flex items-center justify-between gap-2 flex-wrap">
+          <div className="flex items-center gap-2">
+            <Users className="h-4 w-4 text-primary" />
+            <span className="text-sm font-semibold">Distribuição das equipes</span>
+          </div>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-semibold ${
+              totalPolic > 0 && atribuidosCount === totalPolic
+                ? "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300"
+                : "bg-amber-500/15 text-amber-700 dark:text-amber-300"
+            }`}
+          >
+            {atribuidosCount}/{totalPolic} atribuídos
+          </span>
+        </div>
+        <div className="h-2 rounded-full bg-muted overflow-hidden">
+          <div
+            className={`h-full transition-all ${
+              totalPolic > 0 && atribuidosCount === totalPolic ? "bg-emerald-500" : "bg-primary"
+            }`}
+            style={{ width: `${progressoPct}%` }}
+          />
+        </div>
+        {semQra.length > 0 && (
+          <div className="rounded-md border border-amber-500/40 bg-amber-500/5 px-2.5 py-2 text-xs text-amber-800 dark:text-amber-200">
+            <div className="flex items-start gap-1.5">
+              <AlertTriangle className="h-3.5 w-3.5 mt-0.5 shrink-0" />
+              <div>
+                <span className="font-semibold">Falta o QRA</span> em{" "}
+                {semQra.length} integrante{semQra.length === 1 ? "" : "s"}. Volte à
+                Etapa 3 (Equipe) e preencha o campo <span className="font-semibold">QRA</span>{" "}
+                para poder distribuí-los nas equipes.
+              </div>
+            </div>
+          </div>
+        )}
+        {naoAtribuidos.length > 0 && semQra.length < naoAtribuidos.length && (
+          <div className="rounded-md border border-dashed bg-muted/30 px-2.5 py-2 text-xs text-muted-foreground">
+            <div className="mb-1 font-medium text-foreground">Ainda não atribuídos:</div>
+            <div className="flex flex-wrap gap-1.5">
+              {naoAtribuidos.map((o) => (
+                <span
+                  key={o.key}
+                  className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] ${
+                    o.qra ? "bg-background" : "border-amber-500/40 bg-amber-500/10 text-amber-700 dark:text-amber-300"
+                  }`}
+                  title={o.qra ? undefined : "Sem QRA — preencha na Etapa 3"}
+                >
+                  {o.posto} {o.qra || o.nome.split(/\s+/)[0]}
+                  {!o.qra && <AlertTriangle className="h-3 w-3" />}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+
+      {/* CARDS POR VIATURA */}
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
@@ -903,36 +969,48 @@ export function DistribuicaoStep({
               ? ""
               : localAtual;
 
+          // Integrantes atualmente nesta equipe (na ordem original da Etapa 3)
+          const nestaEquipe = opcoesIntegrantes.filter((o) => {
+            const lbl = labelsMap[index]?.[o.key];
+            return !!lbl && selecionados.has(lbl);
+          });
+
           return (
-            <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="text-sm font-semibold">Equipe {index + 1}</span>
-                  <span
-                    className={`inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-medium ${
-                      selecionados.size > 0
-                        ? "border-emerald-500/40 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300"
-                        : "border-muted-foreground/30 bg-muted/40 text-muted-foreground"
-                    }`}
-                  >
-                    <Users className="h-3 w-3" />
-                    {selecionados.size} policial{selecionados.size === 1 ? "" : "is"}
+            <div
+              key={field.id}
+              ref={(el) => { cardRefs.current[index] = el; }}
+              className="rounded-xl border p-3 sm:p-4 bg-card space-y-3 transition"
+            >
+              {/* CABEÇALHO */}
+              <div className="flex items-center justify-between gap-2">
+                <div className="flex items-center gap-2 min-w-0">
+                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
+                    {index + 1}
                   </span>
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold truncate">Equipe {index + 1}</div>
+                    <div className="text-[11px] text-muted-foreground">
+                      {selecionados.size} policial{selecionados.size === 1 ? "" : "is"}
+                    </div>
+                  </div>
                 </div>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="sm"
+                  size="icon"
                   onClick={() => fields.length > 1 && remove(index)}
                   disabled={fields.length === 1}
-                  className="text-destructive hover:text-destructive"
+                  className="text-destructive hover:text-destructive shrink-0"
+                  title="Remover esta equipe"
                 >
                   <Trash2 className="h-4 w-4" />
                 </Button>
               </div>
+
+              {/* VIATURA + LOCAL */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label>Viatura</Label>
+                  <Label className="text-xs">Viatura</Label>
                   <Input
                     list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
                     autoComplete="off"
@@ -945,71 +1023,11 @@ export function DistribuicaoStep({
                   )}
                 </div>
 
-                <div className="space-y-2 sm:col-span-2">
-                  <div className="flex items-center justify-between gap-2">
-                    <Label>Equipe (policiais)</Label>
-                    <span className="text-[11px] text-muted-foreground">
-                      Toque para adicionar/remover · verde = nesta equipe
-                    </span>
-                  </div>
-                  {opcoesIntegrantes.length > 0 ? (
-                    <>
-                      <div className="rounded-md border border-dashed bg-muted/20 p-2">
-                        <div className="flex flex-wrap gap-2">
-                          {opcoesIntegrantes.map((integ) => {
-                            const labelAtivo = labelsMap[index]?.[integ.key];
-                            const ativo = !!labelAtivo && selecionados.has(labelAtivo);
-                            const popKey = `${index}:${integ.key}`;
-                            const isOpen = openPopover === popKey;
-                            const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
-                            const dicaEmOutra =
-                              !ativo && emOutra !== undefined
-                                ? `Na Equipe ${emOutra + 1} — clique para mover`
-                                : undefined;
-                            return (
-                              <IntegrantePickerChip
-                                key={integ.key}
-                                integ={integ}
-                                ativo={ativo}
-                                labelAtivo={labelAtivo}
-                                open={isOpen}
-                                onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
-                                onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
-                                onConfirmar={(qra) => confirmarQra(index, integ, qra)}
-                                desabilitado={false}
-                                motivoDesabilitado={dicaEmOutra}
-                              />
-                            );
-                          })}
-                        </div>
-                      </div>
-                      {selecionados.size > 0 && (
-                        <div className="rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-2 text-xs text-emerald-800 dark:text-emerald-200">
-                          <span className="font-medium">Nesta equipe:</span>{" "}
-                          {Array.from(selecionados).join(" · ")}
-                        </div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      <Input maxLength={DIST_EQUIPE_MAX} {...form.register(`distribuicao.${index}.equipe` as const)} />
-                      <p className="text-xs text-muted-foreground">
-                        Nenhum integrante disponível — preencha a Etapa 3 (Equipe) para
-                        selecionar aqui.
-                      </p>
-                    </>
-                  )}
-                  {rowErr?.equipe && (
-                    <p className="text-xs text-destructive">{rowErr.equipe.message}</p>
-                  )}
-                </div>
-
-
-                <div className="space-y-1.5 sm:col-span-2">
-                  <Label>Local de Emprego</Label>
+                <div className="space-y-1.5">
+                  <Label className="text-xs">Local de Emprego (CPP)</Label>
                   {!tipoServicoSelecionado && (
                     <p className="text-xs text-muted-foreground">
-                      Selecione o tipo de serviço na Etapa 1 para ver as opções de CPP.
+                      Selecione o tipo de serviço na Etapa 1.
                     </p>
                   )}
                   <Select
@@ -1019,34 +1037,26 @@ export function DistribuicaoStep({
                         setOutroLocalIdx((p) => ({ ...p, [index]: true }));
                         if (!localEhOutro) {
                           form.setValue(`distribuicao.${index}.local` as const, "", {
-                            shouldDirty: true,
-                            shouldValidate: true,
+                            shouldDirty: true, shouldValidate: true,
                           });
                         }
                       } else {
                         setOutroLocalIdx((p) => ({ ...p, [index]: false }));
                         form.setValue(`distribuicao.${index}.local` as const, v, {
-                          shouldDirty: true,
-                          shouldValidate: true,
+                          shouldDirty: true, shouldValidate: true,
                         });
                       }
                     }}
                   >
-                    <SelectTrigger>
-                      <SelectValue placeholder="Selecione o local" />
-                    </SelectTrigger>
+                    <SelectTrigger><SelectValue placeholder="Selecione o local" /></SelectTrigger>
                     <SelectContent>
-                      {opcoes.map((l) => (
-                        <SelectItem key={l} value={l}>
-                          {l}
-                        </SelectItem>
-                      ))}
+                      {opcoes.map((l) => (<SelectItem key={l} value={l}>{l}</SelectItem>))}
                       <SelectItem value="__OUTRO__">Outro (digitar)</SelectItem>
                     </SelectContent>
                   </Select>
                   {outroModo && (
                     <Input
-                      placeholder="Digite o local (ex.: CPP-11, Base X, etc.)"
+                      placeholder="Digite o local"
                       autoFocus
                       maxLength={DIST_LOCAL_MAX}
                       value={localAtual}
@@ -1059,190 +1069,252 @@ export function DistribuicaoStep({
                       }
                     />
                   )}
-
                   {rowErr?.local && (
                     <p className="text-xs text-destructive">{rowErr.local.message}</p>
                   )}
                 </div>
               </div>
+
+              {/* POLICIAIS DA EQUIPE */}
+              <div className="space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <Label className="text-xs">Policiais nesta equipe</Label>
+                  <span className="text-[11px] text-muted-foreground">
+                    {nestaEquipe.length === 0 ? "Nenhum ainda" : `${nestaEquipe.length} atribuído${nestaEquipe.length === 1 ? "" : "s"}`}
+                  </span>
+                </div>
+
+                {nestaEquipe.length > 0 ? (
+                  <ul className="space-y-1.5">
+                    {nestaEquipe.map((o) => (
+                      <li
+                        key={o.key}
+                        className="flex items-center gap-2 rounded-md border border-emerald-500/30 bg-emerald-500/5 px-2.5 py-2"
+                      >
+                        <Check className="h-4 w-4 text-emerald-600 shrink-0" />
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-medium truncate">
+                            {o.posto} <span className="font-bold">{o.qra}</span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground truncate">
+                            RE {o.re} · {o.nome}
+                          </div>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => removerIntegrante(index, o.key)}
+                          className="shrink-0 rounded-md p-1.5 text-muted-foreground hover:bg-destructive/10 hover:text-destructive"
+                          title="Remover desta equipe"
+                          aria-label="Remover desta equipe"
+                        >
+                          <X className="h-4 w-4" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="rounded-md border border-dashed bg-muted/20 px-3 py-4 text-center text-xs text-muted-foreground">
+                    Nenhum policial atribuído. Toque em <span className="font-medium">Adicionar policial</span> abaixo.
+                  </div>
+                )}
+
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={() => setSheetAberto(index)}
+                  disabled={opcoesIntegrantes.length === 0}
+                  className="w-full h-11"
+                >
+                  <UserPlus className="h-4 w-4 mr-2" />
+                  Adicionar policial
+                </Button>
+
+                {opcoesIntegrantes.length === 0 && (
+                  <p className="text-xs text-muted-foreground text-center">
+                    Preencha a Etapa 3 (Equipe) para escolher policiais aqui.
+                  </p>
+                )}
+
+                {rowErr?.equipe && (
+                  <p className="text-xs text-destructive">{rowErr.equipe.message}</p>
+                )}
+              </div>
             </div>
           );
         })}
       </div>
+
       <Button
         type="button"
         variant="outline"
         onClick={() => append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "" })}
-        className="w-full"
+        className="w-full h-11"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Equipe
       </Button>
+
       {typeof errors?.message === "string" && (
         <p className="text-xs text-destructive">{errors.message}</p>
       )}
+
+      {/* BOTTOM-SHEET SELETOR */}
+      <SeletorPolicialSheet
+        aberto={sheetAberto !== null}
+        onFechar={() => setSheetAberto(null)}
+        equipeIndex={sheetAberto ?? 0}
+        opcoes={opcoesIntegrantes}
+        atribuicaoPorKey={atribuicaoPorKey}
+        onSelecionar={(integ) => {
+          if (sheetAberto === null) return;
+          adicionarIntegrante(sheetAberto, integ);
+        }}
+        onIrParaEquipe={(i) => focarCard(i)}
+      />
     </div>
   );
 }
 
-type IntegOpcao = { key: string; posto: string; nome: string; re: string };
-
-function IntegrantePickerChip({
-  integ,
-  ativo,
-  labelAtivo,
-  open,
-  onOpenChange,
-  onRemover,
-  onConfirmar,
-  desabilitado = false,
-  motivoDesabilitado,
+function SeletorPolicialSheet({
+  aberto,
+  onFechar,
+  equipeIndex,
+  opcoes,
+  atribuicaoPorKey,
+  onSelecionar,
+  onIrParaEquipe,
 }: {
-  integ: IntegOpcao;
-  ativo: boolean;
-  labelAtivo?: string;
-  open: boolean;
-  onOpenChange: (open: boolean) => void;
-  onRemover: () => void;
-  onConfirmar: (qra: string) => void;
-  desabilitado?: boolean;
-  motivoDesabilitado?: string;
+  aberto: boolean;
+  onFechar: () => void;
+  equipeIndex: number;
+  opcoes: IntegOpcao[];
+  atribuicaoPorKey: Map<string, number>;
+  onSelecionar: (integ: IntegOpcao) => void;
+  onIrParaEquipe: (i: number) => void;
 }) {
-  const palavras = useMemo(() => palavrasNome(integ.nome), [integ.nome]);
-  const defaultQra = useMemo(() => {
-    if (labelAtivo) {
-      // extrai a última palavra do rótulo "POSTO QRA"
-      const tail = labelAtivo.trim().split(/\s+/).pop() ?? "";
-      if (tail && palavras.some((p) => p.toUpperCase() === tail.toUpperCase())) return tail;
-    }
-    return ultimaPalavraSignificativa(integ.nome);
-  }, [labelAtivo, integ.nome, palavras]);
+  const [busca, setBusca] = useState("");
 
-  const [escolhida, setEscolhida] = useState<string>(defaultQra);
   useEffect(() => {
-    if (open) setEscolhida(defaultQra);
-  }, [open, defaultQra]);
+    if (!aberto) setBusca("");
+  }, [aberto]);
 
-  const rotuloExibido = ativo && labelAtivo
-    ? labelAtivo
-    : formatLabel(integ.posto, integ.nome);
+  const buscaNorm = busca.trim().toLowerCase();
+  const filtrados = useMemo(() => {
+    if (!buscaNorm) return opcoes;
+    return opcoes.filter((o) => {
+      return (
+        o.posto.toLowerCase().includes(buscaNorm) ||
+        o.nome.toLowerCase().includes(buscaNorm) ||
+        o.re.toLowerCase().includes(buscaNorm) ||
+        o.qra.toLowerCase().includes(buscaNorm)
+      );
+    });
+  }, [opcoes, buscaNorm]);
 
   return (
-    <div className="inline-flex items-stretch">
-      <button
-        type="button"
-        disabled={desabilitado}
-        onClick={() => {
-          if (desabilitado) return;
-          if (ativo) onRemover();
-          else onOpenChange(true);
-        }}
-        aria-pressed={ativo}
-        className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition ${
-          desabilitado
-            ? "border-dashed border-muted-foreground/40 bg-muted/40 text-muted-foreground cursor-not-allowed opacity-70"
-            : ativo
-              ? "border-emerald-500 bg-emerald-500/15 text-emerald-700 shadow-sm shadow-emerald-500/20 ring-1 ring-emerald-500/30 dark:text-emerald-300"
-              : "bg-background hover:bg-primary/5 hover:border-primary/40"
-        } ${ativo ? "rounded-r-none border-r-0" : ""}`}
-        title={
-          desabilitado
-            ? motivoDesabilitado ?? "Já está em outra equipe"
-            : ativo
-              ? "Remover da equipe"
-              : "Adicionar à equipe"
-        }
+    <Sheet open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
+      <SheetContent
+        side="bottom"
+        className="h-[85vh] p-0 flex flex-col gap-0 rounded-t-2xl"
       >
-        {desabilitado ? (
-          <UserX className="h-3.5 w-3.5" />
-        ) : ativo ? (
-          <Check className="h-3.5 w-3.5" />
-        ) : (
-          <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
-        )}
-        <span>{rotuloExibido}</span>
-        {desabilitado && motivoDesabilitado && (
-          <span className="ml-1 rounded bg-muted-foreground/10 px-1 py-0.5 text-[10px] uppercase tracking-wide">
-            {motivoDesabilitado}
-          </span>
-        )}
-      </button>
-      <Popover open={open} onOpenChange={onOpenChange}>
-        <PopoverTrigger asChild>
-          {ativo ? (
-            <button
-              type="button"
-              className="inline-flex items-center rounded-r-full border border-emerald-500 bg-emerald-500/15 px-2 text-emerald-700 ring-1 ring-emerald-500/30 hover:bg-emerald-500/25 dark:text-emerald-300"
-              title="Editar QRA"
-              onClick={(e) => {
-                e.stopPropagation();
-                onOpenChange(true);
-              }}
-            >
-              <Pencil className="h-3 w-3" />
-            </button>
-          ) : (
-            <span className="sr-only" />
-          )}
-        </PopoverTrigger>
-        <PopoverContent align="start" className="w-72 p-3 space-y-3">
-          <div>
-            <p className="text-xs text-muted-foreground">Selecione o QRA</p>
-            <p className="text-sm font-medium truncate" title={integ.nome}>
-              {integ.posto} {integ.nome}
-            </p>
+        <SheetHeader className="px-4 pt-4 pb-3 border-b">
+          <SheetTitle className="text-base">
+            Equipe {equipeIndex + 1} · Adicionar policial
+          </SheetTitle>
+          <SheetDescription className="text-xs">
+            Toque em um policial para atribuí-lo a esta equipe. Se ele já estiver em
+            outra, será movido automaticamente.
+          </SheetDescription>
+          <div className="relative mt-2">
+            <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
+            <Input
+              placeholder="Buscar por posto, nome, RE ou QRA..."
+              value={busca}
+              onChange={(e) => setBusca(e.target.value)}
+              className="pl-9 h-10"
+              autoFocus={false}
+            />
           </div>
-          {palavras.length === 0 ? (
-            <p className="text-xs text-destructive">Nome vazio — preencha na Etapa 3.</p>
+        </SheetHeader>
+
+        <div className="flex-1 overflow-y-auto px-2 py-2">
+          {filtrados.length === 0 ? (
+            <div className="p-6 text-center text-sm text-muted-foreground">
+              Nenhum policial encontrado.
+            </div>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
-              {palavras.map((p, i) => {
-                const isConectivo = CONECTIVOS_QRA.has(p.toUpperCase());
-                const selecionado = escolhida.toUpperCase() === p.toUpperCase();
+            <ul className="space-y-1.5">
+              {filtrados.map((o) => {
+                const emLinha = atribuicaoPorKey.get(o.key);
+                const nesta = emLinha === equipeIndex;
+                const emOutra = emLinha !== undefined && emLinha !== equipeIndex;
+                const semQra = !o.qra;
+                const desabilitado = semQra || nesta;
+
                 return (
-                  <button
-                    key={`${p}-${i}`}
-                    type="button"
-                    onClick={() => setEscolhida(p)}
-                    className={`rounded-md border px-2 py-1 text-xs transition ${
-                      selecionado
-                        ? "border-primary bg-primary text-primary-foreground"
-                        : isConectivo
-                          ? "border-dashed text-muted-foreground hover:border-primary/40"
-                          : "hover:border-primary/40 hover:bg-primary/5"
-                    }`}
-                  >
-                    {p}
-                  </button>
+                  <li key={o.key}>
+                    <button
+                      type="button"
+                      disabled={desabilitado}
+                      onClick={() => {
+                        onSelecionar(o);
+                        onFechar();
+                      }}
+                      className={`w-full text-left rounded-lg border px-3 py-2.5 transition ${
+                        nesta
+                          ? "border-emerald-500/40 bg-emerald-500/10 cursor-default"
+                          : semQra
+                            ? "border-amber-500/40 bg-amber-500/5 opacity-70 cursor-not-allowed"
+                            : emOutra
+                              ? "hover:border-primary hover:bg-primary/5 border-primary/30 bg-primary/5"
+                              : "hover:border-primary hover:bg-primary/5"
+                      }`}
+                    >
+                      <div className="flex items-center gap-2">
+                        <div className="min-w-0 flex-1">
+                          <div className="text-sm font-semibold truncate">
+                            {o.posto} <span className="font-bold">{o.qra || "—"}</span>
+                          </div>
+                          <div className="text-[11px] text-muted-foreground truncate">
+                            RE {o.re} · {o.nome}
+                          </div>
+                        </div>
+                        {nesta && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300 shrink-0">
+                            <Check className="h-3 w-3" /> Nesta equipe
+                          </span>
+                        )}
+                        {emOutra && (
+                          <span
+                            className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary shrink-0"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              e.preventDefault();
+                              onFechar();
+                              setTimeout(() => onIrParaEquipe(emLinha!), 250);
+                            }}
+                          >
+                            Equipe {emLinha! + 1} · mover
+                          </span>
+                        )}
+                        {semQra && !nesta && (
+                          <span className="inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300 shrink-0">
+                            <AlertTriangle className="h-3 w-3" /> Sem QRA
+                          </span>
+                        )}
+                      </div>
+                    </button>
+                  </li>
                 );
               })}
-            </div>
+            </ul>
           )}
-          <div className="rounded-md border bg-muted/40 px-2 py-1.5 text-xs">
-            Ficará como:{" "}
-            <span className="font-semibold">
-              {formatLabel(integ.posto, escolhida)}
-            </span>
-          </div>
-          <div className="flex justify-end gap-2">
-            <Button
-              type="button"
-              variant="ghost"
-              size="sm"
-              onClick={() => onOpenChange(false)}
-            >
-              Cancelar
-            </Button>
-            <Button
-              type="button"
-              size="sm"
-              disabled={!escolhida.trim()}
-              onClick={() => onConfirmar(escolhida.trim())}
-            >
-              {ativo ? "Salvar QRA" : "Adicionar"}
-            </Button>
-          </div>
-        </PopoverContent>
-      </Popover>
-    </div>
+        </div>
+
+        <div className="border-t px-4 py-3 flex justify-end">
+          <Button type="button" variant="outline" onClick={onFechar}>Fechar</Button>
+        </div>
+      </SheetContent>
+    </Sheet>
   );
 }
+

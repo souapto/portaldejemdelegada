@@ -41,6 +41,7 @@ export const integranteSchema = z
     posto_graduacao: z.string().trim().min(1, "Obrigatório").max(50),
     re: z.string().trim().min(1, "Obrigatório").max(20),
     nome: z.string().trim().min(1, "Obrigatório").max(120),
+    qra: z.string().trim().max(20, "Máximo 20 caracteres").optional().default(""),
     // Telefone e assinatura só são exigidos quando o integrante está PRESENTE.
     telefone: z.string().trim().max(30, "Telefone muito longo"),
     assinatura_png: z.string().max(200_000),
@@ -49,6 +50,13 @@ export const integranteSchema = z
   })
   .superRefine((v, ctx) => {
     if (v.ausente) return;
+    if (!v.qra || v.qra.trim().length === 0) {
+      ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["qra"],
+        message: "Informe o QRA (nome de guerra) deste integrante",
+      });
+    }
     if (v.telefone.replace(/\D/g, "").length < 10) {
       ctx.addIssue({
         code: z.ZodIssueCode.custom,
@@ -408,7 +416,7 @@ export const defaultRelatorio: RelatorioFormData = {
   pracas: 0,
   viaturas_4_rodas: 0,
   viaturas_2_rodas: 0,
-  equipe: [{ posto_graduacao: "", re: "", nome: "", telefone: "", assinatura_png: "", encarregado: false, ausente: false }],
+  equipe: [{ posto_graduacao: "", re: "", nome: "", qra: "", telefone: "", assinatura_png: "", encarregado: false, ausente: false }],
   historico: "",
   processo_sei: "",
   observacoes: "",
