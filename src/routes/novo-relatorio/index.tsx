@@ -654,12 +654,46 @@ function NovoRelatorio() {
   useEffect(() => {
     if (!encarregadoAtual) return;
     form.setValue("chefe_escala_nome", encarregadoAtual.nome, { shouldValidate: false });
+    form.clearErrors("chefe_escala_nome");
     form.setValue("chefe_escala_posto", encarregadoAtual.posto_graduacao, { shouldValidate: false });
+    form.clearErrors("chefe_escala_posto");
     if (encarregadoAtual.assinatura_png && encarregadoAtual.assinatura_png.length > 50) {
       form.setValue("chefe_escala_assinatura", encarregadoAtual.assinatura_png, { shouldValidate: false });
+      form.clearErrors("chefe_escala_assinatura");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [encarregadoAtual?.nome, encarregadoAtual?.posto_graduacao, encarregadoAtual?.assinatura_png]);
+
+  function obterValoresComChefeSincronizado(): RelatorioFormData {
+    const values = form.getValues();
+    const encarregado = (values.equipe ?? []).find((m) => m?.encarregado && !m?.ausente);
+    if (!encarregado) return values;
+
+    const sincronizado: RelatorioFormData = {
+      ...values,
+      chefe_escala_posto: encarregado.posto_graduacao || values.chefe_escala_posto,
+      chefe_escala_nome: encarregado.nome || values.chefe_escala_nome,
+      chefe_escala_assinatura:
+        (encarregado.assinatura_png ?? "").length > 50
+          ? encarregado.assinatura_png
+          : values.chefe_escala_assinatura,
+    };
+
+    if (sincronizado.chefe_escala_posto !== values.chefe_escala_posto) {
+      form.setValue("chefe_escala_posto", sincronizado.chefe_escala_posto, { shouldValidate: false });
+      form.clearErrors("chefe_escala_posto");
+    }
+    if (sincronizado.chefe_escala_nome !== values.chefe_escala_nome) {
+      form.setValue("chefe_escala_nome", sincronizado.chefe_escala_nome, { shouldValidate: false });
+      form.clearErrors("chefe_escala_nome");
+    }
+    if (sincronizado.chefe_escala_assinatura !== values.chefe_escala_assinatura) {
+      form.setValue("chefe_escala_assinatura", sincronizado.chefe_escala_assinatura, { shouldValidate: false });
+      form.clearErrors("chefe_escala_assinatura");
+    }
+
+    return sincronizado;
+  }
 
 
   async function goNext() {
@@ -695,7 +729,7 @@ function NovoRelatorio() {
   }
 
   async function handlePreview() {
-    const parsed = relatorioSchema.safeParse(form.getValues());
+    const parsed = relatorioSchema.safeParse(obterValoresComChefeSincronizado());
     if (!parsed.success) {
       reportarErros(parsed.error.issues);
       return;
@@ -756,7 +790,7 @@ function NovoRelatorio() {
   }
 
   async function onSubmit() {
-    const parsed = relatorioSchema.safeParse(form.getValues());
+    const parsed = relatorioSchema.safeParse(obterValoresComChefeSincronizado());
     if (!parsed.success) {
       reportarErros(parsed.error.issues);
       return;
