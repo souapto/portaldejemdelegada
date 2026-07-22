@@ -150,13 +150,28 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
+  // Mapa: codigo -> id da versão mais recente. Como a lista vem ordenada
+  // por enviado_em DESC, o primeiro id encontrado para cada código é o atual.
+  const latestIdByCodigo = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of escalas) {
+      if (!m.has(e.codigo)) m.set(e.codigo, e.id);
+    }
+    return m;
+  }, [escalas]);
+
   const escalasFiltradas = useMemo(() => {
     return escalas.filter((e) => {
       if (filtro !== "TODOS" && e.tipo !== filtro) return false;
       if (grupoFiltro !== "TODOS" && e.grupo_id !== grupoFiltro) return false;
+      const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
+      if (visao === "atuais" && !isLatest) return false;
+      if (visao === "anteriores" && isLatest) return false;
       return true;
     });
-  }, [escalas, filtro, grupoFiltro]);
+  }, [escalas, filtro, grupoFiltro, visao, latestIdByCodigo]);
+  const totAtuais = latestIdByCodigo.size;
+  const totAnteriores = escalas.length - totAtuais;
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
