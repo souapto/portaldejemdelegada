@@ -118,19 +118,28 @@ export function EquipeStep({
       });
     });
     if (checked) {
-      const m = lista[index];
-      if (m?.posto_graduacao) {
-        form.setValue("chefe_escala_posto", m.posto_graduacao, { shouldValidate: false });
-      }
-      if (m?.nome) {
-        form.setValue("chefe_escala_nome", m.nome, { shouldValidate: false });
-      }
-      if (m?.assinatura_png && m.assinatura_png.length > 50) {
-        form.setValue("chefe_escala_assinatura", m.assinatura_png, { shouldValidate: false });
-      }
+      sincronizarChefeSeEncarregado(index, { encarregado: true });
     }
     const fid = fields[index]?.id;
     if (checked && fid) openExpanded(fid);
+  }
+
+  function sincronizarChefeSeEncarregado(index: number, patch: Partial<RelatorioFormData["equipe"][number]> = {}) {
+    const atual = form.getValues(`equipe.${index}` as const);
+    const m = { ...atual, ...patch };
+    if (!m?.encarregado || m.ausente) return;
+    if (m.posto_graduacao) {
+      form.setValue("chefe_escala_posto", m.posto_graduacao, { shouldDirty: true, shouldValidate: false });
+      form.clearErrors("chefe_escala_posto");
+    }
+    if (m.nome) {
+      form.setValue("chefe_escala_nome", m.nome, { shouldDirty: true, shouldValidate: false });
+      form.clearErrors("chefe_escala_nome");
+    }
+    if (m.assinatura_png && m.assinatura_png.length > 50) {
+      form.setValue("chefe_escala_assinatura", m.assinatura_png, { shouldDirty: true, shouldValidate: false });
+      form.clearErrors("chefe_escala_assinatura");
+    }
   }
 
   function alternarAusente(index: number) {
@@ -391,12 +400,13 @@ export function EquipeStep({
                       label="Assinatura do integrante *"
                       helperText="Obrigatória — peça ao integrante para assinar aqui"
                       value={currentSig}
-                      onChange={(v) =>
+                      onChange={(v) => {
                         form.setValue(`equipe.${index}.assinatura_png` as const, v, {
                           shouldDirty: true,
                           shouldValidate: true,
-                        })
-                      }
+                        });
+                        sincronizarChefeSeEncarregado(index, { assinatura_png: v });
+                      }}
                     />
                     {(rowErr as any)?.assinatura_png && (
                       <p className="text-xs text-destructive mt-1">{(rowErr as any).assinatura_png.message}</p>
@@ -433,12 +443,13 @@ export function EquipeStep({
                         return (
                           <Select
                             value={current}
-                            onValueChange={(v) =>
+                            onValueChange={(v) => {
                               form.setValue(`equipe.${index}.posto_graduacao` as const, v, {
                                 shouldDirty: true,
                                 shouldValidate: true,
-                              })
-                            }
+                              });
+                              sincronizarChefeSeEncarregado(index, { posto_graduacao: v });
+                            }}
                           >
                             <SelectTrigger>
                               <SelectValue placeholder="Selecione a graduação" />
@@ -468,7 +479,17 @@ export function EquipeStep({
                     </div>
                     <div className="space-y-1.5 sm:col-span-2">
                       <Label>Nome Completo</Label>
-                      <Input {...form.register(`equipe.${index}.nome` as const)} />
+                      <Input
+                        {...form.register(`equipe.${index}.nome` as const)}
+                        onChange={(e) => {
+                          const nomeAtual = e.target.value;
+                          form.setValue(`equipe.${index}.nome` as const, nomeAtual, {
+                            shouldDirty: true,
+                            shouldValidate: true,
+                          });
+                          sincronizarChefeSeEncarregado(index, { nome: nomeAtual });
+                        }}
+                      />
                       {rowErr?.nome && (
                         <p className="text-xs text-destructive">{rowErr.nome.message}</p>
                       )}
@@ -526,12 +547,13 @@ export function EquipeStep({
                             : "Obrigatória — peça ao integrante para assinar aqui"
                         }
                         value={currentSig}
-                        onChange={(v) =>
+                        onChange={(v) => {
                           form.setValue(`equipe.${index}.assinatura_png` as const, v, {
                             shouldDirty: true,
                             shouldValidate: true,
-                          })
-                        }
+                          });
+                          sincronizarChefeSeEncarregado(index, { assinatura_png: v });
+                        }}
                       />
                       {!isAusente && rowErr?.assinatura_png && (
                         <p className="text-xs text-destructive mt-1">
