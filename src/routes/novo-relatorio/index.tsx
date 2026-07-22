@@ -737,25 +737,86 @@ function NovoRelatorio() {
 
     setSubmitting(true);
     const values = parsed.data;
-    try {
-      const { submitRelatorio } = await import("@/lib/relatorio.functions");
-      const { codigo, enviado_em: enviadoEm, protocolo } = await submitRelatorio({
-        data: { relatorio: values },
-      });
-      localStorage.removeItem(STORAGE_KEY);
-      localStorage.removeItem(`${STORAGE_KEY}:progress`);
-      descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
-      navigate({
-        to: "/novo-relatorio/sucesso",
-        search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
-      });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : "Erro desconhecido";
-      toast.error(msg);
-    } finally {
-      setSubmitting(false);
+    const { submitRelatorio } = await import("@/lib/relatorio.functions");
+
+    // Erros que NÃO devem ser retentados (falhas de regra de negócio/validação).
+    const naoRetentar = (msg: string) => {
+      const m = msg.toLowerCase();
+      return (
+        m.includes("já enviad") ||
+        m.includes("ja enviad") ||
+        m.includes("duplicad") ||
+        m.includes("posse") ||
+        m.includes("não autorizado") ||
+        m.includes("nao autorizado") ||
+        m.includes("unauthorized") ||
+        m.includes("forbidden") ||
+        m.includes("inválid") ||
+        m.includes("invalid")
+      );
+    };
+
+    // Backoff: 0s (imediato), 2s, 5s, 10s, 20s → até 5 tentativas.
+    const delays = [0, 2000, 5000, 10000, 20000];
+    const toastId = "envio-relatorio";
+    let ultimoErro: unknown = null;
+
+    for (let tentativa = 0; tentativa < delays.length; tentativa++) {
+      if (delays[tentativa] > 0) {
+        toast.loading(
+          `Falha de rede. Nova tentativa em ${Math.round(delays[tentativa] / 1000)}s… (tentativa ${tentativa + 1} de ${delays.length})`,
+          { id: toastId },
+        );
+        await new Promise((r) => setTimeout(r, delays[tentativa]));
+      }
+      toast.loading(
+        tentativa === 0
+          ? "Enviando relatório…"
+          : `Reenviando… (tentativa ${tentativa + 1} de ${delays.length})`,
+        { id: toastId },
+      );
+      try {
+        const { codigo, enviado_em: enviadoEm, protocolo } = await submitRelatorio({
+          data: { relatorio: values },
+        });
+        toast.success("Relatório enviado com sucesso.", { id: toastId });
+        localStorage.removeItem(STORAGE_KEY);
+        localStorage.removeItem(`${STORAGE_KEY}:progress`);
+        descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
+        setSubmitting(false);
+        navigate({
+          to: "/novo-relatorio/sucesso",
+          search: { codigo, enviado_em: enviadoEm, protocolo: protocolo ?? undefined },
+        });
+        return;
+      } catch (err) {
+        ultimoErro = err;
+        const msg = err instanceof Error ? err.message : String(err);
+        if (naoRetentar(msg)) {
+          toast.error(msg, { id: toastId });
+          setSubmitting(false);
+          return;
+        }
+        // Se está offline, espera voltar a conexão antes do próximo ciclo.
+        if (typeof navigator !== "undefined" && navigator.onLine === false) {
+          toast.loading("Sem conexão. Aguardando internet voltar para reenviar…", { id: toastId });
+          await new Promise<void>((resolve) => {
+            const on = () => { window.removeEventListener("online", on); resolve(); };
+            window.addEventListener("online", on);
+          });
+        }
+        // segue para próxima tentativa
+      }
     }
+
+    const msgFinal = ultimoErro instanceof Error ? ultimoErro.message : "Erro desconhecido";
+    toast.error(
+      `Não foi possível enviar após várias tentativas. Seus dados estão salvos — tente novamente em instantes. Detalhe: ${msgFinal}`,
+      { id: toastId, duration: 10000 },
+    );
+    setSubmitting(false);
   }
+
 
   return (
     <div className="min-h-screen bg-muted/30">
