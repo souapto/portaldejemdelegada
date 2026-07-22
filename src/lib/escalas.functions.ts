@@ -14,9 +14,15 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 export function parseCodigoDoNomeArquivo(nome: string): string | null {
   // remove extensão
   const base = nome.replace(/\.(pdf|PDF)$/, "");
-  const m = base.match(/^[^_]+_(\d+)_/);
-  return m ? m[1] : null;
+  // Aceita separadores _, -, espaço e outras variações; procura pelo primeiro
+  // bloco de 6-8 dígitos (ID da escala) precedido por qualquer coisa.
+  const m1 = base.match(/^[^_\-\s]*[_\-\s]+(\d{6,8})(?:[_\-\s]|$)/);
+  if (m1) return m1[1];
+  // Fallback: primeiro número de 6-8 dígitos no nome.
+  const m2 = base.match(/(?<![\d])(\d{6,8})(?![\d])/);
+  return m2 ? m2[1] : null;
 }
+
 
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
