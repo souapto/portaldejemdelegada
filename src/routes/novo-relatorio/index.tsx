@@ -582,6 +582,7 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
+    salvarHistorico(re, v);
     form.setValue("numero_escala", v, { shouldValidate: false });
     const seguir = await reivindicarPosse(v, re);
     if (!seguir) return;
