@@ -408,25 +408,28 @@ export function EquipeStep({
               {!isAusente && (
                 <label
                   htmlFor={`encarregado-top-${index}`}
-                  className={`flex items-center gap-2 rounded-md border p-2 transition cursor-pointer ${
-                    isEncarregado ? "border-primary bg-primary/5" : "hover:bg-muted/50"
+                  className={`flex items-center gap-2 rounded-md border p-2.5 transition cursor-pointer text-sm ${
+                    isEncarregado
+                      ? "border-primary bg-primary text-primary-foreground shadow-sm"
+                      : "border-border bg-card text-foreground hover:bg-muted/60"
                   }`}
                 >
                   <Checkbox
                     id={`encarregado-top-${index}`}
                     checked={isEncarregado}
                     onCheckedChange={(v) => marcarEncarregado(index, v === true)}
+                    className="border-primary-foreground data-[state=checked]:bg-primary-foreground data-[state=checked]:text-primary"
                   />
-                  <span className="text-sm">
-                    Marcar como <span className="font-medium">Encarregado / Chefe de Escala</span>
+                  <span className="font-medium">
+                    Marcar como Encarregado / Chefe de Escala
                   </span>
                 </label>
               )}
 
               {/* QRA (nome de guerra) — sempre visível quando presente. Necessário para a Etapa 6. */}
               {!isAusente && (
-                <div className={`space-y-1.5 rounded-md border p-2.5 ${qraFaltando ? "border-amber-500/60 bg-amber-500/5" : "bg-muted/30"}`}>
-                  <Label htmlFor={`qra-${index}`} className="text-xs flex items-center gap-1">
+                <div className={`space-y-2 rounded-md border p-2.5 ${qraFaltando ? "border-amber-500/60 bg-amber-500/5" : "bg-card"}`}>
+                  <Label className="text-xs flex items-center gap-1">
                     QRA (nome de guerra) <span className="text-destructive">*</span>
                     {qraFaltando && (
                       <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
@@ -440,56 +443,36 @@ export function EquipeStep({
                       .map((t) => t.trim())
                       .filter((t) => t.length > 0 && !CONECTIVOS_QRA.has(t.toUpperCase()));
                     const qraUpper = (qra || "").toUpperCase();
-                    const naListaTokens = tokens.some((t) => t.toUpperCase() === qraUpper);
-                    return (
-                      <>
-                        {tokens.length > 0 ? (
-                          <div className="flex flex-wrap gap-1.5">
-                            {tokens.map((t, ti) => {
-                              const ativo = t.toUpperCase() === qraUpper;
-                              return (
-                                <button
-                                  key={`${t}-${ti}`}
-                                  type="button"
-                                  onClick={() =>
-                                    form.setValue(
-                                      `equipe.${index}.qra` as const,
-                                      t.toUpperCase(),
-                                      { shouldDirty: true, shouldValidate: true },
-                                    )
-                                  }
-                                  className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
-                                    ativo
-                                      ? "border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
-                                      : "bg-background hover:bg-primary/5 hover:border-primary/40 active:scale-[0.98]"
-                                  }`}
-                                >
-                                  {t.toUpperCase()}
-                                </button>
-                              );
-                            })}
-                          </div>
-                        ) : (
-                          <p className="text-[11px] text-muted-foreground">
-                            Preencha o nome completo acima para escolher o QRA.
-                          </p>
-                        )}
-                        <div className="pt-1">
-                          <Label htmlFor={`qra-${index}`} className="text-[11px] text-muted-foreground">
-                            Ou digite outro QRA (opcional)
-                          </Label>
-                          <Input
-                            id={`qra-${index}`}
-                            placeholder="ex.: SILVA"
-                            maxLength={20}
-                            value={!naListaTokens ? qra : ""}
-                            onChange={(e) => {
-                              const v = e.target.value.toUpperCase();
-                              form.setValue(`equipe.${index}.qra` as const, v, { shouldDirty: true, shouldValidate: true });
-                            }}
-                          />
-                        </div>
-                      </>
+                    return tokens.length > 0 ? (
+                      <div className="flex flex-wrap gap-1.5">
+                        {tokens.map((t, ti) => {
+                          const ativo = t.toUpperCase() === qraUpper;
+                          return (
+                            <button
+                              key={`${t}-${ti}`}
+                              type="button"
+                              onClick={() =>
+                                form.setValue(
+                                  `equipe.${index}.qra` as const,
+                                  t.toUpperCase(),
+                                  { shouldDirty: true, shouldValidate: true },
+                                )
+                              }
+                              className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
+                                ativo
+                                  ? "border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
+                                  : "bg-background hover:bg-primary/5 hover:border-primary/40 active:scale-[0.98]"
+                              }`}
+                            >
+                              {t.toUpperCase()}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    ) : (
+                      <p className="text-[11px] text-muted-foreground">
+                        Preencha o nome completo acima para escolher o QRA.
+                      </p>
                     );
                   })()}
                   <p className="text-[11px] text-muted-foreground">
