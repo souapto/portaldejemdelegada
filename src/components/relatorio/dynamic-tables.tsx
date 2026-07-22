@@ -718,6 +718,13 @@ export function DistribuicaoStep({
 
   return (
     <div className="space-y-4">
+      {sugestoesViatura.length > 0 && (
+        <datalist id={VIATURA_DATALIST_ID}>
+          {sugestoesViatura.map((v) => (
+            <option key={v} value={v} />
+          ))}
+        </datalist>
+      )}
       <div className="space-y-3">
         {fields.map((field, index) => {
           const rowErr = errors?.[index];
