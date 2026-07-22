@@ -143,12 +143,30 @@ function AdminEscalasPage() {
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
   }
 
+  const [viewer, setViewer] = useState<{ url: string; nome: string } | null>(null);
+  const [viewerLoading, setViewerLoading] = useState(false);
+
   async function baixar(path: string, nome: string) {
     const { data, error } = await supabase.storage
       .from("escalas")
       .createSignedUrl(path, 120, { download: nome });
     if (error) return toast.error(error.message);
     window.open(data.signedUrl, "_blank");
+  }
+
+  async function visualizar(path: string, nome: string) {
+    setViewerLoading(true);
+    try {
+      const { data, error } = await supabase.storage
+        .from("escalas")
+        .createSignedUrl(path, 300);
+      if (error) throw error;
+      setViewer({ url: data.signedUrl, nome });
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setViewerLoading(false);
+    }
   }
 
   const escalas = data?.escalas ?? [];
