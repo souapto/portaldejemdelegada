@@ -53,6 +53,7 @@ function AdminEscalasPage() {
   const [search, setSearch] = useState("");
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
+  const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
@@ -149,13 +150,28 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
+  // Mapa: codigo -> id da versão mais recente. Como a lista vem ordenada
+  // por enviado_em DESC, o primeiro id encontrado para cada código é o atual.
+  const latestIdByCodigo = useMemo(() => {
+    const m = new Map<string, string>();
+    for (const e of escalas) {
+      if (!m.has(e.codigo)) m.set(e.codigo, e.id);
+    }
+    return m;
+  }, [escalas]);
+
   const escalasFiltradas = useMemo(() => {
     return escalas.filter((e) => {
       if (filtro !== "TODOS" && e.tipo !== filtro) return false;
       if (grupoFiltro !== "TODOS" && e.grupo_id !== grupoFiltro) return false;
+      const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
+      if (visao === "atuais" && !isLatest) return false;
+      if (visao === "anteriores" && isLatest) return false;
       return true;
     });
-  }, [escalas, filtro, grupoFiltro]);
+  }, [escalas, filtro, grupoFiltro, visao, latestIdByCodigo]);
+  const totAtuais = latestIdByCodigo.size;
+  const totAnteriores = escalas.length - totAtuais;
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
 
@@ -327,10 +343,17 @@ function AdminEscalasPage() {
             <CardHeader>
               <CardTitle>Escalas disponíveis</CardTitle>
               <CardDescription>
-                Total: {data?.total ?? 0} • DEJEM: {totDejem} • DELEGADA: {totDelegada}
+                Atuais: {totAtuais} • Anteriores: {totAnteriores} • DEJEM: {totDejem} • DELEGADA: {totDelegada}.
+                O sistema sempre entrega a versão mais recente ao policial — as versões antigas ficam arquivadas na aba "Anteriores".
               </CardDescription>
             </CardHeader>
             <CardContent>
+              <Tabs value={visao} onValueChange={(v) => setVisao(v as typeof visao)} className="mb-3">
+                <TabsList>
+                  <TabsTrigger value="atuais">Atuais ({totAtuais})</TabsTrigger>
+                  <TabsTrigger value="anteriores">Anteriores ({totAnteriores})</TabsTrigger>
+                </TabsList>
+              </Tabs>
               <div className="mb-3 flex flex-col sm:flex-row items-stretch sm:items-center gap-2">
                 <div className="relative flex-1 max-w-md">
                   <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -379,9 +402,9 @@ function AdminEscalasPage() {
                     ) : escalasFiltradas.length === 0 ? (
                       <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
                     ) : (
-                      escalasFiltradas.map((e, idx, arr) => {
+                      escalasFiltradas.map((e) => {
                         const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
-                        const isLatest = arr.findIndex((x) => x.codigo === e.codigo) === idx;
+                        const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
                         return (
                         <TableRow key={e.id} className={isLatest ? "bg-green-500/5" : undefined}>
                           <TableCell className="font-mono">{e.codigo}</TableCell>
