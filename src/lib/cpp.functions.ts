@@ -199,3 +199,37 @@ export const obterCppPdfUrl = createServerFn({ method: "POST" })
     if (sErr) throw new Error(sErr.message);
     return { url: signed.signedUrl, nome: row.pdf_nome ?? "cpp.pdf" };
   });
+
+// Endpoints públicos usados no formulário do policial — sem exigir login.
+// Retornam apenas metadados seguros; PDFs vêm via URL assinada com expiração.
+export const listarCppsPublico = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ grupo: grupoEnum }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: rows, error } = await supabaseAdmin
+      .from("cpp_itens")
+      .select("id, nome, hora_inicio, hora_fim, tamanho_bytes")
+      .eq("grupo", data.grupo)
+      .order("hora_inicio", { ascending: true })
+      .order("nome", { ascending: true });
+    if (error) throw new Error(error.message);
+    return { itens: rows ?? [] };
+  });
+
+export const obterCppPdfUrlPublico = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row, error } = await supabaseAdmin
+      .from("cpp_itens")
+      .select("pdf_path, pdf_nome")
+      .eq("id", data.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!row) throw new Error("Item não encontrado");
+    const { data: signed, error: sErr } = await supabaseAdmin.storage
+      .from("cpp_pdfs")
+      .createSignedUrl(row.pdf_path, 600);
+    if (sErr) throw new Error(sErr.message);
+    return { url: signed.signedUrl, nome: row.pdf_nome ?? "cpp.pdf" };
+  });
