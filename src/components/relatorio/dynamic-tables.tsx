@@ -643,9 +643,11 @@ function parseEquipeSelection(value: string): Set<string> {
 export function DistribuicaoStep({
   form,
   integrantes = [],
+  defaultLocalEmprego,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
+  defaultLocalEmprego?: string;
 }) {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
