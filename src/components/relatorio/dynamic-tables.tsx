@@ -89,6 +89,33 @@ export function EquipeStep({
     }
   }, [pendingExpandNew, fields]);
 
+  // Auto-preenche a equipe com as sugestões da escala na primeira vez que elas chegam,
+  // desde que ainda não haja integrantes preenchidos (evita duplicação em rascunhos).
+  const autoPopuladoRef = useRef(false);
+  useEffect(() => {
+    if (autoPopuladoRef.current) return;
+    if (!sugestoes || sugestoes.length === 0) return;
+    const atual = form.getValues("equipe") ?? [];
+    const algumPreenchido = atual.some((m) => (m.re || "").trim() || (m.nome || "").trim());
+    if (algumPreenchido) {
+      autoPopuladoRef.current = true;
+      return;
+    }
+    autoPopuladoRef.current = true;
+    const novos = sugestoes.map((p) => ({
+      posto_graduacao: p.posto_graduacao,
+      re: p.re,
+      nome: p.nome,
+      qra: "",
+      telefone: "",
+      assinatura_png: "",
+      encarregado: false,
+      ausente: false,
+    }));
+    form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [sugestoes]);
+
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
       const first = equipe?.[0];
