@@ -697,6 +697,7 @@ function NovoRelatorio() {
 
 
   async function goNext() {
+    obterValoresComChefeSincronizado();
     if (step < STEP_SCHEMAS.length) {
       const fields = STEP_FIELDS[step];
       const ok = await form.trigger(fields as never);
