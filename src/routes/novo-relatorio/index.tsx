@@ -114,6 +114,73 @@ function TutorialBanner() {
   );
 }
 
+function normalizeRe(re: string): string {
+  return re.replace(/[^0-9A-Za-z]/g, "").toUpperCase();
+}
+
+function ResponsavelBanner({
+  re,
+  sugestoes,
+  posseAviso,
+  onDismissAviso,
+}: {
+  re: string;
+  sugestoes: SugestaoPolicial[];
+  posseAviso: string | null;
+  onDismissAviso: () => void;
+}) {
+  const reNorm = normalizeRe(re);
+  const match = reNorm
+    ? sugestoes.find((s) => normalizeRe(s.re) === reNorm)
+    : null;
+  return (
+    <div className="mb-4 space-y-2">
+      {re ? (
+        <div
+          className={`rounded-lg border p-3 text-sm flex items-start gap-2 ${
+            match
+              ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-950 dark:text-emerald-100"
+              : "border-primary/20 bg-primary/5"
+          }`}
+        >
+          <ShieldCheck className="h-4 w-4 mt-0.5 shrink-0" />
+          <div className="flex-1 leading-snug">
+            {match ? (
+              <>
+                <span className="font-medium">
+                  Responsável identificado na escala:
+                </span>{" "}
+                {match.posto_graduacao} {match.nome} — RE {match.re}
+              </>
+            ) : (
+              <>
+                <span className="font-medium">Responsável:</span> RE {re.trim()}{" "}
+                <span className="text-muted-foreground">
+                  (não identificado entre os integrantes desta escala — o preenchimento continua permitido)
+                </span>
+              </>
+            )}
+          </div>
+        </div>
+      ) : null}
+      {posseAviso ? (
+        <div className="rounded-lg border border-amber-500/40 bg-amber-500/10 p-3 text-sm flex items-start gap-2">
+          <AlertTriangle className="h-4 w-4 mt-0.5 shrink-0 text-amber-600" />
+          <div className="flex-1 leading-snug">{posseAviso}</div>
+          <button
+            type="button"
+            onClick={onDismissAviso}
+            className="text-xs underline underline-offset-2 text-muted-foreground hover:text-foreground"
+          >
+            entendi
+          </button>
+        </div>
+      ) : null}
+    </div>
+  );
+}
+
+
 function loadDraft(): RelatorioFormData {
   if (typeof window === "undefined") return defaultRelatorio;
   try {
