@@ -409,6 +409,7 @@ export const defaultRelatorio: RelatorioFormData = {
   chefe_escala_posto: "",
   chefe_escala_nome: "",
   chefe_escala_assinatura: "",
+  sicoordop_indisponivel: false,
 };
 
 
