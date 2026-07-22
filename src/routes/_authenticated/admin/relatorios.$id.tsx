@@ -369,6 +369,7 @@ function RelatorioDetalhePage() {
           </Section>
 
           <IntegridadeColetaCard relatorio={relatorio as never} />
+          <IntegridadePdfCard relatorio={relatorio as never} />
         </div>
 
         <div className="space-y-4">
