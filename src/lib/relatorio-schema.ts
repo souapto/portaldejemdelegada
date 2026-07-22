@@ -132,8 +132,8 @@ export const step3Schema = z.object({
 // Se houver qualquer integrante marcado como AUSENTE, o Processo SEI é obrigatório.
 export const step4Schema = z
   .object({
-    historico: z.string().trim().max(10000, "Máximo 10.000 caracteres"),
-    processo_sei: z.string().trim().max(60).optional().default(""),
+    historico: z.string().trim().max(HISTORICO_MAX, `Máximo ${HISTORICO_MAX} caracteres`),
+    processo_sei: z.string().trim().max(PROCESSO_SEI_MAX, `Máximo ${PROCESSO_SEI_MAX} caracteres`).optional().default(""),
     equipe: z.array(integranteSchema).optional().default([]),
   })
   .superRefine((v, ctx) => {
@@ -149,7 +149,7 @@ export const step4Schema = z
   });
 
 export const step5Schema = z.object({
-  observacoes: z.string().trim().max(10000),
+  observacoes: z.string().trim().max(OBSERVACOES_MAX, `Máximo ${OBSERVACOES_MAX} caracteres`),
 });
 
 export const step6Schema = z
