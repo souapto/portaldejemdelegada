@@ -1,60 +1,113 @@
-import { useEffect, useState } from "react";
-import { ExternalLink, FileText } from "lucide-react";
+import { useEffect, useRef, useState } from "react";
+import { ExternalLink, Loader2 } from "lucide-react";
 
 /**
- * Pré-visualização de PDF.
- * - Desktop: iframe com o leitor nativo do navegador.
- * - Mobile: pula o iframe (o "Abrir" nativo do Chrome não navega dentro do
- *   iframe em vários Androids) e mostra um CTA grande que abre em nova aba.
+ * Pré-visualização de PDF inline (mesma tela).
+ * Usa pdfjs-dist (build legacy) para renderizar cada página em canvas,
+ * garantindo compatibilidade em Android/iOS onde o iframe nativo não abre.
+ * Se a renderização falhar, mostra fallback com "Abrir em nova aba".
  */
 export function PdfInlineViewer({ url }: { url: string | null }) {
-  const [isMobile, setIsMobile] = useState(false);
+  const containerRef = useRef<HTMLDivElement | null>(null);
+  const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
+  const [progress, setProgress] = useState<{ done: number; total: number }>({
+    done: 0,
+    total: 0,
+  });
 
   useEffect(() => {
-    if (typeof navigator === "undefined") return;
-    const ua = navigator.userAgent || "";
-    setIsMobile(/Android|iPhone|iPad|iPod|Mobile|Opera Mini|IEMobile/i.test(ua));
-  }, []);
+    if (!url) return;
+    let cancelled = false;
+    const container = containerRef.current;
+    if (!container) return;
+    container.innerHTML = "";
+    setStatus("loading");
+    setProgress({ done: 0, total: 0 });
+
+    (async () => {
+      try {
+        // @ts-expect-error - legacy build sem tipos
+        const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+        pdfjs.GlobalWorkerOptions.workerSrc = "";
+
+        const res = await fetch(url);
+        if (!res.ok) throw new Error("fetch failed");
+        const buf = await res.arrayBuffer();
+
+        const loadingTask = pdfjs.getDocument({
+          data: new Uint8Array(buf),
+          disableWorker: true,
+          isEvalSupported: false,
+          useSystemFonts: true,
+        });
+        const pdf = await loadingTask.promise;
+        if (cancelled) return;
+        setProgress({ done: 0, total: pdf.numPages });
+
+        const containerWidth = container.clientWidth || 320;
+        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        for (let i = 1; i <= pdf.numPages; i++) {
+          if (cancelled) return;
+          const page = await pdf.getPage(i);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const scale = (containerWidth / baseViewport.width) * dpr;
+          const viewport = page.getViewport({ scale });
+
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(viewport.width);
+          canvas.height = Math.floor(viewport.height);
+          canvas.style.width = "100%";
+          canvas.style.height = "auto";
+          canvas.style.display = "block";
+          canvas.style.marginBottom = "8px";
+          canvas.style.background = "#fff";
+          canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
+
+          const ctx = canvas.getContext("2d");
+          if (!ctx) throw new Error("canvas ctx null");
+          await page.render({ canvasContext: ctx, viewport }).promise;
+          if (cancelled) return;
+          container.appendChild(canvas);
+          setProgress({ done: i, total: pdf.numPages });
+        }
+        if (!cancelled) setStatus("ok");
+      } catch (err) {
+        console.error("[PdfInlineViewer]", err);
+        if (!cancelled) setStatus("error");
+      }
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, [url]);
 
   if (!url) return null;
-  const viewerUrl = `${url}#toolbar=1&navpanes=0&scrollbar=1&view=FitH`;
 
   return (
-    <div
-      className="flex h-full min-h-0 w-full flex-col overflow-y-auto overflow-x-hidden bg-card overscroll-contain"
-      style={{ WebkitOverflowScrolling: "touch" }}
-    >
-      {isMobile ? (
-        <div className="flex flex-1 items-center justify-center px-4 py-8">
-          <div className="flex w-full max-w-sm flex-col items-center gap-4 rounded-lg border bg-background p-6 text-center shadow-sm">
-            <div className="flex h-16 w-16 items-center justify-center rounded-full bg-primary/10">
-              <FileText className="h-8 w-8 text-primary" aria-hidden="true" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-base font-semibold">Pré-visualização do PDF</p>
-              <p className="text-sm text-muted-foreground">
-                Toque no botão abaixo para abrir o PDF completo (escala + relatório) em uma nova aba.
-              </p>
-            </div>
-            <a
-              href={url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex min-h-12 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 py-3 text-base font-semibold text-primary-foreground shadow-sm"
-            >
-              <ExternalLink className="h-5 w-5" />
-              Abrir PDF
-            </a>
+    <div className="flex h-full min-h-0 w-full flex-col bg-card">
+      <div
+        className="flex-1 overflow-auto overscroll-contain bg-muted/30 p-2"
+        style={{ WebkitOverflowScrolling: "touch" }}
+      >
+        {status === "loading" && (
+          <div className="flex flex-col items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
+            <Loader2 className="h-5 w-5 animate-spin" />
+            <span>
+              Carregando PDF{progress.total ? ` (${progress.done}/${progress.total})` : "..."}
+            </span>
           </div>
-        </div>
-      ) : (
-        <iframe
-          title="Pré-visualização do PDF final"
-          src={viewerUrl}
-          className="block w-full flex-1 border-0 bg-background"
-          style={{ minHeight: "68vh" }}
-        />
-      )}
+        )}
+        {status === "error" && (
+          <div className="flex flex-col items-center justify-center gap-3 py-8 px-4 text-center">
+            <p className="text-sm text-muted-foreground">
+              Não foi possível renderizar o PDF nesta tela. Use o botão abaixo para abri-lo.
+            </p>
+          </div>
+        )}
+        <div ref={containerRef} className="mx-auto w-full max-w-3xl" />
+      </div>
       <div className="shrink-0 border-t bg-card px-3 py-2">
         <p className="mb-2 text-center text-xs leading-snug text-muted-foreground">
           Se a pré-visualização não abrir, use o botão abaixo.
