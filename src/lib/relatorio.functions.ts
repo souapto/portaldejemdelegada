@@ -314,6 +314,9 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: values.chefe_escala_assinatura || null,
+      ausentes: values.equipe
+        .filter((m) => m.ausente)
+        .map((m) => ({ re: m.re, nome: m.nome })),
     });
     const arquivoNome = escalaInfo?.nomeArquivo ?? null;
 
