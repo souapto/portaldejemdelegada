@@ -536,6 +536,7 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
+    salvarHistorico(re, v);
     form.setValue("numero_escala", v, { shouldValidate: false });
 
     // 1. Reivindica posse (verifica se já foi enviada, cria/retoma/troca).
