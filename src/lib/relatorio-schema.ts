@@ -210,9 +210,9 @@ export const relatorioSchema = step1BaseSchema
     processo_sei: z.string().trim().max(PROCESSO_SEI_MAX).optional().default(""),
     observacoes: z.string().trim().max(OBSERVACOES_MAX),
     distribuicao: z.array(distribuicaoSchema).optional().default([]),
-    chefe_escala_posto: z.string().trim().min(1).max(50),
-    chefe_escala_nome: z.string().trim().min(1).max(120),
-    chefe_escala_assinatura: z.string().min(50),
+    chefe_escala_posto: z.string().trim().min(1, "Selecione o Chefe de Escala").max(50, "Máximo 50 caracteres"),
+    chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120, "Máximo 120 caracteres"),
+    chefe_escala_assinatura: z.string().min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
   })
   .refine(
     (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
