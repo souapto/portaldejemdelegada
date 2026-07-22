@@ -329,13 +329,16 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
     if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
-    // 8. Persist original filename of the escala so admin downloads keep it
-    if (arquivoNome) {
-      await supabaseAdmin
-        .from("relatorios")
-        .update({ arquivo_nome: arquivoNome })
-        .eq("id", relatorioId);
-    }
+    // 8. Persist original filename da escala + hash SHA-256 do PDF final (item 9)
+    const pdfSha256 = await sha256Hex(finalPdf.bytes);
+    await supabaseAdmin
+      .from("relatorios")
+      .update({
+        ...(arquivoNome ? { arquivo_nome: arquivoNome } : {}),
+        pdf_sha256: pdfSha256,
+        pdf_versao: 1,
+      })
+      .eq("id", relatorioId);
 
     return { codigo, protocolo, enviado_em: enviadoEm };
   });
