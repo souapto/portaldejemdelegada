@@ -734,11 +734,13 @@ export function DistribuicaoStep({
           const selecionados = parseEquipeSelection(equipeStr);
           const localAtual = distribuicao?.[index]?.local ?? "";
           const localEhOutro = localAtual.length > 0 && !LOCAIS_CPP.includes(localAtual);
-          const localSelectValue = localAtual.length === 0
-            ? ""
-            : localEhOutro
-              ? "__OUTRO__"
+          const outroModo = outroLocalIdx[index] === true || localEhOutro;
+          const localSelectValue = outroModo
+            ? "__OUTRO__"
+            : localAtual.length === 0
+              ? ""
               : localAtual;
+
           return (
             <div key={field.id} className="rounded-lg border p-3 bg-card space-y-3">
               <div className="flex items-center justify-between">
