@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { Download, ExternalLink, FileText, Loader2 } from "lucide-react";
+import { Download, FileText, Loader2 } from "lucide-react";
 
 
 type RenderMode = "canvas" | "split-native" | "summary";
@@ -116,7 +116,6 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       frame.style.borderRadius = "4px";
       frame.style.background = "white";
       frame.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-      frame.style.pointerEvents = "none";
       pageWrap.appendChild(frame);
 
       const openLink = document.createElement("a");
@@ -186,26 +185,34 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         try {
           const page = await withTimeout<any>(pdf.getPage(i), 10_000, `Tempo esgotado na página ${i}.`);
           const baseViewport = page.getViewport({ scale: 1 });
-          const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
+          // Renderiza numa largura maior que o container para permitir pan/zoom horizontal
+          const targetWidth = Math.max(containerWidth * 1.8, 900);
+          const scale = Math.max(0.2, targetWidth / baseViewport.width);
           const viewport = page.getViewport({ scale });
 
-          pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width, i);
+          pageWrap = makePageWrap(`Página ${i} de ${total}`, containerWidth, i);
+          const scroller = document.createElement("div");
+          scroller.style.overflowX = "auto";
+          scroller.style.overflowY = "hidden";
+          (scroller.style as any).WebkitOverflowScrolling = "touch";
+          scroller.style.border = "1px solid var(--border)";
+          scroller.style.borderRadius = "4px";
+          scroller.style.background = "white";
 
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width * dpr);
           canvas.height = Math.floor(viewport.height * dpr);
-          canvas.style.width = "100%";
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
           canvas.style.height = "auto";
           canvas.style.display = "block";
           canvas.style.background = "white";
-          canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-          canvas.style.borderRadius = "4px";
 
           const ctx = canvas.getContext("2d", { alpha: false });
           if (!ctx) throw new Error("Canvas indisponível.");
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-          pageWrap.appendChild(canvas);
+          scroller.appendChild(canvas);
+          pageWrap.appendChild(scroller);
           container.appendChild(pageWrap);
           await withTimeout(
             page.render({ canvasContext: ctx, viewport }).promise,
@@ -307,25 +314,14 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
                 ))}
               </div>
             )}
-            <div className="grid grid-cols-2 gap-2 sm:flex">
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Nova aba
-              </a>
-              <a
-                href={url}
-                download="relatorio-final.pdf"
-                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs font-semibold text-foreground"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Baixar
-              </a>
-            </div>
+            <a
+              href={url}
+              download="relatorio-final.pdf"
+              className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
+            >
+              <Download className="h-3.5 w-3.5" />
+              Baixar PDF
+            </a>
           </div>
         </div>
       )}
@@ -353,34 +349,6 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         </div>
       )}
       <div ref={containerRef} className="mx-auto max-w-4xl" />
-      {url && !loading && (
-        <div className="mx-auto mt-3 max-w-4xl">
-          <div className="rounded-lg border bg-card p-3 text-center text-xs text-card-foreground shadow-sm">
-            <p className="mb-2 text-muted-foreground">
-              Não conseguiu ver todas as páginas acima? Abra o PDF completo em nova aba ou baixe para conferir.
-            </p>
-            <div className="flex flex-wrap justify-center gap-2">
-              <a
-                href={url}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                <ExternalLink className="h-3.5 w-3.5" />
-                Abrir em nova aba
-              </a>
-              <a
-                href={url}
-                download="relatorio-final.pdf"
-                className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
-              >
-                <Download className="h-3.5 w-3.5" />
-                Baixar PDF
-              </a>
-            </div>
-          </div>
-        </div>
-      )}
     </div>
   );
 }
