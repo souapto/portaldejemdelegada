@@ -268,21 +268,19 @@ function RelatoriosPage() {
   });
 
   const exportMut = useMutation({
-    mutationFn: async (opts: { formato: "pdf" | "excel" | "csv"; scope: "filtros" | "selecao" }) => {
-      const res = await exportFn({ data: { ...filtros, formato: opts.formato, page: 1, pageSize: 5000 } });
+    mutationFn: async (opts: { scope: "filtros" | "selecao" }) => {
+      const res = await exportFn({ data: { ...filtros, formato: "pdf", page: 1, pageSize: 5000 } });
       const rows = opts.scope === "selecao"
         ? res.rows.filter((r) => selected.has(r.id))
         : res.rows;
-      return { rows, formato: opts.formato };
+      return rows;
     },
-    onSuccess: async ({ rows, formato }) => {
+    onSuccess: async (rows) => {
       if (rows.length === 0) {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      if (formato === "csv") gerarCSV(rows);
-      else if (formato === "excel") await gerarXLSX(rows);
-      else await gerarPDF(rows, filtros);
+      await gerarPDF(rows, filtros);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
