@@ -658,11 +658,13 @@ function NovoRelatorio() {
             <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain" />
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
-          <Button asChild variant="outline" size="sm">
-            <Link to="/auth">
-              <img src={logo7bc.url} alt="" className="h-4 w-4 mr-1.5 object-contain" /> Área do Administrador
-            </Link>
-          </Button>
+          {!started && (
+            <Button asChild variant="outline" size="sm">
+              <Link to="/auth">
+                <img src={logo7bc.url} alt="" className="h-4 w-4 mr-1.5 object-contain" /> Área do Administrador
+              </Link>
+            </Button>
+          )}
         </div>
       </header>
 
