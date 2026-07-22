@@ -19,6 +19,7 @@ import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
@@ -265,6 +266,34 @@ function NovoRelatorio() {
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
+  const CPP_STORAGE_KEY = `${STORAGE_KEY}:cpp`;
+  const [cppEscolhido, setCppEscolhidoState] = useState<CppEscolhido | null>(() => {
+    if (typeof window === "undefined") return null;
+    try {
+      const raw = localStorage.getItem(`${STORAGE_KEY}:cpp`);
+      return raw ? (JSON.parse(raw) as CppEscolhido) : null;
+    } catch {
+      return null;
+    }
+  });
+  function persistCpp(v: CppEscolhido | null) {
+    setCppEscolhidoState(v);
+    try {
+      if (v) localStorage.setItem(CPP_STORAGE_KEY, JSON.stringify(v));
+      else localStorage.removeItem(CPP_STORAGE_KEY);
+    } catch { /* ignore */ }
+  }
+  function aplicarCpp(cpp: CppEscolhido) {
+    persistCpp(cpp);
+    const dist = form.getValues("distribuicao") ?? [];
+    dist.forEach((_, i) => {
+      form.setValue(`distribuicao.${i}.local` as const, cpp.nome, {
+        shouldDirty: true,
+        shouldValidate: true,
+      });
+    });
+  }
+
 
   // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
   const salvarRascunhoFn = useServerFn(salvarRascunho);
@@ -274,7 +303,8 @@ function NovoRelatorio() {
 
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(CPP_STORAGE_KEY); } catch { /* ignore */ }
+    setCppEscolhidoState(null);
     if (escalaAtual) {
       descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
     }
@@ -312,7 +342,8 @@ function NovoRelatorio() {
   }, []);
 
   function startNew() {
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(CPP_STORAGE_KEY); } catch { /* ignore */ }
+    setCppEscolhidoState(null);
     form.reset(defaultRelatorio);
     setEscalaId("");
     setReResponsavel("");
@@ -862,6 +893,8 @@ function NovoRelatorio() {
         toast.success("Relatório enviado com sucesso.", { id: toastId });
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(`${STORAGE_KEY}:progress`);
+        localStorage.removeItem(CPP_STORAGE_KEY);
+        setCppEscolhidoState(null);
         descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
         setSubmitting(false);
         navigate({
@@ -1093,11 +1126,16 @@ function NovoRelatorio() {
               posseAviso={posseAviso}
               onDismissAviso={() => setPosseAviso(null)}
             />
-            <div className="mb-6">
-              <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
-              <p className="text-sm text-muted-foreground mt-1">
-                Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
-              </p>
+            <div className="mb-6 flex items-start justify-between gap-3">
+              <div>
+                <h1 className="text-xl sm:text-2xl font-bold tracking-tight">Relatório de Serviço</h1>
+                <p className="text-sm text-muted-foreground mt-1">
+                  Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
+                </p>
+              </div>
+              <div className="shrink-0">
+                <CppPickerButton atual={cppEscolhido} onEscolher={aplicarCpp} />
+              </div>
             </div>
 
             <div className="mb-6">
@@ -1116,7 +1154,7 @@ function NovoRelatorio() {
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} />}
+                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} defaultLocalEmprego={cppEscolhido?.nome} />}
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
 

@@ -643,9 +643,11 @@ function parseEquipeSelection(value: string): Set<string> {
 export function DistribuicaoStep({
   form,
   integrantes = [],
+  defaultLocalEmprego,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
+  defaultLocalEmprego?: string;
 }) {
   const { fields, append, remove } = useFieldArray({
     control: form.control,
@@ -904,7 +906,7 @@ export function DistribuicaoStep({
       <Button
         type="button"
         variant="outline"
-        onClick={() => append({ viatura: "", equipe: "", local: "" })}
+        onClick={() => append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "" })}
         className="w-full"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Equipe

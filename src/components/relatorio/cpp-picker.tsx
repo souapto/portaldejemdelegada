@@ -1,0 +1,286 @@
+import { useState } from "react";
+import { useServerFn } from "@tanstack/react-start";
+import { useQuery } from "@tanstack/react-query";
+import { toast } from "sonner";
+import {
+  ArrowLeft,
+  BookOpen,
+  CheckCircle2,
+  Download,
+  FileText,
+  Loader2,
+  ShieldCheck,
+  Siren,
+} from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Badge } from "@/components/ui/badge";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+import { listarCppsPublico, obterCppPdfUrlPublico } from "@/lib/cpp.functions";
+
+export type CppEscolhido = { id: string; nome: string; grupo: "DEJEM" | "DELEGADA" };
+
+type Item = {
+  id: string;
+  nome: string;
+  hora_inicio: string;
+  hora_fim: string;
+  tamanho_bytes: number | null;
+};
+
+function fmtHora(v: string) {
+  const [h, m] = v.split(":");
+  return `${h}h${m}`;
+}
+
+export function CppPickerButton({
+  atual,
+  onEscolher,
+}: {
+  atual: CppEscolhido | null;
+  onEscolher: (cpp: CppEscolhido) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
+  const [itemSel, setItemSel] = useState<Item | null>(null);
+  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
+  const [pdfNome, setPdfNome] = useState<string>("");
+  const [carregando, setCarregando] = useState(false);
+
+  const listFn = useServerFn(listarCppsPublico);
+  const urlFn = useServerFn(obterCppPdfUrlPublico);
+
+  const { data, isLoading } = useQuery({
+    queryKey: ["cpp-publico", grupo],
+    queryFn: () => listFn({ data: { grupo: grupo as "DEJEM" | "DELEGADA" } }),
+    enabled: !!grupo,
+    staleTime: 60_000,
+  });
+  const itens: Item[] = (data?.itens ?? []) as Item[];
+
+  function reset() {
+    setGrupo(null);
+    setItemSel(null);
+    setPdfUrl(null);
+    setPdfNome("");
+  }
+
+  async function abrirItem(it: Item) {
+    setCarregando(true);
+    try {
+      const { url, nome } = await urlFn({ data: { id: it.id } });
+      setItemSel(it);
+      setPdfUrl(url);
+      setPdfNome(nome);
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setCarregando(false);
+    }
+  }
+
+  function baixar() {
+    if (!pdfUrl) return;
+    const a = document.createElement("a");
+    a.href = pdfUrl;
+    a.download = pdfNome || "cpp.pdf";
+    a.target = "_blank";
+    a.rel = "noopener";
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+  }
+
+  function usar() {
+    if (!itemSel || !grupo) return;
+    onEscolher({ id: itemSel.id, nome: itemSel.nome, grupo });
+    toast.success(`CPP "${itemSel.nome}" selecionado — será usado em Distribuição.`);
+    setOpen(false);
+    reset();
+  }
+
+  return (
+    <>
+      <Button
+        type="button"
+        variant={atual ? "default" : "outline"}
+        size="sm"
+        onClick={() => {
+          reset();
+          setOpen(true);
+        }}
+        className="gap-1.5"
+      >
+        <BookOpen className="h-4 w-4" />
+        <span>CPP</span>
+        {atual && (
+          <Badge variant="secondary" className="ml-1 max-w-[10rem] truncate">
+            {atual.nome}
+          </Badge>
+        )}
+      </Button>
+
+      <Dialog
+        open={open}
+        onOpenChange={(v) => {
+          setOpen(v);
+          if (!v) reset();
+        }}
+      >
+        <DialogContent className="max-w-5xl">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              {itemSel ? (
+                <>
+                  <FileText className="h-5 w-5" />
+                  <span className="truncate">{itemSel.nome}</span>
+                  <Badge variant="outline">
+                    {fmtHora(itemSel.hora_inicio)} às {fmtHora(itemSel.hora_fim)}
+                  </Badge>
+                </>
+              ) : grupo ? (
+                <>
+                  {grupo === "DEJEM" ? <ShieldCheck className="h-5 w-5" /> : <Siren className="h-5 w-5" />}
+                  <span>CPP {grupo}</span>
+                </>
+              ) : (
+                <>
+                  <BookOpen className="h-5 w-5" />
+                  <span>Selecionar CPP</span>
+                </>
+              )}
+            </DialogTitle>
+            {!grupo && (
+              <DialogDescription>
+                Escolha o grupo do serviço para ver os CPPs disponíveis.
+              </DialogDescription>
+            )}
+            {grupo && !itemSel && (
+              <DialogDescription>
+                Toque em um item para visualizar o PDF.
+              </DialogDescription>
+            )}
+          </DialogHeader>
+
+          {/* Passo A — escolher grupo */}
+          {!grupo && (
+            <div className="grid gap-3 sm:grid-cols-2">
+              <button
+                type="button"
+                onClick={() => setGrupo("DEJEM")}
+                className="group flex items-center gap-3 rounded-lg border p-4 text-left transition hover:border-primary hover:bg-muted/50"
+              >
+                <div className="rounded-xl bg-muted p-3 group-hover:bg-background">
+                  <ShieldCheck className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="font-semibold">CPP DEJEM</div>
+                  <div className="text-xs text-muted-foreground">
+                    CPPs relacionados ao serviço DEJEM.
+                  </div>
+                </div>
+              </button>
+              <button
+                type="button"
+                onClick={() => setGrupo("DELEGADA")}
+                className="group flex items-center gap-3 rounded-lg border p-4 text-left transition hover:border-primary hover:bg-muted/50"
+              >
+                <div className="rounded-xl bg-muted p-3 group-hover:bg-background">
+                  <Siren className="h-6 w-6" />
+                </div>
+                <div>
+                  <div className="font-semibold">CPP DELEGADA</div>
+                  <div className="text-xs text-muted-foreground">
+                    CPPs relacionados ao serviço DELEGADA.
+                  </div>
+                </div>
+              </button>
+            </div>
+          )}
+
+          {/* Passo B — listar itens do grupo */}
+          {grupo && !itemSel && (
+            <div className="space-y-2">
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={() => setGrupo(null)}
+                className="-ml-2"
+              >
+                <ArrowLeft className="mr-1 h-4 w-4" /> Trocar grupo
+              </Button>
+              {isLoading ? (
+                <div className="py-10 text-center text-muted-foreground">
+                  <Loader2 className="inline h-4 w-4 animate-spin" /> Carregando…
+                </div>
+              ) : itens.length === 0 ? (
+                <div className="py-10 text-center text-muted-foreground">
+                  Nenhum CPP cadastrado ainda neste grupo.
+                </div>
+              ) : (
+                <div className="grid gap-2">
+                  {itens.map((it) => (
+                    <button
+                      key={it.id}
+                      type="button"
+                      onClick={() => abrirItem(it)}
+                      disabled={carregando}
+                      className="flex items-center justify-between gap-3 rounded-md border p-3 text-left transition hover:border-primary hover:bg-muted/50 disabled:opacity-60"
+                    >
+                      <div className="flex min-w-0 items-center gap-3">
+                        <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />
+                        <span className="truncate font-medium">{it.nome}</span>
+                        {atual?.id === it.id && (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-primary" />
+                        )}
+                      </div>
+                      <Badge variant="outline" className="shrink-0">
+                        {fmtHora(it.hora_inicio)} às {fmtHora(it.hora_fim)}
+                      </Badge>
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* Passo C — visualizar PDF */}
+          {itemSel && pdfUrl && (
+            <div className="space-y-3">
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="sm"
+                  onClick={() => {
+                    setItemSel(null);
+                    setPdfUrl(null);
+                  }}
+                  className="-ml-2"
+                >
+                  <ArrowLeft className="mr-1 h-4 w-4" /> Voltar à lista
+                </Button>
+                <div className="ml-auto flex flex-wrap gap-2">
+                  <Button type="button" variant="outline" size="sm" onClick={baixar}>
+                    <Download className="mr-1 h-4 w-4" /> Baixar PDF
+                  </Button>
+                  <Button type="button" size="sm" onClick={usar}>
+                    <CheckCircle2 className="mr-1 h-4 w-4" /> Usar este CPP
+                  </Button>
+                </div>
+              </div>
+              <PdfInlineViewer url={pdfUrl} />
+            </div>
+          )}
+        </DialogContent>
+      </Dialog>
+    </>
+  );
+}
