@@ -1107,8 +1107,28 @@ function NovoRelatorio() {
                       onChange={(ev) => setReResponsavel(ev.target.value)}
                       placeholder="Ex.: 123456-0"
                       autoComplete="off"
+                      list="re-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
                     />
+                    {reHistorico.length > 0 && (
+                      <datalist id="re-historico">
+                        {reHistorico.map((r) => <option key={r} value={r} />)}
+                      </datalist>
+                    )}
+                    {reHistorico.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {reHistorico.slice(0, 3).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setReResponsavel(r)}
+                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {reError && <p className="text-xs text-destructive">{reError}</p>}
                   </div>
                   <div className="space-y-1.5">
@@ -1120,8 +1140,28 @@ function NovoRelatorio() {
                       placeholder="Ex.: 8585337"
                       inputMode="numeric"
                       autoComplete="off"
+                      list="escala-historico"
                       disabled={baixandoEscala || restaurandoNuvem}
                     />
+                    {escalaHistorico.length > 0 && (
+                      <datalist id="escala-historico">
+                        {escalaHistorico.map((r) => <option key={r} value={r} />)}
+                      </datalist>
+                    )}
+                    {escalaHistorico.length > 0 && (
+                      <div className="flex flex-wrap gap-1 pt-1">
+                        {escalaHistorico.slice(0, 5).map((r) => (
+                          <button
+                            key={r}
+                            type="button"
+                            onClick={() => setEscalaId(r)}
+                            className="text-xs px-2 py-0.5 rounded border bg-muted hover:bg-accent"
+                          >
+                            {r}
+                          </button>
+                        ))}
+                      </div>
+                    )}
                     {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
                   </div>
                   <Button type="submit" className="w-full" disabled={baixandoEscala || restaurandoNuvem || !escalaId.trim() || !reResponsavel.trim()}>
