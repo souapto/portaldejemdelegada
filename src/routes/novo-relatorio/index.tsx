@@ -1210,19 +1210,7 @@ function Step9({
         <Row label="PROTOCOLO DE RESULTADO" value={values.protocolo_resultado} />
       </ReviewSection>
 
-      <ReviewSection title="8. Chefe de Escala" onEdit={() => onEdit(7)}>
-        <Row label="Chefe" value={`${values.chefe_escala_posto} ${values.chefe_escala_nome}`} />
-        <div className="pt-2">
-          {values.chefe_escala_assinatura ? (
-            <div className="inline-flex items-center gap-2 text-xs">
-              <span className="rounded-full bg-primary/10 text-primary px-2 py-0.5">Assinatura capturada ✓</span>
-              <img
-                src={values.chefe_escala_assinatura}
-                alt="Assinatura do chefe"
-                className="h-10 w-auto rounded border bg-white"
-              />
-            </div>
-          ) : (
+
             <span className="text-xs text-destructive">Assinatura do chefe pendente</span>
           )}
         </div>
