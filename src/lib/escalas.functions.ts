@@ -208,62 +208,57 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const policiais: Item[] = [];
     const seen = new Set<string>();
 
-    // ---- Estratégia 1 (padrão completo com OPM + delimitador) ----
-    // Cada linha da tabela vira o padrão:
-    //   [nº opcional] POSTO_PM  RE(99999-X)  NOME_MAIÚSCULAS  OPM(N.BPM/X ...)  HH:MM|Quantidade|...
-    const rowRe =
-      /((?:\d+\s*[°º.]?\s*)?(?:[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]*?)\s?PM)\s+(\d{5,7}-[A-Z0-9])\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]+?)\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+[A-Z0-9º.ª\/]+(?:\s+[A-Z0-9º.ª\/]+)*?)?)\s*(?=\d{1,2}:\d{2}|Quantidade|Comandante|$)/g;
-
-    let m: RegExpExecArray | null;
-    while ((m = rowRe.exec(raw)) !== null) {
-      const posto = m[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
-      const re = m[2];
-      const nome = m[3].replace(/\s+/g, " ").trim();
-      const opm = m[4].trim();
-      if (!posto || !nome || nome.length < 3) continue;
+    // Estratégia unificada, ancorada em cada RE (NNNNNN-X).
+    // Para cada RE encontrado:
+    //   - olha para trás procurando POSTO PM (últimos ~80 caracteres);
+    //   - olha para frente até o próximo marcador de fim de linha
+    //     (contador de horas "HH:MMN", "Quantidade", "Comandante" ou outro RE);
+    //   - separa NOME (tokens só com letras) de OPM (demais tokens),
+    //     tolerando OPMs sem "BPM" (ex.: "CPI-7 DIV OP").
+    const anchors = [...raw.matchAll(/(\d{5,7}-[A-Z0-9])/g)];
+    for (let i = 0; i < anchors.length; i++) {
+      const a = anchors[i];
+      const re = a[1];
       if (seen.has(re)) continue;
+      const idx = a.index ?? 0;
+
+      const before = raw.slice(Math.max(0, idx - 80), idx);
+      const postoMatch = before.match(
+        /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
+      );
+      if (!postoMatch) continue;
+      const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
+
+      const startAfter = idx + re.length;
+      const next = anchors[i + 1];
+      const upperBound = next ? (next.index ?? raw.length) : raw.length;
+      let after = raw.slice(startAfter, upperBound);
+
+      // Marca fim da linha: contador de horas do tipo " 08:001 ", "Quantidade" ou "Comandante".
+      const endMatch = after.match(/\s+\d{1,2}:\d{2}\d+(?:\s|$)|\s+Quantidade|\s+Comandante/);
+      if (endMatch && endMatch.index !== undefined) {
+        after = after.slice(0, endMatch.index);
+      }
+
+      const tokens = after.trim().split(/\s+/).filter(Boolean);
+      if (tokens.length === 0) continue;
+
+      const nameTokens: string[] = [];
+      const opmTokens: string[] = [];
+      const isNameToken = (t: string) => /^[A-ZÃÇÕÉÊÁÍÚÀÂÔ'`´]+$/.test(t);
+      let hitOpm = false;
+      for (const t of tokens) {
+        if (!hitOpm && isNameToken(t)) nameTokens.push(t);
+        else { hitOpm = true; opmTokens.push(t); }
+      }
+      const nome = nameTokens.join(" ").trim();
+      const opm = opmTokens.join(" ").trim();
+      if (nome.length < 3) continue;
+
       seen.add(re);
       policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
     }
 
-    // ---- Estratégia 2 (fallback ancorado no RE) ----
-    // Se o padrão completo não achou nada (ex.: escala com 1 policial só e
-    // OPM sem separador de horário logo após), buscamos cada RE e inferimos
-    // POSTO antes e NOME depois, com regras mais tolerantes.
-    if (policiais.length === 0) {
-      const reAnchor = /(\d{5,7}-[A-Z0-9])/g;
-      let a: RegExpExecArray | null;
-      while ((a = reAnchor.exec(raw)) !== null) {
-        const re = a[1];
-        if (seen.has(re)) continue;
-        // Olha para trás: última ocorrência de "<PALAVRAS_MAIÚSCULAS> PM"
-        // dentro dos ~80 caracteres anteriores.
-        const before = raw.slice(Math.max(0, a.index - 80), a.index);
-        const postoMatch = before.match(
-          /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
-        );
-        if (!postoMatch) continue;
-        const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
-
-        // Olha para frente: nome em maiúsculas até encontrar
-        // um marcador (dígitos, "Quantidade", "Comandante" ou outro RE).
-        const after = raw.slice(a.index + re.length);
-        const nomeMatch = after.match(
-          /^\s+([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ' ]{2,80}?)(?=\s+(?:\d|Quantidade|Comandante|Nome|Posto|RE|Data|Assinatura|$))/,
-        );
-        if (!nomeMatch) continue;
-        const nome = nomeMatch[1].replace(/\s+/g, " ").trim();
-        if (nome.length < 3) continue;
-
-        // Tenta extrair OPM logo após o nome.
-        const rest = after.slice(nomeMatch[0].length);
-        const opmMatch = rest.match(/^\s+(\d+\.?º?\s?BPM(?:\/[A-Z])?(?:\s+[A-Z0-9º.ª\/]+){0,4})/);
-        const opm = opmMatch ? opmMatch[1].trim() : undefined;
-
-        seen.add(re);
-        policiais.push({ posto_graduacao: posto, re, nome, opm });
-      }
-    }
 
     // Comandante da Escala: no PDF aparece uma segunda ocorrência do mesmo policial.
     // Reaproveitamos o primeiro policial da tabela como comandante — padrão nas
