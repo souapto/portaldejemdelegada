@@ -72,29 +72,28 @@ export function CppPickerButton({
   }
 
   async function abrirItem(it: Item) {
+    setItemSel(it);
+  }
+
+  async function baixar() {
+    if (!itemSel) return;
     setCarregando(true);
     try {
-      const { url, nome } = await urlFn({ data: { id: it.id } });
-      setItemSel(it);
-      setPdfUrl(url);
+      const { url, nome } = await urlFn({ data: { id: itemSel.id } });
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = nome || "cpp.pdf";
+      a.target = "_blank";
+      a.rel = "noopener";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
       setPdfNome(nome);
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
       setCarregando(false);
     }
-  }
-
-  function baixar() {
-    if (!pdfUrl) return;
-    const a = document.createElement("a");
-    a.href = pdfUrl;
-    a.download = pdfNome || "cpp.pdf";
-    a.target = "_blank";
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
   }
 
   function usar() {
