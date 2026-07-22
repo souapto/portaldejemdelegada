@@ -760,14 +760,39 @@ export function DistribuicaoStep({
   function confirmarQra(index: number, integ: { key: string; posto: string; nome: string }, qra: string) {
     const novoLabel = formatLabel(integ.posto, qra);
     const antigoLabel = labelsMap[index]?.[integ.key];
-    const atual = distribuicao?.[index]?.equipe ?? "";
+
+    // 1) Remove esse integrante de QUALQUER outra equipe onde já esteja selecionado
+    //    — permite "mover" o policial entre equipes com um único clique.
+    const distSnap = form.getValues("distribuicao") ?? [];
+    const novoLabelsMap: Record<number, Record<string, string>> = { ...labelsMap };
+    distSnap.forEach((linha, i) => {
+      if (i === index) return;
+      const lblOutro = labelsMap[i]?.[integ.key];
+      if (!lblOutro) return;
+      const selOutro = parseEquipeSelection(linha?.equipe ?? "");
+      selOutro.delete(lblOutro);
+      const mapOutro = { ...(labelsMap[i] ?? {}) };
+      delete mapOutro[integ.key];
+      novoLabelsMap[i] = mapOutro;
+      const orderedOutro = opcoesIntegrantes
+        .map((o) => mapOutro[o.key])
+        .filter((l): l is string => !!l && selOutro.has(l));
+      const livresOutro = Array.from(selOutro).filter((l) => !orderedOutro.includes(l));
+      form.setValue(
+        `distribuicao.${i}.equipe` as const,
+        [...orderedOutro, ...livresOutro].join("; "),
+        { shouldDirty: true, shouldValidate: true },
+      );
+    });
+
+    // 2) Adiciona/atualiza nesta equipe
+    const atual = form.getValues(`distribuicao.${index}.equipe` as const) ?? "";
     const sel = parseEquipeSelection(atual);
     if (antigoLabel) sel.delete(antigoLabel);
     sel.add(novoLabel);
-    // atualiza mapa
-    const novoMapaIndex = { ...(labelsMap[index] ?? {}), [integ.key]: novoLabel };
-    setLabelsMap((prev) => ({ ...prev, [index]: novoMapaIndex }));
-    // preserva ordem por integrantes originais
+    const novoMapaIndex = { ...(novoLabelsMap[index] ?? {}), [integ.key]: novoLabel };
+    novoLabelsMap[index] = novoMapaIndex;
+    setLabelsMap(novoLabelsMap);
     const ordered = opcoesIntegrantes
       .map((o) => (o.key === integ.key ? novoLabel : novoMapaIndex[o.key]))
       .filter((l): l is string => !!l && sel.has(l));
@@ -779,6 +804,7 @@ export function DistribuicaoStep({
     );
     setOpenPopover(null);
   }
+
 
 
   return (
@@ -845,10 +871,9 @@ export function DistribuicaoStep({
                           const popKey = `${index}:${integ.key}`;
                           const isOpen = openPopover === popKey;
                           const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
-                          const desabilitado = !ativo && emOutra !== undefined;
-                          const motivoDesab =
-                            desabilitado && emOutra !== undefined
-                              ? `Já está na Equipe ${emOutra + 1}`
+                          const dicaEmOutra =
+                            !ativo && emOutra !== undefined
+                              ? `Atualmente na Equipe ${emOutra + 1} — clicar move para esta`
                               : undefined;
                           return (
                             <IntegrantePickerChip
@@ -860,11 +885,12 @@ export function DistribuicaoStep({
                               onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
                               onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
                               onConfirmar={(qra) => confirmarQra(index, integ, qra)}
-                              desabilitado={desabilitado}
-                              motivoDesabilitado={motivoDesab}
+                              desabilitado={false}
+                              motivoDesabilitado={dicaEmOutra}
                             />
                           );
                         })}
+
                       </div>
                       {equipeStr && (
                         <p className="text-xs text-muted-foreground">
