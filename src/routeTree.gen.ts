@@ -27,6 +27,7 @@ import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
 import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
+import { Route as AuthenticatedAdminCppLocaisRouteImport } from './routes/_authenticated/admin/cpp-locais'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
 import { Route as AuthenticatedAdminCppIndexRouteImport } from './routes/_authenticated/admin/cpp.index'
 import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
@@ -131,6 +132,12 @@ const AuthenticatedAdminDejemSubtiposRoute =
     path: '/dejem-subtipos',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminCppLocaisRoute =
+  AuthenticatedAdminCppLocaisRouteImport.update({
+    id: '/cpp-locais',
+    path: '/cpp-locais',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminRelatoriosIndexRoute =
   AuthenticatedAdminRelatoriosIndexRouteImport.update({
     id: '/relatorios/',
@@ -176,6 +183,7 @@ export interface FileRoutesByFullPath {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
@@ -199,6 +207,7 @@ export interface FileRoutesByTo {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
+  '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
@@ -226,6 +235,7 @@ export interface FileRoutesById {
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/_authenticated/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/_authenticated/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/_authenticated/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
   '/_authenticated/admin/escalas': typeof AuthenticatedAdminEscalasRoute
@@ -253,6 +263,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
     | '/admin/escala-grupos'
     | '/admin/escalas'
@@ -276,6 +287,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio'
+    | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
     | '/admin/escala-grupos'
     | '/admin/escalas'
@@ -302,6 +314,7 @@ export interface FileRouteTypes {
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/_authenticated/admin/cpp-locais'
     | '/_authenticated/admin/dejem-subtipos'
     | '/_authenticated/admin/escala-grupos'
     | '/_authenticated/admin/escalas'
@@ -458,6 +471,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminDejemSubtiposRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cpp-locais': {
+      id: '/_authenticated/admin/cpp-locais'
+      path: '/cpp-locais'
+      fullPath: '/admin/cpp-locais'
+      preLoaderRoute: typeof AuthenticatedAdminCppLocaisRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/relatorios/': {
       id: '/_authenticated/admin/relatorios/'
       path: '/relatorios'
@@ -519,6 +539,7 @@ const AuthenticatedAdminRelatoriosIdRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminCppLocaisRoute: typeof AuthenticatedAdminCppLocaisRoute
   AuthenticatedAdminDejemSubtiposRoute: typeof AuthenticatedAdminDejemSubtiposRoute
   AuthenticatedAdminEscalaGruposRoute: typeof AuthenticatedAdminEscalaGruposRoute
   AuthenticatedAdminEscalasRoute: typeof AuthenticatedAdminEscalasRoute
@@ -534,6 +555,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminCppLocaisRoute: AuthenticatedAdminCppLocaisRoute,
     AuthenticatedAdminDejemSubtiposRoute: AuthenticatedAdminDejemSubtiposRoute,
     AuthenticatedAdminEscalaGruposRoute: AuthenticatedAdminEscalaGruposRoute,
     AuthenticatedAdminEscalasRoute: AuthenticatedAdminEscalasRoute,
