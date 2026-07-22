@@ -728,6 +728,47 @@ export function DistribuicaoStep({
     return outras;
   }, [distribuicao, labelsMap]);
 
+  // Rehidrata `labelsMap` a partir da string salva em `distribuicao[i].equipe`.
+  // Sem isso, ao trocar de aba e voltar, o mapa fica vazio e os chips perdem
+  // o estado "selecionado" (embora o valor continue salvo no formulário).
+  useEffect(() => {
+    if (opcoesIntegrantes.length === 0) return;
+    const linhas = distribuicao ?? [];
+    const proximo: Record<number, Record<string, string>> = { ...labelsMap };
+    let mudou = false;
+    linhas.forEach((linha, i) => {
+      const labels = parseEquipeSelection(linha?.equipe ?? "");
+      if (labels.size === 0) return;
+      const mapaLinha = { ...(proximo[i] ?? {}) };
+      const jaMapeados = new Set(Object.values(mapaLinha));
+      for (const label of labels) {
+        if (jaMapeados.has(label)) continue;
+        const tokens = label.trim().split(/\s+/);
+        const qra = tokens[tokens.length - 1] ?? "";
+        const postoLabel = tokens.slice(0, -1).join(" ").trim().toUpperCase();
+        const match = opcoesIntegrantes.find((o) => {
+          if (Object.prototype.hasOwnProperty.call(mapaLinha, o.key)) return false;
+          const postoOk = (o.posto ?? "").trim().toUpperCase() === postoLabel;
+          const nomeOk = palavrasNome(o.nome).some(
+            (p) => p.toUpperCase() === qra.toUpperCase(),
+          );
+          return postoOk && nomeOk;
+        });
+        if (match) {
+          mapaLinha[match.key] = label;
+          jaMapeados.add(label);
+        }
+      }
+      if (Object.keys(mapaLinha).length !== Object.keys(proximo[i] ?? {}).length) {
+        proximo[i] = mapaLinha;
+        mudou = true;
+      }
+    });
+    if (mudou) setLabelsMap(proximo);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [opcoesIntegrantes, distribuicao]);
+
+
 
 
 
