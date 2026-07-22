@@ -103,6 +103,9 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       escalaBytes,
       relatorioBytes,
       chefeAssinaturaPng: data.chefe_escala_assinatura || null,
+      ausentes: data.equipe
+        .filter((m) => m.ausente)
+        .map((m) => ({ re: m.re, nome: m.nome })),
     });
 
     return {
