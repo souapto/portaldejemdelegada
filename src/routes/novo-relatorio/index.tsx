@@ -1005,7 +1005,7 @@ function NovoRelatorio() {
 
 
   return (
-    <div className="min-h-screen bg-muted/30">
+    <div className="min-h-screen bg-muted/30 overflow-x-hidden">
       <header className="border-b bg-background sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between">
           <Link to="/novo-relatorio" className="flex items-center gap-2">
@@ -1125,7 +1125,7 @@ function NovoRelatorio() {
           <div className="relative max-w-md mx-auto mt-2 sm:mt-10">
             {/* Ambient glow */}
             <div
-              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-[120%] opacity-70"
+              className="pointer-events-none absolute -top-24 left-1/2 -translate-x-1/2 h-64 w-full max-w-[120%] opacity-70"
               style={{ background: "var(--gradient-glow)" }}
               aria-hidden
             />
