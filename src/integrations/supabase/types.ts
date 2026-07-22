@@ -440,6 +440,7 @@ export type Database = {
           coordenador_posto: string | null
           criado_em: string
           data_servico: string | null
+          data_suspeita: boolean
           dejem_subtipo: string | null
           device_id: string | null
           enviado_em: string
@@ -455,6 +456,10 @@ export type Database = {
           observacoes: string | null
           oficiais: number | null
           opm: string | null
+          pdf_regerado_em: string | null
+          pdf_regerado_por: string | null
+          pdf_sha256: string | null
+          pdf_versao: number
           pracas: number | null
           processo_sei: string | null
           protocolo: string
@@ -476,6 +481,7 @@ export type Database = {
           coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          data_suspeita?: boolean
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
@@ -491,6 +497,10 @@ export type Database = {
           observacoes?: string | null
           oficiais?: number | null
           opm?: string | null
+          pdf_regerado_em?: string | null
+          pdf_regerado_por?: string | null
+          pdf_sha256?: string | null
+          pdf_versao?: number
           pracas?: number | null
           processo_sei?: string | null
           protocolo?: string
@@ -512,6 +522,7 @@ export type Database = {
           coordenador_posto?: string | null
           criado_em?: string
           data_servico?: string | null
+          data_suspeita?: boolean
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
@@ -527,6 +538,10 @@ export type Database = {
           observacoes?: string | null
           oficiais?: number | null
           opm?: string | null
+          pdf_regerado_em?: string | null
+          pdf_regerado_por?: string | null
+          pdf_sha256?: string | null
+          pdf_versao?: number
           pracas?: number | null
           processo_sei?: string | null
           protocolo?: string
