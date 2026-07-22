@@ -475,9 +475,9 @@ function NovoRelatorio() {
       const resp = await iniciarPosseFn({
         data: { numero_escala: numeroEscala, re, device_id: deviceId },
       });
-      if (resp.status === "enviado") {
+      if (resp.status === "enviado" || resp.status === "bloqueado") {
         const msg = (resp as { mensagem?: string }).mensagem
-          || "Esta escala já foi enviada e não pode ser preenchida novamente.";
+          || "Não foi possível iniciar o preenchimento desta escala.";
         toast.error(msg, { duration: 10000 });
         setPosseAviso(msg);
         return false;
