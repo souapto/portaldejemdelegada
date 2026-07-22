@@ -726,8 +726,8 @@ function NovoRelatorio() {
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} />}
                 {step === 6 && <StepMapa form={form} />}
-                {step === 7 && <Step7 form={form} />}
-                {step === 8 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+
               </CardContent>
             </Card>
 
