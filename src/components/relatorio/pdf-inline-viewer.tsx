@@ -36,16 +36,25 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
         // Legacy build = ES5-friendly, compatível com iOS Safari 13/14
         const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.mjs");
-        const workerUrl = (
-          await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")
-        ).default;
-        pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+
+        // Tenta configurar o worker; se falhar (Safari antigo, CSP, etc.),
+        // seguimos sem worker (mais lento, mas funciona em qualquer navegador).
+        let useWorker = true;
+        try {
+          const workerUrl = (
+            await import("pdfjs-dist/legacy/build/pdf.worker.min.mjs?url")
+          ).default;
+          pdfjs.GlobalWorkerOptions.workerSrc = workerUrl;
+        } catch {
+          useWorker = false;
+        }
 
         const loadingTask = pdfjs.getDocument({
           url,
           isEvalSupported: false,
           disableAutoFetch: false,
           disableStream: false,
+          disableWorker: !useWorker,
         });
         const pdf = await loadingTask.promise;
         if (cancelled) return;
