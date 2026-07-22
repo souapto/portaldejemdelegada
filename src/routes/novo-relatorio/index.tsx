@@ -453,6 +453,7 @@ function NovoRelatorio() {
           `Posse assumida por este aparelho. As assinaturas coletadas anteriormente (por ${reAnt}) foram apagadas e precisarão ser refeitas aqui. Isto ficou registrado para o administrador.`,
         );
         toast.warning("Posse trocada — assinaturas foram apagadas e devem ser refeitas neste aparelho.", { duration: 8000 });
+        void carregarSugestoesEscala(numeroEscala);
         return false;
       }
       return true;
