@@ -395,6 +395,36 @@ export function EquipeStep({
                 </label>
               )}
 
+              {/* QRA (nome de guerra) — sempre visível quando presente. Necessário para a Etapa 6. */}
+              {!isAusente && (
+                <div className={`space-y-1.5 rounded-md border p-2.5 ${qraFaltando ? "border-amber-500/60 bg-amber-500/5" : "bg-muted/30"}`}>
+                  <Label htmlFor={`qra-${index}`} className="text-xs flex items-center gap-1">
+                    QRA (nome de guerra) <span className="text-destructive">*</span>
+                    {qraFaltando && (
+                      <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                        <AlertTriangle className="h-3 w-3" /> Obrigatório
+                      </span>
+                    )}
+                  </Label>
+                  <Input
+                    id={`qra-${index}`}
+                    placeholder="ex.: SILVA"
+                    maxLength={20}
+                    value={qra}
+                    onChange={(e) => {
+                      const v = e.target.value.toUpperCase();
+                      form.setValue(`equipe.${index}.qra` as const, v, { shouldDirty: true, shouldValidate: true });
+                    }}
+                  />
+                  <p className="text-[11px] text-muted-foreground">
+                    Como o policial é chamado (não precisa ser o último sobrenome). Usado na Etapa 6.
+                  </p>
+                  {(rowErr as any)?.qra && (
+                    <p className="text-xs text-destructive">{(rowErr as any).qra.message}</p>
+                  )}
+                </div>
+              )}
+
               {/* Telefone e assinatura sempre acessíveis (sem expandir) */}
               {!isOpen && !isAusente && (
                 <div className="space-y-3 rounded-md border bg-muted/30 p-3">
