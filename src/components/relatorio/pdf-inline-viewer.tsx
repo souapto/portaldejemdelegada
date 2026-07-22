@@ -185,26 +185,34 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         try {
           const page = await withTimeout<any>(pdf.getPage(i), 10_000, `Tempo esgotado na página ${i}.`);
           const baseViewport = page.getViewport({ scale: 1 });
-          const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
+          // Renderiza numa largura maior que o container para permitir pan/zoom horizontal
+          const targetWidth = Math.max(containerWidth * 1.8, 900);
+          const scale = Math.max(0.2, targetWidth / baseViewport.width);
           const viewport = page.getViewport({ scale });
 
-          pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width, i);
+          pageWrap = makePageWrap(`Página ${i} de ${total}`, containerWidth, i);
+          const scroller = document.createElement("div");
+          scroller.style.overflowX = "auto";
+          scroller.style.overflowY = "hidden";
+          scroller.style.WebkitOverflowScrolling = "touch" as any;
+          scroller.style.border = "1px solid var(--border)";
+          scroller.style.borderRadius = "4px";
+          scroller.style.background = "white";
 
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width * dpr);
           canvas.height = Math.floor(viewport.height * dpr);
-          canvas.style.width = "100%";
+          canvas.style.width = `${Math.floor(viewport.width)}px`;
           canvas.style.height = "auto";
           canvas.style.display = "block";
           canvas.style.background = "white";
-          canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-          canvas.style.borderRadius = "4px";
 
           const ctx = canvas.getContext("2d", { alpha: false });
           if (!ctx) throw new Error("Canvas indisponível.");
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-          pageWrap.appendChild(canvas);
+          scroller.appendChild(canvas);
+          pageWrap.appendChild(scroller);
           container.appendChild(pageWrap);
           await withTimeout(
             page.render({ canvasContext: ctx, viewport }).promise,
