@@ -1129,7 +1129,9 @@ function NovoRelatorio() {
                   : "Salvando…"}
               </span>
             )}
-            <CppPickerButton atual={null} viewerOnly label="CPP" />
+            {started && reResponsavel && escalaId && (
+              <CppPickerButton atual={null} viewerOnly label="CPP" />
+            )}
           </div>
         </div>
       </header>
