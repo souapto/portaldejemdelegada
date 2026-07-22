@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import { Loader2, ExternalLink, Download } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2 } from "lucide-react";
+
 
 /**
  * Renderiza um PDF (via URL blob/objeto) inline como uma sequência de canvases.
@@ -86,9 +86,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       } catch (e) {
         console.error("PdfInlineViewer error", e);
         if (!cancelled) {
-          setError(
-            "Não foi possível renderizar a pré-visualização neste navegador. Abra em uma nova aba ou baixe o arquivo para conferir antes de enviar."
-          );
+          setError("fallback");
           setLoading(false);
         }
       }
@@ -108,31 +106,16 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
           </div>
         </div>
       )}
-      {error && (
-        <div className="absolute inset-0 grid place-items-center p-6 text-center z-10">
-          <div className="max-w-sm space-y-4">
-            <p className="text-sm text-destructive">{error}</p>
-            {url && (
-              <div className="flex flex-col gap-2">
-                <Button
-                  type="button"
-                  onClick={() => window.open(url, "_blank", "noopener,noreferrer")}
-                  className="w-full"
-                >
-                  <ExternalLink className="mr-2 h-4 w-4" />
-                  Abrir em nova aba
-                </Button>
-                <a
-                  href={url}
-                  download="relatorio.pdf"
-                  className="inline-flex items-center justify-center gap-2 rounded-md border border-input bg-background px-4 py-2 text-sm font-medium hover:bg-accent"
-                >
-                  <Download className="h-4 w-4" />
-                  Baixar PDF
-                </a>
-              </div>
-            )}
-          </div>
+      {error && url && (
+        <div className="absolute inset-0 z-10 flex flex-col bg-muted">
+          <p className="px-3 py-2 text-center text-xs text-muted-foreground border-b bg-background">
+            Pré-visualização usando o leitor nativo do navegador
+          </p>
+          <iframe
+            src={url}
+            title="Pré-visualização do PDF"
+            className="flex-1 w-full border-0 bg-white"
+          />
         </div>
       )}
       <div ref={containerRef} className="mx-auto max-w-4xl" />
