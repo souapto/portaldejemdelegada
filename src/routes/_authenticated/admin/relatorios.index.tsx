@@ -11,7 +11,6 @@ import {
   Download,
   Eye,
   FileArchive,
-  FileSpreadsheet,
   FileStack,
   FileText,
   Filter as FilterIcon,
@@ -269,21 +268,19 @@ function RelatoriosPage() {
   });
 
   const exportMut = useMutation({
-    mutationFn: async (opts: { formato: "pdf" | "excel" | "csv"; scope: "filtros" | "selecao" }) => {
-      const res = await exportFn({ data: { ...filtros, formato: opts.formato, page: 1, pageSize: 5000 } });
+    mutationFn: async (opts: { scope: "filtros" | "selecao" }) => {
+      const res = await exportFn({ data: { ...filtros, formato: "pdf", page: 1, pageSize: 5000 } });
       const rows = opts.scope === "selecao"
         ? res.rows.filter((r) => selected.has(r.id))
         : res.rows;
-      return { rows, formato: opts.formato };
+      return rows;
     },
-    onSuccess: async ({ rows, formato }) => {
+    onSuccess: async (rows) => {
       if (rows.length === 0) {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      if (formato === "csv") gerarCSV(rows);
-      else if (formato === "excel") await gerarXLSX(rows);
-      else await gerarPDF(rows, filtros);
+      await gerarPDF(rows, filtros);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
@@ -463,28 +460,16 @@ function RelatoriosPage() {
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
-              <DropdownMenuLabel>Planilhas / listagens (filtro atual)</DropdownMenuLabel>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "filtros" })}>
+              <DropdownMenuLabel>PDFs (filtro atual)</DropdownMenuLabel>
+              <DropdownMenuItem onClick={() => exportMut.mutate({ scope: "filtros" })}>
                 <FileText className="h-4 w-4 mr-2" /> PDF
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "filtros" })}>
-                <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "filtros" })}>
-                <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
               </DropdownMenuItem>
               {selected.size > 0 && (
                 <>
                   <DropdownMenuSeparator />
-                  <DropdownMenuLabel>Planilhas — só selecionados ({selected.size})</DropdownMenuLabel>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "pdf", scope: "selecao" })}>
+                  <DropdownMenuLabel>PDFs — só selecionados ({selected.size})</DropdownMenuLabel>
+                  <DropdownMenuItem onClick={() => exportMut.mutate({ scope: "selecao" })}>
                     <FileText className="h-4 w-4 mr-2" /> PDF
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "excel", scope: "selecao" })}>
-                    <FileSpreadsheet className="h-4 w-4 mr-2" /> Excel (.xlsx)
-                  </DropdownMenuItem>
-                  <DropdownMenuItem onClick={() => exportMut.mutate({ formato: "csv", scope: "selecao" })}>
-                    <FileSpreadsheet className="h-4 w-4 mr-2" /> CSV
                   </DropdownMenuItem>
                 </>
               )}
@@ -980,33 +965,6 @@ const EXPORT_HEADERS: Array<[keyof ExportRow, string]> = [
   ["coordenador_nome", "Coord. (nome)"],
   ["enviado_em", "Enviado em"],
 ];
-
-function gerarCSV(rows: ExportRow[]) {
-  const escape = (v: unknown) => {
-    if (v === null || v === undefined) return "";
-    const s = String(v).replace(/"/g, '""');
-    return /[",\n;]/.test(s) ? `"${s}"` : s;
-  };
-  const header = EXPORT_HEADERS.map(([, l]) => escape(l)).join(";");
-  const body = rows
-    .map((r) => EXPORT_HEADERS.map(([k]) => escape(r[k])).join(";"))
-    .join("\n");
-  const csv = "\uFEFF" + header + "\n" + body;
-  downloadBlob(new Blob([csv], { type: "text/csv;charset=utf-8" }), `relatorios-${Date.now()}.csv`);
-}
-
-async function gerarXLSX(rows: ExportRow[]) {
-  const XLSX = await import("xlsx");
-  const data = rows.map((r) => {
-    const obj: Record<string, unknown> = {};
-    for (const [k, l] of EXPORT_HEADERS) obj[l] = r[k];
-    return obj;
-  });
-  const ws = XLSX.utils.json_to_sheet(data);
-  const wb = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(wb, ws, "Relatorios");
-  XLSX.writeFile(wb, `relatorios-${Date.now()}.xlsx`);
-}
 
 async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>) {
   const { jsPDF } = await import("jspdf");
