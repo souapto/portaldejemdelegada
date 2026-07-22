@@ -199,10 +199,9 @@ function RelatorioDetalhePage() {
               <span className="ml-1">Imprimir</span>
             </Link>
           </Button>
-          <Button variant="ghost" size="sm" onClick={() => regen.mutate()} disabled={regen.isPending}>
-            {regen.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <RefreshCw className="h-4 w-4" />}
-            <span className="ml-1 hidden md:inline">Regerar PDF</span>
-          </Button>
+          {/* Botão "Regerar PDF" removido: a regeração não preserva assinaturas
+              (que só existem no dispositivo do responsável) e produziria um
+              PDF sem valor legal. */}
           <AlertDialog>
             <AlertDialogTrigger asChild>
               <Button

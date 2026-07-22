@@ -603,6 +603,7 @@ function NovoRelatorio() {
   // - Nuvem recebe SEM assinaturas (anti-fraude: outro aparelho não recupera).
   const watched = form.watch();
   const [ultimoSalvo, setUltimoSalvo] = useState<Date | null>(null);
+  const [erroSalvamento, setErroSalvamento] = useState(false);
   useEffect(() => {
     const t = setTimeout(() => {
       try {
@@ -625,8 +626,8 @@ function NovoRelatorio() {
             re: reResponsavel.trim() || undefined,
           },
         })
-          .then(() => setUltimoSalvo(new Date()))
-          .catch(() => { /* offline: mantém local, tenta na próxima alteração */ });
+          .then(() => { setUltimoSalvo(new Date()); setErroSalvamento(false); })
+          .catch(() => { setErroSalvamento(true); });
       } else {
         setUltimoSalvo(new Date());
       }
@@ -680,12 +681,14 @@ function NovoRelatorio() {
     const numeroEscala = (form.getValues("numero_escala") || "").trim();
     if (!numeroEscala) return;
     let cancelled = false;
+    let inFlight = false;
     const check = async () => {
+      if (inFlight) return;
+      inFlight = true;
       try {
         const resp = await verificarPosseFn({ data: { numero_escala: numeroEscala } });
         if (cancelled) return;
         if (resp.enviado) {
-          // Enviada por outro fluxo; sai.
           setPosseTomada({ re: null, em: new Date().toISOString() });
           return;
         }
@@ -696,6 +699,7 @@ function NovoRelatorio() {
           });
         }
       } catch { /* offline: ignora */ }
+      finally { inFlight = false; }
     };
     check();
     const id = setInterval(check, 10000);
@@ -975,8 +979,10 @@ function NovoRelatorio() {
             <span className="font-semibold text-sm sm:text-base">Portal DEJEM/Delegada</span>
           </Link>
           {started && (
-            <span className="text-[11px] sm:text-xs text-muted-foreground">
-              {ultimoSalvo
+            <span className={`text-[11px] sm:text-xs ${erroSalvamento ? "text-destructive" : "text-muted-foreground"}`}>
+              {erroSalvamento
+                ? "⚠ Falha ao salvar na nuvem"
+                : ultimoSalvo
                 ? `Salvo às ${ultimoSalvo.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" })}`
                 : "Salvando…"}
             </span>
