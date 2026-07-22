@@ -438,13 +438,14 @@ function drawHistorico(ctx: Ctx) {
 
   const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
   const lineH = 12;
-  const minLines = Math.max(bodyLines.length, 6);
-  const bodyH = minLines * lineH + 6;
+  const MAX_LINES = 12; // caixa fixa — texto é limitado no formulário
+  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const bodyH = MAX_LINES * lineH + 6;
   ensureSpace(ctx, bodyH);
   y = ctx.y - bodyH;
   rect(ctx.page, MARGIN, y, CONTENT_W, bodyH);
-  for (let i = 0; i < bodyLines.length; i++) {
-    ctx.page.drawText(safe(bodyLines[i]), {
+  for (let i = 0; i < shownLines.length; i++) {
+    ctx.page.drawText(safe(shownLines[i]), {
       x: MARGIN + 3,
       y: y + bodyH - 4 - (i + 1) * lineH + 3,
       font: ctx.font,
@@ -563,7 +564,9 @@ function drawAlteracoesBox(ctx: Ctx) {
     FONT_SIZE_BODY,
   );
   const lineH = 12;
-  const minBody = Math.max(bodyLines.length * lineH + 8, 60);
+  const MAX_LINES = 9; // caixa fixa
+  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const minBody = MAX_LINES * lineH + 8;
   ensureSpace(ctx, titleH + minBody);
   const ty = ctx.y - titleH;
   rect(ctx.page, MARGIN, ty, CONTENT_W, titleH);
@@ -580,8 +583,8 @@ function drawAlteracoesBox(ctx: Ctx) {
   );
   const by = ty - minBody;
   rect(ctx.page, MARGIN, by, CONTENT_W, minBody);
-  for (let i = 0; i < bodyLines.length; i++) {
-    ctx.page.drawText(safe(bodyLines[i]), {
+  for (let i = 0; i < shownLines.length; i++) {
+    ctx.page.drawText(safe(shownLines[i]), {
       x: MARGIN + 3,
       y: by + minBody - 4 - (i + 1) * lineH + 3,
       font: ctx.font,

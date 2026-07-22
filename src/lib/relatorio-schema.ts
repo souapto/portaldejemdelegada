@@ -38,10 +38,14 @@ export const integranteSchema = z
 export type Integrante = z.infer<typeof integranteSchema>;
 
 
+// Limites alinhados ao espaço real das células no PDF (uma linha, sem wrap).
+export const DIST_VIATURA_MAX = 20;
+export const DIST_EQUIPE_MAX = 60;
+export const DIST_LOCAL_MAX = 35;
 export const distribuicaoSchema = z.object({
-  viatura: z.string().trim().max(50).optional().default(""),
-  equipe: z.string().trim().max(500).optional().default(""),
-  local: z.string().trim().max(200).optional().default(""),
+  viatura: z.string().trim().max(DIST_VIATURA_MAX, `Máximo ${DIST_VIATURA_MAX} caracteres`).optional().default(""),
+  equipe: z.string().trim().max(DIST_EQUIPE_MAX, `Máximo ${DIST_EQUIPE_MAX} caracteres`).optional().default(""),
+  local: z.string().trim().max(DIST_LOCAL_MAX, `Máximo ${DIST_LOCAL_MAX} caracteres`).optional().default(""),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
@@ -84,18 +88,24 @@ export const step1BaseSchema = z.object({
   mapa_forca: z
     .string()
     .trim()
-    .max(30)
+    .max(15, "Máximo 15 dígitos")
     .regex(/^\d*$/, "Apenas números")
     .optional()
     .default(""),
   protocolo_resultado: z
     .string()
     .trim()
-    .max(30)
+    .max(15, "Máximo 15 dígitos")
     .regex(/^\d*$/, "Apenas números")
     .optional()
     .default(""),
 });
+
+// Limites de campos longos — dimensionados para caber na caixa fixa do PDF
+// (histórico e observações não geram nova página).
+export const HISTORICO_MAX = 1200;
+export const OBSERVACOES_MAX = 900;
+export const PROCESSO_SEI_MAX = 30;
 
 export const step1Schema = step1BaseSchema
   .refine(
@@ -122,8 +132,8 @@ export const step3Schema = z.object({
 // Se houver qualquer integrante marcado como AUSENTE, o Processo SEI é obrigatório.
 export const step4Schema = z
   .object({
-    historico: z.string().trim().max(10000, "Máximo 10.000 caracteres"),
-    processo_sei: z.string().trim().max(60).optional().default(""),
+    historico: z.string().trim().max(HISTORICO_MAX, `Máximo ${HISTORICO_MAX} caracteres`),
+    processo_sei: z.string().trim().max(PROCESSO_SEI_MAX, `Máximo ${PROCESSO_SEI_MAX} caracteres`).optional().default(""),
     equipe: z.array(integranteSchema).optional().default([]),
   })
   .superRefine((v, ctx) => {
@@ -139,7 +149,7 @@ export const step4Schema = z
   });
 
 export const step5Schema = z.object({
-  observacoes: z.string().trim().max(10000),
+  observacoes: z.string().trim().max(OBSERVACOES_MAX, `Máximo ${OBSERVACOES_MAX} caracteres`),
 });
 
 export const step6Schema = z
@@ -195,9 +205,9 @@ export const relatorioSchema = step1BaseSchema
     viaturas_4_rodas: z.coerce.number().int().min(0),
     viaturas_2_rodas: z.coerce.number().int().min(0),
     equipe: z.array(integranteSchema).min(1, "Adicione ao menos 1 integrante"),
-    historico: z.string().trim().max(10000),
-    processo_sei: z.string().trim().max(60).optional().default(""),
-    observacoes: z.string().trim().max(10000),
+    historico: z.string().trim().max(HISTORICO_MAX),
+    processo_sei: z.string().trim().max(PROCESSO_SEI_MAX).optional().default(""),
+    observacoes: z.string().trim().max(OBSERVACOES_MAX),
     distribuicao: z.array(distribuicaoSchema).optional().default([]),
     chefe_escala_posto: z.string().trim().min(1).max(50),
     chefe_escala_nome: z.string().trim().min(1).max(120),

@@ -39,6 +39,9 @@ import {
   step6Schema,
   stepMapaSchema,
   STORAGE_KEY,
+  HISTORICO_MAX,
+  OBSERVACOES_MAX,
+  PROCESSO_SEI_MAX,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
 
@@ -1289,6 +1292,7 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         >
           <Input
             inputMode="numeric"
+            maxLength={15}
             placeholder="Somente números"
             {...form.register("mapa_forca")}
           />
@@ -1319,6 +1323,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         >
           <Input
             inputMode="numeric"
+            maxLength={15}
             placeholder="Somente números"
             {...form.register("mapa_forca")}
           />
@@ -1329,6 +1334,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         >
           <Input
             inputMode="numeric"
+            maxLength={15}
             placeholder="Somente números"
             {...form.register("protocolo_resultado")}
           />
@@ -1393,7 +1399,7 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
         <Input
           id="processo-sei"
           placeholder="Ex.: 2026-0.000.000/0000-00"
-          maxLength={60}
+          maxLength={PROCESSO_SEI_MAX}
           {...form.register("processo_sei")}
         />
         {ausentes.length > 0 ? (
@@ -1411,12 +1417,14 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
       </div>
 
       <div>
-        <Textarea rows={10} {...form.register("historico")} />
+        <Textarea rows={10} maxLength={HISTORICO_MAX} {...form.register("historico")} />
         <div className="flex justify-between text-xs mt-1">
           <span className={err ? "text-destructive" : "text-muted-foreground"}>
             {err ?? "Descreva as atividades do serviço"}
           </span>
-          <span className="text-muted-foreground">{count} caracteres</span>
+          <span className={count > HISTORICO_MAX ? "text-destructive" : "text-muted-foreground"}>
+            {count}/{HISTORICO_MAX}
+          </span>
         </div>
       </div>
     </div>
@@ -1424,13 +1432,23 @@ function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count:
 }
 
 function Step5({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+  const obs = form.watch("observacoes") ?? "";
+  const err = form.formState.errors.observacoes?.message;
   return (
     <div className="space-y-3">
       <div>
         <h3 className="font-semibold uppercase text-sm">CONSTAR QUALQUER ALTERAÇÃO OU REMANEJAMENTO DAS EQUIPES REALIZADO NO DECORRER DO TURNO</h3>
         <p className="text-sm text-muted-foreground whitespace-pre-line">{"\n"}</p>
       </div>
-      <Textarea rows={8} {...form.register("observacoes")} />
+      <Textarea rows={8} maxLength={OBSERVACOES_MAX} {...form.register("observacoes")} />
+      <div className="flex justify-between text-xs">
+        <span className={err ? "text-destructive" : "text-muted-foreground"}>
+          {err ?? "Campo opcional — cabe em uma caixa de tamanho fixo no PDF."}
+        </span>
+        <span className={obs.length > OBSERVACOES_MAX ? "text-destructive" : "text-muted-foreground"}>
+          {obs.length}/{OBSERVACOES_MAX}
+        </span>
+      </div>
     </div>
   );
 }

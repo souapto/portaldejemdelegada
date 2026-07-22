@@ -16,7 +16,7 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
-import type { RelatorioFormData } from "@/lib/relatorio-schema";
+import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
 
@@ -763,6 +763,7 @@ export function DistribuicaoStep({
                     list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
                     autoComplete="off"
                     placeholder="Ex.: M-12345"
+                    maxLength={DIST_VIATURA_MAX}
                     {...form.register(`distribuicao.${index}.viatura` as const)}
                   />
                   {rowErr?.viatura && (
@@ -802,7 +803,7 @@ export function DistribuicaoStep({
                     </>
                   ) : (
                     <>
-                      <Input {...form.register(`distribuicao.${index}.equipe` as const)} />
+                      <Input maxLength={DIST_EQUIPE_MAX} {...form.register(`distribuicao.${index}.equipe` as const)} />
                       <p className="text-xs text-muted-foreground">
                         Nenhum integrante disponível — preencha a Etapa 3 (Equipe) para
                         selecionar aqui.
@@ -852,6 +853,7 @@ export function DistribuicaoStep({
                     <Input
                       placeholder="Digite o local (ex.: CPP-11, Base X, etc.)"
                       autoFocus
+                      maxLength={DIST_LOCAL_MAX}
                       value={localAtual}
                       onChange={(e) =>
                         form.setValue(
