@@ -39,6 +39,9 @@ import {
   step6Schema,
   stepMapaSchema,
   STORAGE_KEY,
+  HISTORICO_MAX,
+  OBSERVACOES_MAX,
+  PROCESSO_SEI_MAX,
   type RelatorioFormData,
 } from "@/lib/relatorio-schema";
 
