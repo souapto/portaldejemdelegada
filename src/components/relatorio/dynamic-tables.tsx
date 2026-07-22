@@ -629,9 +629,23 @@ export function DistribuicaoStep({
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
 
-  // Mapa: distIndex -> (chaveIntegrante -> rótulo atual "POSTO QRA")
-  // Serve para reabrir o popover conhecendo qual palavra foi escolhida.
-  const [labelsMap, setLabelsMap] = useState<Record<number, Record<string, string>>>({});
+  // Sugestões de viaturas usadas em relatórios anteriores.
+  const fetchSugestoes = useServerFn(listarSugestoesViatura);
+  const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
+  useEffect(() => {
+    let ativo = true;
+    fetchSugestoes()
+      .then((r) => {
+        if (ativo) setSugestoesViatura(r?.sugestoes ?? []);
+      })
+      .catch(() => {
+        /* silencioso — sugestões são um "nice-to-have" */
+      });
+    return () => {
+      ativo = false;
+    };
+  }, [fetchSugestoes]);
+
   const [openPopover, setOpenPopover] = useState<string | null>(null);
 
   const opcoesIntegrantes = useMemo(
