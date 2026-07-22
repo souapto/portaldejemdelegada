@@ -46,7 +46,6 @@ export function TutorialButton() {
         }}
       >
         <DialogContent
-          showCloseButton={false}
           className="max-w-3xl w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[92vh] p-0 gap-0 sm:rounded-2xl overflow-hidden border-border/60 shadow-2xl flex flex-col"
         >
           <VisuallyHidden>
@@ -54,29 +53,19 @@ export function TutorialButton() {
           </VisuallyHidden>
 
           {/* Header com gradiente */}
-          <div className="relative shrink-0 overflow-hidden border-b bg-gradient-to-br from-primary/10 via-background to-background px-4 sm:px-6 py-4">
+          <div className="relative shrink-0 overflow-hidden border-b bg-gradient-to-br from-primary/10 via-background to-background px-4 sm:px-6 py-4 pr-12">
             <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
-            <div className="relative flex items-start justify-between gap-3">
-              <div className="min-w-0 flex-1">
-                <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary">
-                  <Sparkles className="h-3.5 w-3.5" />
-                  Tutorial guiado
-                </div>
-                <h2 className="mt-1 truncate text-base sm:text-lg font-semibold">
-                  {current.title}
-                </h2>
-                <p className="text-xs text-muted-foreground">
-                  Passo {step + 1} de {total}
-                </p>
+            <div className="relative">
+              <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary">
+                <Sparkles className="h-3.5 w-3.5" />
+                Tutorial guiado
               </div>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
-                className="shrink-0 rounded-full p-1.5 text-muted-foreground transition-colors hover:bg-muted hover:text-foreground focus-visible:outline-hidden focus-visible:ring-2 focus-visible:ring-ring"
-                aria-label="Fechar"
-              >
-                <X className="h-4 w-4" />
-              </button>
+              <h2 className="mt-1 truncate text-base sm:text-lg font-semibold">
+                {current.title}
+              </h2>
+              <p className="text-xs text-muted-foreground">
+                Passo {step + 1} de {total}
+              </p>
             </div>
 
             {/* Barra de progresso */}
