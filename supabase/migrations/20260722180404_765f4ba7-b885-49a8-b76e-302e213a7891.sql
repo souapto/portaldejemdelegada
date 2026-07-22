@@ -1,0 +1,2 @@
+ALTER TABLE public.relatorios ADD COLUMN IF NOT EXISTS sicoordop_indisponivel boolean NOT NULL DEFAULT false;
+ALTER TABLE public.relatorio_rascunhos ADD COLUMN IF NOT EXISTS sicoordop_indisponivel boolean NOT NULL DEFAULT false;

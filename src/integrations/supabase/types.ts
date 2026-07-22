@@ -475,6 +475,7 @@ export type Database = {
           numero_escala: string
           payload: Json
           re_responsavel: string | null
+          sicoordop_indisponivel: boolean
         }
         Insert: {
           atualizado_em?: string
@@ -487,6 +488,7 @@ export type Database = {
           numero_escala: string
           payload: Json
           re_responsavel?: string | null
+          sicoordop_indisponivel?: boolean
         }
         Update: {
           atualizado_em?: string
@@ -499,6 +501,7 @@ export type Database = {
           numero_escala?: string
           payload?: Json
           re_responsavel?: string | null
+          sicoordop_indisponivel?: boolean
         }
         Relationships: []
       }
@@ -537,6 +540,7 @@ export type Database = {
           protocolo: string
           protocolo_resultado: string | null
           re_responsavel: string | null
+          sicoordop_indisponivel: boolean
           tipo_servico: string | null
           total_efetivo: number | null
           trocou_de_dispositivo: boolean
@@ -578,6 +582,7 @@ export type Database = {
           protocolo?: string
           protocolo_resultado?: string | null
           re_responsavel?: string | null
+          sicoordop_indisponivel?: boolean
           tipo_servico?: string | null
           total_efetivo?: number | null
           trocou_de_dispositivo?: boolean
@@ -619,6 +624,7 @@ export type Database = {
           protocolo?: string
           protocolo_resultado?: string | null
           re_responsavel?: string | null
+          sicoordop_indisponivel?: boolean
           tipo_servico?: string | null
           total_efetivo?: number | null
           trocou_de_dispositivo?: boolean
