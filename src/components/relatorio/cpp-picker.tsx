@@ -42,9 +42,13 @@ function fmtHora(v: string) {
 export function CppPickerButton({
   atual,
   onEscolher,
+  viewerOnly = false,
+  label = "CPP",
 }: {
   atual: CppEscolhido | null;
-  onEscolher: (cpp: CppEscolhido) => void;
+  onEscolher?: (cpp: CppEscolhido) => void;
+  viewerOnly?: boolean;
+  label?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
