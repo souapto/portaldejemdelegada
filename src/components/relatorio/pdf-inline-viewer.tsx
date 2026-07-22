@@ -59,7 +59,78 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       return container;
     };
 
-    const renderCanvasPreview = async (bytes: Uint8Array) => {
+    const makePageWrap = (label: string, maxWidthPx: number) => {
+      const pageWrap = document.createElement("div");
+      pageWrap.style.margin = "0 auto 14px";
+      pageWrap.style.maxWidth = `${Math.ceil(maxWidthPx)}px`;
+
+      const labelEl = document.createElement("div");
+      labelEl.textContent = label;
+      labelEl.style.fontSize = "12px";
+      labelEl.style.fontWeight = "600";
+      labelEl.style.color = "var(--muted-foreground)";
+      labelEl.style.margin = "0 0 6px 2px";
+      pageWrap.appendChild(labelEl);
+      return pageWrap;
+    };
+
+    const appendSingleIframe = async (
+      bytes: Uint8Array,
+      index: number,
+      total: number,
+      container: HTMLDivElement,
+    ) => {
+      const { PDFDocument } = await import("pdf-lib");
+      const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
+      const onePage = await PDFDocument.create();
+      const [copiedPage] = await onePage.copyPages(source, [index]);
+      onePage.addPage(copiedPage);
+      const singleBytes = await onePage.save({ useObjectStreams: false });
+      const singleBuffer = singleBytes.buffer.slice(
+        singleBytes.byteOffset,
+        singleBytes.byteOffset + singleBytes.byteLength,
+      ) as ArrayBuffer;
+      const objectUrl = URL.createObjectURL(new Blob([singleBuffer], { type: "application/pdf" }));
+      objectUrlsRef.current.push(objectUrl);
+
+      const page = source.getPage(index);
+      const { width, height } = page.getSize();
+      const ratio = height / Math.max(width, 1);
+      const containerWidth = container.clientWidth || width;
+      const displayWidth = Math.min(containerWidth, width);
+      const displayHeight = Math.max(480, Math.ceil(displayWidth * ratio));
+
+      const pageWrap = makePageWrap(`Página ${index + 1} de ${total}`, width);
+
+      const frame = document.createElement("iframe");
+      frame.title = `Página ${index + 1} de ${total} do PDF final`;
+      frame.src = objectUrl;
+      frame.style.display = "block";
+      frame.style.width = "100%";
+      frame.style.height = `${displayHeight}px`;
+      frame.style.border = "0";
+      frame.style.borderRadius = "4px";
+      frame.style.background = "white";
+      frame.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
+      pageWrap.appendChild(frame);
+
+      const openLink = document.createElement("a");
+      openLink.href = objectUrl;
+      openLink.target = "_blank";
+      openLink.rel = "noopener noreferrer";
+      openLink.textContent = `Se esta página não aparecer, toque para abrir a página ${index + 1}`;
+      openLink.style.display = "block";
+      openLink.style.margin = "6px 0 0";
+      openLink.style.fontSize = "11px";
+      openLink.style.textAlign = "center";
+      openLink.style.color = "var(--primary)";
+      openLink.style.textDecoration = "underline";
+      pageWrap.appendChild(openLink);
+
+      container.appendChild(pageWrap);
+    };
+
+    const renderPagesResilient = async (bytes: Uint8Array) => {
       ensurePromiseWithResolvers();
       const pdfjs: any = await import("pdfjs-dist/legacy/build/pdf.js");
 
@@ -73,116 +144,61 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         disableWorker: true,
         stopAtErrors: false,
       });
-      const pdf = await withTimeout<any>(loadingTask.promise, 12_000, "Tempo esgotado ao abrir o PDF.");
-      if (cancelled) return;
+      const pdf = await withTimeout<any>(loadingTask.promise, 15_000, "Tempo esgotado ao abrir o PDF.");
+      if (cancelled) return { total: 0, failed: 0 };
 
       const container = resetContainer();
-      if (!container) return;
+      if (!container) return { total: 0, failed: 0 };
 
       const containerWidth = container.clientWidth || 600;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
-      setProgress({ current: 0, total: pdf.numPages });
-
-      for (let i = 1; i <= pdf.numPages; i++) {
-        if (cancelled) return;
-        const page = await withTimeout<any>(pdf.getPage(i), 8_000, `Tempo esgotado na página ${i}.`);
-        const baseViewport = page.getViewport({ scale: 1 });
-        const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
-        const viewport = page.getViewport({ scale });
-
-        const pageWrap = document.createElement("div");
-        pageWrap.style.margin = "0 auto 14px";
-        pageWrap.style.maxWidth = `${Math.ceil(viewport.width)}px`;
-
-        const label = document.createElement("div");
-        label.textContent = `Página ${i} de ${pdf.numPages}`;
-        label.style.fontSize = "12px";
-        label.style.fontWeight = "600";
-        label.style.color = "var(--muted-foreground)";
-        label.style.margin = "0 0 6px 2px";
-
-        const canvas = document.createElement("canvas");
-        canvas.width = Math.floor(viewport.width * dpr);
-        canvas.height = Math.floor(viewport.height * dpr);
-        canvas.style.width = "100%";
-        canvas.style.height = "auto";
-        canvas.style.display = "block";
-        canvas.style.background = "white";
-        canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-        canvas.style.borderRadius = "4px";
-
-        const ctx = canvas.getContext("2d", { alpha: false });
-        if (!ctx) throw new Error("Canvas indisponível.");
-        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-
-        pageWrap.appendChild(label);
-        pageWrap.appendChild(canvas);
-        container.appendChild(pageWrap);
-        await withTimeout(
-          page.render({ canvasContext: ctx, viewport }).promise,
-          10_000,
-          `Tempo esgotado ao renderizar a página ${i}.`,
-        );
-        setProgress({ current: i, total: pdf.numPages });
-      }
-    };
-
-    const renderSplitNativePreview = async (bytes: Uint8Array) => {
-      setMode("split-native");
-      const { PDFDocument } = await import("pdf-lib");
-      const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
-      const container = resetContainer();
-      if (!container) return;
-
-      const total = source.getPageCount();
+      const total: number = pdf.numPages;
+      let failed = 0;
       setProgress({ current: 0, total });
 
-      for (let index = 0; index < total; index++) {
-        if (cancelled) return;
-        const onePage = await PDFDocument.create();
-        const [copiedPage] = await onePage.copyPages(source, [index]);
-        onePage.addPage(copiedPage);
-        const singleBytes = await onePage.save({ useObjectStreams: false });
-        const singleBuffer = singleBytes.buffer.slice(
-          singleBytes.byteOffset,
-          singleBytes.byteOffset + singleBytes.byteLength,
-        ) as ArrayBuffer;
-        const objectUrl = URL.createObjectURL(new Blob([singleBuffer], { type: "application/pdf" }));
-        objectUrlsRef.current.push(objectUrl);
+      for (let i = 1; i <= total; i++) {
+        if (cancelled) return { total, failed };
+        try {
+          const page = await withTimeout<any>(pdf.getPage(i), 10_000, `Tempo esgotado na página ${i}.`);
+          const baseViewport = page.getViewport({ scale: 1 });
+          const scale = Math.max(0.2, (containerWidth - 8) / baseViewport.width);
+          const viewport = page.getViewport({ scale });
 
-        const page = source.getPage(index);
-        const { width, height } = page.getSize();
-        const ratio = height / Math.max(width, 1);
+          const pageWrap = makePageWrap(`Página ${i} de ${total}`, viewport.width);
 
-        const pageWrap = document.createElement("div");
-        pageWrap.style.margin = "0 auto 14px";
-        pageWrap.style.maxWidth = `${Math.ceil(width)}px`;
+          const canvas = document.createElement("canvas");
+          canvas.width = Math.floor(viewport.width * dpr);
+          canvas.height = Math.floor(viewport.height * dpr);
+          canvas.style.width = "100%";
+          canvas.style.height = "auto";
+          canvas.style.display = "block";
+          canvas.style.background = "white";
+          canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
+          canvas.style.borderRadius = "4px";
 
-        const label = document.createElement("div");
-        label.textContent = `Página ${index + 1} de ${total}`;
-        label.style.fontSize = "12px";
-        label.style.fontWeight = "600";
-        label.style.color = "var(--muted-foreground)";
-        label.style.margin = "0 0 6px 2px";
+          const ctx = canvas.getContext("2d", { alpha: false });
+          if (!ctx) throw new Error("Canvas indisponível.");
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
 
-        const frame = document.createElement("iframe");
-        frame.title = `Página ${index + 1} de ${total} do PDF final`;
-        frame.src = objectUrl;
-        const displayWidth = Math.min(container.clientWidth || width, width);
-        const displayHeight = Math.max(420, Math.ceil(displayWidth * ratio));
-        frame.style.display = "block";
-        frame.style.width = "100%";
-        frame.style.height = `${displayHeight}px`;
-        frame.style.border = "0";
-        frame.style.borderRadius = "4px";
-        frame.style.background = "white";
-        frame.style.boxShadow = "0 1px 3px rgba(0,0,0,0.15)";
-
-        pageWrap.appendChild(label);
-        pageWrap.appendChild(frame);
-        container.appendChild(pageWrap);
-        setProgress({ current: index + 1, total });
+          pageWrap.appendChild(canvas);
+          container.appendChild(pageWrap);
+          await withTimeout(
+            page.render({ canvasContext: ctx, viewport }).promise,
+            15_000,
+            `Tempo esgotado ao renderizar a página ${i}.`,
+          );
+        } catch (pageError) {
+          console.error(`PdfInlineViewer page ${i} fallback`, pageError);
+          failed++;
+          try {
+            await appendSingleIframe(bytes, i - 1, total, container);
+          } catch (iframeError) {
+            console.error(`PdfInlineViewer iframe fallback page ${i}`, iframeError);
+          }
+        }
+        setProgress({ current: i, total });
       }
+      return { total, failed };
     };
 
     (async () => {
@@ -191,27 +207,41 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         const response = await fetch(url);
         if (!response.ok) throw new Error("Não foi possível carregar o PDF.");
         bytes = new Uint8Array(await response.arrayBuffer());
-        await renderCanvasPreview(bytes);
+        const result = await renderPagesResilient(bytes);
         if (cancelled) return;
+        if (result.failed > 0) setMode("split-native");
         setLoading(false);
         setProgress(null);
-      } catch (canvasError) {
-        console.error("PdfInlineViewer canvas fallback", canvasError);
+      } catch (fatalError) {
+        console.error("PdfInlineViewer fatal", fatalError);
         loadingTask?.destroy?.();
-        if (cancelled || !bytes) return;
-        try {
-          await renderSplitNativePreview(bytes);
-          if (cancelled) return;
-          setLoading(false);
-          setProgress(null);
-        } catch (splitError) {
-          console.error("PdfInlineViewer split fallback", splitError);
-          if (cancelled) return;
-          resetContainer();
-          setMode("summary");
-          setLoading(false);
-          setProgress(null);
+        if (cancelled) return;
+        // Último recurso: tenta embutir cada página como iframe individual.
+        if (bytes) {
+          try {
+            const { PDFDocument } = await import("pdf-lib");
+            const source = await PDFDocument.load(bytes, { ignoreEncryption: true });
+            const container = resetContainer();
+            if (!container) throw new Error("Sem container");
+            const total = source.getPageCount();
+            setMode("split-native");
+            setProgress({ current: 0, total });
+            for (let i = 0; i < total; i++) {
+              if (cancelled) return;
+              await appendSingleIframe(bytes, i, total, container);
+              setProgress({ current: i + 1, total });
+            }
+            setLoading(false);
+            setProgress(null);
+            return;
+          } catch (splitError) {
+            console.error("PdfInlineViewer split fatal", splitError);
+          }
         }
+        resetContainer();
+        setMode("summary");
+        setLoading(false);
+        setProgress(null);
       }
     })();
 
@@ -222,6 +252,8 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       objectUrlsRef.current = [];
     };
   }, [url]);
+
+
 
   return (
     <div
