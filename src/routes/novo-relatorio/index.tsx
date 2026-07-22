@@ -20,6 +20,7 @@ import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tab
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { CppPickerButton, type CppEscolhido } from "@/components/relatorio/cpp-picker";
+import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
