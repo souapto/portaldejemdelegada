@@ -258,6 +258,59 @@ export type Database = {
           },
         ]
       }
+      escalas_parse_log: {
+        Row: {
+          arquivo_nome: string | null
+          codigo: string | null
+          created_at: string
+          detalhes: Json | null
+          escala_id: string | null
+          id: string
+          quantidade_esperada: number | null
+          quantidade_extraida: number
+          revisado: boolean
+          revisado_em: string | null
+          revisado_por: string | null
+          status: string
+        }
+        Insert: {
+          arquivo_nome?: string | null
+          codigo?: string | null
+          created_at?: string
+          detalhes?: Json | null
+          escala_id?: string | null
+          id?: string
+          quantidade_esperada?: number | null
+          quantidade_extraida?: number
+          revisado?: boolean
+          revisado_em?: string | null
+          revisado_por?: string | null
+          status?: string
+        }
+        Update: {
+          arquivo_nome?: string | null
+          codigo?: string | null
+          created_at?: string
+          detalhes?: Json | null
+          escala_id?: string | null
+          id?: string
+          quantidade_esperada?: number | null
+          quantidade_extraida?: number
+          revisado?: boolean
+          revisado_em?: string | null
+          revisado_por?: string | null
+          status?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escalas_parse_log_escala_id_fkey"
+            columns: ["escala_id"]
+            isOneToOne: false
+            referencedRelation: "escalas"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       notificacoes: {
         Row: {
           canais_enviados: Json
