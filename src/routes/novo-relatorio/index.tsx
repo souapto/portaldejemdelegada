@@ -1213,8 +1213,8 @@ function NovoRelatorio() {
 
             <div className="relative mb-6 flex flex-wrap justify-center gap-2">
               <TutorialButton />
-              <CppPickerButton atual={null} viewerOnly label="Baixar CPP" />
             </div>
+
 
             <div className="relative mb-6 text-center">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-elevated shadow-elegant ring-1 ring-border/60">
