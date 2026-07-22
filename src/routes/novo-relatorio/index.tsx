@@ -1211,10 +1211,6 @@ function Step9({
       </ReviewSection>
 
 
-            <span className="text-xs text-destructive">Assinatura do chefe pendente</span>
-          )}
-        </div>
-      </ReviewSection>
 
       <div className="rounded-lg border border-primary/20 bg-primary/5 p-4 text-xs text-muted-foreground">
         Ao clicar em <span className="font-medium text-foreground">Pré-visualizar PDF</span>, o sistema
