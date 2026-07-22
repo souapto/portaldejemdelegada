@@ -182,18 +182,22 @@ function normalizeRe(re: string): string {
 function ResponsavelBanner({
   re,
   sugestoes,
+  extras,
   posseAviso,
   onDismissAviso,
 }: {
   re: string;
   sugestoes: SugestaoPolicial[];
+  extras?: SugestaoPolicial[];
   posseAviso: string | null;
   onDismissAviso: () => void;
 }) {
   const reNorm = normalizeRe(re);
-  const match = reNorm
-    ? sugestoes.find((s) => normalizeRe(s.re) === reNorm)
-    : null;
+  const match = useMemo(() => {
+    if (!reNorm) return null;
+    const all = [...sugestoes, ...(extras ?? [])];
+    return all.find((s) => normalizeRe(s.re) === reNorm) ?? null;
+  }, [reNorm, sugestoes, extras]);
   return (
     <div className="mb-4 space-y-2">
       {re ? (
