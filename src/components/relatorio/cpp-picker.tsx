@@ -84,7 +84,7 @@ export function CppPickerButton({
       document.body.appendChild(a);
       a.click();
       a.remove();
-      setPdfNome(nome);
+      
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
