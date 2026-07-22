@@ -744,20 +744,20 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     try {
       const qrImg = await pdf.embedPng(data.qr_png);
       const last = pages[pages.length - 1];
-      const size = 52;
+      const size = 32;
       const x = A4.w - MARGIN - size;
       const yQr = MARGIN + FOOTER_H + 2;
       last.drawRectangle({
-        x: x - 2, y: yQr - 2, width: size + 4, height: size + 4,
-        borderColor: BLACK, borderWidth: 0.4, color: WHITE,
+        x: x - 1.5, y: yQr - 1.5, width: size + 3, height: size + 3,
+        borderColor: BLACK, borderWidth: 0.3, color: WHITE,
       });
       last.drawImage(qrImg, { x, y: yQr, width: size, height: size });
-      const labelX = x - 118;
-      last.drawText(safe("Autenticidade:"), { x: labelX, y: yQr + size - 8, size: 7, font: bold });
-      last.drawText(safe("Escaneie o QR Code para"), { x: labelX, y: yQr + size - 18, size: 6.5, font });
-      last.drawText(safe("consultar este relatório."), { x: labelX, y: yQr + size - 28, size: 6.5, font });
+      const labelX = x - 92;
+      last.drawText(safe("Autenticidade:"), { x: labelX, y: yQr + size - 6, size: 6, font: bold });
+      last.drawText(safe("Escaneie o QR Code para"), { x: labelX, y: yQr + size - 14, size: 5.5, font });
+      last.drawText(safe("consultar este relatório."), { x: labelX, y: yQr + size - 22, size: 5.5, font });
       if (data.protocolo) {
-        last.drawText(safe(data.protocolo), { x: labelX, y: yQr + 4, size: 7, font: bold });
+        last.drawText(safe(data.protocolo), { x: labelX, y: yQr + 2, size: 6, font: bold });
       }
     } catch {
       // ignora falhas de QR — o PDF ainda é válido
