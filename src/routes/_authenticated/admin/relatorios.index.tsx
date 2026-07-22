@@ -450,18 +450,16 @@ function RelatoriosPage() {
             </DropdownMenuTrigger>
             <DropdownMenuContent align="end" className="w-64">
               <DropdownMenuLabel>PDFs das escalas (nome original)</DropdownMenuLabel>
-              <DropdownMenuItem
-                onClick={() => zipMut.mutate({ scope: "filtros" })}
-                disabled={zipMut.isPending}
-              >
-                <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP (filtro atual)
-              </DropdownMenuItem>
-              {selected.size > 0 && (
+              {selected.size > 0 ? (
                 <DropdownMenuItem
                   onClick={() => zipMut.mutate({ scope: "selecao" })}
                   disabled={zipMut.isPending}
                 >
                   <FileArchive className="h-4 w-4 mr-2" /> Baixar ZIP dos selecionados ({selected.size})
+                </DropdownMenuItem>
+              ) : (
+                <DropdownMenuItem disabled>
+                  <FileArchive className="h-4 w-4 mr-2" /> Selecione relatórios para baixar em ZIP
                 </DropdownMenuItem>
               )}
               <DropdownMenuSeparator />
