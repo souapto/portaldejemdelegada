@@ -335,19 +335,18 @@ export function EquipeStep({
                     variant="outline"
                     size="sm"
                     onClick={() => toggleExpanded(field.id)}
-                    className="h-9 text-xs w-full sm:w-auto"
+                    className="h-10 text-xs px-1.5 w-full sm:w-auto"
                     title={isOpen ? "Recolher" : "Editar todos os campos"}
                   >
                     {isOpen ? (
                       <>
-                        <ChevronUp className="h-3.5 w-3.5 sm:mr-1" />
-                        <span className="hidden sm:inline">Fechar</span>
-                        <span className="ml-1 sm:hidden">Fechar</span>
+                        <ChevronUp className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                        <span>Fechar</span>
                       </>
                     ) : (
                       <>
-                        <ChevronDown className="h-3.5 w-3.5 sm:mr-1" />
-                        <span className="ml-1 sm:ml-0">Editar</span>
+                        <ChevronDown className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                        <span>Editar</span>
                       </>
                     )}
                   </Button>
@@ -356,13 +355,11 @@ export function EquipeStep({
                     variant={isAusente ? "destructive" : "outline"}
                     size="sm"
                     onClick={() => alternarAusente(index)}
-                    className="h-9 text-xs w-full sm:w-auto"
+                    className="h-10 text-xs px-1.5 w-full sm:w-auto"
                     title={isAusente ? "Marcar como presente" : "Marcar como ausente"}
                   >
-                    <UserX className="h-3.5 w-3.5 sm:mr-1" />
-                    <span className="ml-1 sm:ml-0 truncate">
-                      {isAusente ? "AUSENTE" : "Ausente?"}
-                    </span>
+                    <UserX className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                    <span>{isAusente ? "AUSENTE" : "Ausente"}</span>
                   </Button>
                   <Button
                     type="button"
@@ -370,13 +367,14 @@ export function EquipeStep({
                     size="sm"
                     onClick={() => fields.length > 1 && remove(index)}
                     disabled={fields.length === 1}
-                    className="h-9 text-xs w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="h-10 text-xs px-1.5 w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10"
                     title="Remover integrante"
                   >
-                    <Trash2 className="h-3.5 w-3.5 sm:mr-1" />
-                    <span className="ml-1 sm:ml-0 sm:inline">Remover</span>
+                    <Trash2 className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                    <span>Remover</span>
                   </Button>
                 </div>
+
               </div>
 
               {/* Marcar como Encarregado / Chefe de Escala — sempre visível, sem precisar expandir */}
