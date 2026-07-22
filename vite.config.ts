@@ -27,5 +27,13 @@ export default defineConfig({
         { find: /^pdf-lib$/, replacement: pdfLibBundle },
       ],
     },
+    build: {
+      // Compatibilidade com iPhones/iPads mais antigos (iOS 13/14) que não suportam
+      // sintaxe ES2022 (class fields privados, static blocks, etc.). Sem isso,
+      // o Safari antigo falha ao parsear os bundles e exibe "Não foi possível
+      // carregar esta página" antes mesmo do React inicializar.
+      target: ["es2019", "safari13", "chrome87", "firefox78", "edge88"],
+      cssTarget: ["safari13", "chrome87", "firefox78", "edge88"],
+    },
   },
 });
