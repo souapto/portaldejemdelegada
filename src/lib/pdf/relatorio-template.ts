@@ -364,10 +364,11 @@ function drawEquipeTable(ctx: Ctx) {
           item.posto_graduacao,
           item.re,
           item.nome,
-          "",
-          item.telefone,
+          item.ausente ? "AUSENTE" : "",
+          item.ausente ? "AUSENTE" : item.telefone,
         ]
       : ["", "", "", "", ""];
+
 
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
