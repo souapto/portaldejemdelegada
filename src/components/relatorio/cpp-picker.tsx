@@ -49,8 +49,6 @@ export function CppPickerButton({
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
   const [itemSel, setItemSel] = useState<Item | null>(null);
-  const [pdfUrl, setPdfUrl] = useState<string | null>(null);
-  const [pdfNome, setPdfNome] = useState<string>("");
   const [carregando, setCarregando] = useState(false);
 
   const listFn = useServerFn(listarCppsPublico);
@@ -67,8 +65,6 @@ export function CppPickerButton({
   function reset() {
     setGrupo(null);
     setItemSel(null);
-    setPdfUrl(null);
-    setPdfNome("");
   }
 
   async function abrirItem(it: Item) {
