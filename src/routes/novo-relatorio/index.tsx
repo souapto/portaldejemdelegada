@@ -285,6 +285,18 @@ function NovoRelatorio() {
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
   const deviceId = useMemo(() => getDeviceId(), []);
+  // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
+  const salvarRascunhoFn = useServerFn(salvarRascunho);
+  const descartarRascunhoFn = useServerFn(descartarRascunho);
+  const iniciarPosseFn = useServerFn(iniciarOuAssumirRascunho);
+  const verificarPosseFn = useServerFn(verificarPosse);
+
+  const form = useForm<RelatorioFormData>({
+    resolver: zodResolver(relatorioSchema) as never,
+    defaultValues: defaultRelatorio,
+    mode: "onBlur",
+  });
+
   // Opções dinâmicas de "Local de Emprego" (CPP) baseadas no tipo de serviço.
   const tipoServicoAtual = form.watch("tipo_servico");
   const [opcoesLocalCpp, setOpcoesLocalCpp] = useState<string[]>([]);
@@ -310,18 +322,9 @@ function NovoRelatorio() {
     };
   }, [tipoServicoAtual]);
 
-
-
-  // Rascunho é reivindicado via iniciarOuAssumirRascunho (não usa mais carregarRascunho no cliente).
-  const salvarRascunhoFn = useServerFn(salvarRascunho);
-  const descartarRascunhoFn = useServerFn(descartarRascunho);
-  const iniciarPosseFn = useServerFn(iniciarOuAssumirRascunho);
-  const verificarPosseFn = useServerFn(verificarPosse);
-
   function cancelarPreenchimento() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
-    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(CPP_STORAGE_KEY); } catch { /* ignore */ }
-    setCppEscolhidoState(null);
+    try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); } catch { /* ignore */ }
     if (escalaAtual) {
       descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
     }
@@ -339,11 +342,6 @@ function NovoRelatorio() {
     window.scrollTo({ top: 0, behavior: "smooth" });
   }
 
-  const form = useForm<RelatorioFormData>({
-    resolver: zodResolver(relatorioSchema) as never,
-    defaultValues: defaultRelatorio,
-    mode: "onBlur",
-  });
 
   const [askContinue, setAskContinue] = useState(false);
   const [errosEnvio, setErrosEnvio] = useState<
