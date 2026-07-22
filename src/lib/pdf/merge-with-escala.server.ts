@@ -138,7 +138,6 @@ async function stampAusentes(
       const page = pdfPages[pageIdx];
       const pageH = page.getHeight();
       const cols = columnByPage[pageIdx] ?? {};
-      const horaRegex = /\d{1,2}\s*[:hH]\s*\d{2}/;
       const horaItem = row.find((it) => horaRegex.test(it.str));
 
       // Y da linha do policial
