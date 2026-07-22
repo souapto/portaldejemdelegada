@@ -1,73 +1,32 @@
 ## Objetivo
 
-Trocar a seleção automática de CPP (via botão que abre o PDF) por uma **lista fixa** no campo "Local de Emprego", com opções diferentes conforme o **tipo de serviço** (DEJEM ou DELEGADA), mantendo o campo "Outro" para digitação livre. Criar no painel do admin uma tela para **adicionar/editar** essas opções.
+Na Etapa 7 (MAPA FORÇA / PROTOCOLO DE RESULTADO) permitir que o usuário sinalize que o **SICOORDOP está indisponível**. Ao acionar essa opção, os dois campos numéricos são bloqueados e o sistema passa a exigir que o usuário justifique no histórico (campo de observações da Etapa 5) o motivo da indisponibilidade.
 
-## Mudanças na Etapa 6 (Distribuição)
+## Comportamento
 
-Remover os botões `CppPickerButton` da Etapa 6 (tanto o botão global no topo da etapa quanto o por linha de equipe). O select "Local de Emprego" deixa de ser fixo (`CPP-1` a `CPP-10`) e passa a ser alimentado dinamicamente a partir do banco, filtrando pelo `tipo_servico` escolhido na Etapa 1.
+1. Etapa 7 recebe, abaixo dos inputs, o botão **"SICOORDOP indisponível"** (toggle).
+2. Ao ativar:
+   - Os campos `MAPA FORÇA SICOORDOP` e `PROTOCOLO DE RESULTADO` ficam `disabled`, com os valores limpos.
+   - Aparece um aviso instruindo o usuário a descrever no histórico (Etapa 5 — Observações) o motivo da indisponibilidade.
+   - A validação deixa de exigir os dois números.
+   - A validação passa a exigir que o campo `observacoes_sugestoes` (Etapa 5) contenha texto (>= 10 caracteres) descrevendo o problema.
+3. Ao desativar: campos voltam a ser editáveis e obrigatórios como hoje.
+4. O estado é persistido no rascunho (novo campo booleano `sicoordop_indisponivel`).
+5. Na tela de Revisão (Etapa 8) e no PDF final, quando ativo, exibe "SICOORDOP INDISPONÍVEL" no lugar dos números, e destaca a observação vinculada.
 
-Opções padrão pré-populadas:
+## Arquivos afetados
 
-- **Ambos (DEJEM e DELEGADA)**: `CPP-1`, `CPP-2`, …, `CPP-10`
-- **DEJEM (extras)**: `CPP Éden`, `CPP RPM`
-- **DELEGADA (extras)**: `Operações`, `Mercado Municipal – dia de semana`, `Mercado Municipal – sábado`, `Delegada Parques`, `Delegada Washington Luiz x Comitre`
-- **Outro (digitar)** — continua exatamente como hoje
+- `src/lib/relatorio-schema.ts`: adicionar campo `sicoordop_indisponivel: z.boolean().default(false)`; ajustar `.refine` de `mapa_forca`/`protocolo_resultado` para só exigir quando `!sicoordop_indisponivel`; adicionar `.refine` exigindo `observacoes_sugestoes` (>= 10 chars) quando `sicoordop_indisponivel === true`; incluir no `defaultRelatorio`.
+- `src/routes/novo-relatorio/index.tsx`:
+  - Na Etapa 7 (StepMapa): adicionar botão toggle, `disabled` nos inputs conforme flag, aviso visual, e limpar valores ao ativar.
+  - Adicionar `sicoordop_indisponivel` ao mapa de labels para mensagens de erro.
+  - Na Etapa 8 (Review): exibir "SICOORDOP INDISPONÍVEL" no lugar dos números.
+  - Incluir campo na hidratação de rascunho.
+- `src/lib/relatorio.functions.ts`: incluir `sicoordop_indisponivel` no schema de submissão, salvar em `relatorios` (nova coluna) e no rascunho.
+- `src/lib/pdf/relatorio-template.ts`: quando flag ativa, imprimir "SICOORDOP INDISPONÍVEL" no lugar do número do Mapa Força e do Protocolo.
+- **Migração**: adicionar coluna `sicoordop_indisponivel boolean not null default false` em `public.relatorios` e em `public.relatorio_rascunhos`.
 
-Se o `tipo_servico` ainda não foi escolhido, o select mostra aviso "Selecione o tipo de serviço na Etapa 1".
+## Impacto
 
-O botão global "Escolher CPP" que aparece no topo da tela em todas as etapas **também será removido** (é parte do mesmo fluxo automático). O download do PDF do CPP continua disponível para o admin no painel administrativo (menu CPP), sem mudança.
-
-## Novo painel administrativo: "Locais de CPP"
-
-Novo item no menu do admin (dentro do grupo CPP já existente) chamado **"Locais (Lista)"**, separado das telas atuais "CPP DEJEM" e "CPP DELEGADA" (que continuam gerenciando os PDFs).
-
-Nessa tela o admin pode:
-- Ver duas listas (DEJEM e DELEGADA) lado a lado
-- Adicionar um novo local (nome + grupo)
-- Editar o nome de um local existente
-- Ativar/desativar um local (soft-delete via flag `ativo`) — assim relatórios antigos que referenciam o nome não quebram
-- Reordenar (campo `ordem` numérico) para controlar a ordem no dropdown do usuário
-
-## Detalhes técnicos
-
-**Nova tabela** `public.cpp_locais`:
-
-```text
-id           uuid  pk
-grupo        text  ('DEJEM' | 'DELEGADA')  -- CHECK
-nome         text  not null
-ordem        int   default 0
-ativo        bool  default true
-criado_em    timestamptz default now()
-atualizado_em timestamptz default now()
-UNIQUE (grupo, nome)
-```
-
-- GRANTs: `SELECT, INSERT, UPDATE, DELETE` para `authenticated`, `ALL` para `service_role`. `SELECT` para `anon` (o formulário público precisa listar).
-- RLS:
-  - `SELECT` liberado para `anon` e `authenticated` quando `ativo = true` (formulário público)
-  - `SELECT` completo para admin
-  - `INSERT / UPDATE / DELETE` apenas para `administrador` (via `has_role`)
-- Seed na mesma migração com todas as opções listadas acima (10 CPPs numerados + extras por grupo).
-
-**Server functions** (`src/lib/cpp-locais.functions.ts`):
-- `listarCppLocaisPublico({ grupo })` — sem auth, retorna nomes ativos ordenados; alimenta o dropdown público.
-- `adminListarCppLocais()` — admin, retorna todos.
-- `adminCriarCppLocal({ grupo, nome, ordem })`
-- `adminAtualizarCppLocal({ id, nome?, ordem?, ativo? })`
-- `adminExcluirCppLocal({ id })` — hard delete (o admin pode preferir desativar).
-
-**Frontend**:
-- `src/components/relatorio/dynamic-tables.tsx`: remover import e usos de `CppPickerButton`; constante `LOCAIS_CPP` deixa de ser fixa; receber lista via prop `opcoesLocalCpp: string[]` já resolvida pelo pai.
-- `src/routes/novo-relatorio/index.tsx`: remover `cppEscolhido`, `aplicarCpp`, `aplicarCppNaLinha`, `CppPickerButton` do header e chamada em `DistribuicaoStep`. Adicionar `useQuery` que chama `listarCppLocaisPublico` com base em `form.watch("tipo_servico")` e passa `opcoesLocalCpp` para o `DistribuicaoStep`.
-- Remover a chave `nSTORAGE_KEY` (persistência do CPP escolhido) das rotinas de limpar/reidratar rascunho.
-- Nova rota `src/routes/_authenticated/admin/cpp/locais.tsx` com CRUD (tabela + diálogo de criação/edição). Adicionar link no menu admin existente.
-
-**Compatibilidade**:
-- Relatórios já salvos continuam mostrando o `local` como texto — não há migração de dados.
-- O modo "Outro (digitar)" continua funcionando exatamente como hoje.
-
-## Fora do escopo
-
-- Nenhuma alteração em `cpp_itens` (PDFs do CPP) nem nas rotas admin `cpp/dejem` e `cpp/delegada`.
-- Nenhuma alteração no PDF gerado do relatório — o campo `local` continua sendo salvo/renderizado como texto.
+- Compatível com relatórios antigos (default `false`).
+- Não altera fluxo do usuário quando o SICOORDOP está disponível.
