@@ -1209,7 +1209,7 @@ function NovoRelatorio() {
                   </p>
                 </DialogHeader>
                 <div className="flex-1 bg-muted overflow-hidden relative">
-                  {previewUrl && <PdfInlineViewer url={previewUrl} />}
+                  {previewUrl && <PdfInlineViewer key={previewUrl} url={previewUrl} />}
                 </div>
 
                 <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
