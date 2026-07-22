@@ -125,6 +125,20 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
     }
 
     // 5. Device diferente → posse trocada. Limpa assinaturas.
+    // Anti ping-pong: se ≥3 trocas nos últimos 5 min, bloqueia.
+    const historicoAtual = Array.isArray(atual.historico_posses)
+      ? (atual.historico_posses as PosseEvento[])
+      : [];
+    const cincoMinAtras = Date.now() - 5 * 60 * 1000;
+    const trocasRecentes = historicoAtual.filter(
+      (e) => e.tipo === "posse_trocada" && new Date(e.em).getTime() >= cincoMinAtras,
+    ).length;
+    if (trocasRecentes >= 3) {
+      throw new Error(
+        "Esta escala teve muitas trocas de posse em pouco tempo (proteção anti-fraude). Aguarde alguns minutos ou contate o administrador.",
+      );
+    }
+
     const payload = (atual.payload ?? {}) as Record<string, unknown>;
     const equipeOriginal = Array.isArray(payload.equipe) ? (payload.equipe as Array<Record<string, unknown>>) : [];
     const equipeLimpa = equipeOriginal.map((m) => ({ ...m, assinatura_png: "" }));
@@ -134,9 +148,6 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
       equipe: equipeLimpa,
     };
 
-    const historico = Array.isArray(atual.historico_posses)
-      ? (atual.historico_posses as PosseEvento[])
-      : [];
     const evento: PosseEvento = {
       em: agora,
       tipo: "posse_trocada",
@@ -146,7 +157,8 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
       device_novo: data.device_id,
       assinaturas_apagadas: true,
     };
-    const novoHistorico = [...historico, evento];
+    const novoHistorico = [...historicoAtual, evento];
+
 
     // Rascunhos anteriores podem não ter iniciado_em → volta para o instante
     // atual só para não ter null; a coluna já tem default.
