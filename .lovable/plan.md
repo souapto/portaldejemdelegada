@@ -1,44 +1,37 @@
+## Melhor solução
 
-## Objetivo
+Para navegadores antigos, a melhor solução é parar de depender exclusivamente do `pdfjs` para desenhar o PDF em canvas. Em iPhones antigos ele falha com frequência. Também não podemos usar apenas `iframe` com o PDF inteiro, porque o iOS costuma mostrar só a primeira página.
 
-Ajustar a regra de assinaturas para respeitar a intenção original:
+A solução mais segura é uma pré-visualização híbrida, sempre na mesma tela:
 
-- **Mesmo aparelho, sem troca de posse** (recarregar página, fechar e reabrir): mantém tudo, inclusive assinaturas já coletadas.
-- **Aparelho novo assumindo posse** (outro celular pega a escala): assinaturas apagadas naquele aparelho — precisa reassinar.
-- **Voltar ao aparelho original depois que outro assumiu**: como a posse foi trocada, as assinaturas antigas são descartadas e devem ser refeitas.
+1. **Tentar renderização moderna primeiro**
+   - Manter o modo atual com `pdfjs` para navegadores que suportam bem canvas/PDF.
+   - Se funcionar, mostra todas as páginas como hoje deveria mostrar.
 
-## Como o sistema já sabe distinguir
+2. **Fallback principal para iPhone/navegadores antigos**
+   - Baixar o PDF final uma única vez.
+   - Dividir o PDF final em vários PDFs de uma página usando `pdf-lib` no próprio navegador.
+   - Exibir cada página separadamente na mesma tela, uma abaixo da outra.
+   - Isso contorna o bug do iPhone: se ele só mostra a primeira página de um PDF embutido, cada iframe terá apenas uma página, então ele conseguirá mostrar escala, relatório e demais páginas.
 
-O servidor devolve, ao chamar "iniciar posse":
+3. **Remover a tela de erro seca**
+   - Em vez de mostrar apenas “Não foi possível renderizar o PDF”, o sistema deve automaticamente cair para o modo compatível.
+   - O usuário não precisa entender o problema técnico nem abrir nova aba.
 
-- `retomado` → o `device_id` da nuvem já era este aparelho. **Ninguém tomou posse no meio do caminho.** É seguro reaproveitar as assinaturas guardadas localmente.
-- `posse_trocada` → outro `device_id` estava com a posse. As assinaturas foram apagadas no servidor e devem ser apagadas também no `localStorage` deste aparelho.
-- `novo` → primeira vez desta escala; nada a preservar.
+4. **Fallback final textual, se o navegador for muito limitado**
+   - Se até PDFs de uma página falharem, mostrar uma conferência textual dos dados principais antes do envio.
+   - Isso evita bloquear completamente o envio em aparelhos muito antigos, mas mantém a conferência dentro da mesma tela.
 
-Na última mudança eu passei a apagar assinaturas em **todos** os casos de retomada, inclusive `retomado`, o que é excessivo. O ajuste é voltar a preservar assinaturas quando o status é `retomado`, mantendo o apagamento apenas quando é `posse_trocada`.
+## O que será alterado
 
-## Alterações
+- Atualizar `PdfInlineViewer` para ter três modos:
+  - `canvas`: renderização por `pdfjs`.
+  - `split-native`: PDFs individuais de uma página embutidos na mesma tela.
+  - `summary`: conferência textual de emergência.
+- Fazer o fallback acontecer automaticamente, sem botão “abrir nova aba”.
+- Garantir limpeza dos `Blob URLs` para não travar iPhones com pouca memória.
+- Ajustar mensagens em português para explicar apenas o necessário ao usuário.
 
-### `src/routes/novo-relatorio/index.tsx`
+## Resultado esperado
 
-1. **Função `reivindicarPosse`, ramo `retomado`**  
-   Voltar a mesclar `chefe_escala_assinatura` e `equipe[].assinatura_png` a partir do `localStorage`, quando `savedDevice === deviceId` e o `numero_escala` do local bate com o da nuvem. Toast: "Rascunho recuperado — assinaturas preservadas neste aparelho ✓" quando houver mescla, ou apenas "Rascunho recuperado" caso contrário. **Não** apagar as assinaturas do `localStorage`.
-
-2. **Função `reivindicarPosse`, ramo `posse_trocada`**  
-   Continuar apagando assinaturas do payload **e** limpar o `localStorage` (chefe + integrantes) — hoje só limpa o payload em memória, mas o `localStorage` deste aparelho ainda guarda as assinaturas antigas, que poderiam ressurgir na próxima recarga. Após a limpeza, mensagem existente permanece: assinaturas precisam ser refeitas.
-
-3. **Auto-retomada (useEffect com `iniciarPosseFn`), ramo `retomado`**  
-   Voltar a preservar as assinaturas do `localStorage` no payload da nuvem (como estava antes da última mudança). Toast: "Continuando de onde você parou ✓".
-
-4. **Auto-retomada, ramos `novo` / `posse_trocada`**  
-   Para `posse_trocada`, apagar as assinaturas do payload local e reescrever o `localStorage` sem elas. Para `novo`, manter o comportamento atual (o local ainda pode ter assinaturas que fazem sentido, já que ninguém tomou posse — mas na prática `novo` só ocorre quando não havia rascunho na nuvem para esta escala, então normalmente o local também não tem nada relevante). Preservar a etapa/`maxReached` salvos.
-
-## Regressão a evitar
-
-- Se o servidor devolver `retomado`, **não** limpar `localStorage`: senão um refresh após um segundo refresh apagaria as assinaturas.
-- Se devolver `posse_trocada`, **limpar** `localStorage` para que a próxima recarga (que virá como `retomado`) não ressuscite assinaturas antigas.
-
-## Fora do escopo
-
-- Nenhuma alteração no servidor (`rascunho.functions.ts`) — os status já são suficientes.
-- Nenhuma alteração na coleta de assinatura em si ou no schema.
+No iPhone antigo, o usuário continuará na mesma tela e verá todas as páginas do documento final: primeiro a escala, depois o relatório, sem precisar abrir nova aba e sem risco de perder o preenchimento.
