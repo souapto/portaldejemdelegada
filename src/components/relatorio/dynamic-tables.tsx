@@ -906,7 +906,7 @@ export function DistribuicaoStep({
       <Button
         type="button"
         variant="outline"
-        onClick={() => append({ viatura: "", equipe: "", local: "" })}
+        onClick={() => append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "" })}
         className="w-full"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Equipe
