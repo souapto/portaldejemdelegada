@@ -15,6 +15,7 @@ import {
   FolderTree,
   Layers,
   Loader2,
+  MapPin,
   ShieldCheck,
   Tags,
   TrendingUp,
@@ -127,6 +128,13 @@ const quickNavItems: QuickNavItem[] = [
     icon: Users,
     description: "Crie e administre contas de administradores do sistema.",
     accent: "navy",
+  },
+  {
+    title: "Locais CPP",
+    url: "/admin/cpp-locais",
+    icon: MapPin,
+    description: "Cadastre e edite os locais CPP disponíveis por tipo de serviço.",
+    accent: "slate",
   },
   {
     title: "CPP",
