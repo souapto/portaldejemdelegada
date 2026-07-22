@@ -197,13 +197,13 @@ export function EquipeStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-primary/20 bg-primary/5 p-3 text-xs text-muted-foreground">
-        Cada integrante deve <span className="font-medium text-foreground">assinar na tela</span>{" "}
-        e ter <span className="font-medium text-foreground">telefone informado</span>. Marque{" "}
-        <span className="font-medium text-foreground">Encarregado da escala</span> em quem
+      <div className="rounded-lg border border-border bg-muted/60 p-3 text-xs text-foreground leading-relaxed">
+        Cada integrante deve <span className="font-semibold">assinar na tela</span>{" "}
+        e ter <span className="font-semibold">telefone informado</span>. Marque{" "}
+        <span className="font-semibold">Encarregado da escala</span> em quem
         comanda a equipe — os dados dele serão usados no bloco do Chefe de Escala.
-        Se algum policial <span className="font-medium text-foreground">não compareceu</span>,
-        toque em <span className="font-medium text-foreground">AUSENTE</span> — telefone e
+        Se algum policial <span className="font-semibold">não compareceu</span>,
+        toque em <span className="font-semibold">AUSENTE</span> — telefone e
         assinatura ficam dispensados.
       </div>
 
