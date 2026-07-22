@@ -88,18 +88,24 @@ export const step1BaseSchema = z.object({
   mapa_forca: z
     .string()
     .trim()
-    .max(30)
+    .max(15, "Máximo 15 dígitos")
     .regex(/^\d*$/, "Apenas números")
     .optional()
     .default(""),
   protocolo_resultado: z
     .string()
     .trim()
-    .max(30)
+    .max(15, "Máximo 15 dígitos")
     .regex(/^\d*$/, "Apenas números")
     .optional()
     .default(""),
 });
+
+// Limites de campos longos — dimensionados para caber na caixa fixa do PDF
+// (histórico e observações não geram nova página).
+export const HISTORICO_MAX = 1200;
+export const OBSERVACOES_MAX = 900;
+export const PROCESSO_SEI_MAX = 30;
 
 export const step1Schema = step1BaseSchema
   .refine(
