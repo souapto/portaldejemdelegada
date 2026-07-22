@@ -28,8 +28,10 @@ import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
+import { Route as AuthenticatedAdminCppIndexRouteImport } from './routes/_authenticated/admin/cpp.index'
 import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
 import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
+import { Route as AuthenticatedAdminCppGrupoRouteImport } from './routes/_authenticated/admin/cpp.$grupo'
 import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
 
 const AuthRoute = AuthRouteImport.update({
@@ -135,6 +137,12 @@ const AuthenticatedAdminRelatoriosIndexRoute =
     path: '/relatorios/',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminCppIndexRoute =
+  AuthenticatedAdminCppIndexRouteImport.update({
+    id: '/cpp/',
+    path: '/cpp/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const ApiPublicHooksPurgeRelatoriosRoute =
   ApiPublicHooksPurgeRelatoriosRouteImport.update({
     id: '/api/public/hooks/purge-relatorios',
@@ -145,6 +153,12 @@ const AuthenticatedAdminRelatoriosIdRoute =
   AuthenticatedAdminRelatoriosIdRouteImport.update({
     id: '/relatorios/$id',
     path: '/relatorios/$id',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminCppGrupoRoute =
+  AuthenticatedAdminCppGrupoRouteImport.update({
+    id: '/cpp/$grupo',
+    path: '/cpp/$grupo',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminRelatoriosIdImprimirRoute =
@@ -172,8 +186,10 @@ export interface FileRoutesByFullPath {
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
   '/admin/': typeof AuthenticatedAdminIndexRoute
   '/app/': typeof AuthenticatedAppIndexRoute
+  '/admin/cpp/$grupo': typeof AuthenticatedAdminCppGrupoRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
   '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
+  '/admin/cpp/': typeof AuthenticatedAdminCppIndexRoute
   '/admin/relatorios/': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -193,8 +209,10 @@ export interface FileRoutesByTo {
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
   '/admin': typeof AuthenticatedAdminIndexRoute
   '/app': typeof AuthenticatedAppIndexRoute
+  '/admin/cpp/$grupo': typeof AuthenticatedAdminCppGrupoRoute
   '/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
   '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
+  '/admin/cpp': typeof AuthenticatedAdminCppIndexRoute
   '/admin/relatorios': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -218,8 +236,10 @@ export interface FileRoutesById {
   '/_authenticated/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
   '/_authenticated/admin/': typeof AuthenticatedAdminIndexRoute
   '/_authenticated/app/': typeof AuthenticatedAppIndexRoute
+  '/_authenticated/admin/cpp/$grupo': typeof AuthenticatedAdminCppGrupoRoute
   '/_authenticated/admin/relatorios/$id': typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
   '/api/public/hooks/purge-relatorios': typeof ApiPublicHooksPurgeRelatoriosRoute
+  '/_authenticated/admin/cpp/': typeof AuthenticatedAdminCppIndexRoute
   '/_authenticated/admin/relatorios/': typeof AuthenticatedAdminRelatoriosIndexRoute
   '/_authenticated/admin/relatorios/$id/imprimir': typeof AuthenticatedAdminRelatoriosIdImprimirRoute
 }
@@ -243,8 +263,10 @@ export interface FileRouteTypes {
     | '/app/meus-relatorios'
     | '/admin/'
     | '/app/'
+    | '/admin/cpp/$grupo'
     | '/admin/relatorios/$id'
     | '/api/public/hooks/purge-relatorios'
+    | '/admin/cpp/'
     | '/admin/relatorios/'
     | '/admin/relatorios/$id/imprimir'
   fileRoutesByTo: FileRoutesByTo
@@ -264,8 +286,10 @@ export interface FileRouteTypes {
     | '/app/meus-relatorios'
     | '/admin'
     | '/app'
+    | '/admin/cpp/$grupo'
     | '/admin/relatorios/$id'
     | '/api/public/hooks/purge-relatorios'
+    | '/admin/cpp'
     | '/admin/relatorios'
     | '/admin/relatorios/$id/imprimir'
   id:
@@ -288,8 +312,10 @@ export interface FileRouteTypes {
     | '/_authenticated/app/meus-relatorios'
     | '/_authenticated/admin/'
     | '/_authenticated/app/'
+    | '/_authenticated/admin/cpp/$grupo'
     | '/_authenticated/admin/relatorios/$id'
     | '/api/public/hooks/purge-relatorios'
+    | '/_authenticated/admin/cpp/'
     | '/_authenticated/admin/relatorios/'
     | '/_authenticated/admin/relatorios/$id/imprimir'
   fileRoutesById: FileRoutesById
@@ -439,6 +465,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRelatoriosIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/cpp/': {
+      id: '/_authenticated/admin/cpp/'
+      path: '/cpp'
+      fullPath: '/admin/cpp/'
+      preLoaderRoute: typeof AuthenticatedAdminCppIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/api/public/hooks/purge-relatorios': {
       id: '/api/public/hooks/purge-relatorios'
       path: '/api/public/hooks/purge-relatorios'
@@ -451,6 +484,13 @@ declare module '@tanstack/react-router' {
       path: '/relatorios/$id'
       fullPath: '/admin/relatorios/$id'
       preLoaderRoute: typeof AuthenticatedAdminRelatoriosIdRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/cpp/$grupo': {
+      id: '/_authenticated/admin/cpp/$grupo'
+      path: '/cpp/$grupo'
+      fullPath: '/admin/cpp/$grupo'
+      preLoaderRoute: typeof AuthenticatedAdminCppGrupoRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/relatorios/$id/imprimir': {
@@ -486,7 +526,9 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminParseLogRoute: typeof AuthenticatedAdminParseLogRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
+  AuthenticatedAdminCppGrupoRoute: typeof AuthenticatedAdminCppGrupoRoute
   AuthenticatedAdminRelatoriosIdRoute: typeof AuthenticatedAdminRelatoriosIdRouteWithChildren
+  AuthenticatedAdminCppIndexRoute: typeof AuthenticatedAdminCppIndexRoute
   AuthenticatedAdminRelatoriosIndexRoute: typeof AuthenticatedAdminRelatoriosIndexRoute
 }
 
@@ -499,8 +541,10 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminParseLogRoute: AuthenticatedAdminParseLogRoute,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
+    AuthenticatedAdminCppGrupoRoute: AuthenticatedAdminCppGrupoRoute,
     AuthenticatedAdminRelatoriosIdRoute:
       AuthenticatedAdminRelatoriosIdRouteWithChildren,
+    AuthenticatedAdminCppIndexRoute: AuthenticatedAdminCppIndexRoute,
     AuthenticatedAdminRelatoriosIndexRoute:
       AuthenticatedAdminRelatoriosIndexRoute,
   }

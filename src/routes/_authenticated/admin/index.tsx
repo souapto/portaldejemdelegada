@@ -128,6 +128,13 @@ const quickNavItems: QuickNavItem[] = [
     description: "Crie e administre contas de administradores do sistema.",
     accent: "navy",
   },
+  {
+    title: "CPP",
+    url: "/admin/cpp",
+    icon: Layers,
+    description: "Cadastre PDFs de CPP por grupo (DEJEM e DELEGADA) com nome e horário.",
+    accent: "steel",
+  },
 ];
 
 function AdminDashboard() {
