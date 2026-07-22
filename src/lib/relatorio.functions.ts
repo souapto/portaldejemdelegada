@@ -58,9 +58,12 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => previewSchema.parse(input))
   .handler(async ({ data }) => {
     const { generateRelatorioPdf } = await import("@/lib/pdf/relatorio-template");
-    const { fetchEscalaBytes, mergeEscalaWithRelatorio } = await import(
+    const { fetchEscalaInfo, mergeEscalaWithRelatorio } = await import(
       "@/lib/pdf/merge-with-escala.server"
     );
+
+    const ausentesEquipe = data.equipe.filter((m) => !!m.ausente);
+    console.log("[previewRelatorioPdf] equipe total=", data.equipe.length, "ausentes=", ausentesEquipe.length, ausentesEquipe.map((m) => ({ re: m.re, nome: m.nome })));
 
     const relatorioBytes = await generateRelatorioPdf({
       codigo_relatorio: "PRÉ-VISUALIZAÇÃO",
@@ -95,24 +98,26 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       distribuicao: data.distribuicao,
     });
 
-    const escalaBytes = data.numero_escala
-      ? await fetchEscalaBytes(data.numero_escala)
+    const escalaInfo = data.numero_escala
+      ? await fetchEscalaInfo(data.numero_escala)
       : null;
+    console.log("[previewRelatorioPdf] escala bytes=", escalaInfo?.bytes?.length ?? "null");
 
     const merged = await mergeEscalaWithRelatorio({
-      escalaBytes,
+      escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: data.chefe_escala_assinatura || null,
-      ausentes: data.equipe
-        .filter((m) => m.ausente)
-        .map((m) => ({ re: m.re, nome: m.nome })),
+      ausentes: ausentesEquipe.map((m) => ({ re: m.re, nome: m.nome })),
     });
 
     return {
       pdf_base64: bytesToBase64(merged.bytes),
       merged_with_escala: merged.escalaIncluded,
+      escala_encontrada: !!escalaInfo,
+      ausentes_count: ausentesEquipe.length,
     };
   });
+
 
 async function sha256Hex(bytes: Uint8Array): Promise<string> {
   const buf = await crypto.subtle.digest("SHA-256", bytes as BufferSource);
