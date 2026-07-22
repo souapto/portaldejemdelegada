@@ -1533,16 +1533,55 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const e = form.formState.errors;
   const indisponivel = !!form.watch("sicoordop_indisponivel");
-  const observacoes = form.watch("observacoes") ?? "";
-  const justificativaOk = observacoes.trim().length >= 10;
+  const historicoAtual = form.watch("historico") ?? "";
+  const baseRef = useRef<string | null>(null);
+  const [motivo, setMotivo] = useState<string>("");
+
+  // Inicialização/rehidratação ao remontar: se o toggle já estiver ligado
+  // e não sabemos qual era o histórico "base", assumimos base="" e tratamos
+  // o histórico atual como motivo — assim o usuário pode continuar editando.
+  useEffect(() => {
+    if (indisponivel && baseRef.current === null) {
+      baseRef.current = "";
+      setMotivo(historicoAtual);
+    }
+    if (!indisponivel && baseRef.current !== null) {
+      baseRef.current = null;
+      setMotivo("");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [indisponivel]);
+
+  const justificativaOk = motivo.trim().length >= 10;
+
+  function combinar(base: string, extra: string) {
+    const b = (base ?? "").trim();
+    const x = (extra ?? "").trim();
+    if (!b) return x;
+    if (!x) return b;
+    return `${b}\n${x}`;
+  }
 
   function toggleIndisponivel() {
     const novo = !indisponivel;
     form.setValue("sicoordop_indisponivel", novo, { shouldDirty: true, shouldValidate: true });
     if (novo) {
+      baseRef.current = historicoAtual;
+      setMotivo("");
       form.setValue("mapa_forca", "", { shouldDirty: true, shouldValidate: true });
       form.setValue("protocolo_resultado", "", { shouldDirty: true, shouldValidate: true });
+    } else {
+      const base = baseRef.current ?? "";
+      form.setValue("historico", base, { shouldDirty: true, shouldValidate: true });
+      baseRef.current = null;
+      setMotivo("");
     }
+  }
+
+  function onMotivoChange(v: string) {
+    setMotivo(v);
+    const base = baseRef.current ?? "";
+    form.setValue("historico", combinar(base, v), { shouldDirty: true, shouldValidate: true });
   }
 
   return (
@@ -1603,22 +1642,23 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
             </p>
             <p className="text-muted-foreground">
               Descreva abaixo o motivo da indisponibilidade do SICOORDOP (mínimo 10 caracteres). O texto
-              será salvo automaticamente no campo{" "}
-              <span className="font-medium text-foreground">Observações (Etapa 5)</span>, sem necessidade de
-              voltar.
+              será adicionado automaticamente ao{" "}
+              <span className="font-medium text-foreground">Histórico do Serviço (Etapa 4)</span> —
+              se já houver texto no histórico, esta descrição entra em uma nova linha após o conteúdo existente.
             </p>
             <Textarea
               rows={4}
-              maxLength={OBSERVACOES_MAX}
+              maxLength={HISTORICO_MAX}
               placeholder="Ex.: SICOORDOP fora do ar entre 10h e 12h por manutenção do sistema..."
-              {...form.register("observacoes")}
+              value={motivo}
+              onChange={(ev) => onMotivoChange(ev.target.value)}
             />
             <p className={justificativaOk ? "text-emerald-600" : "text-destructive"}>
-              Justificativa atual: {observacoes.trim().length}/{OBSERVACOES_MAX} caracteres{" "}
+              Justificativa atual: {motivo.trim().length} caracteres{" "}
               {justificativaOk ? "✓" : "— mínimo 10"}
             </p>
-            {e.observacoes?.message && (
-              <p className="text-destructive">{e.observacoes.message}</p>
+            {e.historico?.message && (
+              <p className="text-destructive">{e.historico.message}</p>
             )}
           </div>
         )}
@@ -1626,6 +1666,7 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
     </div>
   );
 }
+
 
 function clearZeroOnFocus(e: React.FocusEvent<HTMLInputElement>) {
   if (e.currentTarget.value === "0") {
