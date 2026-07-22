@@ -285,8 +285,36 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
       className="relative h-full min-h-0 w-full overflow-y-auto overflow-x-hidden bg-muted p-2 overscroll-contain"
       style={{ WebkitOverflowScrolling: "touch" }}
     >
+      {url && (
+        <div className="sticky top-0 z-20 mx-auto mb-2 max-w-4xl rounded-lg border bg-card/95 p-2 shadow-sm backdrop-blur">
+          <div className="flex flex-col gap-2 text-xs text-card-foreground sm:flex-row sm:items-center sm:justify-between">
+            <span className="font-semibold">
+              {pageTotal ? `PDF final: ${pageTotal} páginas` : "PDF final"}
+            </span>
+            <div className="grid grid-cols-2 gap-2 sm:flex">
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md bg-primary px-3 py-2 text-xs font-bold text-primary-foreground shadow-sm"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Nova aba
+              </a>
+              <a
+                href={url}
+                download="relatorio-final.pdf"
+                className="inline-flex min-h-9 items-center justify-center gap-1.5 rounded-md border bg-background px-3 py-2 text-xs font-semibold text-foreground"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Baixar
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
       {loading && (
-        <div className="absolute inset-0 grid place-items-center bg-muted/70 z-10">
+        <div className="absolute inset-0 z-10 grid place-items-center bg-muted/70">
           <div className="flex flex-col items-center gap-2 text-center text-sm text-muted-foreground px-4">
             <Loader2 className="h-4 w-4 animate-spin" />
             <span>
