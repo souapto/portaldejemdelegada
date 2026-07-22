@@ -1511,20 +1511,9 @@ function NovoRelatorio() {
                 </div>
 
                 <DialogFooter className="px-6 py-4 border-t sm:justify-between gap-2 flex-wrap">
-                  <div className="flex gap-2 flex-wrap">
-                    <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
-                      <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
-                    </Button>
-                    {previewUrl && (
-                      <Button
-                        type="button"
-                        variant="secondary"
-                        onClick={() => window.open(previewUrl, "_blank", "noopener")}
-                      >
-                        Abrir em nova aba
-                      </Button>
-                    )}
-                  </div>
+                  <Button type="button" variant="outline" onClick={closePreview} disabled={submitting}>
+                    <ArrowLeft className="h-4 w-4 mr-2" /> Voltar e editar
+                  </Button>
                   <Button type="button" onClick={onSubmit} disabled={submitting}>
                     {submitting ? (
                       <><Loader2 className="h-4 w-4 mr-2 animate-spin" /> Enviando...</>
