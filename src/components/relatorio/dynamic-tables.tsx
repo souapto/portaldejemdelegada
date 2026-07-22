@@ -682,9 +682,6 @@ export function DistribuicaoStep({
   const [openPopover, setOpenPopover] = useState<string | null>(null);
   const [outroLocalIdx, setOutroLocalIdx] = useState<Record<number, boolean>>({});
 
-
-
-
   const opcoesIntegrantes = useMemo(
     () =>
       (integrantes ?? [])
@@ -698,6 +695,35 @@ export function DistribuicaoStep({
         .filter((o) => !o.ausente && (o.posto.length > 0 || o.nome.length > 0)),
     [integrantes],
   );
+
+  // Para cada linha, quais keys de integrantes já estão em OUTRAS linhas.
+  // Usa labelsMap (autoritativo do que o usuário escolheu) para saber a que integrante
+  // cada label pertence, cruzando com a string atual salva em `equipe`.
+  const keysUsadasEmOutras = useMemo(() => {
+    const usoPorLinha: Record<number, { key: string; equipeIndex: number }[]> = {};
+    (distribuicao ?? []).forEach((linha, i) => {
+      const labels = parseEquipeSelection(linha?.equipe ?? "");
+      const mapaLinha = labelsMap[i] ?? {};
+      const registros: { key: string; equipeIndex: number }[] = [];
+      for (const [k, lbl] of Object.entries(mapaLinha)) {
+        if (labels.has(lbl)) registros.push({ key: k, equipeIndex: i });
+      }
+      usoPorLinha[i] = registros;
+    });
+    const outras: Record<number, Map<string, number>> = {};
+    const rows = (distribuicao ?? []).length;
+    for (let i = 0; i < rows; i++) {
+      const m = new Map<string, number>();
+      for (let j = 0; j < rows; j++) {
+        if (j === i) continue;
+        for (const r of usoPorLinha[j] ?? []) m.set(r.key, j);
+      }
+      outras[i] = m;
+    }
+    return outras;
+  }, [distribuicao, labelsMap]);
+
+
 
 
   function removerRotulo(index: number, label: string) {
@@ -813,6 +839,12 @@ export function DistribuicaoStep({
                           const ativo = !!labelAtivo && selecionados.has(labelAtivo);
                           const popKey = `${index}:${integ.key}`;
                           const isOpen = openPopover === popKey;
+                          const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
+                          const desabilitado = !ativo && emOutra !== undefined;
+                          const motivoDesab =
+                            desabilitado && emOutra !== undefined
+                              ? `Já está na Equipe ${emOutra + 1}`
+                              : undefined;
                           return (
                             <IntegrantePickerChip
                               key={integ.key}
@@ -823,6 +855,8 @@ export function DistribuicaoStep({
                               onOpenChange={(v) => setOpenPopover(v ? popKey : null)}
                               onRemover={() => labelAtivo && removerRotulo(index, labelAtivo)}
                               onConfirmar={(qra) => confirmarQra(index, integ, qra)}
+                              desabilitado={desabilitado}
+                              motivoDesabilitado={motivoDesab}
                             />
                           );
                         })}
@@ -939,6 +973,8 @@ function IntegrantePickerChip({
   onOpenChange,
   onRemover,
   onConfirmar,
+  desabilitado = false,
+  motivoDesabilitado,
 }: {
   integ: IntegOpcao;
   ativo: boolean;
@@ -947,6 +983,8 @@ function IntegrantePickerChip({
   onOpenChange: (open: boolean) => void;
   onRemover: () => void;
   onConfirmar: (qra: string) => void;
+  desabilitado?: boolean;
+  motivoDesabilitado?: string;
 }) {
   const palavras = useMemo(() => palavrasNome(integ.nome), [integ.nome]);
   const defaultQra = useMemo(() => {
@@ -971,24 +1009,41 @@ function IntegrantePickerChip({
     <div className="inline-flex items-stretch">
       <button
         type="button"
+        disabled={desabilitado}
         onClick={() => {
+          if (desabilitado) return;
           if (ativo) onRemover();
           else onOpenChange(true);
         }}
         aria-pressed={ativo}
         className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs transition ${
-          ativo
-            ? "border-primary bg-primary/10 text-primary"
-            : "bg-background hover:bg-primary/5 hover:border-primary/40"
+          desabilitado
+            ? "border-dashed border-muted-foreground/40 bg-muted/40 text-muted-foreground cursor-not-allowed opacity-70"
+            : ativo
+              ? "border-primary bg-primary/10 text-primary"
+              : "bg-background hover:bg-primary/5 hover:border-primary/40"
         } ${ativo ? "rounded-r-none border-r-0" : ""}`}
-        title={ativo ? "Remover da equipe" : "Adicionar à equipe"}
+        title={
+          desabilitado
+            ? motivoDesabilitado ?? "Já está em outra equipe"
+            : ativo
+              ? "Remover da equipe"
+              : "Adicionar à equipe"
+        }
       >
-        {ativo ? (
+        {desabilitado ? (
+          <UserX className="h-3.5 w-3.5" />
+        ) : ativo ? (
           <Check className="h-3.5 w-3.5" />
         ) : (
           <UserPlus className="h-3.5 w-3.5 text-muted-foreground" />
         )}
         <span>{rotuloExibido}</span>
+        {desabilitado && motivoDesabilitado && (
+          <span className="ml-1 rounded bg-muted-foreground/10 px-1 py-0.5 text-[10px] uppercase tracking-wide">
+            {motivoDesabilitado}
+          </span>
+        )}
       </button>
       <Popover open={open} onOpenChange={onOpenChange}>
         <PopoverTrigger asChild>

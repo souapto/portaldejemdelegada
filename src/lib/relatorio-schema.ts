@@ -88,10 +88,17 @@ function linhaDistribuicaoIniciada(d: { viatura?: string; local?: string; equipe
     (d.equipe ?? "").trim().length > 0
   );
 }
+function parseLabelsEquipe(equipe: string): string[] {
+  return (equipe ?? "")
+    .split(";")
+    .map((s) => s.trim())
+    .filter(Boolean);
+}
 function validarDistribuicao(
   dist: { viatura?: string; equipe?: string; local?: string }[] | undefined,
   ctx: z.RefinementCtx,
 ) {
+  const vistas = new Map<string, number>(); // labelUpper -> primeira linha em que apareceu
   (dist ?? []).forEach((linha, idx) => {
     if (!linhaDistribuicaoIniciada(linha)) return;
     const equipe = (linha.equipe ?? "").trim();
@@ -101,6 +108,31 @@ function validarDistribuicao(
         path: ["distribuicao", idx, "equipe"],
         message: "Selecione ao menos 1 integrante (com QRA) para esta equipe.",
       });
+      return;
+    }
+    const labels = parseLabelsEquipe(equipe);
+    for (const label of labels) {
+      const key = label.toUpperCase();
+      const anterior = vistas.get(key);
+      if (anterior !== undefined && anterior !== idx) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "equipe"],
+          message: `"${label}" já está na Equipe ${anterior + 1}. Um policial só pode estar em uma equipe.`,
+        });
+      } else if (anterior === undefined) {
+        vistas.set(key, idx);
+      }
+      // QRA obrigatório: rótulo não pode terminar em "PM" (postos PMESP
+      // terminam em PM; um rótulo com QRA termina no sobrenome).
+      const ultimoToken = label.trim().split(/\s+/).pop() ?? "";
+      if (ultimoToken.toUpperCase() === "PM") {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "equipe"],
+          message: `Selecione o QRA de "${label}" antes de prosseguir.`,
+        });
+      }
     }
   });
 }
