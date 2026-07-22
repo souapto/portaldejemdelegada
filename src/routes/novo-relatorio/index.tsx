@@ -56,7 +56,6 @@ const STEP_LABELS = [
   "Observações",
   "Distribuição",
   "Mapa Força",
-  "Responsáveis",
   "Revisão",
 ];
 
@@ -68,7 +67,6 @@ const STEP_SCHEMAS = [
   step5Schema,
   step6Schema,
   stepMapaSchema,
-  step7Schema,
 ];
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
@@ -79,8 +77,8 @@ const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado"],
-  ["chefe_escala_posto", "chefe_escala_nome", "chefe_escala_assinatura"],
 ];
+
 
 const TUTORIAL_STEPS = [
   { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
