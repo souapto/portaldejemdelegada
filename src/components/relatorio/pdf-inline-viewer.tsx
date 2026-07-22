@@ -246,13 +246,41 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             <FileText className="mx-auto mb-3 h-6 w-6 text-muted-foreground" />
             <p className="font-semibold">Pré-visualização limitada neste navegador</p>
             <p className="mt-2 text-muted-foreground">
-              O arquivo final foi gerado, mas este aparelho não conseguiu exibir as páginas dentro da tela.
-              Volte e gere a pré-visualização novamente antes de enviar.
+              Não foi possível exibir o PDF dentro desta tela. Use os botões abaixo para conferir o documento completo antes de enviar.
             </p>
           </div>
         </div>
       )}
       <div ref={containerRef} className="mx-auto max-w-4xl" />
+      {url && !loading && (
+        <div className="mx-auto mt-3 max-w-4xl">
+          <div className="rounded-lg border bg-card p-3 text-center text-xs text-card-foreground shadow-sm">
+            <p className="mb-2 text-muted-foreground">
+              Não conseguiu ver todas as páginas acima? Abra o PDF completo em nova aba ou baixe para conferir.
+            </p>
+            <div className="flex flex-wrap justify-center gap-2">
+              <a
+                href={url}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+              >
+                <ExternalLink className="h-3.5 w-3.5" />
+                Abrir em nova aba
+              </a>
+              <a
+                href={url}
+                download="relatorio-final.pdf"
+                className="inline-flex items-center gap-1.5 rounded-md border bg-background px-3 py-1.5 text-xs font-medium hover:bg-accent"
+              >
+                <Download className="h-3.5 w-3.5" />
+                Baixar PDF
+              </a>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 }
+
