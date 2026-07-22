@@ -599,8 +599,8 @@ function Heatmap({ data }: { data: { dow: number; faixa: number; total: number }
             <div key={f} className="text-center text-[11px] font-medium uppercase tracking-wide text-muted-foreground">{f}</div>
           ))}
           {DOW.map((label, dow) => (
-            <>
-              <div key={`l-${dow}`} className="flex items-center justify-end pr-2 text-xs font-medium text-muted-foreground">{label}</div>
+            <FragmentRow key={`row-${dow}`}>
+              <div className="flex items-center justify-end pr-2 text-xs font-medium text-muted-foreground">{label}</div>
               {FAIXAS.map((_, faixa) => {
                 const v = grid[dow][faixa];
                 const intensity = v / max;
@@ -618,13 +618,18 @@ function Heatmap({ data }: { data: { dow: number; faixa: number; total: number }
                   </div>
                 );
               })}
-            </>
+            </FragmentRow>
           ))}
         </div>
       </div>
     </div>
   );
 }
+
+function FragmentRow({ children }: { children: React.ReactNode }) {
+  return <>{children}</>;
+}
+
 
 function EmptyChart() {
   return (
