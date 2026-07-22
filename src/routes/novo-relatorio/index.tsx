@@ -387,7 +387,7 @@ function NovoRelatorio() {
     const v = escalaId.trim();
     const re = reResponsavel.trim();
     let ok = true;
-    if (!re) { setReError("Informe seu RE (ex.: 201422-0) para iniciar."); ok = false; } else { setReError(null); }
+    if (!re) { setReError("Informe seu RE (ex.: 123456-0) para iniciar."); ok = false; } else { setReError(null); }
     if (!v) { setEscalaError("Informe o número/ID da escala para continuar."); ok = false; } else { setEscalaError(null); }
     if (!ok) return { ok: false };
     return { ok: true, v, re };
@@ -654,7 +654,7 @@ function NovoRelatorio() {
                       autoFocus
                       value={reResponsavel}
                       onChange={(ev) => setReResponsavel(ev.target.value)}
-                      placeholder="Ex.: 201422-0"
+                      placeholder="Ex.: 123456-0"
                       autoComplete="off"
                       disabled={baixandoEscala || restaurandoNuvem}
                     />
