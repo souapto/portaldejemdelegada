@@ -873,7 +873,7 @@ export function DistribuicaoStep({
                           const emOutra = keysUsadasEmOutras[index]?.get(integ.key);
                           const dicaEmOutra =
                             !ativo && emOutra !== undefined
-                              ? `Atualmente na Equipe ${emOutra + 1} — clicar move para esta`
+                              ? `Na Equipe ${emOutra + 1} — clique para mover`
                               : undefined;
                           return (
                             <IntegrantePickerChip
