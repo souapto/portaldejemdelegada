@@ -104,17 +104,20 @@ export function EquipeStep({
       return;
     }
     autoPopuladoRef.current = true;
-    const novos = sugestoes.map((p) => ({
+    // O primeiro item de `sugestoes` é o Comandante da Escala (definido pelo
+    // parser em escalas.functions.ts). Já marcamos ele como Encarregado.
+    const novos = sugestoes.map((p, i) => ({
       posto_graduacao: p.posto_graduacao,
       re: p.re,
       nome: p.nome,
       qra: "",
       telefone: "",
       assinatura_png: "",
-      encarregado: false,
+      encarregado: i === 0,
       ausente: false,
     }));
     form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sugestoes]);
 
