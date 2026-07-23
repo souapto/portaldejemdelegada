@@ -235,7 +235,32 @@ function newPage(ctx: Ctx) {
   ctx.page = ctx.pdf.addPage([A4.w, A4.h]);
   ctx.pageIndex += 1;
   ctx.y = A4.h - MARGIN;
-  drawInstitutionalHeader(ctx);
+  drawContinuationHeader(ctx);
+}
+
+// Cabeçalho compacto para páginas de continuação (Opção A).
+// Mantém apenas o essencial: faixa "RELATÓRIO — continuação", OPM, ID e Nº FOLHA.
+// O "Nº FOLHA X/Y" é reescrito no final por generateRelatorioPdf após saber totalPages.
+function drawContinuationHeader(ctx: Ctx) {
+  const { page, bold, font, data } = ctx;
+  const H = 20;
+  const x = MARGIN;
+  const y = ctx.y - H;
+  const c1w = CONTENT_W * 0.5;
+  const c2w = CONTENT_W * 0.28;
+  const c3w = CONTENT_W - c1w - c2w;
+
+  rect(page, x, y, c1w, H, GRAY_FILL);
+  drawTextInBox(page, "RELATÓRIO — CONTINUAÇÃO", x, y, c1w, H, bold, 10, "center");
+
+  rect(page, x + c1w, y, c2w, H);
+  drawTextInBox(page, `OPM: ${data.opm}`, x + c1w, y, c2w, H, bold, 8.5, "center");
+
+  const col3x = x + c1w + c2w;
+  rect(page, col3x, y, c3w, H);
+  drawTextInBox(page, `ID: ${data.numero_escala}`, col3x, y, c3w, H, font, 7.5, "center");
+
+  ctx.y = y - 4;
 }
 
 function ensureSpace(ctx: Ctx, needed: number) {
