@@ -1,23 +1,28 @@
-## Objetivo
-Permitir listar mais policiais no campo "Equipe" da Etapa 6 (Distribuição), sem estourar o layout do PDF.
+## Alterar botão "Voltar ao portal" para "Voltar" no painel admin
 
-## Mudanças
+### Problema
+Atualmente o menu lateral do painel administrativo exibe um item **"Voltar ao portal"** que redireciona o administrador para a área do policial (`/app`). O usuário quer apenas um botão de **navegação voltar** dentro do próprio painel admin, para retornar à página anterior do sistema administrativo.
 
-### 1. Formulário (Etapa 6)
-- `src/lib/relatorio-schema.ts`: aumentar `max` do campo `equipe` da distribuição de **120 → 240** caracteres.
-- `src/components/relatorio/dynamic-tables.tsx`: atualizar `maxLength` do input/textarea de equipe e o contador exibido para 240.
+### O que será feito
 
-### 2. PDF — Tabela "Distribuição do Efetivo" (`src/lib/pdf/relatorio-template.ts`)
-Hoje `drawDistribuicao` usa `rowH = 16` fixo e reduz a fonte com `minSize` até caber em uma linha só. Vou trocar por altura dinâmica com **quebra em até 2 linhas** dentro da mesma célula:
+1. **Substituir o link "Voltar ao portal" por um botão "Voltar"** em `src/components/portal-shell.tsx`:
+   - Usar `useNavigate` para executar `history.back()` (ou `navigate({ to: ".." })` quando apropriado).
+   - Manter o ícone `ArrowLeft` e o rótulo **"Voltar"**.
+   - A ação voltará à página anterior do histórico de navegação dentro do painel admin.
 
-- Calcular as linhas com `wrap(font, item.equipe, widths[1] - padding, FONT_SIZE_BODY)` (limite 2 linhas; se ainda estourar, aplica shrink de fonte como fallback).
-- `rowH` da linha = `max(16, linhas * lineH + padding)` — mesma altura aplicada às 3 colunas (viatura, equipe, local) para manter o alinhamento dos retângulos.
-- Renderizar equipe com múltiplas linhas (top-align); viatura e local permanecem centralizados verticalmente na nova altura.
-- Manter `ensureSpace`/quebra de página para linhas mais altas.
-- Colunas mantêm a proporção atual (viatura 14% / equipe 62% / local 24%).
+2. **Garantir a funcionalidade no mobile**:
+   - Adicionar um botão de voltar no cabeçalho do painel admin (`header` do `PortalShell`), visível apenas em telas pequenas, ao lado do `SidebarTrigger`.
+   - Isso evita que o admin fique sem opção de voltar quando a sidebar está recolhida.
 
-Resultado: com 2 linhas de ~62% da largura útil (~325 pt), cabem confortavelmente ~14–16 nomes curtos separados por "/". Se a equipe for pequena, a linha continua com altura padrão.
+3. **Não afetar o portal do policial**:
+   - A área `/app` continua com seu próprio shell e sem o botão de voltar admin.
+   - A alteração é aplicada apenas ao contexto `/admin` através do `PortalShell` compartilhado, mas condicionada a estarem na rota `/admin`.
 
-## Fora de escopo
-- Não altero as demais tabelas (Equipe, Alterações).
-- Não mudo cores nem tipografia.
+### Arquivos envolvidos
+- `src/components/portal-shell.tsx` — menu lateral e cabeçalho.
+- `src/routes/_authenticated/admin/route.tsx` — confirmação de que o layout admin usa o `PortalShell` (não precisa de alteração, apenas verificação).
+
+### Resultado esperado
+- O admin clica em **"Voltar"** e retorna à página anterior do painel admin (ex: de `/admin/relatorios/123` para `/admin/relatorios`).
+- No celular, o botão de voltar aparece no topo, mantendo a usabilidade.
+- O link para `/app` é removido do menu lateral admin.
