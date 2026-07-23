@@ -1143,7 +1143,13 @@ function NovoRelatorio() {
               </span>
             )}
             {started && reResponsavel && escalaId && (
-              <CppPickerButton atual={null} viewerOnly label="CPP" />
+              <CppPickerButton
+                atual={null}
+                viewerOnly
+                label="CPP"
+                variant="warning"
+                className="shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+              />
             )}
           </div>
         </div>
