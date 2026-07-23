@@ -66,22 +66,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     );
 
     const ausentesEquipe = data.equipe.filter((m) => !!m.ausente);
-    console.log("[previewRelatorioPdf] equipe total=", data.equipe.length, "ausentes=", ausentesEquipe.length, ausentesEquipe.map((m) => ({ re: m.re, nome: m.nome })));
 
-    // Fallback: se o Chefe de Escala não tem assinatura própria, usa a do
-    // encarregado (ou, na ausência de flag, do primeiro integrante presente
-    // que tenha assinado). Isso garante que a pré-visualização sempre
-    // mostre a assinatura, mesmo se o usuário esqueceu de marcar o toggle.
-    let chefeSigResolved = data.chefe_escala_assinatura || "";
-    if (!chefeSigResolved || chefeSigResolved.length < 50) {
-      const encarregado = data.equipe.find(
-        (m) => (m as { encarregado?: boolean }).encarregado && !m.ausente && (m.assinatura_png ?? "").length > 50,
-      );
-      const primeiroAssinado = data.equipe.find(
-        (m) => !m.ausente && (m.assinatura_png ?? "").length > 50,
-      );
-      chefeSigResolved = (encarregado?.assinatura_png || primeiroAssinado?.assinatura_png || "") as string;
-    }
 
 
     const relatorioBytes = await generateRelatorioPdf({
