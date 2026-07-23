@@ -99,11 +99,15 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
               <SidebarGroupContent>
                 <SidebarMenu>
                   <SidebarMenuItem>
-                    <SidebarMenuButton asChild tooltip="Voltar ao portal">
-                      <Link to="/app" className="flex items-center gap-2">
+                    <SidebarMenuButton asChild tooltip="Voltar">
+                      <button
+                        type="button"
+                        onClick={() => window.history.back()}
+                        className="flex w-full items-center gap-2"
+                      >
                         <ArrowLeft className="h-4 w-4" />
-                        <span>Voltar ao portal</span>
-                      </Link>
+                        <span>Voltar</span>
+                      </button>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
                 </SidebarMenu>
