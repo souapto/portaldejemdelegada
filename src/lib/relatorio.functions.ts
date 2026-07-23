@@ -126,7 +126,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     const merged = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
-      chefeAssinaturaPng: data.chefe_escala_assinatura || null,
+      chefeAssinaturaPng: chefeSigResolved || null,
       ausentes: ausentesEquipe.map((m) => ({ re: m.re, nome: m.nome })),
     });
 
