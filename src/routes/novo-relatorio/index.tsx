@@ -983,6 +983,8 @@ function NovoRelatorio() {
             telefone: m.telefone ?? "",
             assinatura_png: m.assinatura_png ?? "",
             ausente: !!m.ausente,
+            encarregado: !!(m as { encarregado?: boolean }).encarregado,
+
           })),
           distribuicao: v.distribuicao,
         },
