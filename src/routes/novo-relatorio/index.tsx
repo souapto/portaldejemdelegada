@@ -916,7 +916,18 @@ function NovoRelatorio() {
       const fields = STEP_FIELDS[step];
       const ok = await form.trigger(fields as never);
       if (!ok) return;
+      if (step === 2) {
+        const equipeAtual = form.getValues("equipe") ?? [];
+        const temEncarregado = equipeAtual.some(
+          (m) => m?.encarregado && !m?.ausente && (m?.nome ?? "").trim().length > 0,
+        );
+        if (!temEncarregado) {
+          toast.error("Selecione o Encarregado da equipe antes de continuar.");
+          return;
+        }
+      }
     }
+
     const next = Math.min(step + 1, STEP_LABELS.length - 1);
     setStep(next);
     setMaxReached((m) => Math.max(m, next));
