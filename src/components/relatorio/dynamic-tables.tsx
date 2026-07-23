@@ -1,4 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+
 import { useFieldArray, type UseFormReturn } from "react-hook-form";
 import { AlertTriangle, Check, ChevronDown, ChevronUp, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
@@ -102,17 +104,20 @@ export function EquipeStep({
       return;
     }
     autoPopuladoRef.current = true;
-    const novos = sugestoes.map((p) => ({
+    // O primeiro item de `sugestoes` é o Comandante da Escala (definido pelo
+    // parser em escalas.functions.ts). Já marcamos ele como Encarregado.
+    const novos = sugestoes.map((p, i) => ({
       posto_graduacao: p.posto_graduacao,
       re: p.re,
       nome: p.nome,
       qra: "",
       telefone: "",
       assinatura_png: "",
-      encarregado: false,
+      encarregado: i === 0,
       ausente: false,
     }));
     form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });
+
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sugestoes]);
 
@@ -185,8 +190,16 @@ export function EquipeStep({
       form.setValue(`equipe.${index}.assinatura_png` as const, "", { shouldDirty: true });
       if (form.getValues(`equipe.${index}.encarregado` as const)) {
         form.setValue(`equipe.${index}.encarregado` as const, false, { shouldDirty: true });
+        form.setValue("chefe_escala_nome", "", { shouldDirty: true, shouldValidate: false });
+        form.setValue("chefe_escala_posto", "", { shouldDirty: true, shouldValidate: false });
+        form.setValue("chefe_escala_assinatura", "", { shouldDirty: true, shouldValidate: false });
+        toast.warning(
+          "O Encarregado foi marcado como ausente. Selecione outro integrante como Encarregado (Chefe de Escala) antes de continuar.",
+          { duration: 7000 },
+        );
       }
     }
+
     // Revalida a linha inteira após mudar o estado.
     form.trigger(`equipe.${index}` as const);
   }
