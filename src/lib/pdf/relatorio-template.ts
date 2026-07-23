@@ -553,10 +553,12 @@ function drawDistribuicao(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 16;
+  const baseRowH = 16;
+  const lineH = 10;
+  const equipeMaxLines = 2;
 
   const drawHeader = () => {
-    ensureSpace(ctx, headerH + rowH);
+    ensureSpace(ctx, headerH + baseRowH);
     const y = ctx.y - headerH;
     let x = MARGIN;
     for (let i = 0; i < cols.length; i++) {
@@ -570,34 +572,52 @@ function drawDistribuicao(ctx: Ctx) {
 
   const minRows = Math.max(ctx.data.distribuicao.length, 5);
   for (let i = 0; i < minRows; i++) {
+    const item = ctx.data.distribuicao[i];
+    const equipeText = item?.equipe ?? "";
+    const equipeLinesAll = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
+    const equipeLines = equipeLinesAll.slice(0, equipeMaxLines);
+    const rowH = Math.max(baseRowH, equipeLines.length * lineH + 6);
+
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
-    const item = ctx.data.distribuicao[i];
     const y = ctx.y - rowH;
     let x = MARGIN;
     const vals = item ? [item.viatura, item.equipe, item.local] : ["", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      drawTextInBox(
-        ctx.page,
-        vals[c],
-        x,
-        y,
-        widths[c],
-        rowH,
-        ctx.font,
-        FONT_SIZE_BODY,
-        c === 0 ? "center" : "left",
-        3,
-        BLACK,
-        5.5,
-      );
+      if (c === 1 && equipeLines.length > 1) {
+        // Multi-line equipe: top-align
+        for (let li = 0; li < equipeLines.length; li++) {
+          ctx.page.drawText(safe(equipeLines[li]), {
+            x: x + 3,
+            y: y + rowH - 3 - (li + 1) * lineH + 2,
+            font: ctx.font,
+            size: FONT_SIZE_BODY,
+          });
+        }
+      } else {
+        drawTextInBox(
+          ctx.page,
+          vals[c],
+          x,
+          y,
+          widths[c],
+          rowH,
+          ctx.font,
+          FONT_SIZE_BODY,
+          c === 0 ? "center" : "left",
+          3,
+          BLACK,
+          c === 1 ? 5.5 : 0,
+        );
+      }
       x += widths[c];
     }
 
     ctx.y = y;
   }
 }
+
 
 function drawAlteracoesBox(ctx: Ctx) {
   const titleH = 14;
