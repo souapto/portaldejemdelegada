@@ -642,7 +642,7 @@ export function EquipeStep({
                         inputMode="tel"
                         placeholder="(11) 99999-9999"
                         disabled={isAusente}
-                        {...form.register(`equipe.${index}.telefone` as const)}
+                        value={form.watch(`equipe.${index}.telefone` as const) ?? ""}
                         onChange={(e) => {
                           const digits = e.target.value.replace(/\D/g, "").slice(0, 11);
                           let formatted = digits;
