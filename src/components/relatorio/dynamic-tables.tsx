@@ -1256,6 +1256,7 @@ function SeletorPolicialSheet({
   opcoes,
   atribuicaoPorKey,
   onSelecionar,
+  onRemover,
   onIrParaEquipe,
 }: {
   aberto: boolean;
@@ -1264,6 +1265,7 @@ function SeletorPolicialSheet({
   opcoes: IntegOpcao[];
   atribuicaoPorKey: Map<string, number>;
   onSelecionar: (integ: IntegOpcao) => void;
+  onRemover: (integ: IntegOpcao) => void;
   onIrParaEquipe: (i: number) => void;
 }) {
   const [busca, setBusca] = useState("");
@@ -1285,6 +1287,12 @@ function SeletorPolicialSheet({
     });
   }, [opcoes, buscaNorm]);
 
+  const totalNesta = useMemo(() => {
+    let c = 0;
+    atribuicaoPorKey.forEach((v) => { if (v === equipeIndex) c++; });
+    return c;
+  }, [atribuicaoPorKey, equipeIndex]);
+
   return (
     <Sheet open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
       <SheetContent
@@ -1293,11 +1301,11 @@ function SeletorPolicialSheet({
       >
         <SheetHeader className="px-4 pt-4 pb-3 border-b">
           <SheetTitle className="text-base">
-            Equipe {equipeIndex + 1} · Adicionar policial
+            Equipe {equipeIndex + 1} · Selecionar policiais
           </SheetTitle>
           <SheetDescription className="text-xs">
-            Toque em um policial para atribuí-lo a esta equipe. Se ele já estiver em
-            outra, será movido automaticamente.
+            Toque para marcar/desmarcar. Você pode selecionar vários de uma vez.
+            Se o policial já estiver em outra equipe, será movido para esta.
           </SheetDescription>
           <div className="relative mt-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1323,7 +1331,7 @@ function SeletorPolicialSheet({
                 const nesta = emLinha === equipeIndex;
                 const emOutra = emLinha !== undefined && emLinha !== equipeIndex;
                 const semQra = !o.qra;
-                const desabilitado = semQra || nesta;
+                const desabilitado = semQra;
 
                 return (
                   <li key={o.key}>
@@ -1331,12 +1339,12 @@ function SeletorPolicialSheet({
                       type="button"
                       disabled={desabilitado}
                       onClick={() => {
-                        onSelecionar(o);
-                        onFechar();
+                        if (nesta) onRemover(o);
+                        else onSelecionar(o);
                       }}
                       className={`w-full text-left rounded-lg border px-3 py-2.5 transition ${
                         nesta
-                          ? "border-emerald-500/40 bg-emerald-500/10 cursor-default"
+                          ? "border-emerald-500/60 bg-emerald-500/15"
                           : semQra
                             ? "border-amber-500/40 bg-amber-500/5 opacity-70 cursor-not-allowed"
                             : emOutra
@@ -1345,6 +1353,9 @@ function SeletorPolicialSheet({
                       }`}
                     >
                       <div className="flex items-center gap-2">
+                        <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${nesta ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 bg-background"}`}>
+                          {nesta && <Check className="h-3.5 w-3.5" />}
+                        </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold truncate">
                             {o.posto} <span className="font-bold">{o.qra || "—"}</span>
@@ -1353,11 +1364,6 @@ function SeletorPolicialSheet({
                             RE {o.re} · {o.nome}
                           </div>
                         </div>
-                        {nesta && (
-                          <span className="inline-flex items-center gap-1 rounded-full bg-emerald-500/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300 shrink-0">
-                            <Check className="h-3 w-3" /> Nesta equipe
-                          </span>
-                        )}
                         {emOutra && (
                           <span
                             className="inline-flex items-center gap-1 rounded-full bg-primary/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-primary shrink-0"
@@ -1385,8 +1391,11 @@ function SeletorPolicialSheet({
           )}
         </div>
 
-        <div className="border-t px-4 py-3 flex justify-end">
-          <Button type="button" variant="outline" onClick={onFechar}>Fechar</Button>
+        <div className="border-t px-4 py-3 flex items-center justify-between gap-2">
+          <span className="text-xs text-muted-foreground">
+            {totalNesta} selecionado{totalNesta === 1 ? "" : "s"} nesta equipe
+          </span>
+          <Button type="button" onClick={onFechar}>Concluir</Button>
         </div>
       </SheetContent>
     </Sheet>
