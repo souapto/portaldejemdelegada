@@ -119,6 +119,24 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
               <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
                 Portal <span className="text-gradient">DEJEM/Delegada</span>
               </h1>
+              <Button
+                variant="ghost"
+                size="sm"
+                className="hidden sm:inline-flex"
+                onClick={() => window.history.back()}
+              >
+                <ArrowLeft className="h-4 w-4 mr-1" />
+                Voltar
+              </Button>
+              <Button
+                variant="ghost"
+                size="icon"
+                className="sm:hidden"
+                aria-label="Voltar"
+                onClick={() => window.history.back()}
+              >
+                <ArrowLeft className="h-5 w-5" />
+              </Button>
               {data?.isAdmin ? (
                 <Badge variant="secondary" className="hidden sm:inline-flex">
                   Administrador
