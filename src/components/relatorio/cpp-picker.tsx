@@ -45,11 +45,15 @@ export function CppPickerButton({
   onEscolher,
   viewerOnly = false,
   label = "CPP",
+  variant,
+  className,
 }: {
   atual: CppEscolhido | null;
   onEscolher?: (cpp: CppEscolhido) => void;
   viewerOnly?: boolean;
   label?: string;
+  variant?: NonNullable<ButtonProps["variant"]>;
+  className?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
@@ -107,17 +111,19 @@ export function CppPickerButton({
     reset();
   }
 
+  const computedVariant = variant ?? (viewerOnly ? "default" : atual ? "default" : "outline");
+
   return (
     <>
       <Button
         type="button"
-        variant={viewerOnly ? "default" : atual ? "default" : "outline"}
+        variant={computedVariant}
         size={viewerOnly ? "sm" : "sm"}
         onClick={() => {
           reset();
           setOpen(true);
         }}
-        className={`gap-1.5 ${viewerOnly ? "px-3 sm:px-4 shadow-sm" : ""}`}
+        className={cn("gap-1.5", viewerOnly && "px-3 sm:px-4 shadow-sm", className)}
       >
         <BookOpen className="h-4 w-4" />
         <span className="hidden sm:inline">{label}</span>
