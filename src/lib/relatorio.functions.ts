@@ -105,7 +105,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       processo_sei: data.processo_sei || null,
       chefe_escala_posto: data.chefe_escala_posto,
       chefe_escala_nome: data.chefe_escala_nome,
-      chefe_escala_assinatura: data.chefe_escala_assinatura || null,
+      chefe_escala_assinatura: chefeSigResolved || null,
       enviado_em: new Date().toISOString(),
       equipe: data.equipe.map((m) => ({
         posto_graduacao: m.posto_graduacao,
