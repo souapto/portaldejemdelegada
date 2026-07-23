@@ -235,7 +235,32 @@ function newPage(ctx: Ctx) {
   ctx.page = ctx.pdf.addPage([A4.w, A4.h]);
   ctx.pageIndex += 1;
   ctx.y = A4.h - MARGIN;
-  drawInstitutionalHeader(ctx);
+  drawContinuationHeader(ctx);
+}
+
+// Cabeçalho compacto para páginas de continuação (Opção A).
+// Mantém apenas o essencial: faixa "RELATÓRIO — continuação", OPM, ID e Nº FOLHA.
+// O "Nº FOLHA X/Y" é reescrito no final por generateRelatorioPdf após saber totalPages.
+function drawContinuationHeader(ctx: Ctx) {
+  const { page, bold, font, data } = ctx;
+  const H = 20;
+  const x = MARGIN;
+  const y = ctx.y - H;
+  const c1w = CONTENT_W * 0.5;
+  const c2w = CONTENT_W * 0.28;
+  const c3w = CONTENT_W - c1w - c2w;
+
+  rect(page, x, y, c1w, H, GRAY_FILL);
+  drawTextInBox(page, "RELATÓRIO — CONTINUAÇÃO", x, y, c1w, H, bold, 10, "center");
+
+  rect(page, x + c1w, y, c2w, H);
+  drawTextInBox(page, `OPM: ${data.opm}`, x + c1w, y, c2w, H, bold, 8.5, "center");
+
+  const col3x = x + c1w + c2w;
+  rect(page, col3x, y, c3w, H);
+  drawTextInBox(page, `ID: ${data.numero_escala}`, col3x, y, c3w, H, font, 7.5, "center");
+
+  ctx.y = y - 4;
 }
 
 function ensureSpace(ctx: Ctx, needed: number) {
@@ -715,32 +740,63 @@ export async function generateRelatorioPdf(data: RelatorioPdfData): Promise<Uint
     ctx.page = pages[i];
     ctx.pageIndex = i + 1;
     drawFooter(ctx);
-    const c1w = CONTENT_W * 0.4;
-    const c2w = CONTENT_W * 0.35;
-    const c3w = CONTENT_W - c1w - c2w;
-    const H = 46;
-    const y = A4.h - MARGIN - H;
-    const rowH = H / 2;
-    const folhaX = MARGIN + c1w + c2w;
-    ctx.page.drawRectangle({
-      x: folhaX + 1,
-      y: y + rowH + 1,
-      width: c3w - 2,
-      height: rowH - 12,
-      color: WHITE,
-    });
-    drawTextInBox(
-      ctx.page,
-      `${ctx.pageIndex} / ${ctx.totalPages}`,
-      folhaX,
-      y + rowH,
-      c3w,
-      rowH - 10,
-      font,
-      8,
-      "center",
-    );
+
+    if (i === 0) {
+      // Página 1 — bloco Nº FOLHA no cabeçalho institucional
+      const c1w = CONTENT_W * 0.4;
+      const c2w = CONTENT_W * 0.35;
+      const c3w = CONTENT_W - c1w - c2w;
+      const H = 46;
+      const y = A4.h - MARGIN - H;
+      const rowH = H / 2;
+      const folhaX = MARGIN + c1w + c2w;
+      ctx.page.drawRectangle({
+        x: folhaX + 1,
+        y: y + rowH + 1,
+        width: c3w - 2,
+        height: rowH - 12,
+        color: WHITE,
+      });
+      drawTextInBox(
+        ctx.page,
+        `${ctx.pageIndex} / ${ctx.totalPages}`,
+        folhaX,
+        y + rowH,
+        c3w,
+        rowH - 10,
+        font,
+        8,
+        "center",
+      );
+    } else {
+      // Páginas de continuação — reescreve a célula ID com "Página X/Y"
+      const H = 20;
+      const y = A4.h - MARGIN - H;
+      const c1w = CONTENT_W * 0.5;
+      const c2w = CONTENT_W * 0.28;
+      const c3w = CONTENT_W - c1w - c2w;
+      const col3x = MARGIN + c1w + c2w;
+      ctx.page.drawRectangle({
+        x: col3x + 1,
+        y: y + 1,
+        width: c3w - 2,
+        height: H - 2,
+        color: WHITE,
+      });
+      drawTextInBox(
+        ctx.page,
+        `Página ${ctx.pageIndex} / ${ctx.totalPages}`,
+        col3x,
+        y,
+        c3w,
+        H,
+        bold,
+        8,
+        "center",
+      );
+    }
   }
+
 
   if (data.qr_png && data.qr_png.length > 0) {
     try {
