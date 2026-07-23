@@ -190,8 +190,16 @@ export function EquipeStep({
       form.setValue(`equipe.${index}.assinatura_png` as const, "", { shouldDirty: true });
       if (form.getValues(`equipe.${index}.encarregado` as const)) {
         form.setValue(`equipe.${index}.encarregado` as const, false, { shouldDirty: true });
+        form.setValue("chefe_escala_nome", "", { shouldDirty: true, shouldValidate: false });
+        form.setValue("chefe_escala_posto", "", { shouldDirty: true, shouldValidate: false });
+        form.setValue("chefe_escala_assinatura", "", { shouldDirty: true, shouldValidate: false });
+        toast.warning(
+          "O Encarregado foi marcado como ausente. Selecione outro integrante como Encarregado (Chefe de Escala) antes de continuar.",
+          { duration: 7000 },
+        );
       }
     }
+
     // Revalida a linha inteira após mudar o estado.
     form.trigger(`equipe.${index}` as const);
   }
