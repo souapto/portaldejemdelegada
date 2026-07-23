@@ -1408,6 +1408,18 @@ function NovoRelatorio() {
               </p>
             </div>
 
+            {started && reResponsavel && escalaId && (
+              <div className="mb-4 flex justify-center">
+                <CppPickerButton
+                  atual={null}
+                  viewerOnly
+                  label="Consultar CPP"
+                  variant="warning"
+                  className="w-full sm:w-auto shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+                />
+              </div>
+            )}
+
             <div className="mb-6">
               <StepIndicator
                 steps={STEP_LABELS}
