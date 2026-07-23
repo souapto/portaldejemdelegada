@@ -1,0 +1,13 @@
+import { cleanSignaturePngBytes } from './src/lib/signature-png.ts';
+import { createCanvas } from 'canvas';
+const c = createCanvas(400,200);
+const ctx = c.getContext('2d');
+ctx.strokeStyle = '#0f172a'; ctx.lineWidth=3;
+ctx.beginPath(); ctx.moveTo(20,100); ctx.lineTo(380,100); ctx.stroke();
+const buf = c.toBuffer('image/png');
+console.log('original bytes', buf.length);
+const cleaned = cleanSignaturePngBytes(new Uint8Array(buf));
+console.log('cleaned bytes', cleaned.length);
+import fs from 'fs';
+fs.writeFileSync('/tmp/orig.png', buf);
+fs.writeFileSync('/tmp/clean.png', cleaned);
