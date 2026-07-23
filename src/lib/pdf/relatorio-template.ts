@@ -555,7 +555,7 @@ function drawDistribuicao(ctx: Ctx) {
   const headerH = 12;
   const baseRowH = 16;
   const lineH = 10;
-  const equipeMaxLines = 2;
+  // Sem limite de linhas: a célula EQUIPE cresce para caber todos os policiais.
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + baseRowH);
