@@ -115,15 +115,6 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
         <div className="flex-1 flex flex-col min-w-0">
           <header className="sticky top-0 z-30 h-14 flex items-center gap-3 border-b border-border/70 glass-panel px-3 sm:px-4">
             <SidebarTrigger />
-            <Button
-              variant="ghost"
-              size="icon"
-              className="md:hidden"
-              aria-label="Voltar"
-              onClick={() => window.history.back()}
-            >
-              <ArrowLeft className="h-5 w-5" />
-            </Button>
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
                 Portal <span className="text-gradient">DEJEM/Delegada</span>
