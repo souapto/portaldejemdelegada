@@ -1239,6 +1239,10 @@ export function DistribuicaoStep({
           if (sheetAberto === null) return;
           adicionarIntegrante(sheetAberto, integ);
         }}
+        onRemover={(integ) => {
+          if (sheetAberto === null) return;
+          removerIntegrante(sheetAberto, integ.key);
+        }}
         onIrParaEquipe={(i) => focarCard(i)}
       />
     </div>
