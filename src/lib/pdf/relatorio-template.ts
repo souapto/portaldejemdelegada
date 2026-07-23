@@ -575,7 +575,7 @@ function drawDistribuicao(ctx: Ctx) {
     const item = ctx.data.distribuicao[i];
     const equipeText = item?.equipe ?? "";
     const equipeLinesAll = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
-    const equipeLines = equipeLinesAll.slice(0, equipeMaxLines);
+    const equipeLines = equipeLinesAll;
     const rowH = Math.max(baseRowH, equipeLines.length * lineH + 6);
 
     ensureSpace(ctx, rowH);
