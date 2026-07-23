@@ -15,9 +15,11 @@ const integranteInputSchema = z.object({
   re: z.string(),
   nome: z.string(),
   telefone: z.string(),
-  assinatura_png: z.string().max(200_000).optional().default(""),
+  assinatura_png: z.string().max(400_000).optional().default(""),
   ausente: z.boolean().optional().default(false),
+  encarregado: z.boolean().optional().default(false),
 });
+
 
 const previewSchema = z.object({
   tipo_servico: z.enum(["DEJEM", "DELEGADA"]),
