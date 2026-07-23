@@ -1143,7 +1143,13 @@ function NovoRelatorio() {
               </span>
             )}
             {started && reResponsavel && escalaId && (
-              <CppPickerButton atual={null} viewerOnly label="CPP" />
+              <CppPickerButton
+                atual={null}
+                viewerOnly
+                label="CPP"
+                variant="warning"
+                className="shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+              />
             )}
           </div>
         </div>
@@ -1401,6 +1407,18 @@ function NovoRelatorio() {
                 Preencha as etapas abaixo. Seu progresso é salvo automaticamente na nuvem — digite o mesmo RE e ID da escala neste aparelho para voltar aqui.
               </p>
             </div>
+
+            {started && reResponsavel && escalaId && (
+              <div className="mb-4 flex justify-center">
+                <CppPickerButton
+                  atual={null}
+                  viewerOnly
+                  label="Consultar CPP"
+                  variant="warning"
+                  className="w-full sm:w-auto shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+                />
+              </div>
+            )}
 
             <div className="mb-6">
               <StepIndicator
