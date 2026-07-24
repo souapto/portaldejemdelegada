@@ -1665,13 +1665,20 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         </div>
         <Field
           label="MAPA FORÇA SICOORDOP (opcional)"
-          error={e.mapa_forca?.message}
         >
           <Input
             inputMode="numeric"
             maxLength={15}
             placeholder="Somente números"
-            {...form.register("mapa_forca")}
+            {...form.register("mapa_forca", {
+              onChange: () => {
+                // Etapa 1: campo é opcional. Se houver erro persistido da
+                // etapa "Mapa Força", limpa para não confundir o usuário.
+                if (form.formState.errors.mapa_forca) {
+                  form.clearErrors("mapa_forca");
+                }
+              },
+            })}
           />
           <p className="text-[11px] text-muted-foreground mt-1">
             Você poderá informar/atualizar este número na etapa "Mapa Força".
