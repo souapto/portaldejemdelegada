@@ -42,6 +42,7 @@ const previewSchema = z.object({
   chefe_escala_posto: z.string(),
   chefe_escala_nome: z.string(),
   chefe_escala_assinatura: z.string().max(400_000).optional().default(""),
+  escala_upload_path: z.string().max(400).nullable().optional(),
   equipe: z.array(integranteInputSchema),
   distribuicao: z.array(
     z.object({ viatura: z.string(), equipe: z.string(), local: z.string() }),
