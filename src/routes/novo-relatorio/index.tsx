@@ -441,6 +441,7 @@ function NovoRelatorio() {
     setStep(0);
     setMaxReached(0);
     setSugestoesEscala([]);
+    setEscalaCadastrada(null);
     setPosseAviso(null);
     setStarted(false);
     setConfirmCancel(false);
