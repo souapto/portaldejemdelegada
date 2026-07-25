@@ -280,9 +280,45 @@ export async function fetchEscalaBytes(numeroEscala: string): Promise<Uint8Array
  * Usa uma URL assinada + `fetch()` (mais confiável no runtime Worker do que
  * `storage.download()`, que às vezes retorna erro silencioso).
  */
+async function downloadFromStorage(
+  storagePath: string,
+): Promise<Uint8Array | null> {
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  try {
+    const { data: signed, error: sErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .createSignedUrl(storagePath, 120);
+    if (sErr || !signed?.signedUrl) throw sErr ?? new Error("sem signed url");
+    const resp = await fetch(signed.signedUrl);
+    if (!resp.ok) throw new Error(`fetch ${resp.status}`);
+    return new Uint8Array(await resp.arrayBuffer());
+  } catch (e1) {
+    console.warn("[downloadFromStorage] fallback para storage.download", e1);
+    const { data: file, error: dErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .download(storagePath);
+    if (dErr || !file) {
+      console.error("[downloadFromStorage] falhou", storagePath, dErr);
+      return null;
+    }
+    return new Uint8Array(await file.arrayBuffer());
+  }
+}
+
 export async function fetchEscalaInfo(
   numeroEscala: string,
+  uploadPath?: string | null,
 ): Promise<{ bytes: Uint8Array; nomeArquivo: string | null } | null> {
+  // 1. Prioridade: PDF enviado pelo usuário para este relatório.
+  if (uploadPath) {
+    const bytes = await downloadFromStorage(uploadPath);
+    if (bytes && bytes.length > 0) {
+      const nome = uploadPath.split("/").pop() ?? null;
+      return { bytes, nomeArquivo: nome };
+    }
+  }
+
+  // 2. Escala oficial cadastrada pela coordenação.
   const codigo = numeroEscala.replace(/[^A-Za-z0-9]/g, "");
   if (!codigo) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -301,31 +337,9 @@ export async function fetchEscalaInfo(
     console.warn("[fetchEscalaInfo] escala não cadastrada para codigo=", codigo);
     return null;
   }
-
-  // Tenta primeiro via URL assinada + fetch (funciona bem em workers).
-  try {
-    const { data: signed, error: sErr } = await supabaseAdmin.storage
-      .from("escalas")
-      .createSignedUrl(row.storage_path, 120);
-    if (sErr || !signed?.signedUrl) throw sErr ?? new Error("sem signed url");
-    const resp = await fetch(signed.signedUrl);
-    if (!resp.ok) throw new Error(`fetch ${resp.status}`);
-    const buf = new Uint8Array(await resp.arrayBuffer());
-    return { bytes: buf, nomeArquivo: row.nome_arquivo ?? null };
-  } catch (e1) {
-    console.warn("[fetchEscalaInfo] fallback para storage.download", e1);
-    const { data: file, error: dErr } = await supabaseAdmin.storage
-      .from("escalas")
-      .download(row.storage_path);
-    if (dErr || !file) {
-      console.error("[fetchEscalaInfo] download falhou", row.storage_path, dErr);
-      return null;
-    }
-    return {
-      bytes: new Uint8Array(await file.arrayBuffer()),
-      nomeArquivo: row.nome_arquivo ?? null,
-    };
-  }
+  const bytes = await downloadFromStorage(row.storage_path);
+  if (!bytes) return null;
+  return { bytes, nomeArquivo: row.nome_arquivo ?? null };
 }
 
 function dataUrlToBytes(input: string): Uint8Array {
