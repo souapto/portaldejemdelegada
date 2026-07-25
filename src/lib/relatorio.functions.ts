@@ -323,7 +323,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       qr_png: qrPng,
     });
 
-    const escalaInfo = await fetchEscalaInfo(values.numero_escala);
+    const escalaInfo = await fetchEscalaInfo(values.numero_escala, values.escala_upload_path ?? null);
     const finalPdf = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
