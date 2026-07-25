@@ -522,14 +522,16 @@ function NovoRelatorio() {
       const ano = mDataNum[3].length === 2 ? `20${mDataNum[3]}` : mDataNum[3];
       form.setValue("data_servico", `${ano}-${mes}-${dia}`, { shouldValidate: false });
     }
-    // Horário: aceita "DAS 11H00 ÀS 19H00", "DAS 11:00 ÀS 19:00", "11h00-19h00", "1100-1900".
-    let mHora = nomeArquivo.match(/DAS\s+(\d{1,2})[Hh:](\d{2}).*?(?:ÀS|AS|A)\s+(\d{1,2})[Hh:](\d{2})/i);
+    // Horário: aceita "DAS 11H00 ÀS 19H00", "DAS_10H00_ÀS_18H00", "11h00-19h00", "1100-1900".
+    // Normaliza underscores para espaço para cobrir nomes como "DAS_10H00_ÀS_18H00".
+    const nomeNorm = nomeArquivo.replace(/_/g, " ");
+    let mHora = nomeNorm.match(/DAS\s+(\d{1,2})[Hh:](\d{2}).*?(?:ÀS|AS|A)\s+(\d{1,2})[Hh:](\d{2})/i);
     if (!mHora) {
-      mHora = nomeArquivo.match(/(\d{1,2})[Hh:](\d{2})[\s\-àA]+(\d{1,2})[Hh:](\d{2})/);
+      mHora = nomeNorm.match(/(\d{1,2})[Hh:](\d{2})[\s\-àAÀ]+(\d{1,2})[Hh:](\d{2})/);
     }
     if (!mHora) {
-      // formato compacto sem separador de hora: 1100-1900 ou 1100_1900
-      const m = nomeArquivo.match(/(?:^|[^\d])(\d{2})(\d{2})[\s\-_](\d{2})(\d{2})(?:[^\d]|$)/);
+      // formato compacto sem separador de hora: 1100-1900 ou 1100 1900
+      const m = nomeNorm.match(/(?:^|[^\d])(\d{2})(\d{2})[\s\-](\d{2})(\d{2})(?:[^\d]|$)/);
       if (m) mHora = m as unknown as RegExpMatchArray;
     }
     if (mHora) {
