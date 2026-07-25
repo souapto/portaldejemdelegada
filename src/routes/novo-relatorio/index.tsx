@@ -382,6 +382,9 @@ function NovoRelatorio() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
+  // null=desconhecido, true=escala oficial encontrada no servidor, false=não cadastrada
+  const [escalaCadastrada, setEscalaCadastrada] = useState<boolean | null>(null);
+  const extrairUploadFn = useServerFn(extrairPoliciaisDeUpload);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
