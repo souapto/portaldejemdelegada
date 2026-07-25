@@ -754,6 +754,41 @@ function NovoRelatorio() {
     setStarted(true);
   }
 
+  // Recebe o resultado do upload manual da escala (Etapa 1 e Revisão) e tenta
+  // extrair a lista de policiais para popular as sugestões, sem bloquear em erro.
+  async function handleAnexoEscala(info: { storage_path: string; nome_arquivo: string }) {
+    form.setValue("escala_upload_path", info.storage_path, { shouldValidate: false });
+    setEscalaCadastrada(false); // upload = supre a ausência oficial
+    try {
+      const extrai = await extrairUploadFn({ data: { storage_path: info.storage_path } });
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      if (lista.length > 0) {
+        setSugestoesEscala(lista);
+        toast.success(`Escala anexada — ${lista.length} policial(is) identificado(s)`);
+      }
+      // Auto-preenche data/hora a partir do nome do arquivo, como no fluxo oficial.
+      preencherDaEscala(info.nome_arquivo);
+    } catch {
+      /* extração é oportunista */
+    }
+  }
+
+  function removerAnexoEscala() {
+    form.setValue("escala_upload_path", null, { shouldValidate: false });
+  }
+
   // Save draft on change.
   // - localStorage guarda TUDO (inclusive assinaturas) para sobreviver a reload
   //   de aba em preenchimentos longos (turnos de 8h+). Fica só no aparelho.
