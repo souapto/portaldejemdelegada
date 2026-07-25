@@ -239,6 +239,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         historico_posses: historicoArr as never,
         trocou_de_dispositivo: trocouDeDispositivo,
         data_suspeita: dataSuspeita,
+        escala_upload_path: values.escala_upload_path ?? null,
       })
       .select("protocolo")
       .single();
