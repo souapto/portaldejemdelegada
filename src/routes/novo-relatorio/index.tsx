@@ -1481,14 +1481,47 @@ function NovoRelatorio() {
 
             <Card>
               <CardContent className="pt-6">
-                {step === 0 && <Step1 form={form} />}
+                {step === 0 && (
+                  <div className="space-y-4">
+                    {escalaCadastrada === false && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                      />
+                    )}
+                    <Step1 form={form} />
+                  </div>
+                )}
                 {step === 1 && <Step2 form={form} total={totalEfetivo} />}
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
                 {step === 6 && <StepMapa form={form} />}
-                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+                {step === 7 && (
+                  <div className="space-y-4">
+                    <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />
+                    {!(form.watch("escala_upload_path")) && escalaCadastrada !== true && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                        descricao="A escala referenciada não está cadastrada no sistema. Se preferir, anexe agora o PDF para que ele seja incluído no documento final."
+                      />
+                    )}
+                    {form.watch("escala_upload_path") && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                      />
+                    )}
+                  </div>
+                )}
 
               </CardContent>
             </Card>
