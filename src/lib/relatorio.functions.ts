@@ -105,7 +105,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     });
 
     const escalaInfo = data.numero_escala
-      ? await fetchEscalaInfo(data.numero_escala)
+      ? await fetchEscalaInfo(data.numero_escala, data.escala_upload_path ?? null)
       : null;
     console.log("[previewRelatorioPdf] escala bytes=", escalaInfo?.bytes?.length ?? "null");
 
