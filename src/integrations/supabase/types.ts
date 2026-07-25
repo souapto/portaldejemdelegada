@@ -519,6 +519,7 @@ export type Database = {
           dejem_subtipo: string | null
           device_id: string | null
           enviado_em: string
+          escala_upload_path: string | null
           historico: string | null
           historico_posses: Json
           hora_inicio: string | null
@@ -561,6 +562,7 @@ export type Database = {
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
+          escala_upload_path?: string | null
           historico?: string | null
           historico_posses?: Json
           hora_inicio?: string | null
@@ -603,6 +605,7 @@ export type Database = {
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
+          escala_upload_path?: string | null
           historico?: string | null
           historico_posses?: Json
           hora_inicio?: string | null
