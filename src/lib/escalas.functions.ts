@@ -164,6 +164,87 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     };
   });
 
+// Versão "não lança": usada no fluxo do novo relatório para permitir
+// oferecer o anexo opcional quando a escala oficial ainda não existe.
+export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ codigo: z.string().trim().min(1).max(50) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
+    if (!codigo) return { encontrada: false as const };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("escalas")
+      .select("nome_arquivo, storage_path, enviado_em")
+      .eq("codigo", codigo)
+      .order("enviado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!row) return { encontrada: false as const };
+    const { data: signed } = await supabaseAdmin.storage
+      .from("escalas")
+      .createSignedUrl(row.storage_path, 300, { download: row.nome_arquivo });
+    return {
+      encontrada: true as const,
+      nome_arquivo: row.nome_arquivo,
+      enviado_em: row.enviado_em,
+      signed_url: signed?.signedUrl ?? null,
+    };
+  });
+
+// ============ PÚBLICO: usuário anexa PDF de escala não cadastrada ============
+export const uploadEscalaUsuario = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        codigo: z.string().trim().min(1).max(50),
+        nome_arquivo: z.string().trim().min(1).max(200),
+        // ~12MB de base64 ≈ 9MB de PDF
+        pdf_base64: z.string().min(50).max(16_000_000),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
+    if (!codigo) throw new Error("ID da escala inválido.");
+    const bin = atob(data.pdf_base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length < 200) throw new Error("Arquivo muito pequeno.");
+    if (bytes.length > 10 * 1024 * 1024) throw new Error("PDF acima de 10MB.");
+    // Confere assinatura PDF
+    const header = String.fromCharCode(...bytes.subarray(0, 5));
+    if (header !== "%PDF-") throw new Error("O arquivo enviado não é um PDF válido.");
+
+    const safe = data.nome_arquivo.replace(/[^\w\-.]+/g, "_").slice(-120);
+    const stamp = Date.now();
+    const rand = Math.random().toString(36).slice(2, 8);
+    const storagePath = `uploads-usuario/${codigo}/${stamp}-${rand}-${safe}`;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: upErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .upload(storagePath, bytes, { contentType: "application/pdf", upsert: false });
+    if (upErr) throw new Error(`Falha ao anexar escala: ${upErr.message}`);
+    return { storage_path: storagePath, nome_arquivo: data.nome_arquivo };
+  });
+
+// ============ PÚBLICO: extrai policiais de um PDF anexado pelo usuário ============
+export const extrairPoliciaisDeUpload = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ storage_path: z.string().trim().min(3).max(400) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: file, error } = await supabaseAdmin.storage
+      .from("escalas")
+      .download(data.storage_path);
+    if (error || !file) return { policiais: [], comandante: null };
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    return await parsePoliciaisFromPdf(buffer);
+  });
+
+
 // ============ PÚBLICO: extrair policiais da escala (PDF) ============
 export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
@@ -194,117 +275,11 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     }
     const buffer = new Uint8Array(await fileData.arrayBuffer());
 
-    let text = "";
-    try {
-      // Polyfill DOMMatrix — o runtime Cloudflare workerd não expõe DOMMatrix,
-      // e o pdf.js (usado internamente pelo unpdf) requer o construtor global.
-      if (typeof (globalThis as any).DOMMatrix === "undefined") {
-        const DOMMatrixMod = await import("dommatrix");
-        (globalThis as any).DOMMatrix = (DOMMatrixMod as any).default ?? DOMMatrixMod;
-      }
-      const { extractText, getDocumentProxy } = await import("unpdf");
-      const pdf = await getDocumentProxy(buffer);
-      const { text: pageTexts } = await extractText(pdf, { mergePages: true });
-      text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
-
-    } catch (e) {
-      console.error("Falha ao extrair texto da escala", e);
-      await supabaseAdmin.from("escalas_parse_log").insert({
-        escala_id: row.id,
-        codigo,
-        arquivo_nome: row.nome_arquivo,
-        quantidade_esperada: null,
-        quantidade_extraida: 0,
-        status: "falha",
-        detalhes: { erro: String((e as Error)?.message ?? e) },
-      });
-      return { policiais: [], comandante: null };
-    }
-
-    // O unpdf devolve o texto sem preservar colunas — vira uma única linha grande
-    // com os campos "quebrados" na ordem visual do PDF (títulos e valores misturados).
-    // Por isso o parser é global (regex sobre a string toda), não linha-a-linha.
-    const raw = text.replace(/\s+/g, " ");
-
-    type Item = { posto_graduacao: string; re: string; nome: string; opm?: string };
-    const policiais: Item[] = [];
-    const seen = new Set<string>();
-
-    // Tenta ler explicitamente a "Quantidade" total de policiais declarada no PDF.
-    // Formato comum: "Quantidade 4" (ou "Quantidade: 4"). Usamos para auditoria.
-    let quantidadeEsperada: number | null = null;
-    const mQtd = raw.match(/Quantidade\s*[:\s]\s*(\d{1,3})\b/i);
-    if (mQtd) quantidadeEsperada = parseInt(mQtd[1], 10);
-
-    // Estratégia unificada, ancorada em cada RE (NNNNNN-X).
-    // Aceita nomes com hífen e apóstrofo (ex.: SAINT-CLAIR, D'ALMEIDA).
-    const anchors = [...raw.matchAll(/(\d{5,7}-[A-Z0-9])/g)];
-    for (let i = 0; i < anchors.length; i++) {
-      const a = anchors[i];
-      const re = a[1];
-      if (seen.has(re)) continue;
-      const idx = a.index ?? 0;
-
-      const before = raw.slice(Math.max(0, idx - 80), idx);
-      const postoMatch = before.match(
-        /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
-      );
-      if (!postoMatch) continue;
-      const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
-
-      const startAfter = idx + re.length;
-      const next = anchors[i + 1];
-      const upperBound = next ? (next.index ?? raw.length) : raw.length;
-      let after = raw.slice(startAfter, upperBound);
-
-      const endMatch = after.match(/\s+\d{1,2}:\d{2}\d+(?:\s|$)|\s+Quantidade|\s+Comandante/);
-      if (endMatch && endMatch.index !== undefined) {
-        after = after.slice(0, endMatch.index);
-      }
-
-      const tokens = after.trim().split(/\s+/).filter(Boolean);
-      if (tokens.length === 0) continue;
-
-      const nameTokens: string[] = [];
-      const opmTokens: string[] = [];
-      // Nome aceita letras (com acento), hífen e apóstrofo.
-      const isNameToken = (t: string) => /^[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ\-'`´]*$/.test(t);
-      let hitOpm = false;
-      for (const t of tokens) {
-        if (!hitOpm && isNameToken(t)) nameTokens.push(t);
-        else { hitOpm = true; opmTokens.push(t); }
-      }
-      const nome = nameTokens.join(" ").trim();
-      const opm = opmTokens.join(" ").trim();
-      if (nome.length < 3) continue;
-
-      seen.add(re);
-      policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
-    }
-
-    // Comandante da Escala: lê do texto do PDF (campo "Comandante da Escala")
-    // e casa com o RE mais próximo. Fallback: primeiro policial da lista.
-    let comandante: { posto_graduacao: string; re: string; nome: string } | null = null;
-    const mCmdBlock = raw.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
-    if (mCmdBlock) {
-      const reCmd = mCmdBlock[1].match(/(\d{5,7}-[A-Z0-9])/);
-      if (reCmd) {
-        const found = policiais.find((p) => p.re === reCmd[1]);
-        if (found) {
-          comandante = { posto_graduacao: found.posto_graduacao, re: found.re, nome: found.nome };
-        }
-      }
-    }
-    if (!comandante && policiais[0]) {
-      comandante = {
-        posto_graduacao: policiais[0].posto_graduacao,
-        re: policiais[0].re,
-        nome: policiais[0].nome,
-      };
-    }
+    const { policiais, comandante, quantidadeEsperada, textLen } =
+      await parsePoliciaisFromPdf(buffer, { errorLog: true });
 
     console.log(
-      `[extrairPoliciaisDaEscala] codigo=${codigo} textLen=${raw.length} esperado=${quantidadeEsperada ?? "?"} extraido=${policiais.length}`,
+      `[extrairPoliciaisDaEscala] codigo=${codigo} textLen=${textLen} esperado=${quantidadeEsperada ?? "?"} extraido=${policiais.length}`,
     );
 
     // Audit log: registra se o parse divergiu do "Quantidade" do PDF ou zerou.
@@ -323,9 +298,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
           quantidade_esperada: quantidadeEsperada,
           quantidade_extraida: policiais.length,
           status,
-          detalhes: {
-            res_extraidos: policiais.map((p) => p.re),
-          },
+          detalhes: { res_extraidos: policiais.map((p) => p.re) },
         });
       }
     } catch (logErr) {
@@ -334,5 +307,105 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
 
     return { policiais, comandante };
   });
+
+// Helper compartilhado: extrai policiais + comandante direto dos bytes do PDF.
+// Usado tanto pela escala oficial (via storage) quanto pelo anexo do usuário.
+async function parsePoliciaisFromPdf(
+  buffer: Uint8Array,
+  _opts: { errorLog?: boolean } = {},
+): Promise<{
+  policiais: { posto_graduacao: string; re: string; nome: string; opm?: string }[];
+  comandante: { posto_graduacao: string; re: string; nome: string } | null;
+  quantidadeEsperada: number | null;
+  textLen: number;
+}> {
+  let text = "";
+  try {
+    if (typeof (globalThis as unknown as { DOMMatrix?: unknown }).DOMMatrix === "undefined") {
+      const DOMMatrixMod = await import("dommatrix");
+      (globalThis as unknown as { DOMMatrix: unknown }).DOMMatrix =
+        (DOMMatrixMod as { default?: unknown }).default ?? DOMMatrixMod;
+    }
+    const { extractText, getDocumentProxy } = await import("unpdf");
+    const pdf = await getDocumentProxy(buffer);
+    const { text: pageTexts } = await extractText(pdf, { mergePages: true });
+    text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
+  } catch (e) {
+    console.error("[parsePoliciaisFromPdf] falha ao extrair texto", e);
+    return { policiais: [], comandante: null, quantidadeEsperada: null, textLen: 0 };
+  }
+
+  const raw = text.replace(/\s+/g, " ");
+  type Item = { posto_graduacao: string; re: string; nome: string; opm?: string };
+  const policiais: Item[] = [];
+  const seen = new Set<string>();
+
+  let quantidadeEsperada: number | null = null;
+  const mQtd = raw.match(/Quantidade\s*[:\s]\s*(\d{1,3})\b/i);
+  if (mQtd) quantidadeEsperada = parseInt(mQtd[1], 10);
+
+  const anchors = [...raw.matchAll(/(\d{5,7}-[A-Z0-9])/g)];
+  for (let i = 0; i < anchors.length; i++) {
+    const a = anchors[i];
+    const re = a[1];
+    if (seen.has(re)) continue;
+    const idx = a.index ?? 0;
+
+    const before = raw.slice(Math.max(0, idx - 80), idx);
+    const postoMatch = before.match(
+      /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
+    );
+    if (!postoMatch) continue;
+    const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
+
+    const startAfter = idx + re.length;
+    const next = anchors[i + 1];
+    const upperBound = next ? (next.index ?? raw.length) : raw.length;
+    let after = raw.slice(startAfter, upperBound);
+
+    const endMatch = after.match(/\s+\d{1,2}:\d{2}\d+(?:\s|$)|\s+Quantidade|\s+Comandante/);
+    if (endMatch && endMatch.index !== undefined) {
+      after = after.slice(0, endMatch.index);
+    }
+
+    const tokens = after.trim().split(/\s+/).filter(Boolean);
+    if (tokens.length === 0) continue;
+
+    const nameTokens: string[] = [];
+    const opmTokens: string[] = [];
+    const isNameToken = (t: string) => /^[A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ\-'`´]*$/.test(t);
+    let hitOpm = false;
+    for (const t of tokens) {
+      if (!hitOpm && isNameToken(t)) nameTokens.push(t);
+      else { hitOpm = true; opmTokens.push(t); }
+    }
+    const nome = nameTokens.join(" ").trim();
+    const opm = opmTokens.join(" ").trim();
+    if (nome.length < 3) continue;
+
+    seen.add(re);
+    policiais.push({ posto_graduacao: posto, re, nome, opm: opm || undefined });
+  }
+
+  let comandante: { posto_graduacao: string; re: string; nome: string } | null = null;
+  const mCmdBlock = raw.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
+  if (mCmdBlock) {
+    const reCmd = mCmdBlock[1].match(/(\d{5,7}-[A-Z0-9])/);
+    if (reCmd) {
+      const found = policiais.find((p) => p.re === reCmd[1]);
+      if (found) {
+        comandante = { posto_graduacao: found.posto_graduacao, re: found.re, nome: found.nome };
+      }
+    }
+  }
+  if (!comandante && policiais[0]) {
+    comandante = {
+      posto_graduacao: policiais[0].posto_graduacao,
+      re: policiais[0].re,
+      nome: policiais[0].nome,
+    };
+  }
+  return { policiais, comandante, quantidadeEsperada, textLen: raw.length };
+}
 
 

@@ -24,7 +24,8 @@ import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { CppPickerButton } from "@/components/relatorio/cpp-picker";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala } from "@/lib/escalas.functions";
+import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload } from "@/lib/escalas.functions";
+import { AnexarEscalaOpcional } from "@/components/relatorio/anexar-escala";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
@@ -381,6 +382,9 @@ function NovoRelatorio() {
   const [previewLoading, setPreviewLoading] = useState(false);
   const [mergedWithEscala, setMergedWithEscala] = useState(false);
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
+  // null=desconhecido, true=escala oficial encontrada no servidor, false=não cadastrada
+  const [escalaCadastrada, setEscalaCadastrada] = useState<boolean | null>(null);
+  const extrairUploadFn = useServerFn(extrairPoliciaisDeUpload);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
@@ -437,6 +441,7 @@ function NovoRelatorio() {
     setStep(0);
     setMaxReached(0);
     setSugestoesEscala([]);
+    setEscalaCadastrada(null);
     setPosseAviso(null);
     setStarted(false);
     setConfirmCancel(false);
@@ -695,12 +700,22 @@ function NovoRelatorio() {
 
     setBaixandoEscala(true);
     try {
-      const [res, extrai] = await Promise.all([
+      const [resSettled, extraiSettled] = await Promise.allSettled([
         buscarEscalaFn({ data: { codigo: v } }),
-        extrairFn({ data: { codigo: v } }).catch(() => ({ policiais: [], comandante: null })),
+        extrairFn({ data: { codigo: v } }),
       ]);
-      window.open(res.signed_url, "_blank");
-      preencherDaEscala(res.nome_arquivo);
+      const res = resSettled.status === "fulfilled" ? resSettled.value : null;
+      const extrai = extraiSettled.status === "fulfilled" ? extraiSettled.value : { policiais: [], comandante: null };
+
+      if (res) {
+        setEscalaCadastrada(true);
+        window.open(res.signed_url, "_blank");
+        preencherDaEscala(res.nome_arquivo);
+      } else {
+        setEscalaCadastrada(false);
+        toast.warning("Escala não encontrada no sistema. Você pode anexar o PDF a seguir (opcional).");
+      }
+
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -715,9 +730,9 @@ function NovoRelatorio() {
         }
       }
       setSugestoesEscala(lista);
-      if (lista.length > 0) {
+      if (res && lista.length > 0) {
         toast.success(`Escala baixada — ${lista.length} policial(is) identificado(s) na escala`);
-      } else {
+      } else if (res) {
         toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
       }
       setStarted(true);
@@ -737,6 +752,41 @@ function NovoRelatorio() {
     const seguir = await reivindicarPosse(v, re);
     if (!seguir) return;
     setStarted(true);
+  }
+
+  // Recebe o resultado do upload manual da escala (Etapa 1 e Revisão) e tenta
+  // extrair a lista de policiais para popular as sugestões, sem bloquear em erro.
+  async function handleAnexoEscala(info: { storage_path: string; nome_arquivo: string }) {
+    form.setValue("escala_upload_path", info.storage_path, { shouldValidate: false });
+    setEscalaCadastrada(false); // upload = supre a ausência oficial
+    try {
+      const extrai = await extrairUploadFn({ data: { storage_path: info.storage_path } });
+      const lista: SugestaoPolicial[] = [];
+      if (extrai.comandante) {
+        lista.push({
+          posto_graduacao: extrai.comandante.posto_graduacao,
+          re: extrai.comandante.re,
+          nome: extrai.comandante.nome,
+        });
+      }
+      for (const p of extrai.policiais ?? []) {
+        if (!lista.some((x) => x.re === p.re)) {
+          lista.push({ posto_graduacao: p.posto_graduacao, re: p.re, nome: p.nome });
+        }
+      }
+      if (lista.length > 0) {
+        setSugestoesEscala(lista);
+        toast.success(`Escala anexada — ${lista.length} policial(is) identificado(s)`);
+      }
+      // Auto-preenche data/hora a partir do nome do arquivo, como no fluxo oficial.
+      preencherDaEscala(info.nome_arquivo);
+    } catch {
+      /* extração é oportunista */
+    }
+  }
+
+  function removerAnexoEscala() {
+    form.setValue("escala_upload_path", null, { shouldValidate: false });
   }
 
   // Save draft on change.
@@ -987,6 +1037,7 @@ function NovoRelatorio() {
           chefe_escala_posto: v.chefe_escala_posto,
           chefe_escala_nome: v.chefe_escala_nome,
           chefe_escala_assinatura: v.chefe_escala_assinatura,
+          escala_upload_path: v.escala_upload_path ?? null,
           equipe: v.equipe.map((m) => ({
             posto_graduacao: m.posto_graduacao ?? "",
             re: m.re ?? "",
@@ -1431,14 +1482,47 @@ function NovoRelatorio() {
 
             <Card>
               <CardContent className="pt-6">
-                {step === 0 && <Step1 form={form} />}
+                {step === 0 && (
+                  <div className="space-y-4">
+                    {escalaCadastrada === false && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                      />
+                    )}
+                    <Step1 form={form} />
+                  </div>
+                )}
                 {step === 1 && <Step2 form={form} total={totalEfetivo} />}
                 {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 3 && <Step4 form={form} count={historico.length} />}
                 {step === 4 && <Step5 form={form} />}
                 {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
                 {step === 6 && <StepMapa form={form} />}
-                {step === 7 && <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />}
+                {step === 7 && (
+                  <div className="space-y-4">
+                    <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />
+                    {!(form.watch("escala_upload_path")) && escalaCadastrada !== true && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                        descricao="A escala referenciada não está cadastrada no sistema. Se preferir, anexe agora o PDF para que ele seja incluído no documento final."
+                      />
+                    )}
+                    {form.watch("escala_upload_path") && (
+                      <AnexarEscalaOpcional
+                        codigo={(form.getValues("numero_escala") || escalaId).trim()}
+                        currentPath={form.watch("escala_upload_path") ?? null}
+                        onUploaded={handleAnexoEscala}
+                        onRemove={removerAnexoEscala}
+                      />
+                    )}
+                  </div>
+                )}
 
               </CardContent>
             </Card>

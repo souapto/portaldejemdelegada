@@ -96,7 +96,9 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
 
   // Ao regerar, mescla com a escala original e re-carimba os AUSENTES.
   // Assinaturas não são persistidas, então a versão regerada não terá assinaturas visíveis.
-  const escalaInfo = rel.numero_escala ? await fetchEscalaInfo(rel.numero_escala) : null;
+  const escalaInfo = rel.numero_escala
+    ? await fetchEscalaInfo(rel.numero_escala, (rel as { escala_upload_path?: string | null }).escala_upload_path ?? null)
+    : null;
   const merged = await mergeEscalaWithRelatorio({
     escalaBytes: escalaInfo?.bytes ?? null,
     relatorioBytes: pdfRelatorio,

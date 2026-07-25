@@ -42,6 +42,7 @@ const previewSchema = z.object({
   chefe_escala_posto: z.string(),
   chefe_escala_nome: z.string(),
   chefe_escala_assinatura: z.string().max(400_000).optional().default(""),
+  escala_upload_path: z.string().max(400).nullable().optional(),
   equipe: z.array(integranteInputSchema),
   distribuicao: z.array(
     z.object({ viatura: z.string(), equipe: z.string(), local: z.string() }),
@@ -104,7 +105,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     });
 
     const escalaInfo = data.numero_escala
-      ? await fetchEscalaInfo(data.numero_escala)
+      ? await fetchEscalaInfo(data.numero_escala, data.escala_upload_path ?? null)
       : null;
     console.log("[previewRelatorioPdf] escala bytes=", escalaInfo?.bytes?.length ?? "null");
 
@@ -238,6 +239,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         historico_posses: historicoArr as never,
         trocou_de_dispositivo: trocouDeDispositivo,
         data_suspeita: dataSuspeita,
+        escala_upload_path: values.escala_upload_path ?? null,
       })
       .select("protocolo")
       .single();
@@ -321,7 +323,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       qr_png: qrPng,
     });
 
-    const escalaInfo = await fetchEscalaInfo(values.numero_escala);
+    const escalaInfo = await fetchEscalaInfo(values.numero_escala, values.escala_upload_path ?? null);
     const finalPdf = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,

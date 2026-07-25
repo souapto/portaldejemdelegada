@@ -1,0 +1,1 @@
+ALTER TABLE public.relatorios ADD COLUMN IF NOT EXISTS escala_upload_path text NULL;

@@ -330,6 +330,7 @@ export const relatorioSchema = step1BaseSchema
     chefe_escala_nome: z.string().trim().min(1, "Selecione o Chefe de Escala").max(120, "Máximo 120 caracteres"),
     chefe_escala_assinatura: z.string().min(50, "Assine no quadro do Chefe de Escala antes de continuar"),
     sicoordop_indisponivel: z.boolean().optional().default(false),
+    escala_upload_path: z.string().max(400).nullable().optional(),
   })
   .refine(
     (v) => v.tipo_servico === "DEJEM" || v.tipo_servico === "DELEGADA",
@@ -425,6 +426,7 @@ export const defaultRelatorio: RelatorioFormData = {
   chefe_escala_nome: "",
   chefe_escala_assinatura: "",
   sicoordop_indisponivel: false,
+  escala_upload_path: null,
 };
 
 
