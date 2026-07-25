@@ -700,12 +700,22 @@ function NovoRelatorio() {
 
     setBaixandoEscala(true);
     try {
-      const [res, extrai] = await Promise.all([
+      const [resSettled, extraiSettled] = await Promise.allSettled([
         buscarEscalaFn({ data: { codigo: v } }),
-        extrairFn({ data: { codigo: v } }).catch(() => ({ policiais: [], comandante: null })),
+        extrairFn({ data: { codigo: v } }),
       ]);
-      window.open(res.signed_url, "_blank");
-      preencherDaEscala(res.nome_arquivo);
+      const res = resSettled.status === "fulfilled" ? resSettled.value : null;
+      const extrai = extraiSettled.status === "fulfilled" ? extraiSettled.value : { policiais: [], comandante: null };
+
+      if (res) {
+        setEscalaCadastrada(true);
+        window.open(res.signed_url, "_blank");
+        preencherDaEscala(res.nome_arquivo);
+      } else {
+        setEscalaCadastrada(false);
+        toast.warning("Escala não encontrada no sistema. Você pode anexar o PDF a seguir (opcional).");
+      }
+
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -720,9 +730,9 @@ function NovoRelatorio() {
         }
       }
       setSugestoesEscala(lista);
-      if (lista.length > 0) {
+      if (res && lista.length > 0) {
         toast.success(`Escala baixada — ${lista.length} policial(is) identificado(s) na escala`);
-      } else {
+      } else if (res) {
         toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
       }
       setStarted(true);
