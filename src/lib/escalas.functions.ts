@@ -164,6 +164,87 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     };
   });
 
+// Versão "não lança": usada no fluxo do novo relatório para permitir
+// oferecer o anexo opcional quando a escala oficial ainda não existe.
+export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ codigo: z.string().trim().min(1).max(50) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
+    if (!codigo) return { encontrada: false as const };
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: row } = await supabaseAdmin
+      .from("escalas")
+      .select("nome_arquivo, storage_path, enviado_em")
+      .eq("codigo", codigo)
+      .order("enviado_em", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (!row) return { encontrada: false as const };
+    const { data: signed } = await supabaseAdmin.storage
+      .from("escalas")
+      .createSignedUrl(row.storage_path, 300, { download: row.nome_arquivo });
+    return {
+      encontrada: true as const,
+      nome_arquivo: row.nome_arquivo,
+      enviado_em: row.enviado_em,
+      signed_url: signed?.signedUrl ?? null,
+    };
+  });
+
+// ============ PÚBLICO: usuário anexa PDF de escala não cadastrada ============
+export const uploadEscalaUsuario = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        codigo: z.string().trim().min(1).max(50),
+        nome_arquivo: z.string().trim().min(1).max(200),
+        // ~12MB de base64 ≈ 9MB de PDF
+        pdf_base64: z.string().min(50).max(16_000_000),
+      })
+      .parse(input),
+  )
+  .handler(async ({ data }) => {
+    const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
+    if (!codigo) throw new Error("ID da escala inválido.");
+    const bin = atob(data.pdf_base64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    if (bytes.length < 200) throw new Error("Arquivo muito pequeno.");
+    if (bytes.length > 10 * 1024 * 1024) throw new Error("PDF acima de 10MB.");
+    // Confere assinatura PDF
+    const header = String.fromCharCode(...bytes.subarray(0, 5));
+    if (header !== "%PDF-") throw new Error("O arquivo enviado não é um PDF válido.");
+
+    const safe = data.nome_arquivo.replace(/[^\w\-.]+/g, "_").slice(-120);
+    const stamp = Date.now();
+    const rand = Math.random().toString(36).slice(2, 8);
+    const storagePath = `uploads-usuario/${codigo}/${stamp}-${rand}-${safe}`;
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error: upErr } = await supabaseAdmin.storage
+      .from("escalas")
+      .upload(storagePath, bytes, { contentType: "application/pdf", upsert: false });
+    if (upErr) throw new Error(`Falha ao anexar escala: ${upErr.message}`);
+    return { storage_path: storagePath, nome_arquivo: data.nome_arquivo };
+  });
+
+// ============ PÚBLICO: extrai policiais de um PDF anexado pelo usuário ============
+export const extrairPoliciaisDeUpload = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ storage_path: z.string().trim().min(3).max(400) }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: file, error } = await supabaseAdmin.storage
+      .from("escalas")
+      .download(data.storage_path);
+    if (error || !file) return { policiais: [], comandante: null };
+    const buffer = new Uint8Array(await file.arrayBuffer());
+    return await parsePoliciaisFromPdf(buffer);
+  });
+
+
 // ============ PÚBLICO: extrair policiais da escala (PDF) ============
 export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
