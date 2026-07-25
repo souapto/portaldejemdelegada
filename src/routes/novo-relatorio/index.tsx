@@ -1037,6 +1037,7 @@ function NovoRelatorio() {
           chefe_escala_posto: v.chefe_escala_posto,
           chefe_escala_nome: v.chefe_escala_nome,
           chefe_escala_assinatura: v.chefe_escala_assinatura,
+          escala_upload_path: v.escala_upload_path ?? null,
           equipe: v.equipe.map((m) => ({
             posto_graduacao: m.posto_graduacao ?? "",
             re: m.re ?? "",
