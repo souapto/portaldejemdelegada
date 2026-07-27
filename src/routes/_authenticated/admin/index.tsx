@@ -144,6 +144,13 @@ const quickNavItems: QuickNavItem[] = [
     description: "Cadastre PDFs de CPP por grupo (DEJEM e DELEGADA) com nome e horário.",
     accent: "steel",
   },
+  {
+    title: "Tutorial do Painel",
+    url: "/admin/tutorial",
+    icon: BookOpen,
+    description: "Guia rápido, em linguagem simples, de todas as funções do painel.",
+    accent: "navy",
+  },
 ];
 
 function AdminDashboard() {
