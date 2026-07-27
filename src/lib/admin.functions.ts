@@ -346,6 +346,28 @@ function sanitizeFilename(name: string): string {
   return withExt.slice(0, 180);
 }
 
+// Monta um nome no padrão da escala oficial quando não temos o arquivo_nome
+// original — usado apenas como fallback para relatórios antigos.
+//   Ex.: "31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf"
+function buildEscalaFilename(rel: {
+  numero_escala?: string | null;
+  data_servico?: string | null;
+  hora_inicio?: string | null;
+  hora_termino?: string | null;
+}): string | null {
+  if (!rel.numero_escala || !rel.data_servico) return null;
+  const meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const m = rel.data_servico.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const [, yyyy, mm, dd] = m;
+  const mi = parseInt(mm, 10) - 1;
+  if (mi < 0 || mi > 11) return null;
+  const dataFmt = `${dd}${meses[mi]}${yyyy.slice(2)}`;
+  const hIni = (rel.hora_inicio ?? "").replace(":", "H").slice(0, 5) || "00H00";
+  const hFim = (rel.hora_termino ?? "").replace(":", "H").slice(0, 5) || "00H00";
+  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}.pdf`;
+}
+
 // ============= Escala assinada =============
 const escalaSchema = z.object({
   path: z.string().min(3).max(300),
