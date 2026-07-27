@@ -22,6 +22,7 @@ import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authentic
 import { Route as AuthenticatedAppMeusRelatoriosRouteImport } from './routes/_authenticated/app/meus-relatorios'
 import { Route as AuthenticatedAppConsultarRouteImport } from './routes/_authenticated/app/consultar'
 import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
+import { Route as AuthenticatedAdminTutorialRouteImport } from './routes/_authenticated/admin/tutorial'
 import { Route as AuthenticatedAdminParseLogRouteImport } from './routes/_authenticated/admin/parse-log'
 import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
 import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
@@ -100,6 +101,12 @@ const AuthenticatedAdminUsuariosRoute =
   AuthenticatedAdminUsuariosRouteImport.update({
     id: '/usuarios',
     path: '/usuarios',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminTutorialRoute =
+  AuthenticatedAdminTutorialRouteImport.update({
+    id: '/tutorial',
+    path: '/tutorial',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminParseLogRoute =
@@ -189,6 +196,7 @@ export interface FileRoutesByFullPath {
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
+  '/admin/tutorial': typeof AuthenticatedAdminTutorialRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -213,6 +221,7 @@ export interface FileRoutesByTo {
   '/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
+  '/admin/tutorial': typeof AuthenticatedAdminTutorialRoute
   '/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -241,6 +250,7 @@ export interface FileRoutesById {
   '/_authenticated/admin/escalas': typeof AuthenticatedAdminEscalasRoute
   '/_authenticated/admin/estatisticas': typeof AuthenticatedAdminEstatisticasRoute
   '/_authenticated/admin/parse-log': typeof AuthenticatedAdminParseLogRoute
+  '/_authenticated/admin/tutorial': typeof AuthenticatedAdminTutorialRoute
   '/_authenticated/admin/usuarios': typeof AuthenticatedAdminUsuariosRoute
   '/_authenticated/app/consultar': typeof AuthenticatedAppConsultarRoute
   '/_authenticated/app/meus-relatorios': typeof AuthenticatedAppMeusRelatoriosRoute
@@ -269,6 +279,7 @@ export interface FileRouteTypes {
     | '/admin/escalas'
     | '/admin/estatisticas'
     | '/admin/parse-log'
+    | '/admin/tutorial'
     | '/admin/usuarios'
     | '/app/consultar'
     | '/app/meus-relatorios'
@@ -293,6 +304,7 @@ export interface FileRouteTypes {
     | '/admin/escalas'
     | '/admin/estatisticas'
     | '/admin/parse-log'
+    | '/admin/tutorial'
     | '/admin/usuarios'
     | '/app/consultar'
     | '/app/meus-relatorios'
@@ -320,6 +332,7 @@ export interface FileRouteTypes {
     | '/_authenticated/admin/escalas'
     | '/_authenticated/admin/estatisticas'
     | '/_authenticated/admin/parse-log'
+    | '/_authenticated/admin/tutorial'
     | '/_authenticated/admin/usuarios'
     | '/_authenticated/app/consultar'
     | '/_authenticated/app/meus-relatorios'
@@ -436,6 +449,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/tutorial': {
+      id: '/_authenticated/admin/tutorial'
+      path: '/tutorial'
+      fullPath: '/admin/tutorial'
+      preLoaderRoute: typeof AuthenticatedAdminTutorialRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/parse-log': {
       id: '/_authenticated/admin/parse-log'
       path: '/parse-log'
@@ -545,6 +565,7 @@ interface AuthenticatedAdminRouteRouteChildren {
   AuthenticatedAdminEscalasRoute: typeof AuthenticatedAdminEscalasRoute
   AuthenticatedAdminEstatisticasRoute: typeof AuthenticatedAdminEstatisticasRoute
   AuthenticatedAdminParseLogRoute: typeof AuthenticatedAdminParseLogRoute
+  AuthenticatedAdminTutorialRoute: typeof AuthenticatedAdminTutorialRoute
   AuthenticatedAdminUsuariosRoute: typeof AuthenticatedAdminUsuariosRoute
   AuthenticatedAdminIndexRoute: typeof AuthenticatedAdminIndexRoute
   AuthenticatedAdminCppGrupoRoute: typeof AuthenticatedAdminCppGrupoRoute
@@ -561,6 +582,7 @@ const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren
     AuthenticatedAdminEscalasRoute: AuthenticatedAdminEscalasRoute,
     AuthenticatedAdminEstatisticasRoute: AuthenticatedAdminEstatisticasRoute,
     AuthenticatedAdminParseLogRoute: AuthenticatedAdminParseLogRoute,
+    AuthenticatedAdminTutorialRoute: AuthenticatedAdminTutorialRoute,
     AuthenticatedAdminUsuariosRoute: AuthenticatedAdminUsuariosRoute,
     AuthenticatedAdminIndexRoute: AuthenticatedAdminIndexRoute,
     AuthenticatedAdminCppGrupoRoute: AuthenticatedAdminCppGrupoRoute,
