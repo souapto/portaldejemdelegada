@@ -322,17 +322,16 @@ export async function fetchEscalaInfo(
   const codigo = numeroEscala.replace(/[^A-Za-z0-9]/g, "");
   if (!codigo) return null;
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data: row, error } = await supabaseAdmin
+  const { pickEscalaMaisRecente } = await import("@/lib/escalas.functions");
+  const { data: rows, error } = await supabaseAdmin
     .from("escalas")
-    .select("storage_path, nome_arquivo")
-    .eq("codigo", codigo)
-    .order("enviado_em", { ascending: false })
-    .limit(1)
-    .maybeSingle();
+    .select("storage_path, nome_arquivo, enviado_em")
+    .eq("codigo", codigo);
   if (error) {
     console.error("[fetchEscalaInfo] db error", codigo, error);
     return null;
   }
+  const row = pickEscalaMaisRecente(rows);
   if (!row) {
     console.warn("[fetchEscalaInfo] escala não cadastrada para codigo=", codigo);
     return null;
