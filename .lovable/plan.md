@@ -1,49 +1,66 @@
-# Priorizar versão pelo sufixo numérico do nome do arquivo
 
 ## Objetivo
-Quando houver várias escalas com o mesmo ID (`codigo`) cadastradas, o sistema deve exibir/usar sempre a de **maior número no final do nome do arquivo** (versão mais nova), independente da ordem/data em que foram enviadas ao sistema.
 
-Exemplo — todas com ID `8634251`:
-- `17JUL26_8634251_DAS 17H00 ÀS 01H00` → versão 0 (original)
-- `17JUL26_8634251_DAS 17H00 ÀS 01H00 1` → versão 1
-- `17JUL26_8634251_DAS 17H00 ÀS 01H00 2` → versão 2 ← esta será exibida
+Adicionar no painel administrativo um menu **"Tutorial"** com explicações simples e visuais de cada função disponível, voltado para usuários leigos, incluindo o fluxo geral do sistema.
 
-## Regra de extração da versão
-A partir do `nome_arquivo` (sem a extensão `.pdf`), o sufixo numérico final define a versão:
-- Sem número no final → versão `0`
-- Termina em ` 1`, ` 2`, ` 10`, `_3`, `-4` → a versão é esse inteiro
-- Empate no número → desempata pela data de envio mais recente (`enviado_em DESC`)
+## O que será criado
 
-## O que muda no código
+### 1. Nova rota `/admin/tutorial`
+- Card no menu principal do admin (grid de blocos grandes) com ícone `BookOpen` e label **"Tutorial do Painel"**.
+- Botão "Voltar" no cabeçalho, seguindo o padrão das outras telas admin.
 
-Todos os pontos abaixo hoje ordenam por `enviado_em DESC LIMIT 1`. Passarão a buscar todas as linhas do `codigo`, calcular a versão pelo nome e escolher a maior:
+### 2. Estrutura da página
+Layout em seções acordeão (`Accordion` do shadcn), cada uma cobrindo um módulo do painel:
 
-1. `src/lib/escalas.functions.ts`
-   - `buscarEscalaAtual` (linhas ~144-149) — preview/download individual do usuário
-   - `buscarEscalaSeExistir` (linhas ~177-183) — checagem no fluxo do novo relatório
-   - `extrairPoliciaisDaEscala` (linhas ~258-264) — auto-preenchimento da equipe
+1. **Visão geral do fluxo** — diagrama textual simples explicando: admin envia escala → policial preenche relatório → admin recebe → relatório expira em 1 ano.
+2. **Escalas** — como enviar escalas (individual e em lote), versionamento por sufixo numérico (ex: "…1", "…2"), como substituir uma versão.
+3. **Relatórios Recebidos** — como visualizar, baixar individual, baixar em lote (ZIP), excluir, o que significa "Data suspeita".
+4. **Dashboard / Estatísticas** — o que cada KPI representa (total de relatórios, heatmap, ranking de OPMs).
+5. **CPP (DEJEM / DELEGADA)** — como cadastrar/editar locais que aparecem para o policial na Etapa 6.
+6. **Usuários / Permissões** — quem pode acessar o painel.
+7. **Expurgo automático** — explicação do cron de 1 ano.
+8. **Dicas de uso mobile** — recomendações para o policial.
 
-2. `src/lib/pdf/merge-with-escala.server.ts`
-   - `fetchEscalaInfo` (linhas ~322-342) — merge da escala no PDF final entregue ao admin
+Cada seção terá:
+- Ícone da função (mesmo do card do menu, para associação visual).
+- Parágrafo curto em linguagem simples ("O que faz").
+- Lista numerada de passos ("Como usar").
+- Bloco de aviso quando relevante (`Alert` do shadcn).
 
-Uma função utilitária única `pickEscalaMaisRecente(rows)` centraliza a regra de versão, para garantir comportamento idêntico nos quatro pontos.
+### 3. Fonte única de conteúdo
+Criar `src/lib/admin-tutorial-content.ts` exportando um array tipado:
+
+```ts
+export type TutorialSection = {
+  id: string;
+  icon: LucideIcon;
+  title: string;
+  summary: string;
+  steps: string[];
+  warnings?: string[];
+  relatedRoute?: string;
+};
+```
+
+A página `/admin/tutorial` faz `map` desse array. Assim, adicionar/editar tutoriais é só editar um arquivo.
+
+### 4. Sobre "atualizar automaticamente ao inserir novas funcionalidades"
+
+Não é tecnicamente possível gerar tutorial 100% automático — o sistema não sabe explicar em português o que uma função nova faz sem que alguém escreva. O que dá para fazer, e será feito:
+
+- **Convenção de manutenção**: comentário no topo do arquivo `admin-tutorial-content.ts` avisando "ao adicionar nova função no painel admin, adicione uma entrada aqui".
+- **Aviso visual no rodapé do tutorial**: "Última atualização: <data do build>" usando `import.meta.env.BUILD_DATE` ou a data do último commit do arquivo de conteúdo, para o admin saber se o tutorial está sincronizado.
+- **Sempre que eu (Lovable) adicionar novas funcionalidades ao painel admin em conversas futuras, atualizarei este arquivo junto** — fica registrado como parte do fluxo padrão.
+
+## Arquivos afetados
+
+- **Criar** `src/routes/admin/tutorial.tsx`
+- **Criar** `src/lib/admin-tutorial-content.ts`
+- **Editar** `src/routes/admin/index.tsx` (ou componente do menu admin) — adicionar card "Tutorial do Painel".
 
 ## Fora de escopo
-- Não muda o cadastro de escalas pelo admin (a antiga continua no sistema, apenas deixa de ser a "vigente").
-- Não muda o painel administrativo de listagem de escalas — lá continuam aparecendo todas as versões.
-- Não altera nomes de arquivo já enviados nem renomeia nada no Storage.
 
-## Detalhes técnicos
-Regex de extração da versão a partir do `nome_arquivo` sem extensão:
-```
-/[\s_\-]?(\d+)\s*$/
-```
-Se casar, `versao = parseInt(match[1], 10)`; senão `versao = 0`.
+- Screenshots dentro do tutorial (o tutorial atual do usuário policial já usa PDF com prints; este é textual dentro do painel para ser rápido de consultar).
+- Vídeos ou tour interativo.
 
-Ordenação:
-```
-rows.sort((a, b) =>
-  versao(b) - versao(a) ||
-  Date.parse(b.enviado_em) - Date.parse(a.enviado_em)
-)[0]
-```
+Confirma que posso implementar assim?
