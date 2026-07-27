@@ -294,16 +294,17 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rel, error } = await supabaseAdmin
       .from("relatorios")
-      .select("codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
+      .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino")
       .eq("id", data.relatorioId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
     const path = `${rel.codigo_relatorio}.pdf`;
-    // Prioriza o nome original da escala; se ausente (relatórios antigos ou
-    // sem escala oficial), monta um nome no mesmo padrão:
-    //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM.pdf
+    // Prioriza o nome original da escala; se ausente (usuário não anexou e não
+    // havia oficial cadastrada), monta no mesmo padrão com os dados que ele
+    // preencheu, incluindo o tipo de serviço:
+    //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM DEJEM.pdf
     const downloadName = sanitizeFilename(
       rel.arquivo_nome || buildEscalaFilename(rel) || `${rel.codigo_relatorio}.pdf`,
     );
@@ -351,6 +352,7 @@ function sanitizeFilename(name: string): string {
 //   Ex.: "31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf"
 function buildEscalaFilename(rel: {
   numero_escala?: string | null;
+  tipo_servico?: string | null;
   data_servico?: string | null;
   hora_inicio?: string | null;
   hora_termino?: string | null;
@@ -365,7 +367,9 @@ function buildEscalaFilename(rel: {
   const dataFmt = `${dd}${meses[mi]}${yyyy.slice(2)}`;
   const hIni = (rel.hora_inicio ?? "").replace(":", "H").slice(0, 5) || "00H00";
   const hFim = (rel.hora_termino ?? "").replace(":", "H").slice(0, 5) || "00H00";
-  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}.pdf`;
+  const tipo = (rel.tipo_servico ?? "").trim().toUpperCase();
+  const sufixo = tipo ? ` ${tipo}` : "";
+  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}${sufixo}.pdf`;
 }
 
 // ============= Escala assinada =============
@@ -694,7 +698,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
     const { data: rels, error } = await supabaseAdmin
       .from("relatorios")
-      .select("id, codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
+      .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino")
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");

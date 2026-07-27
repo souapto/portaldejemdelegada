@@ -1,62 +1,25 @@
-# Anexo opcional da escala quando não cadastrada
+## Diagnóstico
 
-## Comportamento
+1. **"Abrir em nova aba" não abre** — o botão em `src/routes/_authenticated/admin/relatorios.$id.tsx:448` usa `window.open(url, "_blank", "noopener,noreferrer")`. No mobile (Chrome/Safari) esse padrão é frequentemente bloqueado como popup, especialmente quando a URL é de outra origem (Supabase Storage). O restante do painel já usa `abrirUrlDownload()` que cria um `<a target="_blank">` clicado programaticamente — esse padrão passa pelo bloqueador porque é tratado como navegação de link, não popup.
 
-**Etapa inicial (RE + ID da escala)**
-- Ao validar o ID: se a escala existir → fluxo atual inalterado.
-- Se **não existir**, em vez de erro bloqueante, mostrar aviso amarelo:
-  > "Não encontramos a escala nº XXXX no sistema. Se você tiver o PDF da escala, pode anexá-lo aqui (opcional) para auto-preencher a equipe."
-  - Botão **"Anexar escala (PDF)"** — opcional.
-  - Botão **"Continuar sem anexar"** — segue o fluxo, mas marca internamente `escala_pendente = true` para pedir de novo no final.
-- Ao anexar: fazer upload para o bucket `escalas` num caminho isolado (`uploads-usuario/<codigo>/<timestamp>-<nome>.pdf`), rodar o mesmo parser (`extrairPoliciaisDaEscala`) sobre os bytes enviados e auto-preencher equipe/comandante como hoje. Guardar o `storage_path` no rascunho para reaproveitar no merge final.
+2. **Nome do arquivo quando não há escala anexada** — o fallback `buildEscalaFilename` em `src/lib/admin.functions.ts:352` já usa dados preenchidos pelo usuário (`numero_escala`, `data_servico`, `hora_inicio`, `hora_termino`), mas **não inclui o tipo de serviço** (DEJEM/DELEGADA). Hoje gera `31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf` — o usuário quer o tipo no final para manter o mesmo padrão das escalas oficiais.
 
-**Antes do preview (nova mini-etapa opcional)**
-- Se o usuário chegou até a revisão **sem** escala cadastrada e **sem** anexo, exibir card destacado logo antes do preview:
-  > "A escala nº XXXX ainda não está no sistema. Deseja anexar o PDF da escala? (opcional — o relatório pode ser enviado sem ele)"
-  - Botão anexar PDF, ou botão **"Enviar sem escala"**.
-- Se anexar aqui, apenas armazenamos o PDF (não precisa reparsear a equipe — já foi preenchida manualmente).
+## Correções
 
-**Envio / merge final**
-- Ao gerar o PDF final (`relatorio-pdf.server.ts` → `fetchEscalaInfo`):
-  1. Se houver anexo do usuário vinculado a este relatório → usar esse PDF como escala base para o merge + carimbo de ausentes + assinatura.
-  2. Senão, tentar a escala oficial pelo código (comportamento atual).
-  3. Senão, gerar só o relatório (comportamento atual quando não há escala).
+### 1. Botão "Abrir em nova aba" (`src/routes/_authenticated/admin/relatorios.$id.tsx`)
+Trocar `window.open(url, "_blank", "noopener,noreferrer")` por `abrirUrlDownload(url)` (já importado no arquivo). Isso resolve o bloqueio em iOS/Android e mantém o comportamento no desktop.
 
-## Alterações técnicas
+### 2. Padrão de nome com tipo (`src/lib/admin.functions.ts`)
+Ajustar `buildEscalaFilename` para aceitar `tipo_servico` e concatená-lo ao final:
+- DEJEM → `31JUL26_8629991_DAS 18H30 ÀS 02H30 DEJEM.pdf`
+- DELEGADA → `31JUL26_8629991_DAS 18H30 ÀS 02H30 DELEGADA.pdf`
 
-**Banco**
-- Nova coluna em `relatorios`: `escala_upload_path text null` (caminho no bucket `escalas`).
-- Migration com GRANT/policies já herdados da tabela (sem mudança de RLS).
+Incluir `tipo_servico` nos dois `SELECT` que alimentam esse fallback:
+- `getRelatorioPdfAdmin` (download individual)
+- `baixarLoteRelatoriosPdfAdmin` (ZIP em lote)
 
-**Storage**
-- Reusar bucket `escalas` com prefixo `uploads-usuario/`. Política: permitir INSERT anônimo apenas nesse prefixo (o restante continua restrito a admin). SELECT continua via signed URL do server.
-
-**Server functions (`src/lib/escalas.functions.ts`)**
-- Nova `extrairPoliciaisDeUpload({ storage_path })` — mesma lógica de parser aplicada sobre bytes lidos do path de upload do usuário (sem exigir registro em `escalas`).
-- `buscarEscalaPorCodigo` passa a retornar `{ encontrada: false }` em vez de lançar erro quando não achar (o cliente já trata mensagens).
-
-**Server function nova (`src/lib/rascunho.functions.ts` ou nova)**
-- `registrarUploadEscalaUsuario({ codigo, nome_arquivo, storage_path })` — grava no rascunho / vincula ao relatório no envio final.
-
-**Merge (`src/lib/pdf/merge-with-escala.server.ts` + `relatorio-pdf.server.ts`)**
-- `fetchEscalaInfo` recebe opcionalmente `uploadPath`. Se existir, baixa do upload em vez da tabela `escalas`.
-- `gerarRelatorioPdfById` lê `rel.escala_upload_path` e passa adiante.
-
-**UI**
-- `src/routes/novo-relatorio/index.tsx`:
-  - Na tela inicial, tratar `encontrada:false` mostrando o bloco de anexo opcional com `<input type=file accept="application/pdf">` (limite ~10 MB).
-  - Estado `escalaUploadPath` persistido no rascunho.
-  - Antes do último passo (preview), se `escalaUploadPath` vazio e escala não cadastrada, renderizar card opcional de upload (reaproveita o mesmo componente).
-- Enviar `escala_upload_path` no `submit` do relatório.
-
-## Ordem de implementação
-
-1. Migration `relatorios.escala_upload_path` + policy de INSERT no prefixo `uploads-usuario/` do bucket `escalas`.
-2. Server fns: `extrairPoliciaisDeUpload`, ajuste em `buscarEscalaPorCodigo`, propagação de `uploadPath` no merge.
-3. Componente reutilizável `<AnexarEscalaOpcional />` em `src/components/relatorio/`.
-4. Integração na Etapa 1 e na Revisão.
-5. Persistência no rascunho + envio final.
+O `arquivo_nome` original (quando a escala oficial existe) continua tendo prioridade — o padrão sintético só é usado quando o usuário não anexou escala nem existia oficial.
 
 ## Fora de escopo
-- Não altera o fluxo administrativo de escalas oficiais.
-- Não converte automaticamente o upload do usuário em escala oficial (fica apenas vinculado ao relatório).
+- Não mudar nada no fluxo de envio do relatório nem no template do PDF.
+- Não tocar em `abrirUrlDownload` (já funciona corretamente nos demais botões do painel).
