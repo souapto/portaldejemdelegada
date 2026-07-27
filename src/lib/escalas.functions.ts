@@ -283,14 +283,12 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     if (!codigo) throw new Error("Informe um ID válido.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: rows, error } = await supabaseAdmin
       .from("escalas")
-      .select("id, storage_path, nome_arquivo")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .select("id, storage_path, nome_arquivo, enviado_em")
+      .eq("codigo", codigo);
     if (error) throw new Error(error.message);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) {
       return { policiais: [], comandante: null as null | { posto_graduacao: string; re: string; nome: string } };
     }
