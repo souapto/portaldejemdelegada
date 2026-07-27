@@ -294,33 +294,39 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rel, error } = await supabaseAdmin
       .from("relatorios")
-      .select("codigo_relatorio, arquivo_nome")
+      .select("codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
       .eq("id", data.relatorioId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
     const path = `${rel.codigo_relatorio}.pdf`;
-    // Use original escala filename when present, otherwise the código
-    const downloadName = sanitizeFilename(rel.arquivo_nome || `${rel.codigo_relatorio}.pdf`);
+    // Prioriza o nome original da escala; se ausente (relatórios antigos ou
+    // sem escala oficial), monta um nome no mesmo padrão:
+    //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM.pdf
+    const downloadName = sanitizeFilename(
+      rel.arquivo_nome || buildEscalaFilename(rel) || `${rel.codigo_relatorio}.pdf`,
+    );
 
     const { data: exists } = await supabaseAdmin.storage
       .from("relatorios_pdf")
       .list("", { search: path });
 
-    let signedUrl: string;
     if (!exists || !exists.some((f) => f.name === path)) {
       const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
-      const gen = await gerarRelatorioPdfById(data.relatorioId);
-      signedUrl = gen.signed_url;
-    } else {
-      const opts = data.intent === "baixar" ? { download: downloadName } : undefined;
-      const { data: signed, error: sErr } = await supabaseAdmin.storage
-        .from("relatorios_pdf")
-        .createSignedUrl(path, 300, opts);
-      if (sErr) throw new Error(sErr.message);
-      signedUrl = signed.signedUrl;
+      await gerarRelatorioPdfById(data.relatorioId);
     }
+
+    // Sempre re-assina com Content-Disposition apontando para o nome original
+    // da escala — o atributo `a.download` do navegador é ignorado quando o
+    // arquivo está em outra origem (Supabase Storage), então precisamos
+    // instruir o próprio storage a sugerir o filename correto.
+    const opts = data.intent === "baixar" ? { download: downloadName } : undefined;
+    const { data: signed, error: sErr } = await supabaseAdmin.storage
+      .from("relatorios_pdf")
+      .createSignedUrl(path, 300, opts);
+    if (sErr) throw new Error(sErr.message);
+    const signedUrl = signed.signedUrl;
 
     void logAdminAction({
       adminId: context.userId,
@@ -338,6 +344,28 @@ function sanitizeFilename(name: string): string {
     .trim();
   const withExt = /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
   return withExt.slice(0, 180);
+}
+
+// Monta um nome no padrão da escala oficial quando não temos o arquivo_nome
+// original — usado apenas como fallback para relatórios antigos.
+//   Ex.: "31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf"
+function buildEscalaFilename(rel: {
+  numero_escala?: string | null;
+  data_servico?: string | null;
+  hora_inicio?: string | null;
+  hora_termino?: string | null;
+}): string | null {
+  if (!rel.numero_escala || !rel.data_servico) return null;
+  const meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
+  const m = rel.data_servico.match(/^(\d{4})-(\d{2})-(\d{2})/);
+  if (!m) return null;
+  const [, yyyy, mm, dd] = m;
+  const mi = parseInt(mm, 10) - 1;
+  if (mi < 0 || mi > 11) return null;
+  const dataFmt = `${dd}${meses[mi]}${yyyy.slice(2)}`;
+  const hIni = (rel.hora_inicio ?? "").replace(":", "H").slice(0, 5) || "00H00";
+  const hFim = (rel.hora_termino ?? "").replace(":", "H").slice(0, 5) || "00H00";
+  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}.pdf`;
 }
 
 // ============= Escala assinada =============
@@ -666,7 +694,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
     const { data: rels, error } = await supabaseAdmin
       .from("relatorios")
-      .select("id, codigo_relatorio, arquivo_nome, data_servico")
+      .select("id, codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");
@@ -698,7 +726,9 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
         continue;
       }
 
-      let name = sanitizeFilename(r.arquivo_nome || `${r.codigo_relatorio}.pdf`);
+      let name = sanitizeFilename(
+        r.arquivo_nome || buildEscalaFilename(r) || `${r.codigo_relatorio}.pdf`,
+      );
       // Dedup: sufixo _1, _2 se colidir
       if (usedNames.has(name)) {
         const base = name.replace(/\.pdf$/i, "");
