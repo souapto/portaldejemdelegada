@@ -445,7 +445,7 @@ function PreviewBox({ url, loading, empty }: { url: string | null; loading: bool
     <div className="space-y-2">
       <iframe title="Pré-visualização" src={url} className="w-full h-[500px] rounded-lg border border-border/60 bg-background" />
       <div className="text-right">
-        <Button size="sm" variant="ghost" onClick={() => window.open(url, "_blank", "noopener,noreferrer")}>
+        <Button size="sm" variant="ghost" onClick={() => abrirUrlDownload(url)}>
           <ExternalLink className="h-4 w-4 mr-1" /> Abrir em nova aba
         </Button>
       </div>
