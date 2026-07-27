@@ -172,14 +172,12 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     if (!codigo) throw new Error("Informe um ID válido.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: rows, error } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq("codigo", codigo);
     if (error) throw new Error(error.message);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) {
       throw new Error(
         "Escala não encontrada para este ID. Verifique com o coordenador se ela já foi disponibilizada.",
