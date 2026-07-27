@@ -204,13 +204,11 @@ export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
     const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
     if (!codigo) return { encontrada: false as const };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
+    const { data: rows } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq("codigo", codigo);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) return { encontrada: false as const };
     const { data: signed } = await supabaseAdmin.storage
       .from("escalas")
