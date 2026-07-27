@@ -344,6 +344,9 @@ async function parsePoliciaisFromPdf(
   comandante: { posto_graduacao: string; re: string; nome: string } | null;
   quantidadeEsperada: number | null;
   textLen: number;
+  data_servico?: string | null;
+  hora_inicio?: string | null;
+  hora_termino?: string | null;
 }> {
   let text = "";
   try {
