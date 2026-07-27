@@ -136,7 +136,16 @@ function SignatureModal({
   function pointerPos(e: React.PointerEvent) {
     const cvs = canvasRef.current!;
     const rect = cvs.getBoundingClientRect();
-    return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    // Usa a razão entre o tamanho renderizado (rect) e o tamanho interno do
+    // canvas (em CSS px, já que setTransform aplica o DPR) — assim, se houver
+    // qualquer scale/zoom aplicado pelo Dialog ou pelo visualViewport do iOS,
+    // o ponto continua exatamente sob o dedo.
+    const scaleX = (cvs.width / (window.devicePixelRatio || 1)) / rect.width;
+    const scaleY = (cvs.height / (window.devicePixelRatio || 1)) / rect.height;
+    return {
+      x: (e.clientX - rect.left) * scaleX,
+      y: (e.clientY - rect.top) * scaleY,
+    };
   }
 
   function onDown(e: React.PointerEvent) {
