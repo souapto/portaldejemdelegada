@@ -782,6 +782,18 @@ function NovoRelatorio() {
       }
       // Auto-preenche data/hora a partir do nome do arquivo, como no fluxo oficial.
       preencherDaEscala(info.nome_arquivo);
+      // Fallback: se o nome não trouxer, usa o que o parser achou no conteúdo.
+      const cur = form.getValues();
+      const e = extrai as unknown as { data_servico?: string | null; hora_inicio?: string | null; hora_termino?: string | null };
+      if (!cur.data_servico && e.data_servico) {
+        form.setValue("data_servico", e.data_servico, { shouldValidate: false });
+      }
+      if (!cur.hora_inicio && e.hora_inicio) {
+        form.setValue("hora_inicio", e.hora_inicio, { shouldValidate: false });
+      }
+      if (!cur.hora_termino && e.hora_termino) {
+        form.setValue("hora_termino", e.hora_termino, { shouldValidate: false });
+      }
     } catch {
       /* extração é oportunista */
     }
