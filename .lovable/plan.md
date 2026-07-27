@@ -1,25 +1,49 @@
-## Diagnóstico
+# Priorizar versão pelo sufixo numérico do nome do arquivo
 
-1. **"Abrir em nova aba" não abre** — o botão em `src/routes/_authenticated/admin/relatorios.$id.tsx:448` usa `window.open(url, "_blank", "noopener,noreferrer")`. No mobile (Chrome/Safari) esse padrão é frequentemente bloqueado como popup, especialmente quando a URL é de outra origem (Supabase Storage). O restante do painel já usa `abrirUrlDownload()` que cria um `<a target="_blank">` clicado programaticamente — esse padrão passa pelo bloqueador porque é tratado como navegação de link, não popup.
+## Objetivo
+Quando houver várias escalas com o mesmo ID (`codigo`) cadastradas, o sistema deve exibir/usar sempre a de **maior número no final do nome do arquivo** (versão mais nova), independente da ordem/data em que foram enviadas ao sistema.
 
-2. **Nome do arquivo quando não há escala anexada** — o fallback `buildEscalaFilename` em `src/lib/admin.functions.ts:352` já usa dados preenchidos pelo usuário (`numero_escala`, `data_servico`, `hora_inicio`, `hora_termino`), mas **não inclui o tipo de serviço** (DEJEM/DELEGADA). Hoje gera `31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf` — o usuário quer o tipo no final para manter o mesmo padrão das escalas oficiais.
+Exemplo — todas com ID `8634251`:
+- `17JUL26_8634251_DAS 17H00 ÀS 01H00` → versão 0 (original)
+- `17JUL26_8634251_DAS 17H00 ÀS 01H00 1` → versão 1
+- `17JUL26_8634251_DAS 17H00 ÀS 01H00 2` → versão 2 ← esta será exibida
 
-## Correções
+## Regra de extração da versão
+A partir do `nome_arquivo` (sem a extensão `.pdf`), o sufixo numérico final define a versão:
+- Sem número no final → versão `0`
+- Termina em ` 1`, ` 2`, ` 10`, `_3`, `-4` → a versão é esse inteiro
+- Empate no número → desempata pela data de envio mais recente (`enviado_em DESC`)
 
-### 1. Botão "Abrir em nova aba" (`src/routes/_authenticated/admin/relatorios.$id.tsx`)
-Trocar `window.open(url, "_blank", "noopener,noreferrer")` por `abrirUrlDownload(url)` (já importado no arquivo). Isso resolve o bloqueio em iOS/Android e mantém o comportamento no desktop.
+## O que muda no código
 
-### 2. Padrão de nome com tipo (`src/lib/admin.functions.ts`)
-Ajustar `buildEscalaFilename` para aceitar `tipo_servico` e concatená-lo ao final:
-- DEJEM → `31JUL26_8629991_DAS 18H30 ÀS 02H30 DEJEM.pdf`
-- DELEGADA → `31JUL26_8629991_DAS 18H30 ÀS 02H30 DELEGADA.pdf`
+Todos os pontos abaixo hoje ordenam por `enviado_em DESC LIMIT 1`. Passarão a buscar todas as linhas do `codigo`, calcular a versão pelo nome e escolher a maior:
 
-Incluir `tipo_servico` nos dois `SELECT` que alimentam esse fallback:
-- `getRelatorioPdfAdmin` (download individual)
-- `baixarLoteRelatoriosPdfAdmin` (ZIP em lote)
+1. `src/lib/escalas.functions.ts`
+   - `buscarEscalaAtual` (linhas ~144-149) — preview/download individual do usuário
+   - `buscarEscalaSeExistir` (linhas ~177-183) — checagem no fluxo do novo relatório
+   - `extrairPoliciaisDaEscala` (linhas ~258-264) — auto-preenchimento da equipe
 
-O `arquivo_nome` original (quando a escala oficial existe) continua tendo prioridade — o padrão sintético só é usado quando o usuário não anexou escala nem existia oficial.
+2. `src/lib/pdf/merge-with-escala.server.ts`
+   - `fetchEscalaInfo` (linhas ~322-342) — merge da escala no PDF final entregue ao admin
+
+Uma função utilitária única `pickEscalaMaisRecente(rows)` centraliza a regra de versão, para garantir comportamento idêntico nos quatro pontos.
 
 ## Fora de escopo
-- Não mudar nada no fluxo de envio do relatório nem no template do PDF.
-- Não tocar em `abrirUrlDownload` (já funciona corretamente nos demais botões do painel).
+- Não muda o cadastro de escalas pelo admin (a antiga continua no sistema, apenas deixa de ser a "vigente").
+- Não muda o painel administrativo de listagem de escalas — lá continuam aparecendo todas as versões.
+- Não altera nomes de arquivo já enviados nem renomeia nada no Storage.
+
+## Detalhes técnicos
+Regex de extração da versão a partir do `nome_arquivo` sem extensão:
+```
+/[\s_\-]?(\d+)\s*$/
+```
+Se casar, `versao = parseInt(match[1], 10)`; senão `versao = 0`.
+
+Ordenação:
+```
+rows.sort((a, b) =>
+  versao(b) - versao(a) ||
+  Date.parse(b.enviado_em) - Date.parse(a.enviado_em)
+)[0]
+```

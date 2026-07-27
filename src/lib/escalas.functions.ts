@@ -23,6 +23,38 @@ export function parseCodigoDoNomeArquivo(nome: string): string | null {
   return m2 ? m2[1] : null;
 }
 
+/**
+ * Extrai a "versão" de uma escala pelo sufixo numérico do nome do arquivo.
+ * Sem número no final → 0. Ex.: "…ÀS 01H00 2.pdf" → 2.
+ */
+export function versaoDoNomeArquivo(nome: string | null | undefined): number {
+  if (!nome) return 0;
+  const base = nome.replace(/\.(pdf|PDF)$/, "");
+  const m = base.match(/[\s_\-](\d+)\s*$/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+/**
+ * Escolhe a escala "vigente" entre várias com o mesmo código:
+ * maior versão pelo nome do arquivo; empate → enviado_em mais recente.
+ */
+export function pickEscalaMaisRecente<T extends { nome_arquivo?: string | null; enviado_em?: string | null }>(
+  rows: T[] | null | undefined,
+): T | null {
+  if (!rows || rows.length === 0) return null;
+  const sorted = [...rows].sort((a, b) => {
+    const vb = versaoDoNomeArquivo(b.nome_arquivo);
+    const va = versaoDoNomeArquivo(a.nome_arquivo);
+    if (vb !== va) return vb - va;
+    const tb = b.enviado_em ? Date.parse(b.enviado_em) : 0;
+    const ta = a.enviado_em ? Date.parse(a.enviado_em) : 0;
+    return tb - ta;
+  });
+  return sorted[0];
+}
+
+
+
 
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -140,14 +172,12 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     if (!codigo) throw new Error("Informe um ID válido.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: rows, error } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq("codigo", codigo);
     if (error) throw new Error(error.message);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) {
       throw new Error(
         "Escala não encontrada para este ID. Verifique com o coordenador se ela já foi disponibilizada.",
@@ -174,13 +204,11 @@ export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
     const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
     if (!codigo) return { encontrada: false as const };
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row } = await supabaseAdmin
+    const { data: rows } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .eq("codigo", codigo);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) return { encontrada: false as const };
     const { data: signed } = await supabaseAdmin.storage
       .from("escalas")
@@ -255,14 +283,12 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     if (!codigo) throw new Error("Informe um ID válido.");
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
+    const { data: rows, error } = await supabaseAdmin
       .from("escalas")
-      .select("id, storage_path, nome_arquivo")
-      .eq("codigo", codigo)
-      .order("enviado_em", { ascending: false })
-      .limit(1)
-      .maybeSingle();
+      .select("id, storage_path, nome_arquivo, enviado_em")
+      .eq("codigo", codigo);
     if (error) throw new Error(error.message);
+    const row = pickEscalaMaisRecente(rows);
     if (!row) {
       return { policiais: [], comandante: null as null | { posto_graduacao: string; re: string; nome: string } };
     }
