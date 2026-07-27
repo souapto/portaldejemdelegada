@@ -308,19 +308,21 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       .from("relatorios_pdf")
       .list("", { search: path });
 
-    let signedUrl: string;
     if (!exists || !exists.some((f) => f.name === path)) {
       const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
-      const gen = await gerarRelatorioPdfById(data.relatorioId);
-      signedUrl = gen.signed_url;
-    } else {
-      const opts = data.intent === "baixar" ? { download: downloadName } : undefined;
-      const { data: signed, error: sErr } = await supabaseAdmin.storage
-        .from("relatorios_pdf")
-        .createSignedUrl(path, 300, opts);
-      if (sErr) throw new Error(sErr.message);
-      signedUrl = signed.signedUrl;
+      await gerarRelatorioPdfById(data.relatorioId);
     }
+
+    // Sempre re-assina com Content-Disposition apontando para o nome original
+    // da escala — o atributo `a.download` do navegador é ignorado quando o
+    // arquivo está em outra origem (Supabase Storage), então precisamos
+    // instruir o próprio storage a sugerir o filename correto.
+    const opts = data.intent === "baixar" ? { download: downloadName } : undefined;
+    const { data: signed, error: sErr } = await supabaseAdmin.storage
+      .from("relatorios_pdf")
+      .createSignedUrl(path, 300, opts);
+    if (sErr) throw new Error(sErr.message);
+    const signedUrl = signed.signedUrl;
 
     void logAdminAction({
       adminId: context.userId,
