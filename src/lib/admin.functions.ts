@@ -294,16 +294,17 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rel, error } = await supabaseAdmin
       .from("relatorios")
-      .select("codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
+      .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino")
       .eq("id", data.relatorioId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
     const path = `${rel.codigo_relatorio}.pdf`;
-    // Prioriza o nome original da escala; se ausente (relatórios antigos ou
-    // sem escala oficial), monta um nome no mesmo padrão:
-    //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM.pdf
+    // Prioriza o nome original da escala; se ausente (usuário não anexou e não
+    // havia oficial cadastrada), monta no mesmo padrão com os dados que ele
+    // preencheu, incluindo o tipo de serviço:
+    //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM DEJEM.pdf
     const downloadName = sanitizeFilename(
       rel.arquivo_nome || buildEscalaFilename(rel) || `${rel.codigo_relatorio}.pdf`,
     );
