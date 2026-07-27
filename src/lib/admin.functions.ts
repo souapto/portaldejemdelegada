@@ -339,8 +339,14 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
   });
 
 function sanitizeFilename(name: string): string {
-  const cleaned = name
+  // Remove diacríticos (À→A, ç→c, etc.) porque o Content-Disposition do
+  // Supabase Storage percent-encoda caracteres não-ASCII e alguns
+  // navegadores (Safari iOS) exibem o valor cru — o usuário via "%C3%80"
+  // no lugar de "À".
+  const ascii = name.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
+  const cleaned = ascii
     .replace(/[\\/:*?"<>|\x00-\x1f]/g, "_")
+    .replace(/[^\x20-\x7e]/g, "_")
     .replace(/\s+/g, " ")
     .trim();
   const withExt = /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
