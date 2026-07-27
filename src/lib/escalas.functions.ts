@@ -344,6 +344,9 @@ async function parsePoliciaisFromPdf(
   comandante: { posto_graduacao: string; re: string; nome: string } | null;
   quantidadeEsperada: number | null;
   textLen: number;
+  data_servico?: string | null;
+  hora_inicio?: string | null;
+  hora_termino?: string | null;
 }> {
   let text = "";
   try {
@@ -431,7 +434,38 @@ async function parsePoliciaisFromPdf(
       nome: policiais[0].nome,
     };
   }
-  return { policiais, comandante, quantidadeEsperada, textLen: raw.length };
+
+  // ---- Data e horários extraídos do texto (funciona quando o nome do arquivo
+  // não segue o padrão "DDMMMYY ... DAS HHhMM ÀS HHhMM").
+  let data_servico: string | null = null;
+  const meses: Record<string, string> = {
+    JAN: "01", FEV: "02", MAR: "03", ABR: "04", MAI: "05", JUN: "06",
+    JUL: "07", AGO: "08", SET: "09", OUT: "10", NOV: "11", DEZ: "12",
+  };
+  const mDataNum = raw.match(/(\b\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4}\b)/);
+  const mDataAbrev = raw.match(/\b(\d{2})[\s\-]?([A-Z]{3})[\s\-]?(\d{2,4})\b/i);
+  if (mDataNum) {
+    const ano = mDataNum[3].length === 2 ? `20${mDataNum[3]}` : mDataNum[3];
+    data_servico = `${ano}-${mDataNum[2]}-${mDataNum[1]}`;
+  } else if (mDataAbrev) {
+    const mes = meses[mDataAbrev[2].toUpperCase()];
+    if (mes) {
+      const ano = mDataAbrev[3].length === 2 ? `20${mDataAbrev[3]}` : mDataAbrev[3];
+      data_servico = `${ano}-${mes}-${mDataAbrev[1]}`;
+    }
+  }
+
+  let hora_inicio: string | null = null;
+  let hora_termino: string | null = null;
+  const mHora =
+    raw.match(/DAS\s+(\d{1,2})[Hh:](\d{2}).*?(?:ÀS|AS)\s+(\d{1,2})[Hh:](\d{2})/i) ??
+    raw.match(/(\d{1,2})[Hh:](\d{2})\s*(?:ÀS|AS|[-àÀ–—])\s*(\d{1,2})[Hh:](\d{2})/i);
+  if (mHora) {
+    hora_inicio = `${mHora[1].padStart(2, "0")}:${mHora[2]}`;
+    hora_termino = `${mHora[3].padStart(2, "0")}:${mHora[4]}`;
+  }
+
+  return { policiais, comandante, quantidadeEsperada, textLen: raw.length, data_servico, hora_inicio, hora_termino };
 }
 
 
