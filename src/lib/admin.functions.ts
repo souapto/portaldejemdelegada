@@ -694,7 +694,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
     const { data: rels, error } = await supabaseAdmin
       .from("relatorios")
-      .select("id, codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino");
+      .select("id, codigo_relatorio, arquivo_nome, numero_escala, data_servico, hora_inicio, hora_termino")
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");
