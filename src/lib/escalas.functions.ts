@@ -23,6 +23,38 @@ export function parseCodigoDoNomeArquivo(nome: string): string | null {
   return m2 ? m2[1] : null;
 }
 
+/**
+ * Extrai a "versão" de uma escala pelo sufixo numérico do nome do arquivo.
+ * Sem número no final → 0. Ex.: "…ÀS 01H00 2.pdf" → 2.
+ */
+export function versaoDoNomeArquivo(nome: string | null | undefined): number {
+  if (!nome) return 0;
+  const base = nome.replace(/\.(pdf|PDF)$/, "");
+  const m = base.match(/[\s_\-](\d+)\s*$/);
+  return m ? parseInt(m[1], 10) : 0;
+}
+
+/**
+ * Escolhe a escala "vigente" entre várias com o mesmo código:
+ * maior versão pelo nome do arquivo; empate → enviado_em mais recente.
+ */
+export function pickEscalaMaisRecente<T extends { nome_arquivo?: string | null; enviado_em?: string | null }>(
+  rows: T[] | null | undefined,
+): T | null {
+  if (!rows || rows.length === 0) return null;
+  const sorted = [...rows].sort((a, b) => {
+    const vb = versaoDoNomeArquivo(b.nome_arquivo);
+    const va = versaoDoNomeArquivo(a.nome_arquivo);
+    if (vb !== va) return vb - va;
+    const tb = b.enviado_em ? Date.parse(b.enviado_em) : 0;
+    const ta = a.enviado_em ? Date.parse(a.enviado_em) : 0;
+    return tb - ta;
+  });
+  return sorted[0];
+}
+
+
+
 
 async function assertAdmin(userId: string) {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
