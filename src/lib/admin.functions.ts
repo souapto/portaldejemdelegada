@@ -352,6 +352,7 @@ function sanitizeFilename(name: string): string {
 //   Ex.: "31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf"
 function buildEscalaFilename(rel: {
   numero_escala?: string | null;
+  tipo_servico?: string | null;
   data_servico?: string | null;
   hora_inicio?: string | null;
   hora_termino?: string | null;
@@ -366,7 +367,9 @@ function buildEscalaFilename(rel: {
   const dataFmt = `${dd}${meses[mi]}${yyyy.slice(2)}`;
   const hIni = (rel.hora_inicio ?? "").replace(":", "H").slice(0, 5) || "00H00";
   const hFim = (rel.hora_termino ?? "").replace(":", "H").slice(0, 5) || "00H00";
-  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}.pdf`;
+  const tipo = (rel.tipo_servico ?? "").trim().toUpperCase();
+  const sufixo = tipo ? ` ${tipo}` : "";
+  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}${sufixo}.pdf`;
 }
 
 // ============= Escala assinada =============
