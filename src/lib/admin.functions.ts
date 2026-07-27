@@ -726,7 +726,9 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
         continue;
       }
 
-      let name = sanitizeFilename(r.arquivo_nome || `${r.codigo_relatorio}.pdf`);
+      let name = sanitizeFilename(
+        r.arquivo_nome || buildEscalaFilename(r) || `${r.codigo_relatorio}.pdf`,
+      );
       // Dedup: sufixo _1, _2 se colidir
       if (usedNames.has(name)) {
         const base = name.replace(/\.pdf$/i, "");
