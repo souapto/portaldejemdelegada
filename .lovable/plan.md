@@ -1,66 +1,48 @@
+## Recomendação sobre janela de edição
 
-## Objetivo
+Recomendo **manter o envio como definitivo** (sem janela de edição posterior), pelos seguintes motivos:
 
-Adicionar no painel administrativo um menu **"Tutorial"** com explicações simples e visuais de cada função disponível, voltado para usuários leigos, incluindo o fluxo geral do sistema.
+- O sistema já gera **código sequencial + hash SHA-256** no momento do envio para garantir integridade do relatório. Permitir edição após envio invalidaria esse mecanismo.
+- Cada relatório é vinculado a assinaturas coletadas no dispositivo. Uma edição posterior obrigaria a recolher todas as assinaturas de novo — na prática é o mesmo que refazer.
+- O admin já pode **excluir** um relatório enviado; se o policial precisar corrigir, basta pedir a exclusão e reenviar. Isso mantém o histórico auditável (quem excluiu, quando).
+- Uma janela de edição “até o fim do serviço” abriria brecha para o policial alterar dados depois de fatos ocorridos no serviço (o que contraria o propósito do relatório).
 
-## O que será criado
+Por isso o plano não cria janela de edição — apenas reforça o aviso antes de enviar.
 
-### 1. Nova rota `/admin/tutorial`
-- Card no menu principal do admin (grid de blocos grandes) com ícone `BookOpen` e label **"Tutorial do Painel"**.
-- Botão "Voltar" no cabeçalho, seguindo o padrão das outras telas admin.
+## O que será feito
 
-### 2. Estrutura da página
-Layout em seções acordeão (`Accordion` do shadcn), cada uma cobrindo um módulo do painel:
+### 1. Diálogo de confirmação de envio (novo)
 
-1. **Visão geral do fluxo** — diagrama textual simples explicando: admin envia escala → policial preenche relatório → admin recebe → relatório expira em 1 ano.
-2. **Escalas** — como enviar escalas (individual e em lote), versionamento por sufixo numérico (ex: "…1", "…2"), como substituir uma versão.
-3. **Relatórios Recebidos** — como visualizar, baixar individual, baixar em lote (ZIP), excluir, o que significa "Data suspeita".
-4. **Dashboard / Estatísticas** — o que cada KPI representa (total de relatórios, heatmap, ranking de OPMs).
-5. **CPP (DEJEM / DELEGADA)** — como cadastrar/editar locais que aparecem para o policial na Etapa 6.
-6. **Usuários / Permissões** — quem pode acessar o painel.
-7. **Expurgo automático** — explicação do cron de 1 ano.
-8. **Dicas de uso mobile** — recomendações para o policial.
+No botão **"Confirmar e enviar"** do preview do PDF (`src/routes/novo-relatorio/index.tsx`, ~linha 1654), em vez de disparar `onSubmit()` direto, abre-se um diálogo com:
 
-Cada seção terá:
-- Ícone da função (mesmo do card do menu, para associação visual).
-- Parágrafo curto em linguagem simples ("O que faz").
-- Lista numerada de passos ("Como usar").
-- Bloco de aviso quando relevante (`Alert` do shadcn).
+- Título: **"Tem certeza que deseja enviar?"**
+- Corpo em destaque (ícone de alerta):
+  - "Ao enviar, **não será possível editar** o relatório."
+  - "O envio deve ser feito **apenas ao final do serviço**, com todas as ocorrências e assinaturas já registradas."
+  - "Se precisar corrigir algo depois, será necessário solicitar ao administrador a exclusão e refazer o preenchimento do zero (incluindo assinaturas)."
+- Botões: **"Voltar e revisar"** (fecha) / **"Sim, enviar agora"** (executa `onSubmit()`).
 
-### 3. Fonte única de conteúdo
-Criar `src/lib/admin-tutorial-content.ts` exportando um array tipado:
+Novo estado: `const [confirmEnvio, setConfirmEnvio] = useState(false);`
 
-```ts
-export type TutorialSection = {
-  id: string;
-  icon: LucideIcon;
-  title: string;
-  summary: string;
-  steps: string[];
-  warnings?: string[];
-  relatedRoute?: string;
-};
-```
+### 2. Aviso na tela inicial (RE + ID da escala)
 
-A página `/admin/tutorial` faz `map` desse array. Assim, adicionar/editar tutoriais é só editar um arquivo.
+Adicionar um alerta discreto porém visível, logo abaixo do formulário de RE/ID (~linha 1365 do mesmo arquivo):
 
-### 4. Sobre "atualizar automaticamente ao inserir novas funcionalidades"
+> ⏰ **Preencha durante o serviço, envie apenas ao final.**
+> Você pode iniciar agora e continuar depois no mesmo aparelho. Envie somente após concluir o serviço — depois de enviar não é possível editar.
 
-Não é tecnicamente possível gerar tutorial 100% automático — o sistema não sabe explicar em português o que uma função nova faz sem que alguém escreva. O que dá para fazer, e será feito:
+### 3. Aviso na etapa de Revisão (etapa 8)
 
-- **Convenção de manutenção**: comentário no topo do arquivo `admin-tutorial-content.ts` avisando "ao adicionar nova função no painel admin, adicione uma entrada aqui".
-- **Aviso visual no rodapé do tutorial**: "Última atualização: <data do build>" usando `import.meta.env.BUILD_DATE` ou a data do último commit do arquivo de conteúdo, para o admin saber se o tutorial está sincronizado.
-- **Sempre que eu (Lovable) adicionar novas funcionalidades ao painel admin em conversas futuras, atualizarei este arquivo junto** — fica registrado como parte do fluxo padrão.
+No topo do card da etapa 8 (Revisão / antes do botão de pré-visualização), incluir um bloco de aviso amarelo:
 
-## Arquivos afetados
+> ⚠️ **Este é o envio final.** Confirme que o serviço já terminou e que todos os dados e assinaturas estão corretos. Após o envio, o relatório não poderá ser editado.
 
-- **Criar** `src/routes/admin/tutorial.tsx`
-- **Criar** `src/lib/admin-tutorial-content.ts`
-- **Editar** `src/routes/admin/index.tsx` (ou componente do menu admin) — adicionar card "Tutorial do Painel".
+## Arquivos alterados
 
-## Fora de escopo
+- `src/routes/novo-relatorio/index.tsx`
+  - Novo estado `confirmEnvio` e diálogo de confirmação.
+  - Troca do `onClick={onSubmit}` do botão "Confirmar e enviar" por `onClick={() => setConfirmEnvio(true)}`.
+  - Banner de aviso na tela inicial de RE + ID.
+  - Bloco de aviso na etapa 8 (Revisão).
 
-- Screenshots dentro do tutorial (o tutorial atual do usuário policial já usa PDF com prints; este é textual dentro do painel para ser rápido de consultar).
-- Vídeos ou tour interativo.
-
-Confirma que posso implementar assim?
+Nenhuma mudança em schema, servidor ou fluxo de dados — apenas UI e UX de confirmação.
