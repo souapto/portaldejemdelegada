@@ -119,7 +119,12 @@ export function CppPickerButton({
         type="button"
         variant={computedVariant}
         size={viewerOnly ? "sm" : "sm"}
-        onClick={() => {
+        onClick={(e) => {
+          // iOS Safari às vezes propaga o toque para elementos vizinhos no
+          // header (tap-through). Interrompemos aqui para garantir que só o
+          // botão CPP receba o clique.
+          e.preventDefault();
+          e.stopPropagation();
           reset();
           setOpen(true);
         }}
