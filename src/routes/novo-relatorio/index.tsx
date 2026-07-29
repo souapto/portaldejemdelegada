@@ -1363,6 +1363,12 @@ function NovoRelatorio() {
                 aria-hidden
               />
               <CardContent className="pt-6">
+                <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                  <p className="font-semibold">⏰ Preencha durante o serviço, envie apenas ao final.</p>
+                  <p className="mt-1 leading-snug">
+                    Você pode iniciar agora e continuar depois neste mesmo aparelho. Envie o relatório somente após concluir o serviço — <b>depois de enviado, não é possível editar</b>.
+                  </p>
+                </div>
                 <form onSubmit={handleStart} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="re-responsavel" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
