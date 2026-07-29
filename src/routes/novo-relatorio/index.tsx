@@ -1535,6 +1535,12 @@ function NovoRelatorio() {
                 {step === 6 && <StepMapa form={form} />}
                 {step === 7 && (
                   <div className="space-y-4">
+                    <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                      <p className="font-semibold">⚠️ Este é o envio final.</p>
+                      <p className="mt-1 leading-snug">
+                        Confirme que o serviço já terminou e que todos os dados e assinaturas estão corretos. <b>Após o envio, o relatório não poderá ser editado.</b> Caso precise corrigir algo depois, será necessário solicitar ao administrador a exclusão e refazer o preenchimento (incluindo as assinaturas).
+                      </p>
+                    </div>
                     <Step9 values={form.getValues()} total={totalEfetivo} onEdit={(i) => setStep(i)} />
                     {!(form.watch("escala_upload_path")) && escalaCadastrada !== true && (
                       <AnexarEscalaOpcional
