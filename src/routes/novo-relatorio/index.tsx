@@ -386,6 +386,7 @@ function NovoRelatorio() {
   const [escalaCadastrada, setEscalaCadastrada] = useState<boolean | null>(null);
   const extrairUploadFn = useServerFn(extrairPoliciaisDeUpload);
   const [confirmCancel, setConfirmCancel] = useState(false);
+  const [confirmEnvio, setConfirmEnvio] = useState(false);
   const [restaurandoNuvem, setRestaurandoNuvem] = useState(false);
   const [posseAviso, setPosseAviso] = useState<string | null>(null);
   const [posseTomada, setPosseTomada] = useState<{ re: string | null; em: string | null } | null>(null);
