@@ -1193,10 +1193,21 @@ function NovoRelatorio() {
     <div className="min-h-screen bg-muted/30 overflow-x-hidden">
       <header className="border-b bg-background sticky top-0 z-10">
         <div className="max-w-4xl mx-auto px-4 h-14 flex items-center justify-between gap-2">
-          <Link to="/novo-relatorio" className="flex items-center gap-2 min-w-0">
-            <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
-            <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
-          </Link>
+          {started ? (
+            // Durante o preenchimento, o logo NÃO é um link. Isso evita que, no
+            // iOS Safari, um tap-through no botão CPP vizinho dispare uma
+            // navegação para a mesma rota e faça o componente remontar (o que
+            // reseta o estado `started` e joga o usuário de volta à tela inicial).
+            <div className="flex items-center gap-2 min-w-0">
+              <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
+              <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
+            </div>
+          ) : (
+            <Link to="/novo-relatorio" className="flex items-center gap-2 min-w-0">
+              <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
+              <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
+            </Link>
+          )}
           <div className="flex items-center gap-2 shrink-0">
             {started && (
               <span className={`hidden sm:inline text-[11px] sm:text-xs ${erroSalvamento ? "text-destructive" : "text-muted-foreground"}`}>
