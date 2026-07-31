@@ -185,7 +185,7 @@ export function CppPickerButton({
 
           {/* Passo A — escolher grupo */}
           {!grupo && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setGrupo("DEJEM")}
