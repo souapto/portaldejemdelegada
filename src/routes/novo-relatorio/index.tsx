@@ -1246,7 +1246,7 @@ function NovoRelatorio() {
           <p className="text-sm text-muted-foreground">
             Corrija os campos abaixo. Clique em <b>Ir para etapa</b> para abrir onde está o problema.
           </p>
-          <div className="max-h-[50vh] overflow-y-auto space-y-3 pr-1">
+          <div className="max-h-[50svh] overflow-y-auto space-y-3 pr-1">
             {Array.from(new Set((errosEnvio ?? []).map((e) => e.etapa))).map((etapaIdx) => {
               const doStep = (errosEnvio ?? []).filter((e) => e.etapa === etapaIdx);
               return (
@@ -1652,7 +1652,7 @@ function NovoRelatorio() {
 
 
             <Dialog open={previewOpen} onOpenChange={(o) => (o ? setPreviewOpen(true) : closePreview())}>
-              <DialogContent className="max-w-5xl w-[98vw] h-[95vh] flex flex-col p-0 gap-0">
+              <DialogContent className="max-w-5xl w-[98vw] h-[95svh] max-h-[95svh] flex flex-col p-0 gap-0">
                 <DialogHeader className="px-3 py-2 border-b">
                   <DialogTitle className="text-sm">Pré-visualização do PDF final</DialogTitle>
                 </DialogHeader>
