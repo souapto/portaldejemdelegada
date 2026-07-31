@@ -221,7 +221,7 @@ export function CppPickerButton({
 
           {/* Passo B — listar itens do grupo */}
           {grupo && !itemSel && (
-            <div className="space-y-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-2">
               <Button
                 type="button"
                 variant="ghost"
