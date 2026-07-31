@@ -1,48 +1,29 @@
-## Recomendação sobre janela de edição
+## Problema confirmado
 
-Recomendo **manter o envio como definitivo** (sem janela de edição posterior), pelos seguintes motivos:
+O `DialogContent` base (`src/components/ui/dialog.tsx`, linha 41) é um bloco `fixed` centralizado **sem limite de altura e sem rolagem**:
 
-- O sistema já gera **código sequencial + hash SHA-256** no momento do envio para garantir integridade do relatório. Permitir edição após envio invalidaria esse mecanismo.
-- Cada relatório é vinculado a assinaturas coletadas no dispositivo. Uma edição posterior obrigaria a recolher todas as assinaturas de novo — na prática é o mesmo que refazer.
-- O admin já pode **excluir** um relatório enviado; se o policial precisar corrigir, basta pedir a exclusão e reenviar. Isso mantém o histórico auditável (quem excluiu, quando).
-- Uma janela de edição “até o fim do serviço” abriria brecha para o policial alterar dados depois de fatos ocorridos no serviço (o que contraria o propósito do relatório).
+```
+fixed left-[50%] top-[50%] ... grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] ...
+```
 
-Por isso o plano não cria janela de edição — apenas reforça o aviso antes de enviar.
+Quando a lista interna (ex.: os CPPs em `src/components/relatorio/cpp-picker.tsx`) é maior que a tela do celular, o conteúdo cresce para fora da viewport nas duas pontas e não há área rolável — por isso os últimos itens ficam inacessíveis, exatamente como no print.
 
-## O que será feito
+## Correção proposta
 
-### 1. Diálogo de confirmação de envio (novo)
+**1. `src/components/ui/dialog.tsx` (correção global)**
+- Limitar a altura do diálogo à viewport com margem segura: `max-h-[calc(100svh-2rem)]` (usa `svh` para não quebrar com a barra de endereço do Chrome/Safari mobile).
+- Tornar o conteúdo rolável: `overflow-y-auto overscroll-contain` e rolagem suave em iOS.
+- Isso corrige de uma vez todos os diálogos do sistema que tenham conteúdo longo.
 
-No botão **"Confirmar e enviar"** do preview do PDF (`src/routes/novo-relatorio/index.tsx`, ~linha 1654), em vez de disparar `onSubmit()` direto, abre-se um diálogo com:
+**2. `src/components/relatorio/cpp-picker.tsx` (ajuste fino)**
+- Estruturar o diálogo como coluna: cabeçalho fixo + área da lista com rolagem própria (`flex-1 min-h-0 overflow-y-auto`), para que o título "Selecionar CPP" e o botão "Trocar grupo" continuem visíveis enquanto o usuário rola a lista.
+- Adicionar `pb` extra no fim da lista para o último item não colar na borda inferior.
 
-- Título: **"Tem certeza que deseja enviar?"**
-- Corpo em destaque (ícone de alerta):
-  - "Ao enviar, **não será possível editar** o relatório."
-  - "O envio deve ser feito **apenas ao final do serviço**, com todas as ocorrências e assinaturas já registradas."
-  - "Se precisar corrigir algo depois, será necessário solicitar ao administrador a exclusão e refazer o preenchimento do zero (incluindo assinaturas)."
-- Botões: **"Voltar e revisar"** (fecha) / **"Sim, enviar agora"** (executa `onSubmit()`).
+**3. Varredura dos demais diálogos/sheets com listas longas**
+- Conferir e aplicar o mesmo padrão onde houver listas: seletor de policial (`novo-relatorio/index.tsx`), tutorial (`tutorial-dialog.tsx`) e diálogos do painel admin — garantindo que nenhum use altura livre sem rolagem no mobile.
 
-Novo estado: `const [confirmEnvio, setConfirmEnvio] = useState(false);`
+## Detalhes técnicos
 
-### 2. Aviso na tela inicial (RE + ID da escala)
-
-Adicionar um alerta discreto porém visível, logo abaixo do formulário de RE/ID (~linha 1365 do mesmo arquivo):
-
-> ⏰ **Preencha durante o serviço, envie apenas ao final.**
-> Você pode iniciar agora e continuar depois no mesmo aparelho. Envie somente após concluir o serviço — depois de enviar não é possível editar.
-
-### 3. Aviso na etapa de Revisão (etapa 8)
-
-No topo do card da etapa 8 (Revisão / antes do botão de pré-visualização), incluir um bloco de aviso amarelo:
-
-> ⚠️ **Este é o envio final.** Confirme que o serviço já terminou e que todos os dados e assinaturas estão corretos. Após o envio, o relatório não poderá ser editado.
-
-## Arquivos alterados
-
-- `src/routes/novo-relatorio/index.tsx`
-  - Novo estado `confirmEnvio` e diálogo de confirmação.
-  - Troca do `onClick={onSubmit}` do botão "Confirmar e enviar" por `onClick={() => setConfirmEnvio(true)}`.
-  - Banner de aviso na tela inicial de RE + ID.
-  - Bloco de aviso na etapa 8 (Revisão).
-
-Nenhuma mudança em schema, servidor ou fluxo de dados — apenas UI e UX de confirmação.
+- Uso de `svh` em vez de `vh` evita corte quando a barra do navegador móvel aparece/desaparece.
+- `overscroll-contain` impede que a rolagem "vaze" para a página de trás no iOS.
+- Nenhuma mudança de lógica de negócio: apenas layout/CSS.
