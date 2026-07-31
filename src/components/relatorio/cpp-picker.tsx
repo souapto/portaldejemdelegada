@@ -227,7 +227,7 @@ export function CppPickerButton({
                 variant="ghost"
                 size="sm"
                 onClick={() => setGrupo(null)}
-                className="-ml-2"
+                className="-ml-2 shrink-0 self-start"
               >
                 <ArrowLeft className="mr-1 h-4 w-4" /> Trocar grupo
               </Button>
@@ -240,7 +240,8 @@ export function CppPickerButton({
                   Nenhum CPP cadastrado ainda neste grupo.
                 </div>
               ) : (
-                <div className="grid gap-2">
+                <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto overscroll-contain pb-2 pr-1">
+
                   {itens.map((it) => (
                     <button
                       key={it.id}
