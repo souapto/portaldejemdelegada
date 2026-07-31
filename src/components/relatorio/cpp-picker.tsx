@@ -147,8 +147,8 @@ export function CppPickerButton({
           if (!v) reset();
         }}
       >
-        <DialogContent className="w-[calc(100vw-1.5rem)] max-w-lg p-4 sm:p-6">
-          <DialogHeader>
+        <DialogContent className="flex max-h-[calc(100svh-2rem)] w-[calc(100vw-1.5rem)] max-w-lg flex-col overflow-hidden p-4 sm:p-6">
+          <DialogHeader className="shrink-0">
             <DialogTitle className="flex flex-wrap items-center gap-2 pr-6 text-base sm:text-lg">
               {itemSel ? (
                 <>
@@ -185,7 +185,7 @@ export function CppPickerButton({
 
           {/* Passo A — escolher grupo */}
           {!grupo && (
-            <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid min-h-0 flex-1 gap-3 overflow-y-auto overscroll-contain sm:grid-cols-2">
               <button
                 type="button"
                 onClick={() => setGrupo("DEJEM")}
@@ -221,13 +221,13 @@ export function CppPickerButton({
 
           {/* Passo B — listar itens do grupo */}
           {grupo && !itemSel && (
-            <div className="space-y-2">
+            <div className="flex min-h-0 flex-1 flex-col gap-2">
               <Button
                 type="button"
                 variant="ghost"
                 size="sm"
                 onClick={() => setGrupo(null)}
-                className="-ml-2"
+                className="-ml-2 shrink-0 self-start"
               >
                 <ArrowLeft className="mr-1 h-4 w-4" /> Trocar grupo
               </Button>
@@ -240,7 +240,8 @@ export function CppPickerButton({
                   Nenhum CPP cadastrado ainda neste grupo.
                 </div>
               ) : (
-                <div className="grid gap-2">
+                <div className="grid min-h-0 flex-1 gap-2 overflow-y-auto overscroll-contain pb-2 pr-1">
+
                   {itens.map((it) => (
                     <button
                       key={it.id}
@@ -269,7 +270,7 @@ export function CppPickerButton({
 
           {/* Passo C — ações sobre o item (sem abrir PDF na tela) */}
           {itemSel && (
-            <div className="space-y-3">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
               <Button
                 type="button"
                 variant="ghost"

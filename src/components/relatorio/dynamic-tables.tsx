@@ -1289,7 +1289,7 @@ function SeletorPolicialSheet({
     <Sheet open={aberto} onOpenChange={(v) => { if (!v) onFechar(); }}>
       <SheetContent
         side="bottom"
-        className="h-[85vh] p-0 flex flex-col gap-0 rounded-t-2xl"
+        className="h-[85svh] p-0 flex flex-col gap-0 rounded-t-2xl"
       >
         <SheetHeader className="px-4 pt-4 pb-3 border-b">
           <SheetTitle className="text-base">

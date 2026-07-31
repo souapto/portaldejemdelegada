@@ -496,7 +496,7 @@ function AdminEscalasPage() {
       </Tabs>
 
       <Dialog open={!!viewer} onOpenChange={(o) => !o && setViewer(null)}>
-        <DialogContent className="max-w-5xl h-[90vh] flex flex-col p-0 gap-0">
+        <DialogContent className="max-w-5xl h-[90svh] max-h-[90svh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-4 py-3 border-b">
             <DialogTitle className="text-base truncate pr-8">{viewer?.nome ?? "Escala"}</DialogTitle>
           </DialogHeader>
