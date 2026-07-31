@@ -270,7 +270,7 @@ export function CppPickerButton({
 
           {/* Passo C — ações sobre o item (sem abrir PDF na tela) */}
           {itemSel && (
-            <div className="space-y-3">
+            <div className="min-h-0 flex-1 space-y-3 overflow-y-auto overscroll-contain">
               <Button
                 type="button"
                 variant="ghost"
