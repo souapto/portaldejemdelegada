@@ -28,6 +28,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
+import { salvarTelefone, telefoneSalvoPorRe, ultimoTelefoneEncarregado } from "@/lib/telefone-memoria";
 
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
