@@ -461,12 +461,8 @@ function drawEquipeTable(ctx: Ctx) {
   const minRows = Math.max(ctx.data.equipe.length, 8);
 
   for (let i = 0; i < minRows; i++) {
-    ensureSpace(ctx, rowH);
-    if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
     const item = ctx.data.equipe[i];
     const sig = ctx.equipeSigs[i] ?? null;
-    const y = ctx.y - rowH;
-    let x = MARGIN;
     const vals = item
       ? [
           item.posto_graduacao,
@@ -477,9 +473,26 @@ function drawEquipeTable(ctx: Ctx) {
         ]
       : ["", "", "", "", ""];
 
+    // Alarga a linha quando algum texto precisar de mais de uma linha,
+    // garantindo que o conteúdo apareça na íntegra.
+    let maxLines = 1;
+    for (let c = 0; c < cols.length; c++) {
+      if (c === 3) continue;
+      maxLines = Math.max(
+        maxLines,
+        linesNeeded(ctx.font, vals[c], widths[c], FONT_SIZE_BODY),
+      );
+    }
+    const rowH = Math.max(baseRowH, maxLines * (FONT_SIZE_BODY + 1.6) + 6);
+
+    ensureSpace(ctx, rowH);
+    if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
+    const y = ctx.y - rowH;
+    let x = MARGIN;
 
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
+
       if (c === 3 && sig && !item?.ausente) {
         drawSignatureInCell(ctx.page, sig, x, y, widths[c], rowH);
       } else {
