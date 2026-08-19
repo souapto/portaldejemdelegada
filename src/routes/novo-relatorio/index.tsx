@@ -36,7 +36,6 @@ import {
   defaultRelatorio,
   relatorioSchema,
   step1Schema,
-  step2Schema,
   step3Schema,
   step4Schema,
   step5Schema,
@@ -130,7 +129,7 @@ function etapaDoCampo(campo: string): number {
     if ((STEP_FIELDS[i] as string[]).includes(campo)) return i;
   }
   // Assinatura do chefe é coletada junto com a Equipe (etapa 2).
-  if (campo.startsWith("chefe_escala")) return 2;
+  if (campo.startsWith("chefe_escala")) return 1;
   return 0;
 }
 
@@ -998,7 +997,7 @@ function NovoRelatorio() {
       const fields = STEP_FIELDS[step];
       const ok = await form.trigger(fields as never);
       if (!ok) return;
-      if (step === 2) {
+      if (step === 1) {
         const equipeAtual = form.getValues("equipe") ?? [];
         const temEncarregado = equipeAtual.some(
           (m) => m?.encarregado && !m?.ausente && (m?.nome ?? "").trim().length > 0,
@@ -1544,13 +1543,12 @@ function NovoRelatorio() {
                     <Step1 form={form} />
                   </div>
                 )}
-                {step === 1 && <Step2 form={form} total={totalEfetivo} />}
-                {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
-                {step === 3 && <Step4 form={form} count={historico.length} />}
-                {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
-                {step === 6 && <StepMapa form={form} />}
-                {step === 7 && (
+                {step === 1 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
+                {step === 2 && <Step4 form={form} count={historico.length} />}
+                {step === 3 && <Step5 form={form} />}
+                {step === 4 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
+                {step === 5 && <StepMapa form={form} />}
+                {step === 6 && (
                   <div className="space-y-4">
                     <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
                       <p className="font-semibold">⚠️ Este é o envio final.</p>
