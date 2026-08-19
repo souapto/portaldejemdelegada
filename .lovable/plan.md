@@ -1,29 +1,42 @@
-## Problema confirmado
+# Perfis de administrador + replicação por batalhão
 
-O `DialogContent` base (`src/components/ui/dialog.tsx`, linha 41) é um bloco `fixed` centralizado **sem limite de altura e sem rolagem**:
+## Situação atual (verificada)
 
-```
-fixed left-[50%] top-[50%] ... grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] ...
-```
+O painel **já possui** criação de administradores: em `/admin/usuarios` existe o diálogo "Novo usuário", que chama a função de servidor `criarUsuarioAdmin` (cria login/senha, confirma e-mail, grava perfil e concede a role `administrador`). Também já existem: promover, revogar, redefinir senha e excluir. Ou seja, a parte de "criar perfil com login e senha de adm" está pronta — não é preciso reconstruí-la.
 
-Quando a lista interna (ex.: os CPPs em `src/components/relatorio/cpp-picker.tsx`) é maior que a tela do celular, o conteúdo cresce para fora da viewport nas duas pontas e não há área rolável — por isso os últimos itens ficam inacessíveis, exatamente como no print.
+O que falta para replicar o sistema em outras unidades é que a **identidade do batalhão está fixa no código**: nome "Portal DEJEM/Delegada", logotipo `logo-7bc.png` e textos "7º BC" aparecem espalhados em 10+ arquivos (cabeçalho, login, tela pública de consulta, impressão, tutorial).
 
-## Correção proposta
+## Recomendação de arquitetura
 
-**1. `src/components/ui/dialog.tsx` (correção global)**
-- Limitar a altura do diálogo à viewport com margem segura: `max-h-[calc(100svh-2rem)]` (usa `svh` para não quebrar com a barra de endereço do Chrome/Safari mobile).
-- Tornar o conteúdo rolável: `overflow-y-auto overscroll-contain` e rolagem suave em iOS.
-- Isso corrige de uma vez todos os diálogos do sistema que tenham conteúdo longo.
+Para unidades independentes (cada uma com seu link, seu ícone, seu banco e seus dados isolados), a melhor forma é **uma instância por batalhão**, e não multi-tenant numa base só. Motivos práticos: isolamento total dos dados (exigência natural de cada OPM), backup e retenção separados, e nenhum risco de um admin de uma unidade ver relatórios de outra.
 
-**2. `src/components/relatorio/cpp-picker.tsx` (ajuste fino)**
-- Estruturar o diálogo como coluna: cabeçalho fixo + área da lista com rolagem própria (`flex-1 min-h-0 overflow-y-auto`), para que o título "Selecionar CPP" e o botão "Trocar grupo" continuem visíveis enquanto o usuário rola a lista.
-- Adicionar `pb` extra no fim da lista para o último item não colar na borda inferior.
+Para que isso seja um trabalho de minutos por unidade, o projeto ganha um **arquivo único de configuração da unidade**. Clonar passa a ser: trocar 1 arquivo + 1 imagem + criar o backend novo.
 
-**3. Varredura dos demais diálogos/sheets com listas longas**
-- Conferir e aplicar o mesmo padrão onde houver listas: seletor de policial (`novo-relatorio/index.tsx`), tutorial (`tutorial-dialog.tsx`) e diálogos do painel admin — garantindo que nenhum use altura livre sem rolagem no mobile.
+## O que será feito
+
+1. **Criar `src/config/unidade.ts`** com todos os dados da unidade num único lugar:
+   - nome curto e nome completo da unidade (ex.: "7º BPM/M")
+   - título do portal e subtítulo/descrição (usados em SEO e no cabeçalho)
+   - caminho do logotipo e do favicon
+   - rodapé institucional e e-mail de contato
+   - opcionalmente sobrescrevível por variáveis de ambiente (`VITE_UNIDADE_NOME`, etc.), para trocar sem recompilar código.
+
+2. **Substituir os textos e logos fixos** por leituras dessa configuração em: cabeçalho/`portal-shell`, tela de login, tela inicial de novo relatório, consulta pública por protocolo, impressão, tutorial e metadados (`__root`).
+
+3. **Trocar o logotipo por um caminho único** (`/logo-unidade.png` em `public/`), mantendo o arquivo atual como padrão. Assim, replicar = substituir a imagem.
+
+4. **Atualizar `MIGRATION.md`** com um roteiro "Replicar para outra unidade": criar novo projeto de backend, aplicar as migrações versionadas, editar `src/config/unidade.ts`, trocar o logo, subir no host e criar o primeiro administrador.
+
+5. **Criar o primeiro administrador em instância nova**: adicionar um comando/servidor-função de bootstrap documentado (executado só quando não existe nenhum admin) para destravar o primeiro acesso, já que o painel exige um admin logado para criar outro.
 
 ## Detalhes técnicos
 
-- Uso de `svh` em vez de `vh` evita corte quando a barra do navegador móvel aparece/desaparece.
-- `overscroll-contain` impede que a rolagem "vaze" para a página de trás no iOS.
-- Nenhuma mudança de lógica de negócio: apenas layout/CSS.
+- `src/config/unidade.ts` exporta um objeto tipado, lido tanto no cliente quanto em `head()` das rotas; valores de ambiente via `import.meta.env.VITE_*` com fallback para os literais do arquivo.
+- Nada muda no schema do banco — cada instância mantém as mesmas migrações em `supabase/migrations/`.
+- O bootstrap do primeiro admin será uma rota `POST /api/public/bootstrap-admin` protegida por um segredo de ambiente (`BOOTSTRAP_TOKEN`) e que recusa a execução se já existir qualquer registro com role `administrador`.
+- Se em algum momento o PDF precisar exibir o nome da unidade, ele passará a ler do mesmo objeto de configuração.
+
+## Fora de escopo
+
+- Não será criado modo multi-tenant (uma base com várias unidades).
+- Nenhuma alteração no fluxo de preenchimento de relatórios.
