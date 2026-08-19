@@ -30,6 +30,7 @@ import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
 import { getDeviceId } from "@/lib/device-id";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
+import { useUnidade } from "@/hooks/use-unidade";
 
 import {
   defaultRelatorio,
@@ -257,6 +258,10 @@ function loadDraft(): RelatorioFormData {
 
 function NovoRelatorio() {
   const navigate = useNavigate();
+  const { data: unidade } = useUnidade();
+  const logoUrl = unidade?.logo_url || logo7bc.url;
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
+  const unitShort = unidade?.nome_unidade_curto || "7º BC";
   const [started, setStarted] = useState(false);
   const [escalaId, setEscalaId] = useState("");
   const [reResponsavel, setReResponsavel] = useState("");
@@ -1215,13 +1220,13 @@ function NovoRelatorio() {
             // navegação para a mesma rota e faça o componente remontar (o que
             // reseta o estado `started` e joga o usuário de volta à tela inicial).
             <div className="flex items-center gap-2 min-w-0">
-              <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
-              <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
+              <img src={logoUrl} alt={unitShort} className="h-8 w-8 object-contain shrink-0" />
+              <span className="font-semibold text-sm sm:text-base truncate">{portalTitle}</span>
             </div>
           ) : (
             <Link to="/novo-relatorio" className="flex items-center gap-2 min-w-0">
-              <img src={logo7bc.url} alt="" className="h-8 w-8 object-contain shrink-0" />
-              <span className="font-semibold text-sm sm:text-base truncate">Portal DEJEM/Delegada</span>
+              <img src={logoUrl} alt={unitShort} className="h-8 w-8 object-contain shrink-0" />
+              <span className="font-semibold text-sm sm:text-base truncate">{portalTitle}</span>
             </Link>
           )}
           <div className="flex items-center gap-2 shrink-0">
@@ -1359,7 +1364,7 @@ function NovoRelatorio() {
 
             <div className="relative mb-6 text-center">
               <div className="mx-auto mb-4 grid h-16 w-16 place-items-center rounded-2xl bg-elevated shadow-elegant ring-1 ring-border/60">
-                <img src={logo7bc.url} alt="7º BC" className="h-12 w-12 object-contain" />
+                <img src={logoUrl} alt={unitShort} className="h-12 w-12 object-contain" />
               </div>
               <h1 className="font-display text-3xl sm:text-4xl font-bold tracking-tight">
                 Relatório de <span className="text-gradient">Serviço</span>

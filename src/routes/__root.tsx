@@ -14,6 +14,8 @@ import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
 import { CommandPalette } from "@/components/command-palette";
+import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
+import { defaultUnidade } from "@/hooks/use-unidade";
 
 function NotFoundComponent() {
   return (
@@ -76,36 +78,39 @@ function ErrorComponent({ error, reset }: { error: Error; reset: () => void }) {
 }
 
 export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1, interactive-widget=resizes-content" },
-      { title: "Portal DEJEM/Delegada" },
-      {
-        name: "description",
-        content:
-          "Sistema institucional para preenchimento e consulta de relatórios de serviço da DEJEM e da Atividade Delegada.",
-      },
-      { property: "og:title", content: "Portal DEJEM/Delegada" },
-      {
-        property: "og:description",
-        content:
-          "Preenchimento digital de relatórios de serviço DEJEM e Atividade Delegada.",
-      },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-    links: [
-      { rel: "stylesheet", href: appCss },
-      { rel: "icon", href: "/logo-7bc.png", type: "image/png" },
-      { rel: "preconnect", href: "https://fonts.googleapis.com" },
-      { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
-      {
-        rel: "stylesheet",
-        href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
-      },
-    ],
-  }),
+  loader: async () => {
+    try {
+      const config = await getConfiguracaoUnidade();
+      return { unidade: config ? { ...defaultUnidade, ...config } : defaultUnidade };
+    } catch {
+      return { unidade: defaultUnidade };
+    }
+  },
+  head: ({ loaderData }) => {
+    const unidade = loaderData?.unidade ?? defaultUnidade;
+    return {
+      meta: [
+        { charSet: "utf-8" },
+        { name: "viewport", content: "width=device-width, initial-scale=1, interactive-widget=resizes-content" },
+        { title: unidade.nome_portal },
+        { name: "description", content: unidade.descricao },
+        { property: "og:title", content: unidade.nome_portal },
+        { property: "og:description", content: unidade.descricao },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary_large_image" },
+      ],
+      links: [
+        { rel: "stylesheet", href: appCss },
+        { rel: "icon", href: unidade.favicon_url || "/logo-7bc.png", type: "image/png" },
+        { rel: "preconnect", href: "https://fonts.googleapis.com" },
+        { rel: "preconnect", href: "https://fonts.gstatic.com", crossOrigin: "anonymous" },
+        {
+          rel: "stylesheet",
+          href: "https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Grotesk:wght@500;600;700&family=Sora:wght@400;500;600;700;800&family=Manrope:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500&display=swap",
+        },
+      ],
+    };
+  },
   shellComponent: RootShell,
   component: RootComponent,
   notFoundComponent: NotFoundComponent,
@@ -113,10 +118,19 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
 });
 
 function RootShell({ children }: { children: ReactNode }) {
+  const loaderData = Route.useLoaderData();
+  const unidade = loaderData?.unidade ?? defaultUnidade;
+  const primary = unidade.cor_principal || "#3b82f6";
+
   return (
-    <html lang="pt-BR">
+    <html lang="pt-BR" style={{ ["--primary" as string]: primary }}>
       <head>
         <HeadContent />
+        <style>{`
+          :root {
+            --primary: ${primary};
+          }
+        `}</style>
       </head>
       <body>
         {children}

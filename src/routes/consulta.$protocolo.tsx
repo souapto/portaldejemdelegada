@@ -5,20 +5,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { consultarPorProtocolo } from "@/lib/relatorio.functions";
+import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
+import { useUnidade, defaultUnidade } from "@/hooks/use-unidade";
 
 export const Route = createFileRoute("/consulta/$protocolo")({
   ssr: false,
-  head: ({ params }) => ({
-    meta: [
-      { title: `Consulta ${params.protocolo} — Portal DEJEM/Delegada` },
-      {
-        name: "description",
-        content:
-          "Verificação de autenticidade de relatório do Portal DEJEM/Delegada da Polícia Militar do Estado de São Paulo.",
-      },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
-  }),
+  loader: async () => {
+    try {
+      const config = await getConfiguracaoUnidade();
+      return { unidade: config ? { ...defaultUnidade, ...config } : defaultUnidade };
+    } catch {
+      return { unidade: defaultUnidade };
+    }
+  },
+  head: ({ params, loaderData }) => {
+    const unidade = loaderData?.unidade ?? defaultUnidade;
+    return {
+      meta: [
+        { title: `Consulta ${params.protocolo} — ${unidade.nome_portal}` },
+        { name: "description", content: unidade.descricao },
+        { name: "robots", content: "noindex,nofollow" },
+      ],
+    };
+  },
   component: ConsultaPage,
 });
 

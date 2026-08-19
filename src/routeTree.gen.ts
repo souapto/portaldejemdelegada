@@ -9,6 +9,7 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
+import { Route as BootstrapRouteImport } from './routes/bootstrap'
 import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
@@ -29,6 +30,7 @@ import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authent
 import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
 import { Route as AuthenticatedAdminCppLocaisRouteImport } from './routes/_authenticated/admin/cpp-locais'
+import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
 import { Route as AuthenticatedAdminCppIndexRouteImport } from './routes/_authenticated/admin/cpp.index'
 import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
@@ -36,6 +38,11 @@ import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminCppGrupoRouteImport } from './routes/_authenticated/admin/cpp.$grupo'
 import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
 
+const BootstrapRoute = BootstrapRouteImport.update({
+  id: '/bootstrap',
+  path: '/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const AuthRoute = AuthRouteImport.update({
   id: '/auth',
   path: '/auth',
@@ -145,6 +152,12 @@ const AuthenticatedAdminCppLocaisRoute =
     path: '/cpp-locais',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminConfiguracoesRoute =
+  AuthenticatedAdminConfiguracoesRouteImport.update({
+    id: '/configuracoes',
+    path: '/configuracoes',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminRelatoriosIndexRoute =
   AuthenticatedAdminRelatoriosIndexRouteImport.update({
     id: '/relatorios/',
@@ -185,11 +198,13 @@ const AuthenticatedAdminRelatoriosIdImprimirRoute =
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/bootstrap': typeof BootstrapRoute
   '/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
@@ -212,9 +227,11 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/auth': typeof AuthRoute
+  '/bootstrap': typeof BootstrapRoute
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
+  '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
@@ -239,11 +256,13 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
   '/auth': typeof AuthRoute
+  '/bootstrap': typeof BootstrapRoute
   '/_authenticated/admin': typeof AuthenticatedAdminRouteRouteWithChildren
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/_authenticated/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
   '/_authenticated/admin/escala-grupos': typeof AuthenticatedAdminEscalaGruposRoute
@@ -268,11 +287,13 @@ export interface FileRouteTypes {
   fullPaths:
     | '/'
     | '/auth'
+    | '/bootstrap'
     | '/admin'
     | '/app'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/admin/configuracoes'
     | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
     | '/admin/escala-grupos'
@@ -295,9 +316,11 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/auth'
+    | '/bootstrap'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio'
+    | '/admin/configuracoes'
     | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
     | '/admin/escala-grupos'
@@ -321,11 +344,13 @@ export interface FileRouteTypes {
     | '/'
     | '/_authenticated'
     | '/auth'
+    | '/bootstrap'
     | '/_authenticated/admin'
     | '/_authenticated/app'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
     | '/novo-relatorio/'
+    | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/cpp-locais'
     | '/_authenticated/admin/dejem-subtipos'
     | '/_authenticated/admin/escala-grupos'
@@ -350,6 +375,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   AuthRoute: typeof AuthRoute
+  BootstrapRoute: typeof BootstrapRoute
   ConsultaProtocoloRoute: typeof ConsultaProtocoloRoute
   NovoRelatorioSucessoRoute: typeof NovoRelatorioSucessoRoute
   NovoRelatorioIndexRoute: typeof NovoRelatorioIndexRoute
@@ -358,6 +384,13 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
+    '/bootstrap': {
+      id: '/bootstrap'
+      path: '/bootstrap'
+      fullPath: '/bootstrap'
+      preLoaderRoute: typeof BootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/auth': {
       id: '/auth'
       path: '/auth'
@@ -498,6 +531,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCppLocaisRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/configuracoes': {
+      id: '/_authenticated/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/relatorios/': {
       id: '/_authenticated/admin/relatorios/'
       path: '/relatorios'
@@ -559,6 +599,7 @@ const AuthenticatedAdminRelatoriosIdRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCppLocaisRoute: typeof AuthenticatedAdminCppLocaisRoute
   AuthenticatedAdminDejemSubtiposRoute: typeof AuthenticatedAdminDejemSubtiposRoute
   AuthenticatedAdminEscalaGruposRoute: typeof AuthenticatedAdminEscalaGruposRoute
@@ -576,6 +617,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
     AuthenticatedAdminCppLocaisRoute: AuthenticatedAdminCppLocaisRoute,
     AuthenticatedAdminDejemSubtiposRoute: AuthenticatedAdminDejemSubtiposRoute,
     AuthenticatedAdminEscalaGruposRoute: AuthenticatedAdminEscalaGruposRoute,
@@ -632,6 +674,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   AuthRoute: AuthRoute,
+  BootstrapRoute: BootstrapRoute,
   ConsultaProtocoloRoute: ConsultaProtocoloRoute,
   NovoRelatorioSucessoRoute: NovoRelatorioSucessoRoute,
   NovoRelatorioIndexRoute: NovoRelatorioIndexRoute,
