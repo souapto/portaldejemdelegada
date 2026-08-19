@@ -182,6 +182,8 @@ function normalizePeriodo(v: string): Periodo {
 }
 
 function RelatoriosPage() {
+  const { data: unidade } = useUnidade();
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const listFn = useServerFn(listRelatoriosAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
