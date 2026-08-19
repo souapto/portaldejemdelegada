@@ -28,6 +28,7 @@ import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
+import { salvarTelefone, telefoneSalvoPorRe, ultimoTelefoneEncarregado } from "@/lib/telefone-memoria";
 
 
 const VIATURA_DATALIST_ID = "viatura-sugestoes";
@@ -128,6 +129,38 @@ export function EquipeStep({
 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sugestoes]);
+
+  // Preenche automaticamente o telefone já usado antes neste aparelho (cache local).
+  const telefonesAplicadosRef = useRef<Set<string>>(new Set());
+  const equipeAssinatura = (equipe ?? [])
+    .map((m) => `${(m.re || "").trim()}|${m.encarregado ? "1" : "0"}`)
+    .join(",");
+  useEffect(() => {
+    const lista = form.getValues("equipe") ?? [];
+    lista.forEach((m, i) => {
+      if (m.ausente) return;
+      if ((m.telefone || "").trim()) return;
+      const re = (m.re || "").trim();
+      const chave = `${i}|${re}|${m.encarregado ? "1" : "0"}`;
+      if (telefonesAplicadosRef.current.has(chave)) return;
+      const salvo = telefoneSalvoPorRe(re) || (m.encarregado ? ultimoTelefoneEncarregado() : "");
+      if (!salvo) return;
+      telefonesAplicadosRef.current.add(chave);
+      form.setValue(`equipe.${i}.telefone` as const, salvo, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [equipeAssinatura]);
+
+  function memorizarTelefone(index: number) {
+    const m = form.getValues(`equipe.${index}` as const);
+    if (!m) return;
+    salvarTelefone(m.re, m.telefone ?? "", { encarregado: !!m.encarregado });
+  }
+
+
 
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
@@ -521,7 +554,7 @@ export function EquipeStep({
                           placeholder="(11) 99999-9999"
                           value={field.value ?? ""}
                           onChange={(e) => field.onChange(maskTelefone(e.target.value))}
-                          onBlur={field.onBlur}
+                          onBlur={() => { field.onBlur(); memorizarTelefone(index); }}
                         />
                       )}
                     />
@@ -649,7 +682,7 @@ export function EquipeStep({
                             disabled={isAusente}
                             value={field.value ?? ""}
                             onChange={(e) => field.onChange(maskTelefone(e.target.value))}
-                            onBlur={field.onBlur}
+                            onBlur={() => { field.onBlur(); memorizarTelefone(index); }}
                           />
                         )}
                       />
