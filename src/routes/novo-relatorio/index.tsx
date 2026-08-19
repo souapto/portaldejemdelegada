@@ -57,7 +57,6 @@ export const Route = createFileRoute("/novo-relatorio/")({
 
 const STEP_LABELS = [
   "Identificação",
-  "Efetivo",
   "Equipe",
   "Histórico",
   "Observações",
@@ -68,7 +67,6 @@ const STEP_LABELS = [
 
 const STEP_SCHEMAS = [
   step1Schema,
-  step2Schema,
   step3Schema,
   step4Schema,
   step5Schema,
@@ -78,13 +76,13 @@ const STEP_SCHEMAS = [
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
-  ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado", "sicoordop_indisponivel", "historico"],
 ];
+
 
 const CAMPO_LABELS: Record<string, string> = {
   tipo_servico: "Tipo de serviço",
