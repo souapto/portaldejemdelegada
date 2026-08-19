@@ -915,9 +915,28 @@ function NovoRelatorio() {
 
 
 
-  const oficiais = Number(form.watch("oficiais")) || 0;
-  const pracas = Number(form.watch("pracas")) || 0;
+  // Etapa de Efetivo desativada: os números são calculados automaticamente
+  // a partir da equipe informada na Etapa 2.
+  const equipeParaEfetivo = form.watch("equipe") ?? [];
+  const { oficiais, pracas } = useMemo(() => {
+    let of = 0;
+    let pr = 0;
+    for (const m of equipeParaEfetivo) {
+      const posto = (m?.posto_graduacao ?? "").trim();
+      if (!posto) continue;
+      const ehOficial = /(asp|^\s*ten|ten\s*cel|cap|maj|cel)/i.test(posto) && !/sub\s*ten/i.test(posto);
+      if (ehOficial) of += 1;
+      else pr += 1;
+    }
+    return { oficiais: of, pracas: pr };
+  }, [equipeParaEfetivo]);
   const totalEfetivo = oficiais + pracas;
+
+  useEffect(() => {
+    form.setValue("oficiais", oficiais, { shouldValidate: false });
+    form.setValue("pracas", pracas, { shouldValidate: false });
+  }, [oficiais, pracas, form]);
+
 
   const historico = form.watch("historico") ?? "";
 
