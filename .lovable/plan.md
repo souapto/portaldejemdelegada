@@ -9,9 +9,19 @@ O que você faz para colocar o sistema em outro batalhão:
 1. Duplica o projeto e cria o backend novo dessa unidade (banco próprio, dados isolados).
 2. Publica no link/domínio dessa unidade.
 3. Cria o primeiro administrador da unidade.
-4. Esse admin entra em **Administração > Identidade da Unidade** e preenche pelo próprio site: nome do portal, nome da OPM, subtítulo, logotipo (upload), favicon/ícone, cor principal, rodapé e contato.
+4. Esse admin entra em **Administração > Identidade da Unidade** e preenche pelo próprio site: nome do portal, nome da OPM, subtítulo, descrição, logotipo (upload), favicon/ícone, cor principal, rodapé e contato.
 
 Pronto. Todo o resto (relatórios, escalas, CPP, tutorial, PDF) já funciona igual e com dados totalmente separados de outra unidade.
+
+## Garantia para este sistema aqui
+
+Nada vai apagar ou corromper os dados atuais. A mudança é **aditiva**:
+
+- Cria-se uma tabela nova (`configuracao_unidade`) e um bucket novo (`branding`).
+- Os textos e logo fixos passam a ler dessa configuração, com **fallback** para os valores atuais ("Portal DEJEM/Delegada", logo 7º BC).
+- Se a configuração ainda não for salva, o sistema continua exatamente como está hoje.
+- Nenhuma migration altera as tabelas existentes nem apaga relatórios, usuários, escalas ou CPP.
+- O deploy final inclui build e teste de visualização antes de publicar.
 
 ## Situação atual (verificada)
 
@@ -34,7 +44,7 @@ Uma **instância independente por batalhão** (não multi-tenant numa base só):
 
 5. **Bootstrap do primeiro administrador** numa instância nova: rota protegida por um segredo de ambiente que só funciona enquanto não existir nenhum administrador, para destravar o primeiro acesso.
 
-6. **Atualizar `MIGRATION.md`** com o roteiro "Replicar para outra unidade" em 4 passos (os mesmos da resposta acima).
+6. **Atualizar `MIGRATION.md`** com o roteiro "Replicar para outra unidade" em 4 passos.
 
 ## Detalhes técnicos
 
