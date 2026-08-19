@@ -459,7 +459,7 @@ function drawAvisoSEI(ctx: Ctx) {
   const base =
     "Havendo falta ou atraso na presente escala, deverá o policial mais antigo, confeccionar PARTE VIA SEI, trâmitando ao chefe do P3, MESA nº 607078340, constando o nome do faltoso, o ID da escala e o motivo pelo qual o militar não compareceu. Constar o nº do processo SEI, além de dar ciência do fato ao CFP. PROCESSO SEI Nº :";
   const text = seiNumero ? `${base} ${seiNumero}` : base;
-  const lines = wrap(ctx.font, text, CONTENT_W - 6, FONT_SIZE_SMALL);
+  const lines = wrap(ctx.font, text, CONTENT_W - 12, FONT_SIZE_SMALL);
   const lineH = 10;
   const H = lines.length * lineH + 4;
   ensureSpace(ctx, H);
@@ -480,7 +480,7 @@ function drawHistorico(ctx: Ctx) {
   drawBandeira(ctx, "HISTÓRICO / SUGESTÕES");
   const subtitle =
     "(Comentar sobre o problema inicialmente conhecido, CPP, problema detectado na ação policial, as medidas adotadas e os resultados obtidos)";
-  const subLines = wrap(ctx.font, subtitle, CONTENT_W - 6, FONT_SIZE_SMALL);
+  const subLines = wrap(ctx.font, subtitle, CONTENT_W - 12, FONT_SIZE_SMALL);
   const subH = subLines.length * 10 + 4;
   ensureSpace(ctx, subH);
   let y = ctx.y - subH;
@@ -500,7 +500,7 @@ function drawHistorico(ctx: Ctx) {
   }
   ctx.y = y;
 
-  const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
+  const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 12, FONT_SIZE_BODY);
   const lineH = 12;
   const MAX_LINES = 10; // caixa fixa — texto é limitado no formulário
   const shownLines = bodyLines.slice(0, MAX_LINES);
@@ -650,7 +650,7 @@ function drawAlteracoesBox(ctx: Ctx) {
   const bodyLines = wrap(
     ctx.font,
     ctx.data.observacoes ?? "",
-    CONTENT_W - 6,
+    CONTENT_W - 12,
     FONT_SIZE_BODY,
   );
   const lineH = 12;
