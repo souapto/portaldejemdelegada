@@ -8,6 +8,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { useUnidade } from "@/hooks/use-unidade";
+import { useServerFn } from "@tanstack/react-start";
+import { verificarPrecisaBootstrap } from "@/lib/bootstrap.functions";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
@@ -16,15 +19,30 @@ export const Route = createFileRoute("/auth")({
 
 function AuthPage() {
   const navigate = useNavigate();
+  const checkBootstrap = useServerFn(verificarPrecisaBootstrap);
+  const { data: unidade } = useUnidade();
+  const logoUrl = unidade?.logo_url || logo7bc.url;
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
+  const unitShort = unidade?.nome_unidade_curto || "7º BC";
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data }) => {
-      if (data.user) navigate({ to: "/admin", replace: true });
-    });
-  }, [navigate]);
+    checkBootstrap()
+      .then(({ precisa }) => {
+        if (precisa) {
+          navigate({ to: "/bootstrap", replace: true });
+          return;
+        }
+        supabase.auth.getUser().then(({ data }) => {
+          if (data.user) navigate({ to: "/admin", replace: true });
+        });
+      })
+      .catch(() => {
+        // Em caso de falha na verificação, segue para o login normalmente.
+      });
+  }, [navigate, checkBootstrap]);
 
   async function handleLogin(e: React.FormEvent) {
     e.preventDefault();
@@ -55,9 +73,9 @@ function AuthPage() {
       <div className="w-full max-w-md">
         <div className="flex flex-col items-center mb-6 text-center">
           <div className="h-16 w-16 rounded-2xl overflow-hidden bg-background grid place-items-center shadow-lg mb-3">
-            <img src={logo7bc.url} alt="7º BC" className="h-full w-full object-contain" />
+            <img src={logoUrl} alt={unitShort} className="h-full w-full object-contain" />
           </div>
-          <h1 className="text-2xl font-bold tracking-tight">Portal DEJEM/Delegada</h1>
+          <h1 className="text-2xl font-bold tracking-tight">{portalTitle}</h1>
           <p className="text-sm text-muted-foreground mt-1">Acesso administrativo</p>
         </div>
 

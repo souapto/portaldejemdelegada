@@ -5,20 +5,29 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { consultarPorProtocolo } from "@/lib/relatorio.functions";
+import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
+import { useUnidade, defaultUnidade } from "@/hooks/use-unidade";
 
 export const Route = createFileRoute("/consulta/$protocolo")({
   ssr: false,
-  head: ({ params }) => ({
-    meta: [
-      { title: `Consulta ${params.protocolo} — Portal DEJEM/Delegada` },
-      {
-        name: "description",
-        content:
-          "Verificação de autenticidade de relatório do Portal DEJEM/Delegada da Polícia Militar do Estado de São Paulo.",
-      },
-      { name: "robots", content: "noindex,nofollow" },
-    ],
-  }),
+  loader: async () => {
+    try {
+      const config = await getConfiguracaoUnidade();
+      return { unidade: config ? { ...defaultUnidade, ...config } : defaultUnidade };
+    } catch {
+      return { unidade: defaultUnidade };
+    }
+  },
+  head: ({ params, loaderData }) => {
+    const unidade = loaderData?.unidade ?? defaultUnidade;
+    return {
+      meta: [
+        { title: `Consulta ${params.protocolo} — ${unidade.nome_portal}` },
+        { name: "description", content: unidade.descricao },
+        { name: "robots", content: "noindex,nofollow" },
+      ],
+    };
+  },
   component: ConsultaPage,
 });
 
@@ -41,6 +50,7 @@ function fmtHora(v?: string | null) {
 
 function ConsultaPage() {
   const { protocolo } = Route.useParams();
+  const { data: unidade } = useUnidade();
   const { data, isLoading, error } = useQuery({
     queryKey: ["consulta", protocolo],
     queryFn: () => consultarPorProtocolo({ data: { protocolo } }),
@@ -48,6 +58,7 @@ function ConsultaPage() {
   });
 
   const rel = data?.relatorio;
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
 
   return (
     <div className="min-h-screen bg-muted/30 py-8 px-4">
@@ -55,7 +66,7 @@ function ConsultaPage() {
         <div className="text-center space-y-1">
           <div className="inline-flex items-center gap-2 text-sm font-semibold text-primary">
             <FileText className="h-4 w-4" />
-            Portal DEJEM/Delegada — PMESP
+            {portalTitle} — PMESP
           </div>
           <h1 className="text-2xl font-bold">Verificação de Autenticidade</h1>
           <p className="text-sm text-muted-foreground">

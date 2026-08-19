@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/badge";
 import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
+import { useUnidade } from "@/hooks/use-unidade";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -38,9 +39,13 @@ interface PortalShellProps {
 
 export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
   const { data } = useCurrentProfile();
+  const { data: unidade } = useUnidade();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const logoUrl = unidade?.logo_url || logo7bc.url;
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
+  const unitShort = unidade?.nome_unidade_curto || "7º BC";
 
   async function handleSignOut() {
     await queryClient.cancelQueries();
@@ -64,11 +69,11 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
           <SidebarHeader className="border-b">
             <div className="flex items-center gap-2 px-2 py-2">
               <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-background grid place-items-center">
-                <img src={logo7bc.url} alt="7º BC" className="h-full w-full object-contain" />
+                <img src={logoUrl} alt={unitShort} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-semibold leading-tight truncate">Portal DEJEM</p>
-                <p className="text-xs text-muted-foreground truncate">Delegada</p>
+                <p className="text-sm font-semibold leading-tight truncate">{portalTitle}</p>
+                <p className="text-xs text-muted-foreground truncate">{unitShort}</p>
               </div>
             </div>
           </SidebarHeader>
@@ -117,7 +122,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
-                Portal <span className="text-gradient">DEJEM/Delegada</span>
+                {portalTitle}
               </h1>
               <Button
                 variant="ghost"

@@ -110,6 +110,28 @@ bunx supabase gen types typescript --project-id <SEU_PROJECT_REF> > src/integrat
 - Defina `SITE_URL=https://seu-dominio` para que o QR code e os links do
   PDF apontem corretamente.
 
+### 2.9 Identidade visual e primeiro administrador (nova instância)
+
+A partir desta versão o sistema possui a tabela `public.configuracao_unidade`
+(1 linha, `id = 1`) com nome do portal, unidade, cor principal, logo, favicon,
+rodapé e descrição. As migrations já a criam com os valores padrão do 7º BC.
+
+Ao subir uma nova instância (outro batalhão/unidade):
+
+1. Aplique as migrations normalmente — a tabela virá preenchida com valores
+   padrão.
+2. Acesse `/bootstrap` antes de existir qualquer administrador.
+3. Preencha os dados do primeiro administrador **e** da unidade:
+   - nome curto (ex: `14º BPM`)
+   - nome longo (ex: `14º Batalhão de Polícia Militar Metropolitano`)
+4. Após o bootstrap, faça login e vá em **Identidade da Unidade** no painel
+   administrativo para ajustar logo, favicon, cor principal, rodapé e e-mail.
+5. O logo e favicon são convertidos em Base64 e guardados na própria tabela,
+   então não dependem de bucket público.
+
+> Atenção: `/bootstrap` só fica disponível enquanto não houver nenhum usuário
+> com papel `administrador`. Depois do primeiro admin ela redireciona para `/auth`.
+
 ---
 
 ## 3. O que continua funcionando sem alteração

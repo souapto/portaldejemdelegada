@@ -1,5 +1,5 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, FileStack, FolderTree, Layers, LayoutDashboard, MapPin, Tags, Users } from "lucide-react";
+import { BarChart3, CalendarClock, FileStack, FolderTree, Layers, LayoutDashboard, MapPin, Settings2, Tags, Users } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalShell, type NavItem } from "@/components/portal-shell";
 
@@ -13,6 +13,7 @@ const items: NavItem[] = [
   { title: "Documentos CPP", url: "/admin/cpp", icon: Layers },
   { title: "Estatísticas e Indicadores", url: "/admin/estatisticas", icon: BarChart3 },
   { title: "Administradores", url: "/admin/usuarios", icon: Users },
+  { title: "Identidade da Unidade", url: "/admin/configuracoes", icon: Settings2 },
 ];
 
 

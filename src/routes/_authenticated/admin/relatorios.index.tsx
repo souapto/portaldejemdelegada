@@ -60,6 +60,7 @@ import {
   zipRelatoriosAdmin,
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
+import { useUnidade } from "@/hooks/use-unidade";
 
 type RelatoriosSearch = {
   q: string;
@@ -181,6 +182,8 @@ function normalizePeriodo(v: string): Periodo {
 }
 
 function RelatoriosPage() {
+  const { data: unidade } = useUnidade();
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const listFn = useServerFn(listRelatoriosAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
@@ -282,7 +285,7 @@ function RelatoriosPage() {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      await gerarPDF(rows, filtros);
+      await gerarPDF(rows, filtros, portalTitle);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
@@ -968,12 +971,12 @@ const EXPORT_HEADERS: Array<[keyof ExportRow, string]> = [
   ["enviado_em", "Enviado em"],
 ];
 
-async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>) {
+async function gerarPDF(rows: ExportRow[], filtros: Record<string, string>, portalTitle: string) {
   const { jsPDF } = await import("jspdf");
   const autoTableMod = await import("jspdf-autotable");
   const doc = new jsPDF({ orientation: "landscape", unit: "pt" });
   doc.setFontSize(14);
-  doc.text("Portal DEJEM/Delegada — Relatórios", 40, 40);
+  doc.text(`${portalTitle} — Relatórios`, 40, 40);
   doc.setFontSize(9);
   const filtrosTxt = Object.entries(filtros)
     .filter(([, v]) => v && v !== "TODOS" && v !== "recentes")

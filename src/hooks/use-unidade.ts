@@ -1,0 +1,32 @@
+import { useQuery } from "@tanstack/react-query";
+import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
+import type { ConfiguracaoUnidade } from "@/lib/unidade.functions";
+
+export const UNIDADE_QUERY_KEY = ["configuracao-unidade"];
+
+export const defaultUnidade: ConfiguracaoUnidade = {
+  id: 1,
+  nome_portal: "Portal DEJEM/Delegada",
+  nome_unidade_curto: "7º BC",
+  nome_unidade_longo: "7º Batalhão de Polícia Militar do Interior",
+  subtitulo: "Sistema de Relatórios de Serviço",
+  descricao:
+    "Sistema institucional para preenchimento e consulta de relatórios de serviço da DEJEM e da Atividade Delegada.",
+  logo_url: null,
+  favicon_url: null,
+  cor_principal: "#3b82f6",
+  rodape: "7º Batalhão de Polícia Militar do Interior",
+  email_contato: null,
+  atualizado_em: new Date().toISOString(),
+};
+
+export function useUnidade() {
+  return useQuery({
+    queryKey: UNIDADE_QUERY_KEY,
+    queryFn: async () => {
+      const data = await getConfiguracaoUnidade();
+      return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+    },
+    staleTime: 5 * 60 * 1000,
+  });
+}
