@@ -184,12 +184,28 @@ function drawTextInBox(
       fs -= 0.25;
     }
   }
-  const tw = textWidth(font, t, fs);
+  // Garantia final: nenhum texto pode ultrapassar a largura da célula.
+  const HARD_MIN = 4.5;
+  let out = t;
+  if (out) {
+    while (fs > HARD_MIN && textWidth(font, out, fs) > maxW) {
+      fs -= 0.25;
+    }
+    if (textWidth(font, out, fs) > maxW) {
+      // Ainda não coube no tamanho mínimo: corta com reticências.
+      while (out.length > 1 && textWidth(font, out + "...", fs) > maxW) {
+        out = out.slice(0, -1);
+      }
+      out = out + "...";
+    }
+  }
+  const tw = textWidth(font, out, fs);
   let tx = x + padding;
   if (align === "center") tx = x + (w - tw) / 2;
   else if (align === "right") tx = x + w - tw - padding;
   const ty = y + (h - fs) / 2 + 1;
-  page.drawText(t, { x: tx, y: ty, font, size: fs, color });
+  page.drawText(out, { x: tx, y: ty, font, size: fs, color });
+
 }
 
 
@@ -443,7 +459,7 @@ function drawAvisoSEI(ctx: Ctx) {
   const base =
     "Havendo falta ou atraso na presente escala, deverá o policial mais antigo, confeccionar PARTE VIA SEI, trâmitando ao chefe do P3, MESA nº 607078340, constando o nome do faltoso, o ID da escala e o motivo pelo qual o militar não compareceu. Constar o nº do processo SEI, além de dar ciência do fato ao CFP. PROCESSO SEI Nº :";
   const text = seiNumero ? `${base} ${seiNumero}` : base;
-  const lines = wrap(ctx.font, text, CONTENT_W - 6, FONT_SIZE_SMALL);
+  const lines = wrap(ctx.font, text, CONTENT_W - 12, FONT_SIZE_SMALL);
   const lineH = 10;
   const H = lines.length * lineH + 4;
   ensureSpace(ctx, H);
@@ -464,7 +480,7 @@ function drawHistorico(ctx: Ctx) {
   drawBandeira(ctx, "HISTÓRICO / SUGESTÕES");
   const subtitle =
     "(Comentar sobre o problema inicialmente conhecido, CPP, problema detectado na ação policial, as medidas adotadas e os resultados obtidos)";
-  const subLines = wrap(ctx.font, subtitle, CONTENT_W - 6, FONT_SIZE_SMALL);
+  const subLines = wrap(ctx.font, subtitle, CONTENT_W - 12, FONT_SIZE_SMALL);
   const subH = subLines.length * 10 + 4;
   ensureSpace(ctx, subH);
   let y = ctx.y - subH;
@@ -484,7 +500,7 @@ function drawHistorico(ctx: Ctx) {
   }
   ctx.y = y;
 
-  const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 6, FONT_SIZE_BODY);
+  const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 12, FONT_SIZE_BODY);
   const lineH = 12;
   const MAX_LINES = 10; // caixa fixa — texto é limitado no formulário
   const shownLines = bodyLines.slice(0, MAX_LINES);
@@ -584,9 +600,11 @@ function drawDistribuicao(ctx: Ctx) {
   for (let i = 0; i < minRows; i++) {
     const item = ctx.data.distribuicao[i];
     const equipeText = item?.equipe ?? "";
-    const equipeLinesAll = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
-    const equipeLines = equipeLinesAll;
-    const rowH = Math.max(baseRowH, equipeLines.length * lineH + 6);
+    const localText = item?.local ?? "";
+    const equipeLines = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
+    const localLines = wrap(ctx.font, localText, widths[2] - 6, FONT_SIZE_BODY);
+    const maxLines = Math.max(equipeLines.length, localLines.length);
+    const rowH = Math.max(baseRowH, maxLines * lineH + 6);
 
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
@@ -595,15 +613,22 @@ function drawDistribuicao(ctx: Ctx) {
     const vals = item ? [item.viatura, item.equipe, item.local] : ["", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      if (c === 1 && equipeLines.length > 1) {
-        // Multi-line equipe: top-align
-        for (let li = 0; li < equipeLines.length; li++) {
-          ctx.page.drawText(safe(equipeLines[li]), {
-            x: x + 3,
-            y: y + rowH - 3 - (li + 1) * lineH + 2,
-            font: ctx.font,
-            size: FONT_SIZE_BODY,
-          });
+      const linhas = c === 1 ? equipeLines : c === 2 ? localLines : [];
+      if (c !== 0 && linhas.length > 1) {
+        // Múltiplas linhas: alinhado ao topo da célula
+        for (let li = 0; li < linhas.length; li++) {
+          drawTextInBox(
+            ctx.page,
+            linhas[li],
+            x,
+            y + rowH - (li + 1) * lineH - 3,
+            widths[c],
+            lineH,
+            ctx.font,
+            FONT_SIZE_BODY,
+            "left",
+            3,
+          );
         }
       } else {
         drawTextInBox(
@@ -618,11 +643,12 @@ function drawDistribuicao(ctx: Ctx) {
           c === 0 ? "center" : "left",
           3,
           BLACK,
-          c === 1 ? 5.5 : 0,
+          c === 0 ? 0 : 5.5,
         );
       }
       x += widths[c];
     }
+
 
     ctx.y = y;
   }
@@ -634,7 +660,7 @@ function drawAlteracoesBox(ctx: Ctx) {
   const bodyLines = wrap(
     ctx.font,
     ctx.data.observacoes ?? "",
-    CONTENT_W - 6,
+    CONTENT_W - 12,
     FONT_SIZE_BODY,
   );
   const lineH = 12;
