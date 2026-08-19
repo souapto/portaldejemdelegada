@@ -184,12 +184,28 @@ function drawTextInBox(
       fs -= 0.25;
     }
   }
-  const tw = textWidth(font, t, fs);
+  // Garantia final: nenhum texto pode ultrapassar a largura da célula.
+  const HARD_MIN = 4.5;
+  let out = t;
+  if (out) {
+    while (fs > HARD_MIN && textWidth(font, out, fs) > maxW) {
+      fs -= 0.25;
+    }
+    if (textWidth(font, out, fs) > maxW) {
+      // Ainda não coube no tamanho mínimo: corta com reticências.
+      while (out.length > 1 && textWidth(font, out + "...", fs) > maxW) {
+        out = out.slice(0, -1);
+      }
+      out = out + "...";
+    }
+  }
+  const tw = textWidth(font, out, fs);
   let tx = x + padding;
   if (align === "center") tx = x + (w - tw) / 2;
   else if (align === "right") tx = x + w - tw - padding;
   const ty = y + (h - fs) / 2 + 1;
-  page.drawText(t, { x: tx, y: ty, font, size: fs, color });
+  page.drawText(out, { x: tx, y: ty, font, size: fs, color });
+
 }
 
 
