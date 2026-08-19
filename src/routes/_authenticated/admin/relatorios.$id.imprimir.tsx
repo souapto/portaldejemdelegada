@@ -23,6 +23,8 @@ function fmtDate(v?: string | null) {
 
 function ImprimirPage() {
   const { id } = Route.useParams();
+  const { data: unidade } = useUnidade();
+  const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const getFn = useServerFn(getRelatorioAdmin);
   const logFn = useServerFn(registrarImpressaoAdmin);
   const { data, isLoading, error } = useQuery({
