@@ -600,9 +600,11 @@ function drawDistribuicao(ctx: Ctx) {
   for (let i = 0; i < minRows; i++) {
     const item = ctx.data.distribuicao[i];
     const equipeText = item?.equipe ?? "";
-    const equipeLinesAll = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
-    const equipeLines = equipeLinesAll;
-    const rowH = Math.max(baseRowH, equipeLines.length * lineH + 6);
+    const localText = item?.local ?? "";
+    const equipeLines = wrap(ctx.font, equipeText, widths[1] - 6, FONT_SIZE_BODY);
+    const localLines = wrap(ctx.font, localText, widths[2] - 6, FONT_SIZE_BODY);
+    const maxLines = Math.max(equipeLines.length, localLines.length);
+    const rowH = Math.max(baseRowH, maxLines * lineH + 6);
 
     ensureSpace(ctx, rowH);
     if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
@@ -611,15 +613,22 @@ function drawDistribuicao(ctx: Ctx) {
     const vals = item ? [item.viatura, item.equipe, item.local] : ["", "", ""];
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
-      if (c === 1 && equipeLines.length > 1) {
-        // Multi-line equipe: top-align
-        for (let li = 0; li < equipeLines.length; li++) {
-          ctx.page.drawText(safe(equipeLines[li]), {
-            x: x + 3,
-            y: y + rowH - 3 - (li + 1) * lineH + 2,
-            font: ctx.font,
-            size: FONT_SIZE_BODY,
-          });
+      const linhas = c === 1 ? equipeLines : c === 2 ? localLines : [];
+      if (c !== 0 && linhas.length > 1) {
+        // Múltiplas linhas: alinhado ao topo da célula
+        for (let li = 0; li < linhas.length; li++) {
+          drawTextInBox(
+            ctx.page,
+            linhas[li],
+            x,
+            y + rowH - (li + 1) * lineH - 3,
+            widths[c],
+            lineH,
+            ctx.font,
+            FONT_SIZE_BODY,
+            "left",
+            3,
+          );
         }
       } else {
         drawTextInBox(
@@ -634,11 +643,12 @@ function drawDistribuicao(ctx: Ctx) {
           c === 0 ? "center" : "left",
           3,
           BLACK,
-          c === 1 ? 5.5 : 0,
+          c === 0 ? 0 : 5.5,
         );
       }
       x += widths[c];
     }
+
 
     ctx.y = y;
   }
