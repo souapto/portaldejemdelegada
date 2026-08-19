@@ -12,7 +12,7 @@ export const Route = createFileRoute("/_authenticated/admin/parse-log")({
   ssr: false,
   head: () => ({
     meta: [
-      { title: "Escalas com parse incompleto — Portal DEJEM/Delegada" },
+      { title: "Escalas com parse incompleto" },
       { name: "description", content: "Auditoria de extração automática de policiais de escalas em PDF." },
     ],
   }),
