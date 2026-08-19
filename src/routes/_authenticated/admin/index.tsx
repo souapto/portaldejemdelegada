@@ -35,6 +35,7 @@ import { StatCard } from "@/components/admin/stat-card";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 import {
+import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
   ResponsiveContainer,
   BarChart,
   Bar,
@@ -197,7 +198,7 @@ function AdminDashboard() {
           </p>
         </div>
         <Button asChild size="lg" className="shrink-0 shadow-[var(--shadow-elegant)]">
-          <Link to="/admin/relatorios" search={{}}>
+          <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}>
             <FileStack className="h-4 w-4" />
             <span className="ml-1 hidden sm:inline">Ver relatórios</span>
             <ArrowRight className="ml-1 h-4 w-4" />
@@ -255,7 +256,7 @@ function AdminDashboard() {
                   size="sm"
                   className="w-fit"
                 >
-                  <Link to="/admin/relatorios" search={{}}>
+                  <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}>
                     Abrir consulta
                     <ArrowUpRight className="ml-1 h-4 w-4" />
                   </Link>
@@ -343,7 +344,7 @@ function AdminDashboard() {
             <CardDescription>Cinco registros mais recentes.</CardDescription>
           </div>
           <Button asChild size="sm" variant="ghost" className="shrink-0">
-            <Link to="/admin/relatorios" search={{}}>
+            <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}>
               Ver todos
               <ArrowRight className="ml-1 h-4 w-4" />
             </Link>
