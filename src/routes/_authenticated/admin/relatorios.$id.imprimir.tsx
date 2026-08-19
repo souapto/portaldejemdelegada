@@ -174,7 +174,7 @@ function ImprimirPage() {
         </section>
 
         <footer className="text-[10px] text-slate-500 pt-4 border-t">
-          Impresso em {new Date().toLocaleString("pt-BR")} • Portal DEJEM/Delegada
+          Impresso em {new Date().toLocaleString("pt-BR")} • {portalTitle}
         </footer>
       </div>
     </div>
