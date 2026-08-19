@@ -442,7 +442,9 @@ function drawEquipeTable(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 20;
+  const baseRowH = 20;
+  const rowH = baseRowH;
+
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
