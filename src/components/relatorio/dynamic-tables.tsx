@@ -554,7 +554,7 @@ export function EquipeStep({
                           placeholder="(11) 99999-9999"
                           value={field.value ?? ""}
                           onChange={(e) => field.onChange(maskTelefone(e.target.value))}
-                          onBlur={field.onBlur}
+                          onBlur={() => { field.onBlur(); memorizarTelefone(index); }}
                         />
                       )}
                     />
@@ -682,7 +682,7 @@ export function EquipeStep({
                             disabled={isAusente}
                             value={field.value ?? ""}
                             onChange={(e) => field.onChange(maskTelefone(e.target.value))}
-                            onBlur={field.onBlur}
+                            onBlur={() => { field.onBlur(); memorizarTelefone(index); }}
                           />
                         )}
                       />
