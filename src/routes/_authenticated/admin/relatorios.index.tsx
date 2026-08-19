@@ -285,7 +285,7 @@ function RelatoriosPage() {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      await gerarPDF(rows, filtros);
+      await gerarPDF(rows, filtros, portalTitle);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
