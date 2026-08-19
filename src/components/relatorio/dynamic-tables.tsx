@@ -130,6 +130,38 @@ export function EquipeStep({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sugestoes]);
 
+  // Preenche automaticamente o telefone já usado antes neste aparelho (cache local).
+  const telefonesAplicadosRef = useRef<Set<string>>(new Set());
+  const equipeAssinatura = (equipe ?? [])
+    .map((m) => `${(m.re || "").trim()}|${m.encarregado ? "1" : "0"}`)
+    .join(",");
+  useEffect(() => {
+    const lista = form.getValues("equipe") ?? [];
+    lista.forEach((m, i) => {
+      if (m.ausente) return;
+      if ((m.telefone || "").trim()) return;
+      const re = (m.re || "").trim();
+      const chave = `${i}|${re}|${m.encarregado ? "1" : "0"}`;
+      if (telefonesAplicadosRef.current.has(chave)) return;
+      const salvo = telefoneSalvoPorRe(re) || (m.encarregado ? ultimoTelefoneEncarregado() : "");
+      if (!salvo) return;
+      telefonesAplicadosRef.current.add(chave);
+      form.setValue(`equipe.${i}.telefone` as const, salvo, {
+        shouldDirty: true,
+        shouldValidate: false,
+      });
+    });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [equipeAssinatura]);
+
+  function memorizarTelefone(index: number) {
+    const m = form.getValues(`equipe.${index}` as const);
+    if (!m) return;
+    salvarTelefone(m.re, m.telefone ?? "", { encarregado: !!m.encarregado });
+  }
+
+
+
   function adicionarDaEscala(p: SugestaoPolicial) {
     preserveScroll(() => {
       const first = equipe?.[0];
