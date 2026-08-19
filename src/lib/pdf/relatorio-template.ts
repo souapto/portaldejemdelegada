@@ -162,6 +162,47 @@ function wrap(font: PDFFont, s: string, maxW: number, size: number): string[] {
 
 type Align = "left" | "center" | "right";
 
+/** Quebra o texto respeitando a largura, cortando palavras muito longas por caractere. */
+function hardWrap(font: PDFFont, s: string, maxW: number, size: number): string[] {
+  const out: string[] = [];
+  for (const line of wrap(font, s, maxW, size)) {
+    if (textWidth(font, line, size) <= maxW) {
+      out.push(line);
+      continue;
+    }
+    let cur = "";
+    for (const ch of line) {
+      if (cur && textWidth(font, cur + ch, size) > maxW) {
+        out.push(cur);
+        cur = ch;
+      } else {
+        cur += ch;
+      }
+    }
+    if (cur) out.push(cur);
+  }
+  return out.length ? out : [""];
+}
+
+/** Quantas linhas o texto ocupará dentro da célula (para alargar a linha da tabela). */
+function linesNeeded(
+  font: PDFFont,
+  text: string,
+  w: number,
+  size: number,
+  padding = 3,
+  minSize = 0,
+): number {
+  const t = safe(text);
+  if (!t) return 1;
+  const maxW = Math.max(w - padding * 2, 1);
+  let fs = size;
+  if (minSize > 0) {
+    while (fs > minSize && textWidth(font, t, fs) > maxW) fs -= 0.25;
+  }
+  return hardWrap(font, t, maxW, fs).length;
+}
+
 function drawTextInBox(
   page: PDFPage,
   text: string,
@@ -184,29 +225,35 @@ function drawTextInBox(
       fs -= 0.25;
     }
   }
-  // Garantia final: nenhum texto pode ultrapassar a largura da célula.
-  const HARD_MIN = 4.5;
-  let out = t;
-  if (out) {
-    while (fs > HARD_MIN && textWidth(font, out, fs) > maxW) {
-      fs -= 0.25;
-    }
-    if (textWidth(font, out, fs) > maxW) {
-      // Ainda não coube no tamanho mínimo: corta com reticências.
-      while (out.length > 1 && textWidth(font, out + "...", fs) > maxW) {
-        out = out.slice(0, -1);
-      }
-      out = out + "...";
-    }
-  }
-  const tw = textWidth(font, out, fs);
-  let tx = x + padding;
-  if (align === "center") tx = x + (w - tw) / 2;
-  else if (align === "right") tx = x + w - tw - padding;
-  const ty = y + (h - fs) / 2 + 1;
-  page.drawText(out, { x: tx, y: ty, font, size: fs, color });
 
+  const drawLine = (line: string, ly: number) => {
+    const tw = textWidth(font, line, fs);
+    let tx = x + padding;
+    if (align === "center") tx = x + (w - tw) / 2;
+    else if (align === "right") tx = x + w - tw - padding;
+    page.drawText(line, { x: tx, y: ly, font, size: fs, color });
+  };
+
+  if (!t) return;
+
+  if (textWidth(font, t, fs) <= maxW) {
+    drawLine(t, y + (h - fs) / 2 + 1);
+    return;
+  }
+
+  // Não coube em uma linha: escreve o texto na íntegra em várias linhas
+  // centralizadas verticalmente dentro da célula (a célula deve ser alargada
+  // pelo chamador via linesNeeded()).
+  const lines = hardWrap(font, t, maxW, fs);
+  const lineH = fs + 1.6;
+  const totalH = lines.length * lineH;
+  let ly = y + (h + totalH) / 2 - lineH + (lineH - fs) / 2;
+  for (const line of lines) {
+    drawLine(line, ly);
+    ly -= lineH;
+  }
 }
+
 
 
 function drawSignatureInCell(
@@ -395,7 +442,9 @@ function drawEquipeTable(ctx: Ctx) {
   ];
   const widths = cols.map((c) => c.w * CONTENT_W);
   const headerH = 12;
-  const rowH = 20;
+  const baseRowH = 20;
+  const rowH = baseRowH;
+
 
   const drawHeader = () => {
     ensureSpace(ctx, headerH + rowH);
@@ -414,12 +463,8 @@ function drawEquipeTable(ctx: Ctx) {
   const minRows = Math.max(ctx.data.equipe.length, 8);
 
   for (let i = 0; i < minRows; i++) {
-    ensureSpace(ctx, rowH);
-    if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
     const item = ctx.data.equipe[i];
     const sig = ctx.equipeSigs[i] ?? null;
-    const y = ctx.y - rowH;
-    let x = MARGIN;
     const vals = item
       ? [
           item.posto_graduacao,
@@ -430,9 +475,26 @@ function drawEquipeTable(ctx: Ctx) {
         ]
       : ["", "", "", "", ""];
 
+    // Alarga a linha quando algum texto precisar de mais de uma linha,
+    // garantindo que o conteúdo apareça na íntegra.
+    let maxLines = 1;
+    for (let c = 0; c < cols.length; c++) {
+      if (c === 3) continue;
+      maxLines = Math.max(
+        maxLines,
+        linesNeeded(ctx.font, vals[c], widths[c], FONT_SIZE_BODY),
+      );
+    }
+    const rowH = Math.max(baseRowH, maxLines * (FONT_SIZE_BODY + 1.6) + 6);
+
+    ensureSpace(ctx, rowH);
+    if (ctx.y - rowH < BOTTOM_LIMIT) drawHeader();
+    const y = ctx.y - rowH;
+    let x = MARGIN;
 
     for (let c = 0; c < cols.length; c++) {
       rect(ctx.page, x, y, widths[c], rowH);
+
       if (c === 3 && sig && !item?.ausente) {
         drawSignatureInCell(ctx.page, sig, x, y, widths[c], rowH);
       } else {
