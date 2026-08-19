@@ -5,6 +5,7 @@ import { useEffect } from "react";
 import { Loader2, Printer } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { getRelatorioAdmin, registrarImpressaoAdmin } from "@/lib/admin.functions";
+import { useUnidade } from "@/hooks/use-unidade";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id/imprimir")({
   component: ImprimirPage,
