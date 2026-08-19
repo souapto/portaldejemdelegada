@@ -36,7 +36,6 @@ import {
   defaultRelatorio,
   relatorioSchema,
   step1Schema,
-  step2Schema,
   step3Schema,
   step4Schema,
   step5Schema,
@@ -57,7 +56,6 @@ export const Route = createFileRoute("/novo-relatorio/")({
 
 const STEP_LABELS = [
   "Identificação",
-  "Efetivo",
   "Equipe",
   "Histórico",
   "Observações",
@@ -68,7 +66,6 @@ const STEP_LABELS = [
 
 const STEP_SCHEMAS = [
   step1Schema,
-  step2Schema,
   step3Schema,
   step4Schema,
   step5Schema,
@@ -78,13 +75,13 @@ const STEP_SCHEMAS = [
 
 const STEP_FIELDS: Array<(keyof RelatorioFormData)[]> = [
   ["tipo_servico", "dejem_subtipo", "numero_escala", "opm", "data_servico", "hora_inicio", "hora_termino"],
-  ["oficiais", "pracas", "viaturas_4_rodas", "viaturas_2_rodas"],
   ["equipe"],
   ["historico", "processo_sei"],
   ["observacoes"],
   ["distribuicao"],
   ["mapa_forca", "protocolo_resultado", "sicoordop_indisponivel", "historico"],
 ];
+
 
 const CAMPO_LABELS: Record<string, string> = {
   tipo_servico: "Tipo de serviço",
@@ -132,7 +129,7 @@ function etapaDoCampo(campo: string): number {
     if ((STEP_FIELDS[i] as string[]).includes(campo)) return i;
   }
   // Assinatura do chefe é coletada junto com a Equipe (etapa 2).
-  if (campo.startsWith("chefe_escala")) return 2;
+  if (campo.startsWith("chefe_escala")) return 1;
   return 0;
 }
 
@@ -917,9 +914,28 @@ function NovoRelatorio() {
 
 
 
-  const oficiais = Number(form.watch("oficiais")) || 0;
-  const pracas = Number(form.watch("pracas")) || 0;
+  // Etapa de Efetivo desativada: os números são calculados automaticamente
+  // a partir da equipe informada na Etapa 2.
+  const equipeParaEfetivo = form.watch("equipe") ?? [];
+  const { oficiais, pracas } = useMemo(() => {
+    let of = 0;
+    let pr = 0;
+    for (const m of equipeParaEfetivo) {
+      const posto = (m?.posto_graduacao ?? "").trim();
+      if (!posto) continue;
+      const ehOficial = /(asp|^\s*ten|ten\s*cel|cap|maj|cel)/i.test(posto) && !/sub\s*ten/i.test(posto);
+      if (ehOficial) of += 1;
+      else pr += 1;
+    }
+    return { oficiais: of, pracas: pr };
+  }, [equipeParaEfetivo]);
   const totalEfetivo = oficiais + pracas;
+
+  useEffect(() => {
+    form.setValue("oficiais", oficiais, { shouldValidate: false });
+    form.setValue("pracas", pracas, { shouldValidate: false });
+  }, [oficiais, pracas, form]);
+
 
   const historico = form.watch("historico") ?? "";
 
@@ -981,7 +997,7 @@ function NovoRelatorio() {
       const fields = STEP_FIELDS[step];
       const ok = await form.trigger(fields as never);
       if (!ok) return;
-      if (step === 2) {
+      if (step === 1) {
         const equipeAtual = form.getValues("equipe") ?? [];
         const temEncarregado = equipeAtual.some(
           (m) => m?.encarregado && !m?.ausente && (m?.nome ?? "").trim().length > 0,
@@ -1527,13 +1543,12 @@ function NovoRelatorio() {
                     <Step1 form={form} />
                   </div>
                 )}
-                {step === 1 && <Step2 form={form} total={totalEfetivo} />}
-                {step === 2 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
-                {step === 3 && <Step4 form={form} count={historico.length} />}
-                {step === 4 && <Step5 form={form} />}
-                {step === 5 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
-                {step === 6 && <StepMapa form={form} />}
-                {step === 7 && (
+                {step === 1 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
+                {step === 2 && <Step4 form={form} count={historico.length} />}
+                {step === 3 && <Step5 form={form} />}
+                {step === 4 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
+                {step === 5 && <StepMapa form={form} />}
+                {step === 6 && (
                   <div className="space-y-4">
                     <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
                       <p className="font-semibold">⚠️ Este é o envio final.</p>
@@ -1989,44 +2004,6 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
 }
 
 
-function clearZeroOnFocus(e: React.FocusEvent<HTMLInputElement>) {
-  if (e.currentTarget.value === "0") {
-    e.currentTarget.value = "";
-    e.currentTarget.dispatchEvent(new Event("input", { bubbles: true }));
-  }
-  e.currentTarget.select();
-}
-
-function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total: number }) {
-  const e = form.formState.errors;
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Quantidade de Oficiais" error={e.oficiais?.message}>
-          <Input type="number" min={0} {...form.register("oficiais")} onFocus={clearZeroOnFocus} />
-        </Field>
-        <Field label="Quantidade de Praças" error={e.pracas?.message}>
-          <Input type="number" min={0} {...form.register("pracas")} onFocus={clearZeroOnFocus} />
-        </Field>
-      </div>
-      <div className="rounded-lg border bg-primary/5 p-4 flex items-center justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Total do Efetivo</div>
-          <div className="text-2xl font-bold text-primary">{total}</div>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Viaturas 4 Rodas" error={e.viaturas_4_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_4_rodas")} onFocus={clearZeroOnFocus} />
-        </Field>
-        <Field label="Viaturas 2 Rodas" error={e.viaturas_2_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_2_rodas")} onFocus={clearZeroOnFocus} />
-        </Field>
-      </div>
-    </div>
-  );
-}
-
 function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count: number }) {
   const err = form.formState.errors.historico?.message;
   const seiErr = form.formState.errors.processo_sei?.message;
@@ -2165,15 +2142,7 @@ function Step9({
         <Row label="Horário" value={`${values.hora_inicio} – ${values.hora_termino}`} />
       </ReviewSection>
 
-      <ReviewSection title="2. Efetivo" onEdit={() => onEdit(1)}>
-        <Row label="Oficiais" value={values.oficiais} />
-        <Row label="Praças" value={values.pracas} />
-        <Row label="Total" value={total} />
-        <Row label="Viaturas 4 rodas" value={values.viaturas_4_rodas} />
-        <Row label="Viaturas 2 rodas" value={values.viaturas_2_rodas} />
-      </ReviewSection>
-
-      <ReviewSection title="3. Equipe" onEdit={() => onEdit(2)}>
+      <ReviewSection title="2. Equipe" onEdit={() => onEdit(1)}>
         <div className="space-y-2">
           {values.equipe.map((m, i) => (
             <div key={i} className="text-xs bg-muted rounded p-2 flex items-center justify-between gap-3">
@@ -2192,15 +2161,15 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="4. Histórico" onEdit={() => onEdit(3)}>
+      <ReviewSection title="3. Histórico" onEdit={() => onEdit(2)}>
         <p className="whitespace-pre-wrap text-xs">{values.historico}</p>
       </ReviewSection>
 
-      <ReviewSection title="5. Observações" onEdit={() => onEdit(4)}>
+      <ReviewSection title="4. Observações" onEdit={() => onEdit(3)}>
         <p className="whitespace-pre-wrap text-xs">{values.observacoes || "—"}</p>
       </ReviewSection>
 
-      <ReviewSection title="6. Distribuição do Efetivo" onEdit={() => onEdit(5)}>
+      <ReviewSection title="5. Distribuição do Efetivo" onEdit={() => onEdit(4)}>
         <div className="space-y-2">
           {values.distribuicao.map((d, i) => (
             <div key={i} className="text-xs bg-muted rounded p-2">
@@ -2210,7 +2179,7 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="7. Mapa Força / Protocolo" onEdit={() => onEdit(6)}>
+      <ReviewSection title="6. Mapa Força / Protocolo" onEdit={() => onEdit(5)}>
         {values.sicoordop_indisponivel ? (
           <Row label="Status" value="SICOORDOP INDISPONÍVEL — justificado nas observações" />
         ) : (

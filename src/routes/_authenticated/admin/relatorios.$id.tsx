@@ -39,6 +39,7 @@ import {
   
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
+import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
   component: RelatorioDetalhePage,
@@ -133,7 +134,7 @@ function RelatorioDetalhePage() {
       );
       queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
       queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
-      void navigate({ to: "/admin/relatorios" });
+      void navigate({ to: "/admin/relatorios", search: RELATORIOS_SEARCH_DEFAULTS });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao excluir relatório"),
   });
@@ -161,7 +162,7 @@ function RelatorioDetalhePage() {
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
           <Button asChild variant="ghost" size="sm">
-            <Link to="/admin/relatorios"><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
+            <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
           </Button>
           <div className="min-w-0">
             <h2 className="font-admin-display text-xl font-bold tracking-tight flex items-center gap-2">

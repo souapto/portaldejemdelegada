@@ -94,6 +94,8 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
   };
 }
 
+export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
+
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
   validateSearch: (raw: Record<string, unknown>) => parseSearch(raw),
   component: RelatoriosPage,
