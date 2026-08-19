@@ -35,7 +35,6 @@ import { StatCard } from "@/components/admin/stat-card";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 import {
-import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
   ResponsiveContainer,
   BarChart,
   Bar,
@@ -49,6 +48,7 @@ import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
   AreaChart,
   Area,
 } from "recharts";
+import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
   component: AdminDashboard,

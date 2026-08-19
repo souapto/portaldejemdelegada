@@ -33,13 +33,13 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import {
-import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
   getRelatorioAdmin,
   getRelatorioPdfAdmin,
   getEscalaPdfAdmin,
   
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
+import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
   component: RelatorioDetalhePage,
