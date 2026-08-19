@@ -2012,36 +2012,6 @@ function clearZeroOnFocus(e: React.FocusEvent<HTMLInputElement>) {
   e.currentTarget.select();
 }
 
-function Step2({ form, total }: { form: UseFormReturn<RelatorioFormData>; total: number }) {
-  const e = form.formState.errors;
-  return (
-    <div className="space-y-5">
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Quantidade de Oficiais" error={e.oficiais?.message}>
-          <Input type="number" min={0} {...form.register("oficiais")} onFocus={clearZeroOnFocus} />
-        </Field>
-        <Field label="Quantidade de Praças" error={e.pracas?.message}>
-          <Input type="number" min={0} {...form.register("pracas")} onFocus={clearZeroOnFocus} />
-        </Field>
-      </div>
-      <div className="rounded-lg border bg-primary/5 p-4 flex items-center justify-between">
-        <div>
-          <div className="text-xs uppercase tracking-wide text-muted-foreground">Total do Efetivo</div>
-          <div className="text-2xl font-bold text-primary">{total}</div>
-        </div>
-      </div>
-      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-        <Field label="Viaturas 4 Rodas" error={e.viaturas_4_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_4_rodas")} onFocus={clearZeroOnFocus} />
-        </Field>
-        <Field label="Viaturas 2 Rodas" error={e.viaturas_2_rodas?.message}>
-          <Input type="number" min={0} {...form.register("viaturas_2_rodas")} onFocus={clearZeroOnFocus} />
-        </Field>
-      </div>
-    </div>
-  );
-}
-
 function Step4({ form, count }: { form: UseFormReturn<RelatorioFormData>; count: number }) {
   const err = form.formState.errors.historico?.message;
   const seiErr = form.formState.errors.processo_sei?.message;
@@ -2180,15 +2150,7 @@ function Step9({
         <Row label="Horário" value={`${values.hora_inicio} – ${values.hora_termino}`} />
       </ReviewSection>
 
-      <ReviewSection title="2. Efetivo" onEdit={() => onEdit(1)}>
-        <Row label="Oficiais" value={values.oficiais} />
-        <Row label="Praças" value={values.pracas} />
-        <Row label="Total" value={total} />
-        <Row label="Viaturas 4 rodas" value={values.viaturas_4_rodas} />
-        <Row label="Viaturas 2 rodas" value={values.viaturas_2_rodas} />
-      </ReviewSection>
-
-      <ReviewSection title="3. Equipe" onEdit={() => onEdit(2)}>
+      <ReviewSection title="2. Equipe" onEdit={() => onEdit(1)}>
         <div className="space-y-2">
           {values.equipe.map((m, i) => (
             <div key={i} className="text-xs bg-muted rounded p-2 flex items-center justify-between gap-3">
@@ -2207,15 +2169,15 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="4. Histórico" onEdit={() => onEdit(3)}>
+      <ReviewSection title="3. Histórico" onEdit={() => onEdit(2)}>
         <p className="whitespace-pre-wrap text-xs">{values.historico}</p>
       </ReviewSection>
 
-      <ReviewSection title="5. Observações" onEdit={() => onEdit(4)}>
+      <ReviewSection title="4. Observações" onEdit={() => onEdit(3)}>
         <p className="whitespace-pre-wrap text-xs">{values.observacoes || "—"}</p>
       </ReviewSection>
 
-      <ReviewSection title="6. Distribuição do Efetivo" onEdit={() => onEdit(5)}>
+      <ReviewSection title="5. Distribuição do Efetivo" onEdit={() => onEdit(4)}>
         <div className="space-y-2">
           {values.distribuicao.map((d, i) => (
             <div key={i} className="text-xs bg-muted rounded p-2">
@@ -2225,7 +2187,7 @@ function Step9({
         </div>
       </ReviewSection>
 
-      <ReviewSection title="7. Mapa Força / Protocolo" onEdit={() => onEdit(6)}>
+      <ReviewSection title="6. Mapa Força / Protocolo" onEdit={() => onEdit(5)}>
         {values.sicoordop_indisponivel ? (
           <Row label="Status" value="SICOORDOP INDISPONÍVEL — justificado nas observações" />
         ) : (
