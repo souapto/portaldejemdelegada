@@ -13,25 +13,12 @@ const bootstrapSchema = z.object({
 });
 
 export const verificarPrecisaBootstrap = createServerFn({ method: "GET" }).handler(async () => {
-  const { createClient } = await import("@supabase/supabase-js");
-  const url = process.env["SUPABASE_URL"]!;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+  // A verificação de bootstrap precisa enxergar a existência de admins
+  // independentemente do chamador. Usamos o cliente de serviço apenas
+  // para contar papéis administrativos e retornar um booleano.
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-  const supabasePublic = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
-          h.delete("Authorization");
-        }
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
-      },
-    },
-  });
-
-  const { count, error } = await supabasePublic
+  const { count, error } = await supabaseAdmin
     .from("user_roles")
     .select("*", { count: "exact", head: true })
     .eq("role", "administrador");
