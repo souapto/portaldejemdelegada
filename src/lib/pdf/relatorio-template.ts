@@ -741,18 +741,16 @@ function drawDistribuicao(ctx: Ctx) {
 
 function drawAlteracoesBox(ctx: Ctx) {
   const titleH = 14;
-  const bodyLines = wrap(
+  const bodyLines = hardWrap(
     ctx.font,
     ctx.data.observacoes ?? "",
     CONTENT_W - 12,
     FONT_SIZE_BODY,
   );
   const lineH = 12;
-  const MAX_LINES = 7; // caixa fixa
-  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const MIN_LINES = 7;
 
-  const minBody = MAX_LINES * lineH + 8;
-  ensureSpace(ctx, titleH + minBody);
+  ensureSpace(ctx, titleH + MIN_LINES * lineH + 8);
   const ty = ctx.y - titleH;
   rect(ctx.page, MARGIN, ty, CONTENT_W, titleH);
   drawTextInBox(
@@ -766,18 +764,10 @@ function drawAlteracoesBox(ctx: Ctx) {
     7.5,
     "center",
   );
-  const by = ty - minBody;
-  rect(ctx.page, MARGIN, by, CONTENT_W, minBody);
-  for (let i = 0; i < shownLines.length; i++) {
-    ctx.page.drawText(safe(shownLines[i]), {
-      x: MARGIN + 3,
-      y: by + minBody - 4 - (i + 1) * lineH + 3,
-      font: ctx.font,
-      size: FONT_SIZE_BODY,
-    });
-  }
-  ctx.y = by;
+  ctx.y = ty;
+  drawExpandableTextBox(ctx, bodyLines, { minLines: MIN_LINES, lineH, size: FONT_SIZE_BODY, padY: 8 });
 }
+
 
 function drawResponsavel(
   ctx: Ctx,
