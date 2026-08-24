@@ -552,6 +552,17 @@ function RelatoriosPage() {
               </SelectContent>
             </Select>
 
+            <Select value={statusDownload} onValueChange={(v) => setField("dl", v)}>
+              <SelectTrigger className="w-[165px] shrink-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Baixados e novos</SelectItem>
+                <SelectItem value="novos">Somente novos</SelectItem>
+                <SelectItem value="baixados">Somente baixados</SelectItem>
+              </SelectContent>
+            </Select>
+
             <Collapsible open={filtersOpen} onOpenChange={setFiltersOpen}>
               <CollapsibleTrigger asChild>
                 <Button variant="outline" size="sm" className="shrink-0">
