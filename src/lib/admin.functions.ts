@@ -123,9 +123,35 @@ const filtrosSchema = z.object({
   ano: z.string().optional().default(""),
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
+  statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
+
+const ACOES_DOWNLOAD = ["baixar_relatorio_pdf", "baixar_zip_relatorios"] as const;
+
+/** Ids de relatórios que já tiveram o PDF baixado por algum admin. */
+async function idsJaBaixados(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseAdmin: any,
+  ids?: string[],
+): Promise<Map<string, string>> {
+  let q = supabaseAdmin
+    .from("admin_auditoria")
+    .select("relatorio_id, criado_em")
+    .in("acao", ACOES_DOWNLOAD as unknown as string[])
+    .not("relatorio_id", "is", null)
+    .order("criado_em", { ascending: false })
+    .limit(50000);
+  if (ids && ids.length > 0) q = q.in("relatorio_id", ids);
+  const { data } = await q;
+  const map = new Map<string, string>();
+  for (const row of (data ?? []) as { relatorio_id: string; criado_em: string }[]) {
+    if (!map.has(row.relatorio_id)) map.set(row.relatorio_id, row.criado_em);
+  }
+  return map;
+}
+
 
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
