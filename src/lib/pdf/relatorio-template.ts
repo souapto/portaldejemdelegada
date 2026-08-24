@@ -340,6 +340,42 @@ function ensureSpace(ctx: Ctx, needed: number) {
   if (ctx.y - needed < BOTTOM_LIMIT) newPage(ctx);
 }
 
+// Desenha um bloco de texto em caixa que se expande conforme o conteúdo,
+// quebrando em novas páginas quando necessário (nunca corta o texto).
+function drawExpandableTextBox(
+  ctx: Ctx,
+  lines: string[],
+  opts: { minLines: number; lineH: number; size: number; padY: number },
+) {
+  const { minLines, lineH, size, padY } = opts;
+  let remaining = lines.length ? lines.slice() : [""];
+  let first = true;
+  while (remaining.length > 0 || first) {
+    if (ctx.y - (lineH + padY) < BOTTOM_LIMIT) newPage(ctx);
+    const available = Math.max(1, Math.floor((ctx.y - BOTTOM_LIMIT - padY) / lineH));
+    const take = Math.min(remaining.length, available);
+    const chunk = remaining.slice(0, take);
+    remaining = remaining.slice(take);
+    // Na última fatia, garante a altura mínima da caixa.
+    const rows = remaining.length === 0 ? Math.max(chunk.length, first ? minLines : 1) : chunk.length;
+    const boxH = rows * lineH + padY;
+    const y = ctx.y - boxH;
+    rect(ctx.page, MARGIN, y, CONTENT_W, boxH);
+    for (let i = 0; i < chunk.length; i++) {
+      ctx.page.drawText(safe(chunk[i]), {
+        x: MARGIN + 3,
+        y: y + boxH - 4 - (i + 1) * lineH + 3,
+        font: ctx.font,
+        size,
+      });
+    }
+    ctx.y = y;
+    first = false;
+    if (remaining.length === 0) break;
+  }
+}
+
+
 // ---------- Sections ----------
 
 function drawInstitutionalHeader(ctx: Ctx) {
@@ -562,24 +598,10 @@ function drawHistorico(ctx: Ctx) {
   }
   ctx.y = y;
 
-  const bodyLines = wrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 12, FONT_SIZE_BODY);
-  const lineH = 12;
-  const MAX_LINES = 10; // caixa fixa — texto é limitado no formulário
-  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const bodyLines = hardWrap(ctx.font, `Observação: ${ctx.data.historico}`, CONTENT_W - 12, FONT_SIZE_BODY);
+  drawExpandableTextBox(ctx, bodyLines, { minLines: 10, lineH: 12, size: FONT_SIZE_BODY, padY: 6 });
+  y = ctx.y;
 
-  const bodyH = MAX_LINES * lineH + 6;
-  ensureSpace(ctx, bodyH);
-  y = ctx.y - bodyH;
-  rect(ctx.page, MARGIN, y, CONTENT_W, bodyH);
-  for (let i = 0; i < shownLines.length; i++) {
-    ctx.page.drawText(safe(shownLines[i]), {
-      x: MARGIN + 3,
-      y: y + bodyH - 4 - (i + 1) * lineH + 3,
-      font: ctx.font,
-      size: FONT_SIZE_BODY,
-    });
-  }
-  ctx.y = y;
 
   const mfH = 14;
   ensureSpace(ctx, mfH);
@@ -719,18 +741,16 @@ function drawDistribuicao(ctx: Ctx) {
 
 function drawAlteracoesBox(ctx: Ctx) {
   const titleH = 14;
-  const bodyLines = wrap(
+  const bodyLines = hardWrap(
     ctx.font,
     ctx.data.observacoes ?? "",
     CONTENT_W - 12,
     FONT_SIZE_BODY,
   );
   const lineH = 12;
-  const MAX_LINES = 7; // caixa fixa
-  const shownLines = bodyLines.slice(0, MAX_LINES);
+  const MIN_LINES = 7;
 
-  const minBody = MAX_LINES * lineH + 8;
-  ensureSpace(ctx, titleH + minBody);
+  ensureSpace(ctx, titleH + MIN_LINES * lineH + 8);
   const ty = ctx.y - titleH;
   rect(ctx.page, MARGIN, ty, CONTENT_W, titleH);
   drawTextInBox(
@@ -744,18 +764,10 @@ function drawAlteracoesBox(ctx: Ctx) {
     7.5,
     "center",
   );
-  const by = ty - minBody;
-  rect(ctx.page, MARGIN, by, CONTENT_W, minBody);
-  for (let i = 0; i < shownLines.length; i++) {
-    ctx.page.drawText(safe(shownLines[i]), {
-      x: MARGIN + 3,
-      y: by + minBody - 4 - (i + 1) * lineH + 3,
-      font: ctx.font,
-      size: FONT_SIZE_BODY,
-    });
-  }
-  ctx.y = by;
+  ctx.y = ty;
+  drawExpandableTextBox(ctx, bodyLines, { minLines: MIN_LINES, lineH, size: FONT_SIZE_BODY, padY: 8 });
 }
+
 
 function drawResponsavel(
   ctx: Ctx,
