@@ -776,6 +776,8 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
     const usedNames = new Set<string>();
     const files: Record<string, Uint8Array> = {};
     const skipped: string[] = [];
+    const includedIds: string[] = [];
+
 
     for (const r of rels) {
       const path = `${r.codigo_relatorio}.pdf`;
