@@ -878,7 +878,6 @@ function RelatoriosPage() {
                       className={[
                         "group border-b border-border/40 transition-colors",
                         isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
-                        r.baixado ? "" : "bg-warning/[0.06]",
                       ].join(" ")}
                     >
                       <TableCell className="relative">
