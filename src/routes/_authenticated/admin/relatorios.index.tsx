@@ -71,6 +71,7 @@ type RelatoriosSearch = {
   ano: string;
   mes: string;
   sort: string;
+  dl: string;
   page: number;
   ps: number;
 };
@@ -90,10 +91,12 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
     ano: str(raw.ano, ""),
     mes: str(raw.mes, ""),
     sort: str(raw.sort, "recentes"),
+    dl: str(raw.dl, "todos"),
     page: int(raw.page, 1),
     ps: int(raw.ps, 20),
   };
 }
+
 
 export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
 
