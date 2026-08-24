@@ -265,8 +265,8 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort }),
-    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort],
+    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
+    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
   );
 
   const query = useQuery({
@@ -277,7 +277,11 @@ function RelatoriosPage() {
 
   const openPdf = useMutation({
     mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "baixar" } }),
-    onSuccess: (res) => abrirUrlDownload(res.signed_url, res.filename),
+    onSuccess: (res) => {
+      abrirUrlDownload(res.signed_url, res.filename);
+      void qc.invalidateQueries({ queryKey: ["admin-relatorios"] });
+    },
+
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
   });
 
