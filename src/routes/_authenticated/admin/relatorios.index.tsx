@@ -885,15 +885,20 @@ function RelatoriosPage() {
                       className={[
                         "group border-b border-border/40 transition-colors",
                         isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
+                        r.baixado ? "" : "bg-warning/[0.06]",
                       ].join(" ")}
                     >
-                      <TableCell>
+                      <TableCell className="relative">
+                        {!r.baixado && (
+                          <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-warning" />
+                        )}
                         <Checkbox
                           checked={isSel}
                           onCheckedChange={(v) => toggleOne(r.id, !!v)}
                           aria-label="Selecionar"
                         />
                       </TableCell>
+
                       <TableCell>
                         <Link
                           to="/admin/relatorios/$id"
