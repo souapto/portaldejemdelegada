@@ -134,6 +134,44 @@ function relTime(v?: string | null) {
     return v;
   }
 }
+/** Indicador visual: PDF já baixado por algum admin x ainda novo. */
+function DownloadStatusBadge({
+  baixado,
+  baixadoEm,
+  className,
+}: {
+  baixado?: boolean;
+  baixadoEm?: string | null;
+  className?: string;
+}) {
+  if (baixado) {
+    return (
+      <span
+        title={baixadoEm ? `Último download: ${fmtDate(baixadoEm)}` : "PDF já baixado"}
+        className={[
+          "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
+          className ?? "",
+        ].join(" ")}
+      >
+        <CheckCircle2 className="h-3 w-3" />
+        Baixado
+      </span>
+    );
+  }
+  return (
+    <span
+      title="PDF ainda não baixado"
+      className={[
+        "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning-foreground",
+        className ?? "",
+      ].join(" ")}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+      Novo
+    </span>
+  );
+}
+
 function fmtDateOnly(v?: string | null) {
   if (!v) return "—";
   return v.split("T")[0].split("-").reverse().join("/");
