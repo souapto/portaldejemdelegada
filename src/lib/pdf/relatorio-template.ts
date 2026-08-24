@@ -340,6 +340,42 @@ function ensureSpace(ctx: Ctx, needed: number) {
   if (ctx.y - needed < BOTTOM_LIMIT) newPage(ctx);
 }
 
+// Desenha um bloco de texto em caixa que se expande conforme o conteúdo,
+// quebrando em novas páginas quando necessário (nunca corta o texto).
+function drawExpandableTextBox(
+  ctx: Ctx,
+  lines: string[],
+  opts: { minLines: number; lineH: number; size: number; padY: number },
+) {
+  const { minLines, lineH, size, padY } = opts;
+  let remaining = lines.length ? lines.slice() : [""];
+  let first = true;
+  while (remaining.length > 0 || first) {
+    if (ctx.y - (lineH + padY) < BOTTOM_LIMIT) newPage(ctx);
+    const available = Math.max(1, Math.floor((ctx.y - BOTTOM_LIMIT - padY) / lineH));
+    const take = Math.min(remaining.length, available);
+    const chunk = remaining.slice(0, take);
+    remaining = remaining.slice(take);
+    // Na última fatia, garante a altura mínima da caixa.
+    const rows = remaining.length === 0 ? Math.max(chunk.length, first ? minLines : 1) : chunk.length;
+    const boxH = rows * lineH + padY;
+    const y = ctx.y - boxH;
+    rect(ctx.page, MARGIN, y, CONTENT_W, boxH);
+    for (let i = 0; i < chunk.length; i++) {
+      ctx.page.drawText(safe(chunk[i]), {
+        x: MARGIN + 3,
+        y: y + boxH - 4 - (i + 1) * lineH + 3,
+        font: ctx.font,
+        size,
+      });
+    }
+    ctx.y = y;
+    first = false;
+    if (remaining.length === 0) break;
+  }
+}
+
+
 // ---------- Sections ----------
 
 function drawInstitutionalHeader(ctx: Ctx) {
