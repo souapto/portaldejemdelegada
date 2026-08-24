@@ -393,11 +393,14 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     if (sErr) throw new Error(sErr.message);
     const signedUrl = signed.signedUrl;
 
-    void logAdminAction({
+    // await: em runtime serverless o worker pode encerrar antes de um insert
+    // "fire-and-forget", e o registro de download se perderia.
+    await logAdminAction({
       adminId: context.userId,
       acao: data.intent === "visualizar" ? "visualizar_pdf" : "baixar_relatorio_pdf",
       relatorioId: data.relatorioId,
     });
+
 
     return { signed_url: signedUrl, filename: downloadName };
   });
