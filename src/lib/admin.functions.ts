@@ -160,12 +160,26 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Mapa global de relatórios já baixados (derivado da auditoria)
+    const todosBaixadosMap = await idsJaBaixados(supabaseAdmin);
+    const idsBaixados = Array.from(todosBaixadosMap.keys());
+
     let q = supabaseAdmin
       .from("relatorios")
       .select(
         "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
         { count: "exact" },
       );
+
+    if (data.statusDownload === "baixados") {
+      if (idsBaixados.length === 0) {
+        return { relatorios: [], total: 0, page: data.page, pageSize: data.pageSize, novosTotal: 0 };
+      }
+      q = q.in("id", idsBaixados);
+    } else if (data.statusDownload === "novos" && idsBaixados.length > 0) {
+      q = q.not("id", "in", `(${idsBaixados.join(",")})`);
+    }
+
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
