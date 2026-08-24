@@ -732,6 +732,7 @@ function RelatoriosPage() {
                         >
                           {r.tipo_servico}
                         </Badge>
+                        <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                         {r.protocolo ? (
                           <span className="font-mono text-xs text-primary font-semibold">
                             {r.protocolo}
