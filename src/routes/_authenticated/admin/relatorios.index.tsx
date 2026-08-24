@@ -479,10 +479,10 @@ function RelatoriosPage() {
           {novosTotal > 0 && (
             <button
               onClick={() => setField("dl", statusDownload === "novos" ? "todos" : "novos")}
-              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/15 px-3 py-1 text-xs font-semibold text-warning-foreground transition-colors hover:bg-warning/25"
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-border/60 bg-muted/60 px-3 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted"
             >
-              <span className="h-2 w-2 rounded-full bg-warning" />
-              {novosTotal.toLocaleString("pt-BR")} {novosTotal === 1 ? "PDF novo" : "PDFs novos"} (nunca baixados)
+              <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+              {novosTotal.toLocaleString("pt-BR")} {novosTotal === 1 ? "PDF novo" : "PDFs novos"}
             </button>
           )}
 
