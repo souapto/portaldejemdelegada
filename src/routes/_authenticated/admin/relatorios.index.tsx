@@ -740,17 +740,10 @@ function RelatoriosPage() {
                 <div
                   key={r.id}
                   className={[
-                    "relative overflow-hidden rounded-xl border bg-card p-4 pl-5 shadow-admin-card transition-all hover:shadow-admin-hover",
+                    "relative overflow-hidden rounded-xl border bg-card p-4 shadow-admin-card transition-all hover:shadow-admin-hover",
                     isSel ? "border-primary/50 ring-1 ring-primary/30" : "border-border/60",
                   ].join(" ")}
                 >
-                  <span
-                    aria-hidden
-                    className={[
-                      "absolute inset-y-0 left-0 w-1.5",
-                      r.baixado ? "bg-transparent" : "bg-warning",
-                    ].join(" ")}
-                  />
 
                   <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
                     <Checkbox
