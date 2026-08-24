@@ -335,6 +335,7 @@ function RelatoriosPage() {
       } else {
         toast.success(`ZIP baixado com ${res.included} PDF(s).`);
       }
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
   });
