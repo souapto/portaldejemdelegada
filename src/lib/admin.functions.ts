@@ -250,17 +250,25 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
-    const pageIds = (rows ?? []).map((r) => r.id);
-    const baixadosMap =
-      pageIds.length > 0 ? await idsJaBaixados(supabaseAdmin, pageIds) : new Map<string, string>();
     const relatorios = (rows ?? []).map((r) => ({
       ...r,
-      baixado: baixadosMap.has(r.id),
-      baixado_em: baixadosMap.get(r.id) ?? null,
+      baixado: todosBaixadosMap.has(r.id),
+      baixado_em: todosBaixadosMap.get(r.id) ?? null,
     }));
-    const novosTotalGlobal = todosBaixadosMap
-      ? Math.max(0, (count ?? 0) - relatorios.filter((r) => r.baixado).length)
-      : relatorios.filter((r) => !r.baixado).length;
+
+    // Total global de relatórios ainda não baixados
+    const { count: totalGeral } = await supabaseAdmin
+      .from("relatorios")
+      .select("id", { count: "exact", head: true });
+    const { count: totalBaixados } =
+      idsBaixados.length > 0
+        ? await supabaseAdmin
+            .from("relatorios")
+            .select("id", { count: "exact", head: true })
+            .in("id", idsBaixados)
+        : { count: 0 };
+    const novosTotalGlobal = Math.max(0, (totalGeral ?? 0) - (totalBaixados ?? 0));
+
 
 
     // Log leve (uma vez a cada listagem, mas não polui detalhes)
