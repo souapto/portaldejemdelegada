@@ -279,7 +279,7 @@ function RelatoriosPage() {
     mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "baixar" } }),
     onSuccess: (res) => {
       abrirUrlDownload(res.signed_url, res.filename);
-      void qc.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
     },
 
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
