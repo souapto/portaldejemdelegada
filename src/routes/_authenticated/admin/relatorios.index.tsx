@@ -205,8 +205,14 @@ function RelatoriosPage() {
   const ano = rawSearch.ano;
   const mes = rawSearch.mes;
   const sort = normalizeSort(rawSearch.sort);
+  const statusDownload = (["todos", "novos", "baixados"] as const).includes(
+    rawSearch.dl as "todos" | "novos" | "baixados",
+  )
+    ? (rawSearch.dl as "todos" | "novos" | "baixados")
+    : "todos";
   const page = Math.max(1, rawSearch.page);
   const pageSize = Math.max(10, Math.min(500, rawSearch.ps));
+
 
   // input local para busca (debounced)
   const [searchInput, setSearchInput] = useState(search);
