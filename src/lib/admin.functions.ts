@@ -123,9 +123,35 @@ const filtrosSchema = z.object({
   ano: z.string().optional().default(""),
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
+  statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
+
+const ACOES_DOWNLOAD = ["baixar_relatorio_pdf", "baixar_zip_relatorios"] as const;
+
+/** Ids de relatórios que já tiveram o PDF baixado por algum admin. */
+async function idsJaBaixados(
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  supabaseAdmin: any,
+  ids?: string[],
+): Promise<Map<string, string>> {
+  let q = supabaseAdmin
+    .from("admin_auditoria")
+    .select("relatorio_id, criado_em")
+    .in("acao", ACOES_DOWNLOAD as unknown as string[])
+    .not("relatorio_id", "is", null)
+    .order("criado_em", { ascending: false })
+    .limit(50000);
+  if (ids && ids.length > 0) q = q.in("relatorio_id", ids);
+  const { data } = await q;
+  const map = new Map<string, string>();
+  for (const row of (data ?? []) as { relatorio_id: string; criado_em: string }[]) {
+    if (!map.has(row.relatorio_id)) map.set(row.relatorio_id, row.criado_em);
+  }
+  return map;
+}
+
 
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -134,12 +160,26 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     await assertAdmin(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    // Mapa global de relatórios já baixados (derivado da auditoria)
+    const todosBaixadosMap = await idsJaBaixados(supabaseAdmin);
+    const idsBaixados = Array.from(todosBaixadosMap.keys());
+
     let q = supabaseAdmin
       .from("relatorios")
       .select(
         "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
         { count: "exact" },
       );
+
+    if (data.statusDownload === "baixados") {
+      if (idsBaixados.length === 0) {
+        return { relatorios: [], total: 0, page: data.page, pageSize: data.pageSize, novosTotal: 0 };
+      }
+      q = q.in("id", idsBaixados);
+    } else if (data.statusDownload === "novos" && idsBaixados.length > 0) {
+      q = q.not("id", "in", `(${idsBaixados.join(",")})`);
+    }
+
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
@@ -210,6 +250,27 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
+    const relatorios = (rows ?? []).map((r) => ({
+      ...r,
+      baixado: todosBaixadosMap.has(r.id),
+      baixado_em: todosBaixadosMap.get(r.id) ?? null,
+    }));
+
+    // Total global de relatórios ainda não baixados
+    const { count: totalGeral } = await supabaseAdmin
+      .from("relatorios")
+      .select("id", { count: "exact", head: true });
+    const { count: totalBaixados } =
+      idsBaixados.length > 0
+        ? await supabaseAdmin
+            .from("relatorios")
+            .select("id", { count: "exact", head: true })
+            .in("id", idsBaixados)
+        : { count: 0 };
+    const novosTotalGlobal = Math.max(0, (totalGeral ?? 0) - (totalBaixados ?? 0));
+
+
+
     // Log leve (uma vez a cada listagem, mas não polui detalhes)
     void logAdminAction({
       adminId: context.userId,
@@ -222,6 +283,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         ano: data.ano,
         mes: data.mes,
         sort: data.sort,
+        statusDownload: data.statusDownload,
         page: data.page,
         pageSize: data.pageSize,
         resultCount: rows?.length ?? 0,
@@ -229,11 +291,13 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     });
 
     return {
-      relatorios: rows ?? [],
+      relatorios,
       total: count ?? 0,
       page: data.page,
       pageSize: data.pageSize,
+      novosTotal: novosTotalGlobal,
     };
+
   });
 
 // ============= Detalhes =============
@@ -712,6 +776,8 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
     const usedNames = new Set<string>();
     const files: Record<string, Uint8Array> = {};
     const skipped: string[] = [];
+    const includedIds: string[] = [];
+
 
     for (const r of rels) {
       const path = `${r.codigo_relatorio}.pdf`;
@@ -748,10 +814,27 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
       }
       usedNames.add(name);
       files[name] = bytes;
+      includedIds.push(r.id);
     }
 
     const includedCount = Object.keys(files).length;
     if (includedCount === 0) throw new Error("Nenhum PDF pôde ser baixado");
+
+    // Marca cada relatório incluído como baixado (indicador do painel)
+    if (includedIds.length > 0) {
+      try {
+        await supabaseAdmin.from("admin_auditoria").insert(
+          includedIds.map((id) => ({
+            admin_id: context.userId,
+            acao: "baixar_zip_relatorios",
+            relatorio_id: id,
+          })),
+        );
+      } catch {
+        // auditoria nunca quebra o download
+      }
+    }
+
 
     const zipped = zipSync(files, { level: 6 });
 

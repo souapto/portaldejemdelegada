@@ -8,6 +8,7 @@ import {
   ArrowDownUp,
   ChevronLeft,
   ChevronRight,
+  CheckCircle2,
   Download,
   Eye,
   FileArchive,
@@ -71,6 +72,7 @@ type RelatoriosSearch = {
   ano: string;
   mes: string;
   sort: string;
+  dl: string;
   page: number;
   ps: number;
 };
@@ -90,10 +92,12 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
     ano: str(raw.ano, ""),
     mes: str(raw.mes, ""),
     sort: str(raw.sort, "recentes"),
+    dl: str(raw.dl, "todos"),
     page: int(raw.page, 1),
     ps: int(raw.ps, 20),
   };
 }
+
 
 export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
 
@@ -131,6 +135,44 @@ function relTime(v?: string | null) {
     return v;
   }
 }
+/** Indicador visual: PDF já baixado por algum admin x ainda novo. */
+function DownloadStatusBadge({
+  baixado,
+  baixadoEm,
+  className,
+}: {
+  baixado?: boolean;
+  baixadoEm?: string | null;
+  className?: string;
+}) {
+  if (baixado) {
+    return (
+      <span
+        title={baixadoEm ? `Último download: ${fmtDate(baixadoEm)}` : "PDF já baixado"}
+        className={[
+          "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
+          className ?? "",
+        ].join(" ")}
+      >
+        <CheckCircle2 className="h-3 w-3" />
+        Baixado
+      </span>
+    );
+  }
+  return (
+    <span
+      title="PDF ainda não baixado"
+      className={[
+        "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning-foreground",
+        className ?? "",
+      ].join(" ")}
+    >
+      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+      Novo
+    </span>
+  );
+}
+
 function fmtDateOnly(v?: string | null) {
   if (!v) return "—";
   return v.split("T")[0].split("-").reverse().join("/");
@@ -202,8 +244,14 @@ function RelatoriosPage() {
   const ano = rawSearch.ano;
   const mes = rawSearch.mes;
   const sort = normalizeSort(rawSearch.sort);
+  const statusDownload = (["todos", "novos", "baixados"] as const).includes(
+    rawSearch.dl as "todos" | "novos" | "baixados",
+  )
+    ? (rawSearch.dl as "todos" | "novos" | "baixados")
+    : "todos";
   const page = Math.max(1, rawSearch.page);
   const pageSize = Math.max(10, Math.min(500, rawSearch.ps));
+
 
   // input local para busca (debounced)
   const [searchInput, setSearchInput] = useState(search);
@@ -256,8 +304,8 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort }),
-    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort],
+    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
+    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
   );
 
   const query = useQuery({
@@ -268,7 +316,11 @@ function RelatoriosPage() {
 
   const openPdf = useMutation({
     mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "baixar" } }),
-    onSuccess: (res) => abrirUrlDownload(res.signed_url, res.filename),
+    onSuccess: (res) => {
+      abrirUrlDownload(res.signed_url, res.filename);
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+    },
+
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
   });
 
@@ -322,6 +374,7 @@ function RelatoriosPage() {
       } else {
         toast.success(`ZIP baixado com ${res.included} PDF(s).`);
       }
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
   });
@@ -347,6 +400,7 @@ function RelatoriosPage() {
 
   const rows = query.data?.relatorios ?? [];
   const total = query.data?.total ?? 0;
+  const novosTotal = query.data?.novosTotal ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   // limpar seleções que não estão mais na página atual — mantemos IDs entre páginas
@@ -376,7 +430,8 @@ function RelatoriosPage() {
     navigate({
       search: () => ({
         q: "", tipo: "TODOS", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
-        sort: "recentes", page: 1, ps: pageSize,
+        sort: "recentes", dl: "todos", page: 1, ps: pageSize,
+
       }),
       replace: true,
     });
@@ -421,6 +476,16 @@ function RelatoriosPage() {
           <p className="mt-1 font-admin-body text-sm text-muted-foreground">
             {total.toLocaleString("pt-BR")} {total === 1 ? "registro" : "registros"} no filtro atual · selecione linhas para exportar apenas o que interessa.
           </p>
+          {novosTotal > 0 && (
+            <button
+              onClick={() => setField("dl", statusDownload === "novos" ? "todos" : "novos")}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/15 px-3 py-1 text-xs font-semibold text-warning-foreground transition-colors hover:bg-warning/25"
+            >
+              <span className="h-2 w-2 rounded-full bg-warning" />
+              {novosTotal.toLocaleString("pt-BR")} {novosTotal === 1 ? "PDF novo" : "PDFs novos"} (nunca baixados)
+            </button>
+          )}
+
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
@@ -534,6 +599,17 @@ function RelatoriosPage() {
                 <SelectItem value="TODOS">Todos os tipos</SelectItem>
                 <SelectItem value="DEJEM">DEJEM</SelectItem>
                 <SelectItem value="DELEGADA">Delegada</SelectItem>
+              </SelectContent>
+            </Select>
+
+            <Select value={statusDownload} onValueChange={(v) => setField("dl", v)}>
+              <SelectTrigger className="w-[165px] shrink-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="todos">Baixados e novos</SelectItem>
+                <SelectItem value="novos">Somente novos</SelectItem>
+                <SelectItem value="baixados">Somente baixados</SelectItem>
               </SelectContent>
             </Select>
 
@@ -664,10 +740,18 @@ function RelatoriosPage() {
                 <div
                   key={r.id}
                   className={[
-                    "rounded-xl border bg-card p-4 shadow-admin-card transition-all hover:shadow-admin-hover",
+                    "relative overflow-hidden rounded-xl border bg-card p-4 pl-5 shadow-admin-card transition-all hover:shadow-admin-hover",
                     isSel ? "border-primary/50 ring-1 ring-primary/30" : "border-border/60",
                   ].join(" ")}
                 >
+                  <span
+                    aria-hidden
+                    className={[
+                      "absolute inset-y-0 left-0 w-1.5",
+                      r.baixado ? "bg-transparent" : "bg-warning",
+                    ].join(" ")}
+                  />
+
                   <div className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-start gap-2">
                     <Checkbox
                       className="mt-1"
@@ -687,6 +771,7 @@ function RelatoriosPage() {
                         >
                           {r.tipo_servico}
                         </Badge>
+                        <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                         {r.protocolo ? (
                           <span className="font-mono text-xs text-primary font-semibold">
                             {r.protocolo}
@@ -800,23 +885,31 @@ function RelatoriosPage() {
                       className={[
                         "group border-b border-border/40 transition-colors",
                         isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
+                        r.baixado ? "" : "bg-warning/[0.06]",
                       ].join(" ")}
                     >
-                      <TableCell>
+                      <TableCell className="relative">
+                        {!r.baixado && (
+                          <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-warning" />
+                        )}
                         <Checkbox
                           checked={isSel}
                           onCheckedChange={(v) => toggleOne(r.id, !!v)}
                           aria-label="Selecionar"
                         />
                       </TableCell>
+
                       <TableCell>
                         <Link
                           to="/admin/relatorios/$id"
                           params={{ id: r.id }}
                           className="block leading-tight"
                         >
-                          <div className="font-mono text-xs font-semibold text-primary">
-                            {r.protocolo ?? "—"}
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-xs font-semibold text-primary">
+                              {r.protocolo ?? "—"}
+                            </span>
+                            <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                           </div>
                           <div className="font-mono text-[10px] text-muted-foreground/80">
                             {r.codigo_relatorio}
