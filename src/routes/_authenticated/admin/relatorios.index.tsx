@@ -8,6 +8,7 @@ import {
   ArrowDownUp,
   ChevronLeft,
   ChevronRight,
+  CheckCircle2,
   Download,
   Eye,
   FileArchive,
