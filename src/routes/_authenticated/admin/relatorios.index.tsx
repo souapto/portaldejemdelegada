@@ -135,7 +135,7 @@ function relTime(v?: string | null) {
     return v;
   }
 }
-/** Indicador visual: PDF já baixado por algum admin x ainda novo. */
+/** Indicador visual discreto: PDF já baixado x ainda novo. */
 function DownloadStatusBadge({
   baixado,
   baixadoEm,
@@ -150,7 +150,7 @@ function DownloadStatusBadge({
       <span
         title={baixadoEm ? `Último download: ${fmtDate(baixadoEm)}` : "PDF já baixado"}
         className={[
-          "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
+          "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
           className ?? "",
         ].join(" ")}
       >
@@ -163,11 +163,11 @@ function DownloadStatusBadge({
     <span
       title="PDF ainda não baixado"
       className={[
-        "inline-flex shrink-0 items-center gap-1 rounded-full border border-warning/40 bg-warning/15 px-2 py-0.5 text-[10px] font-bold uppercase tracking-wide text-warning-foreground",
+        "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
         className ?? "",
       ].join(" ")}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-warning" />
+      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
       Novo
     </span>
   );
