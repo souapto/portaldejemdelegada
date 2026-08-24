@@ -87,6 +87,51 @@ export type Database = {
           },
         ]
       }
+      configuracao_unidade: {
+        Row: {
+          atualizado_em: string
+          cor_principal: string
+          descricao: string
+          email_contato: string | null
+          favicon_url: string | null
+          id: number
+          logo_url: string | null
+          nome_portal: string
+          nome_unidade_curto: string
+          nome_unidade_longo: string
+          rodape: string
+          subtitulo: string
+        }
+        Insert: {
+          atualizado_em?: string
+          cor_principal?: string
+          descricao?: string
+          email_contato?: string | null
+          favicon_url?: string | null
+          id?: number
+          logo_url?: string | null
+          nome_portal?: string
+          nome_unidade_curto?: string
+          nome_unidade_longo?: string
+          rodape?: string
+          subtitulo?: string
+        }
+        Update: {
+          atualizado_em?: string
+          cor_principal?: string
+          descricao?: string
+          email_contato?: string | null
+          favicon_url?: string | null
+          id?: number
+          logo_url?: string | null
+          nome_portal?: string
+          nome_unidade_curto?: string
+          nome_unidade_longo?: string
+          rodape?: string
+          subtitulo?: string
+        }
+        Relationships: []
+      }
       cpp_itens: {
         Row: {
           atualizado_em: string
