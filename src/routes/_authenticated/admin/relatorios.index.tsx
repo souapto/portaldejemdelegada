@@ -379,7 +379,8 @@ function RelatoriosPage() {
     navigate({
       search: () => ({
         q: "", tipo: "TODOS", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
-        sort: "recentes", page: 1, ps: pageSize,
+        sort: "recentes", dl: "todos", page: 1, ps: pageSize,
+
       }),
       replace: true,
     });
