@@ -905,8 +905,11 @@ function RelatoriosPage() {
                           params={{ id: r.id }}
                           className="block leading-tight"
                         >
-                          <div className="font-mono text-xs font-semibold text-primary">
-                            {r.protocolo ?? "—"}
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-mono text-xs font-semibold text-primary">
+                              {r.protocolo ?? "—"}
+                            </span>
+                            <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                           </div>
                           <div className="font-mono text-[10px] text-muted-foreground/80">
                             {r.codigo_relatorio}
