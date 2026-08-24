@@ -812,10 +812,27 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
       }
       usedNames.add(name);
       files[name] = bytes;
+      includedIds.push(r.id);
     }
 
     const includedCount = Object.keys(files).length;
     if (includedCount === 0) throw new Error("Nenhum PDF pôde ser baixado");
+
+    // Marca cada relatório incluído como baixado (indicador do painel)
+    if (includedIds.length > 0) {
+      try {
+        await supabaseAdmin.from("admin_auditoria").insert(
+          includedIds.map((id) => ({
+            admin_id: context.userId,
+            acao: "baixar_zip_relatorios",
+            relatorio_id: id,
+          })),
+        );
+      } catch {
+        // auditoria nunca quebra o download
+      }
+    }
+
 
     const zipped = zipSync(files, { level: 6 });
 
