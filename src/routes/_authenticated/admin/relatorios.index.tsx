@@ -436,6 +436,16 @@ function RelatoriosPage() {
           <p className="mt-1 font-admin-body text-sm text-muted-foreground">
             {total.toLocaleString("pt-BR")} {total === 1 ? "registro" : "registros"} no filtro atual · selecione linhas para exportar apenas o que interessa.
           </p>
+          {novosTotal > 0 && (
+            <button
+              onClick={() => setField("dl", statusDownload === "novos" ? "todos" : "novos")}
+              className="mt-2 inline-flex items-center gap-1.5 rounded-full border border-warning/40 bg-warning/15 px-3 py-1 text-xs font-semibold text-warning-foreground transition-colors hover:bg-warning/25"
+            >
+              <span className="h-2 w-2 rounded-full bg-warning" />
+              {novosTotal.toLocaleString("pt-BR")} {novosTotal === 1 ? "PDF novo" : "PDFs novos"} (nunca baixados)
+            </button>
+          )}
+
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Button
