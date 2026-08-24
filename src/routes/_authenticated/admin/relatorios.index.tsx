@@ -361,6 +361,7 @@ function RelatoriosPage() {
 
   const rows = query.data?.relatorios ?? [];
   const total = query.data?.total ?? 0;
+  const novosTotal = query.data?.novosTotal ?? 0;
   const totalPages = Math.max(1, Math.ceil(total / pageSize));
 
   // limpar seleções que não estão mais na página atual — mantemos IDs entre páginas
