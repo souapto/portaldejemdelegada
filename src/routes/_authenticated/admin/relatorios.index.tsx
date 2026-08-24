@@ -880,10 +880,7 @@ function RelatoriosPage() {
                         isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
                       ].join(" ")}
                     >
-                      <TableCell className="relative">
-                        {!r.baixado && (
-                          <span aria-hidden className="absolute inset-y-0 left-0 w-1 bg-warning" />
-                        )}
+                      <TableCell>
                         <Checkbox
                           checked={isSel}
                           onCheckedChange={(v) => toggleOne(r.id, !!v)}
