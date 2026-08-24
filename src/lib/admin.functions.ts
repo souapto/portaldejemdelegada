@@ -236,13 +236,18 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
-    const pageIds = (rows ?? []).map((r: { id: string }) => r.id);
-    const baixadosMap = pageIds.length > 0 ? await idsJaBaixados(supabaseAdmin, pageIds) : new Map();
-    const relatorios = (rows ?? []).map((r: { id: string }) => ({
+    const pageIds = (rows ?? []).map((r) => r.id);
+    const baixadosMap =
+      pageIds.length > 0 ? await idsJaBaixados(supabaseAdmin, pageIds) : new Map<string, string>();
+    const relatorios = (rows ?? []).map((r) => ({
       ...r,
       baixado: baixadosMap.has(r.id),
       baixado_em: baixadosMap.get(r.id) ?? null,
     }));
+    const novosTotalGlobal = todosBaixadosMap
+      ? Math.max(0, (count ?? 0) - relatorios.filter((r) => r.baixado).length)
+      : relatorios.filter((r) => !r.baixado).length;
+
 
     // Log leve (uma vez a cada listagem, mas não polui detalhes)
     void logAdminAction({
