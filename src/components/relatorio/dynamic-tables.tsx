@@ -495,23 +495,30 @@ export function EquipeStep({
                     const tokens = (nome || "")
                       .split(/\s+/)
                       .map((t) => t.trim())
-                      .filter((t) => t.length > 0 && !CONECTIVOS_QRA.has(t.toUpperCase()));
-                    const qraUpper = (qra || "").toUpperCase();
+                      .filter((t) => t.length > 0);
+                    const selecionados = qraIndicesSelecionados(nome, qra);
                     return tokens.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {tokens.map((t, ti) => {
-                          const ativo = t.toUpperCase() === qraUpper;
+                          const ativo = selecionados.has(ti);
                           return (
                             <button
                               key={`${t}-${ti}`}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                const prox = new Set(selecionados);
+                                if (prox.has(ti)) prox.delete(ti);
+                                else prox.add(ti);
+                                const novo = tokens
+                                  .map((tok, i) => (prox.has(i) ? tok.toUpperCase() : null))
+                                  .filter((v): v is string => v !== null)
+                                  .join(" ");
                                 form.setValue(
                                   `equipe.${index}.qra` as const,
-                                  t.toUpperCase(),
+                                  novo,
                                   { shouldDirty: true, shouldValidate: true },
-                                )
-                              }
+                                );
+                              }}
                               className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
                                 ativo
                                   ? "border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
@@ -529,9 +536,15 @@ export function EquipeStep({
                       </p>
                     );
                   })()}
+                  {qra.trim().length > 0 && (
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                      QRA: {qra}
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted-foreground">
-                    Toque no nome pelo qual o policial é chamado. Usado na Etapa 6.
+                    Toque em um ou mais nomes para formar o QRA (ex.: DA SILVA). Toque de novo para remover.
                   </p>
+
                   {(rowErr as any)?.qra && (
                     <p className="text-xs text-destructive">{(rowErr as any).qra.message}</p>
                   )}
