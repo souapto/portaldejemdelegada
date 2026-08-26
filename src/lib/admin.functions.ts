@@ -124,6 +124,8 @@ const filtrosSchema = z.object({
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
   statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
+  // Categorias DEJEM (subtipos). Vazio = todas.
+  subtipos: z.array(z.string().trim().max(80)).optional().default([]),
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
