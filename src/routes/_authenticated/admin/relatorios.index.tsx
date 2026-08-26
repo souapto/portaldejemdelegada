@@ -62,10 +62,13 @@ import {
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 import { useUnidade } from "@/hooks/use-unidade";
+import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type RelatoriosSearch = {
   q: string;
   tipo: string;
+  sub: string;
   di: string;
   df: string;
   periodo: string;
