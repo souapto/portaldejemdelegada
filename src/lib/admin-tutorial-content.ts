@@ -22,6 +22,7 @@ import {
   FolderTree,
   Layers,
   MapPin,
+  Settings2,
   ShieldCheck,
   Smartphone,
   Tags,
