@@ -1,4 +1,4 @@
-import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate, useRouter } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
@@ -66,6 +66,14 @@ function RelatorioDetalhePage() {
   
   const excluirFn = useServerFn(excluirRelatorioAdmin);
   const navigate = useNavigate();
+  const router = useRouter();
+  const voltar = () => {
+    if (typeof window !== "undefined" && router.history.canGoBack()) {
+      router.history.back();
+      return;
+    }
+    navigate({ to: "/admin/relatorios", search: RELATORIOS_SEARCH_DEFAULTS });
+  };
   const queryClient = useQueryClient();
 
   const query = useQuery({
@@ -161,8 +169,9 @@ function RelatorioDetalhePage() {
     <div className="max-w-6xl mx-auto space-y-5 font-admin-body">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
+          <Button variant="ghost" size="sm" onClick={voltar}>
+            <ArrowLeft className="h-4 w-4" />
+            <span className="ml-1">Voltar</span>
           </Button>
           <div className="min-w-0">
             <h2 className="font-admin-display text-xl font-bold tracking-tight flex items-center gap-2">
