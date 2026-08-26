@@ -242,6 +242,10 @@ function RelatoriosPage() {
 
   const search = rawSearch.q;
   const tipo = normalizeTipo(rawSearch.tipo);
+  const subtipos = useMemo(
+    () => rawSearch.sub.split(",").map((s) => s.trim()).filter(Boolean),
+    [rawSearch.sub],
+  );
   const dataInicio = rawSearch.di;
   const dataFim = rawSearch.df;
   const periodo = normalizePeriodo(rawSearch.periodo);
