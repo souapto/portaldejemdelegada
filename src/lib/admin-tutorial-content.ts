@@ -242,7 +242,11 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     steps: [
       "Comece e termine o preenchimento no mesmo dispositivo — trocar de aparelho faz o sistema pedir assinaturas novamente.",
       "Se sair no meio do preenchimento, ao voltar informe o RE e o ID da escala — o sistema retoma exatamente na etapa em que parou.",
-      "Se a escala não estiver no sistema, o policial pode anexar o PDF manualmente na Etapa 1 ou na Etapa 7 (opcional).",
+      "A etapa de efetivo (quantidade de policiais e viaturas) foi removida: o sistema conta oficiais e praças automaticamente pela lista da equipe.",
+      "Na etapa Equipe, o QRA pode ter mais de um nome: basta tocar em vários pedaços do nome (inclusive DA, DE, DOS) — tocar de novo remove.",
+      "O telefone informado pelo encarregado fica salvo no navegador do aparelho e é preenchido automaticamente nas próximas vezes.",
+      "As escalas são sempre as oficiais já cadastradas pelo administrador — o anexo manual de escala foi desativado.",
+      "Antes de enviar aparece uma confirmação: o envio é definitivo e deve ser feito somente ao final do serviço.",
       "No topo da tela inicial existe um botão 'Tutorial' com PDF ilustrado para os policiais.",
     ],
   },
