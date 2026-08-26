@@ -312,9 +312,25 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
-    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
+    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
+    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
   );
+
+  // Categorias DEJEM cadastradas (para o filtro por grupo)
+  const subtiposFn = useServerFn(listarDejemSubtiposAtivos);
+  const subtiposQuery = useQuery({
+    queryKey: ["dejem-subtipos-ativos"],
+    queryFn: () => subtiposFn({}),
+    staleTime: 5 * 60_000,
+  });
+  const subtiposDisponiveis = subtiposQuery.data?.subtipos ?? [];
+
+  function toggleSubtipo(nome: string) {
+    const atual = new Set(subtipos);
+    if (atual.has(nome)) atual.delete(nome);
+    else atual.add(nome);
+    setField("sub", Array.from(atual).join(","));
+  }
 
   const query = useQuery({
     queryKey: ["admin-relatorios", filtros, page, pageSize],
