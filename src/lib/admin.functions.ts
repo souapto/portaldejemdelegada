@@ -124,6 +124,8 @@ const filtrosSchema = z.object({
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
   statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
+  // Categorias DEJEM (subtipos). Vazio = todas.
+  subtipos: z.array(z.string().trim().max(80)).optional().default([]),
   page: z.number().int().min(1).optional().default(1),
   pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
@@ -183,6 +185,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
     if (data.campoData === "envio") {
       // enviado_em é timestamptz — usa janela local (-03:00) para o dia YYYY-MM-DD
       if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
@@ -515,6 +518,7 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       .limit(5000);
 
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
     if (data.campoData === "envio") {
       if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
       if (data.dataFim) q = q.lte("enviado_em", `${data.dataFim}T23:59:59.999-03:00`);
@@ -758,7 +762,20 @@ const ZIP_MAX = 100;
 
 const zipSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(ZIP_MAX),
+  agruparPorSubtipo: z.boolean().optional().default(true),
 });
+
+/** Pasta dentro do ZIP: categoria DEJEM, ou o próprio tipo de serviço. */
+function pastaZip(r: { tipo_servico?: string | null; dejem_subtipo?: string | null }): string {
+  const base =
+    (r.tipo_servico ?? "").toUpperCase() === "DEJEM"
+      ? (r.dejem_subtipo ?? "").trim() || "SEM_CATEGORIA"
+      : (r.tipo_servico ?? "").trim() || "SEM_TIPO";
+  return sanitizeFilename(base.toUpperCase())
+    .replace(/\.pdf$/i, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "SEM_CATEGORIA";
+}
 
 export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -771,7 +788,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
     const { data: rels, error } = await supabaseAdmin
       .from("relatorios")
-      .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino")
+      .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, dejem_subtipo, data_servico, hora_inicio, hora_termino")
       .in("id", data.ids);
     if (error) throw new Error(error.message);
     if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");
@@ -805,9 +822,10 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
         continue;
       }
 
-      let name = sanitizeFilename(
-        r.arquivo_nome || buildEscalaFilename(r) || `${r.codigo_relatorio}.pdf`,
-      );
+      const prefixo = data.agruparPorSubtipo ? `${pastaZip(r)}/` : "";
+      let name =
+        prefixo +
+        sanitizeFilename(r.arquivo_nome || buildEscalaFilename(r) || `${r.codigo_relatorio}.pdf`);
       // Dedup: sufixo _1, _2 se colidir
       if (usedNames.has(name)) {
         const base = name.replace(/\.pdf$/i, "");

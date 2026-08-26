@@ -62,10 +62,13 @@ import {
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 import { useUnidade } from "@/hooks/use-unidade";
+import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type RelatoriosSearch = {
   q: string;
   tipo: string;
+  sub: string;
   di: string;
   df: string;
   periodo: string;
@@ -86,6 +89,7 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
   return {
     q: str(raw.q, ""),
     tipo: str(raw.tipo, "TODOS"),
+    sub: str(raw.sub, ""),
     di: str(raw.di, ""),
     df: str(raw.df, ""),
     periodo: str(raw.periodo, "TODOS"),
@@ -238,6 +242,10 @@ function RelatoriosPage() {
 
   const search = rawSearch.q;
   const tipo = normalizeTipo(rawSearch.tipo);
+  const subtipos = useMemo(
+    () => rawSearch.sub.split(",").map((s) => s.trim()).filter(Boolean),
+    [rawSearch.sub],
+  );
   const dataInicio = rawSearch.di;
   const dataFim = rawSearch.df;
   const periodo = normalizePeriodo(rawSearch.periodo);
@@ -304,9 +312,25 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
-    [search, tipo, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
+    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
+    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
   );
+
+  // Categorias DEJEM cadastradas (para o filtro por grupo)
+  const subtiposFn = useServerFn(listarDejemSubtiposAtivos);
+  const subtiposQuery = useQuery({
+    queryKey: ["dejem-subtipos-ativos"],
+    queryFn: () => subtiposFn({}),
+    staleTime: 5 * 60_000,
+  });
+  const subtiposDisponiveis = subtiposQuery.data?.subtipos ?? [];
+
+  function toggleSubtipo(nome: string) {
+    const atual = new Set(subtipos);
+    if (atual.has(nome)) atual.delete(nome);
+    else atual.add(nome);
+    setField("sub", Array.from(atual).join(","));
+  }
 
   const query = useQuery({
     queryKey: ["admin-relatorios", filtros, page, pageSize],
@@ -337,7 +361,7 @@ function RelatoriosPage() {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      await gerarPDF(rows, filtros, portalTitle);
+      await gerarPDF(rows, { ...filtros, subtipos: filtros.subtipos.join(", ") }, portalTitle);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
@@ -429,7 +453,7 @@ function RelatoriosPage() {
   function limparFiltros() {
     navigate({
       search: () => ({
-        q: "", tipo: "TODOS", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
+        q: "", tipo: "TODOS", sub: "", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
         sort: "recentes", dl: "todos", page: 1, ps: pageSize,
 
       }),
@@ -439,7 +463,7 @@ function RelatoriosPage() {
   }
 
   const hasFiltros =
-    !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
+    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
   const periodChips: Array<{ id: Periodo; label: string }> = [
     { id: "HOJE", label: "Hoje" },
@@ -450,6 +474,13 @@ function RelatoriosPage() {
 
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
   if (tipo !== "TODOS") activeChips.push({ key: "tipo", label: `Tipo: ${tipo}`, onRemove: () => setField("tipo", "TODOS") });
+  for (const s of subtipos) {
+    activeChips.push({
+      key: `sub-${s}`,
+      label: `Categoria: ${s}`,
+      onRemove: () => toggleSubtipo(s),
+    });
+  }
   if (periodo !== "TODOS") {
     const lbl = periodChips.find((p) => p.id === periodo)?.label ?? periodo;
     activeChips.push({ key: "periodo", label: `Período: ${lbl}`, onRemove: () => aplicarPeriodo("TODOS") });
@@ -601,6 +632,61 @@ function RelatoriosPage() {
                 <SelectItem value="DELEGADA">Delegada</SelectItem>
               </SelectContent>
             </Select>
+
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 justify-between gap-2 px-3 font-normal"
+                  disabled={tipo === "DELEGADA"}
+                >
+                  <span className="truncate">
+                    {subtipos.length === 0
+                      ? "Todas as categorias"
+                      : subtipos.length === 1
+                        ? subtipos[0]
+                        : `${subtipos.length} categorias`}
+                  </span>
+                  <FilterIcon className="h-3.5 w-3.5 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-64 p-2">
+                <div className="px-2 pb-2 text-xs font-medium text-muted-foreground">
+                  Categoria DEJEM
+                </div>
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {subtiposDisponiveis.length === 0 ? (
+                    <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                      Nenhuma categoria cadastrada.
+                    </p>
+                  ) : (
+                    subtiposDisponiveis.map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+                      >
+                        <Checkbox
+                          checked={subtipos.includes(s.nome)}
+                          onCheckedChange={() => toggleSubtipo(s.nome)}
+                        />
+                        <span className="truncate">{s.nome}</span>
+                      </label>
+                    ))
+                  )}
+                </div>
+                {subtipos.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-1 w-full"
+                    onClick={() => setField("sub", "")}
+                  >
+                    Limpar categorias
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
 
             <Select value={statusDownload} onValueChange={(v) => setField("dl", v)}>
               <SelectTrigger className="w-[165px] shrink-0">
