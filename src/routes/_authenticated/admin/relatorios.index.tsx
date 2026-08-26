@@ -433,7 +433,7 @@ function RelatoriosPage() {
   function limparFiltros() {
     navigate({
       search: () => ({
-        q: "", tipo: "TODOS", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
+        q: "", tipo: "TODOS", sub: "", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
         sort: "recentes", dl: "todos", page: 1, ps: pageSize,
 
       }),
