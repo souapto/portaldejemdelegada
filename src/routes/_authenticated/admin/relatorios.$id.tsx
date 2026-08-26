@@ -66,6 +66,14 @@ function RelatorioDetalhePage() {
   
   const excluirFn = useServerFn(excluirRelatorioAdmin);
   const navigate = useNavigate();
+  const router = useRouter();
+  const voltar = () => {
+    if (typeof window !== "undefined" && router.history.canGoBack()) {
+      router.history.back();
+      return;
+    }
+    navigate({ to: "/admin/relatorios", search: RELATORIOS_SEARCH_DEFAULTS });
+  };
   const queryClient = useQueryClient();
 
   const query = useQuery({
