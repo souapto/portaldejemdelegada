@@ -474,6 +474,13 @@ function RelatoriosPage() {
 
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
   if (tipo !== "TODOS") activeChips.push({ key: "tipo", label: `Tipo: ${tipo}`, onRemove: () => setField("tipo", "TODOS") });
+  for (const s of subtipos) {
+    activeChips.push({
+      key: `sub-${s}`,
+      label: `Categoria: ${s}`,
+      onRemove: () => toggleSubtipo(s),
+    });
+  }
   if (periodo !== "TODOS") {
     const lbl = periodChips.find((p) => p.id === periodo)?.label ?? periodo;
     activeChips.push({ key: "periodo", label: `Período: ${lbl}`, onRemove: () => aplicarPeriodo("TODOS") });
