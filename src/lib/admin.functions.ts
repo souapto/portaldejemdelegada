@@ -762,7 +762,20 @@ const ZIP_MAX = 100;
 
 const zipSchema = z.object({
   ids: z.array(z.string().uuid()).min(1).max(ZIP_MAX),
+  agruparPorSubtipo: z.boolean().optional().default(true),
 });
+
+/** Pasta dentro do ZIP: categoria DEJEM, ou o próprio tipo de serviço. */
+function pastaZip(r: { tipo_servico?: string | null; dejem_subtipo?: string | null }): string {
+  const base =
+    (r.tipo_servico ?? "").toUpperCase() === "DEJEM"
+      ? (r.dejem_subtipo ?? "").trim() || "SEM_CATEGORIA"
+      : (r.tipo_servico ?? "").trim() || "SEM_TIPO";
+  return sanitizeFilename(base.toUpperCase())
+    .replace(/\.pdf$/i, "")
+    .replace(/[^A-Za-z0-9._-]+/g, "_")
+    .replace(/^_+|_+$/g, "") || "SEM_CATEGORIA";
+}
 
 export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
