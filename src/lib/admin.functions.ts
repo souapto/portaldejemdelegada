@@ -518,6 +518,7 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       .limit(5000);
 
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
     if (data.campoData === "envio") {
       if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
       if (data.dataFim) q = q.lte("enviado_em", `${data.dataFim}T23:59:59.999-03:00`);
