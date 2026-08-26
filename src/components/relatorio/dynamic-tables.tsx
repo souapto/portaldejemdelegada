@@ -793,6 +793,31 @@ function palavrasNome(nome: string): string[] {
     .filter((p) => p.length > 0);
 }
 
+// Descobre quais palavras do nome completo compõem o QRA atual (suporta QRA
+// composto, ex.: "DA SILVA"). Casa as palavras em sequência, na ordem do nome.
+function qraIndicesSelecionados(nome: string, qra: string): Set<number> {
+  const tokens = palavrasNome(nome).map((t) => t.toUpperCase());
+  const alvo = palavrasNome(qra).map((t) => t.toUpperCase());
+  const res = new Set<number>();
+  if (alvo.length === 0) return res;
+  let i = 0;
+  for (const palavra of alvo) {
+    let achou = -1;
+    for (let j = i; j < tokens.length; j++) {
+      if (tokens[j] === palavra) {
+        achou = j;
+        break;
+      }
+    }
+    if (achou === -1) continue;
+    res.add(achou);
+    i = achou + 1;
+  }
+  return res;
+}
+
+
+
 function ultimaPalavraSignificativa(nome: string): string {
   const partes = palavrasNome(nome);
   for (let i = partes.length - 1; i >= 0; i--) {
