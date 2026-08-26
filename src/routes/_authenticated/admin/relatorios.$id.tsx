@@ -161,8 +161,9 @@ function RelatorioDetalhePage() {
     <div className="max-w-6xl mx-auto space-y-5 font-admin-body">
       <div className="flex items-center justify-between gap-3 flex-wrap">
         <div className="flex items-center gap-3 min-w-0">
-          <Button asChild variant="ghost" size="sm">
-            <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}><ArrowLeft className="h-4 w-4" /><span className="ml-1">Voltar</span></Link>
+          <Button variant="ghost" size="sm" onClick={voltar}>
+            <ArrowLeft className="h-4 w-4" />
+            <span className="ml-1">Voltar</span>
           </Button>
           <div className="min-w-0">
             <h2 className="font-admin-display text-xl font-bold tracking-tight flex items-center gap-2">
