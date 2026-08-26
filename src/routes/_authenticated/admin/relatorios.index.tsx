@@ -626,6 +626,61 @@ function RelatoriosPage() {
               </SelectContent>
             </Select>
 
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="h-9 shrink-0 justify-between gap-2 px-3 font-normal"
+                  disabled={tipo === "DELEGADA"}
+                >
+                  <span className="truncate">
+                    {subtipos.length === 0
+                      ? "Todas as categorias"
+                      : subtipos.length === 1
+                        ? subtipos[0]
+                        : `${subtipos.length} categorias`}
+                  </span>
+                  <FilterIcon className="h-3.5 w-3.5 opacity-60" />
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent align="start" className="w-64 p-2">
+                <div className="px-2 pb-2 text-xs font-medium text-muted-foreground">
+                  Categoria DEJEM
+                </div>
+                <div className="max-h-64 space-y-1 overflow-y-auto">
+                  {subtiposDisponiveis.length === 0 ? (
+                    <p className="px-2 py-1.5 text-xs text-muted-foreground">
+                      Nenhuma categoria cadastrada.
+                    </p>
+                  ) : (
+                    subtiposDisponiveis.map((s) => (
+                      <label
+                        key={s.id}
+                        className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted"
+                      >
+                        <Checkbox
+                          checked={subtipos.includes(s.nome)}
+                          onCheckedChange={() => toggleSubtipo(s.nome)}
+                        />
+                        <span className="truncate">{s.nome}</span>
+                      </label>
+                    ))
+                  )}
+                </div>
+                {subtipos.length > 0 && (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    className="mt-1 w-full"
+                    onClick={() => setField("sub", "")}
+                  >
+                    Limpar categorias
+                  </Button>
+                )}
+              </PopoverContent>
+            </Popover>
+
             <Select value={statusDownload} onValueChange={(v) => setField("dl", v)}>
               <SelectTrigger className="w-[165px] shrink-0">
                 <SelectValue />
