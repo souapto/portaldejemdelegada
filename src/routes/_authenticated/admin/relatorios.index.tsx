@@ -89,6 +89,7 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
   return {
     q: str(raw.q, ""),
     tipo: str(raw.tipo, "TODOS"),
+    sub: str(raw.sub, ""),
     di: str(raw.di, ""),
     df: str(raw.df, ""),
     periodo: str(raw.periodo, "TODOS"),
