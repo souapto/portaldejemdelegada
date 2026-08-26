@@ -185,6 +185,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
     if (data.campoData === "envio") {
       // enviado_em é timestamptz — usa janela local (-03:00) para o dia YYYY-MM-DD
       if (data.dataInicio) q = q.gte("enviado_em", `${data.dataInicio}T00:00:00-03:00`);
