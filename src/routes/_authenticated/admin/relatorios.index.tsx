@@ -463,7 +463,7 @@ function RelatoriosPage() {
   }
 
   const hasFiltros =
-    !!search || tipo !== "TODOS" || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
+    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
 
   const periodChips: Array<{ id: Periodo; label: string }> = [
     { id: "HOJE", label: "Hoje" },
