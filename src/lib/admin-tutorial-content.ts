@@ -180,6 +180,35 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     relatedRoute: "/admin/usuarios",
   },
   {
+    id: "identidade",
+    icon: Settings2,
+    title: "Identidade da Unidade",
+    summary:
+      "Personalize nome, sigla, logotipo e textos do sistema — usado quando o sistema é replicado em outro batalhão.",
+    steps: [
+      "Abra 'Identidade da Unidade' e altere o nome da unidade, a sigla e o logotipo exibido no portal e no painel.",
+      "As alterações valem imediatamente para todas as telas, sem precisar mexer no código.",
+      "Ao replicar o sistema para outra unidade, o primeiro acesso é feito pela página /bootstrap, que cria o primeiro administrador e define a identidade daquela instância.",
+    ],
+    warnings: [
+      "Cada unidade roda em uma instância independente: os relatórios de um batalhão nunca aparecem no painel de outro.",
+    ],
+    relatedRoute: "/admin/configuracoes",
+  },
+  {
+    id: "navegacao",
+    icon: Workflow,
+    title: "Navegação no painel",
+    summary:
+      "Atalhos que facilitam circular entre as telas do painel administrativo.",
+    steps: [
+      "O botão 'Voltar' navega para a página anterior dentro do painel, preservando filtros e paginação.",
+      "As trilhas (breadcrumbs) no topo mostram onde você está e permitem subir um nível.",
+      "O sino de notificações avisa sobre novos relatórios recebidos.",
+      "O botão de tema alterna entre claro e escuro e fica salvo no seu navegador.",
+    ],
+  },
+  {
     id: "expurgo",
     icon: Trash2,
     title: "Expurgo automático (1 ano)",
