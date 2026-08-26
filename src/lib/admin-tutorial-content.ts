@@ -41,7 +41,7 @@ export type TutorialSection = {
   relatedRoute?: string;
 };
 
-export const TUTORIAL_LAST_UPDATED = "27/07/2026";
+export const TUTORIAL_LAST_UPDATED = "26/08/2026";
 
 export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
