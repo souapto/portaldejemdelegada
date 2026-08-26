@@ -933,16 +933,30 @@ export function DistribuicaoStep({
       const jaMapeados = new Set(Object.values(mapaLinha));
       for (const label of labels) {
         if (jaMapeados.has(label)) continue;
+        const labelUpper = label.trim().toUpperCase().replace(/\s+/g, " ");
         const tokens = label.trim().split(/\s+/);
         const qraLbl = tokens[tokens.length - 1] ?? "";
         const postoLbl = tokens.slice(0, -1).join(" ").trim().toUpperCase();
-        const match = opcoesIntegrantes.find((o) => {
-          if (Object.prototype.hasOwnProperty.call(mapaLinha, o.key)) return false;
-          const postoOk = o.posto.toUpperCase() === postoLbl;
-          const qraOk = o.qra && o.qra.toUpperCase() === qraLbl.toUpperCase();
-          const nomeOk = palavrasNome(o.nome).some((p) => p.toUpperCase() === qraLbl.toUpperCase());
-          return postoOk && (qraOk || nomeOk);
-        });
+        const disponivel = (o: IntegOpcao) =>
+          !Object.prototype.hasOwnProperty.call(mapaLinha, o.key);
+        // 1) Rótulo completo (suporta QRA composto, ex.: "SD PM DA SILVA")
+        let match = opcoesIntegrantes.find(
+          (o) =>
+            disponivel(o) &&
+            o.qra &&
+            formatLabel(o.posto, o.qra).toUpperCase().replace(/\s+/g, " ") === labelUpper,
+        );
+        // 2) Fallback antigo — QRA de uma palavra só
+        if (!match) {
+          match = opcoesIntegrantes.find((o) => {
+            if (!disponivel(o)) return false;
+            const postoOk = o.posto.toUpperCase() === postoLbl;
+            const qraOk = o.qra && o.qra.toUpperCase() === qraLbl.toUpperCase();
+            const nomeOk = palavrasNome(o.nome).some((p) => p.toUpperCase() === qraLbl.toUpperCase());
+            return postoOk && (qraOk || nomeOk);
+          });
+        }
+
         if (match) {
           mapaLinha[match.key] = label;
           jaMapeados.add(label);
