@@ -495,23 +495,30 @@ export function EquipeStep({
                     const tokens = (nome || "")
                       .split(/\s+/)
                       .map((t) => t.trim())
-                      .filter((t) => t.length > 0 && !CONECTIVOS_QRA.has(t.toUpperCase()));
-                    const qraUpper = (qra || "").toUpperCase();
+                      .filter((t) => t.length > 0);
+                    const selecionados = qraIndicesSelecionados(nome, qra);
                     return tokens.length > 0 ? (
                       <div className="flex flex-wrap gap-1.5">
                         {tokens.map((t, ti) => {
-                          const ativo = t.toUpperCase() === qraUpper;
+                          const ativo = selecionados.has(ti);
                           return (
                             <button
                               key={`${t}-${ti}`}
                               type="button"
-                              onClick={() =>
+                              onClick={() => {
+                                const prox = new Set(selecionados);
+                                if (prox.has(ti)) prox.delete(ti);
+                                else prox.add(ti);
+                                const novo = tokens
+                                  .map((tok, i) => (prox.has(i) ? tok.toUpperCase() : null))
+                                  .filter((v): v is string => v !== null)
+                                  .join(" ");
                                 form.setValue(
                                   `equipe.${index}.qra` as const,
-                                  t.toUpperCase(),
+                                  novo,
                                   { shouldDirty: true, shouldValidate: true },
-                                )
-                              }
+                                );
+                              }}
                               className={`inline-flex items-center rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-wide transition ${
                                 ativo
                                   ? "border-emerald-500 bg-emerald-500/15 text-emerald-800 dark:text-emerald-200"
@@ -529,9 +536,15 @@ export function EquipeStep({
                       </p>
                     );
                   })()}
+                  {qra.trim().length > 0 && (
+                    <p className="text-[11px] font-semibold uppercase tracking-wide text-emerald-700 dark:text-emerald-300">
+                      QRA: {qra}
+                    </p>
+                  )}
                   <p className="text-[11px] text-muted-foreground">
-                    Toque no nome pelo qual o policial é chamado. Usado na Etapa 6.
+                    Toque em um ou mais nomes para formar o QRA (ex.: DA SILVA). Toque de novo para remover.
                   </p>
+
                   {(rowErr as any)?.qra && (
                     <p className="text-xs text-destructive">{(rowErr as any).qra.message}</p>
                   )}
@@ -780,6 +793,31 @@ function palavrasNome(nome: string): string[] {
     .filter((p) => p.length > 0);
 }
 
+// Descobre quais palavras do nome completo compõem o QRA atual (suporta QRA
+// composto, ex.: "DA SILVA"). Casa as palavras em sequência, na ordem do nome.
+function qraIndicesSelecionados(nome: string, qra: string): Set<number> {
+  const tokens = palavrasNome(nome).map((t) => t.toUpperCase());
+  const alvo = palavrasNome(qra).map((t) => t.toUpperCase());
+  const res = new Set<number>();
+  if (alvo.length === 0) return res;
+  let i = 0;
+  for (const palavra of alvo) {
+    let achou = -1;
+    for (let j = i; j < tokens.length; j++) {
+      if (tokens[j] === palavra) {
+        achou = j;
+        break;
+      }
+    }
+    if (achou === -1) continue;
+    res.add(achou);
+    i = achou + 1;
+  }
+  return res;
+}
+
+
+
 function ultimaPalavraSignificativa(nome: string): string {
   const partes = palavrasNome(nome);
   for (let i = partes.length - 1; i >= 0; i--) {
@@ -895,16 +933,30 @@ export function DistribuicaoStep({
       const jaMapeados = new Set(Object.values(mapaLinha));
       for (const label of labels) {
         if (jaMapeados.has(label)) continue;
+        const labelUpper = label.trim().toUpperCase().replace(/\s+/g, " ");
         const tokens = label.trim().split(/\s+/);
         const qraLbl = tokens[tokens.length - 1] ?? "";
         const postoLbl = tokens.slice(0, -1).join(" ").trim().toUpperCase();
-        const match = opcoesIntegrantes.find((o) => {
-          if (Object.prototype.hasOwnProperty.call(mapaLinha, o.key)) return false;
-          const postoOk = o.posto.toUpperCase() === postoLbl;
-          const qraOk = o.qra && o.qra.toUpperCase() === qraLbl.toUpperCase();
-          const nomeOk = palavrasNome(o.nome).some((p) => p.toUpperCase() === qraLbl.toUpperCase());
-          return postoOk && (qraOk || nomeOk);
-        });
+        const disponivel = (o: IntegOpcao) =>
+          !Object.prototype.hasOwnProperty.call(mapaLinha, o.key);
+        // 1) Rótulo completo (suporta QRA composto, ex.: "SD PM DA SILVA")
+        let match = opcoesIntegrantes.find(
+          (o) =>
+            disponivel(o) &&
+            o.qra &&
+            formatLabel(o.posto, o.qra).toUpperCase().replace(/\s+/g, " ") === labelUpper,
+        );
+        // 2) Fallback antigo — QRA de uma palavra só
+        if (!match) {
+          match = opcoesIntegrantes.find((o) => {
+            if (!disponivel(o)) return false;
+            const postoOk = o.posto.toUpperCase() === postoLbl;
+            const qraOk = o.qra && o.qra.toUpperCase() === qraLbl.toUpperCase();
+            const nomeOk = palavrasNome(o.nome).some((p) => p.toUpperCase() === qraLbl.toUpperCase());
+            return postoOk && (qraOk || nomeOk);
+          });
+        }
+
         if (match) {
           mapaLinha[match.key] = label;
           jaMapeados.add(label);
