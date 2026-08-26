@@ -22,6 +22,7 @@ import {
   FolderTree,
   Layers,
   MapPin,
+  Settings2,
   ShieldCheck,
   Smartphone,
   Tags,
@@ -41,7 +42,7 @@ export type TutorialSection = {
   relatedRoute?: string;
 };
 
-export const TUTORIAL_LAST_UPDATED = "27/07/2026";
+export const TUTORIAL_LAST_UPDATED = "26/08/2026";
 
 export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
@@ -95,12 +96,17 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Consulte, filtre, baixe e exclua todos os relatórios enviados pelos policiais.",
     steps: [
       "Use os filtros no topo (RE, ID, período, tipo de serviço) para encontrar relatórios específicos.",
-      "Clique em um relatório para ver detalhes, visualizar o PDF final e conferir as assinaturas.",
-      "Use 'Baixar em lote' para gerar um ZIP com vários relatórios de uma vez (limite: 5000 relatórios por download).",
+      "Use o filtro 'Categoria DEJEM' para selecionar uma ou várias categorias cadastradas em Subtipos DEJEM (ex.: Fórum, Mercadão). Ele fica desativado quando o tipo escolhido é Delegada.",
+      "Use o filtro de status de download (Todos / Novos / Baixados) para ver rapidamente o que ainda não foi baixado.",
+      "Clique em um relatório para ver detalhes, visualizar o PDF final e conferir as assinaturas. O botão 'Voltar' retorna para a lista exatamente como você deixou (filtros e página preservados).",
+      "Use 'Baixar ZIP (filtro atual)' para gerar um ZIP com vários relatórios de uma vez (limite: 5000 relatórios por download). Os PDFs vêm separados em pastas por categoria (ex.: FORUM/, MERCADAO/, SEM_CATEGORIA/).",
+      "Exportações em CSV e PDF da lista seguem exatamente os mesmos filtros que estiverem aplicados.",
       "Se um relatório precisar ser removido, use o botão de excluir (ação irreversível).",
     ],
     warnings: [
       "'Data suspeita' é um alerta amarelo que aparece quando a data do serviço preenchida pelo policial está há mais de 7 dias no passado. Não bloqueia o envio — apenas sinaliza para conferência.",
+      "O selo 'NOVO' indica que nenhum administrador baixou aquele PDF ainda. Após baixar (individual ou por ZIP), o selo muda para 'Baixado' com a data do último download.",
+      "O nome do PDF baixado segue o nome do arquivo da escala enviada pelo administrador. Se o relatório não tiver escala vinculada, o nome é montado com os dados preenchidos pelo policial.",
     ],
     relatedRoute: "/admin/relatorios",
   },
@@ -175,6 +181,35 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     relatedRoute: "/admin/usuarios",
   },
   {
+    id: "identidade",
+    icon: Settings2,
+    title: "Identidade da Unidade",
+    summary:
+      "Personalize nome, sigla, logotipo e textos do sistema — usado quando o sistema é replicado em outro batalhão.",
+    steps: [
+      "Abra 'Identidade da Unidade' e altere o nome da unidade, a sigla e o logotipo exibido no portal e no painel.",
+      "As alterações valem imediatamente para todas as telas, sem precisar mexer no código.",
+      "Ao replicar o sistema para outra unidade, o primeiro acesso é feito pela página /bootstrap, que cria o primeiro administrador e define a identidade daquela instância.",
+    ],
+    warnings: [
+      "Cada unidade roda em uma instância independente: os relatórios de um batalhão nunca aparecem no painel de outro.",
+    ],
+    relatedRoute: "/admin/configuracoes",
+  },
+  {
+    id: "navegacao",
+    icon: Workflow,
+    title: "Navegação no painel",
+    summary:
+      "Atalhos que facilitam circular entre as telas do painel administrativo.",
+    steps: [
+      "O botão 'Voltar' navega para a página anterior dentro do painel, preservando filtros e paginação.",
+      "As trilhas (breadcrumbs) no topo mostram onde você está e permitem subir um nível.",
+      "O sino de notificações avisa sobre novos relatórios recebidos.",
+      "O botão de tema alterna entre claro e escuro e fica salvo no seu navegador.",
+    ],
+  },
+  {
     id: "expurgo",
     icon: Trash2,
     title: "Expurgo automático (1 ano)",
@@ -207,7 +242,11 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     steps: [
       "Comece e termine o preenchimento no mesmo dispositivo — trocar de aparelho faz o sistema pedir assinaturas novamente.",
       "Se sair no meio do preenchimento, ao voltar informe o RE e o ID da escala — o sistema retoma exatamente na etapa em que parou.",
-      "Se a escala não estiver no sistema, o policial pode anexar o PDF manualmente na Etapa 1 ou na Etapa 7 (opcional).",
+      "A etapa de efetivo (quantidade de policiais e viaturas) foi removida: o sistema conta oficiais e praças automaticamente pela lista da equipe.",
+      "Na etapa Equipe, o QRA pode ter mais de um nome: basta tocar em vários pedaços do nome (inclusive DA, DE, DOS) — tocar de novo remove.",
+      "O telefone informado pelo encarregado fica salvo no navegador do aparelho e é preenchido automaticamente nas próximas vezes.",
+      "As escalas são sempre as oficiais já cadastradas pelo administrador — o anexo manual de escala foi desativado.",
+      "Antes de enviar aparece uma confirmação: o envio é definitivo e deve ser feito somente ao final do serviço.",
       "No topo da tela inicial existe um botão 'Tutorial' com PDF ilustrado para os policiais.",
     ],
   },
