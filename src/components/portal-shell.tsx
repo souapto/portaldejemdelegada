@@ -60,6 +60,7 @@ export function PortalShell({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isMobile = useIsMobile();
   const logoUrl = unidade?.logo_url || logo7bc.url;
   const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const unitShort = unidade?.nome_unidade_curto || "7º BC";
