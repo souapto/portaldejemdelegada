@@ -356,6 +356,21 @@ function RelatoriosPage() {
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
   });
 
+  const [pdfViewer, setPdfViewer] = useState<{ open: boolean; url: string | null; filename: string }>({
+    open: false,
+    url: null,
+    filename: "",
+  });
+
+  const viewPdf = useMutation({
+    mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "visualizar" } }),
+    onSuccess: (res) => {
+      setPdfViewer({ open: true, url: res.signed_url, filename: res.filename });
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+    },
+    onError: (e: Error) => toast.error(e.message || "Falha ao carregar PDF"),
+  });
+
   const exportMut = useMutation({
     mutationFn: async (opts: { scope: "filtros" | "selecao" }) => {
       const res = await exportFn({ data: { ...filtros, formato: "pdf", page: 1, pageSize: 5000 } });
