@@ -47,7 +47,7 @@ function AdminCppHome() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i * 0.05 }}
           >
-            <Card className="admin-card h-full overflow-hidden transition-all duration-300 hover:shadow-admin-hover">
+            <Card className="admin-card shadow-admin-card border-border/60 h-full overflow-hidden transition-all duration-300 hover:shadow-admin-hover">
               <div className={`h-1.5 ${g.bar}`} />
               <CardHeader>
                 <div className="flex items-center gap-3">

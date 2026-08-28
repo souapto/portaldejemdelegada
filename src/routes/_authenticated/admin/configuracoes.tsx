@@ -146,7 +146,7 @@ function ConfiguracoesPage() {
       </div>
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5 text-primary" />
@@ -191,7 +191,7 @@ function ConfiguracoesPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Palette className="h-5 w-5 text-primary" />
@@ -216,7 +216,7 @@ function ConfiguracoesPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Image className="h-5 w-5 text-primary" />

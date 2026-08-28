@@ -91,7 +91,7 @@ function AdminEscalaGruposPage() {
         </p>
       </div>
 
-      <Card className="admin-card">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Adicionar novo grupo</CardTitle>
           <CardDescription>
@@ -138,7 +138,7 @@ function AdminEscalaGruposPage() {
         </CardContent>
       </Card>
 
-      <Card className="admin-card">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Grupos existentes</CardTitle>
           <CardDescription>
