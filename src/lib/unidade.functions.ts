@@ -12,8 +12,9 @@ const configuracaoSchema = z.object({
   cor_principal: z.string().regex(/^#[0-9A-Fa-f]{6}$/, "Cor deve estar no formato #RRGGBB"),
   rodape: z.string().trim().min(1).max(300),
   email_contato: z.string().email().max(120).optional().nullable(),
-  logo_url: z.string().max(500).optional().nullable(),
-  favicon_url: z.string().max(500).optional().nullable(),
+  // Aceita URL comum ou data URL base64 (imagens até ~500 KB viram ~700 mil caracteres).
+  logo_url: z.string().max(2_000_000).optional().nullable(),
+  favicon_url: z.string().max(2_000_000).optional().nullable(),
 });
 
 const fileSchema = z.instanceof(File);
