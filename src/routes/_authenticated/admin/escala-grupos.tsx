@@ -81,7 +81,7 @@ function AdminEscalaGruposPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div>
+      <div className="border-b border-border/60 pb-5 font-admin-body">
         <p className="admin-section-title">Configurações</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Grupos de Escalas</h1>
         <p className="mt-1 text-sm text-muted-foreground">
