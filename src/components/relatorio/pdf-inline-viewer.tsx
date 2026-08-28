@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2, Maximize, Minimize } from "lucide-react";
+import { createPortal } from "react-dom";
+import { ExternalLink, Loader2, Maximize, X } from "lucide-react";
+import { Button } from "@/components/ui/button";
 
 /**
  * Pré-visualização de PDF inline (mesma tela).
@@ -8,40 +10,35 @@ import { ExternalLink, Loader2, Maximize, Minimize } from "lucide-react";
  */
 export function PdfInlineViewer({ url }: { url: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
-  const wrapperRef = useRef<HTMLDivElement | null>(null);
+  const viewportRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [progress, setProgress] = useState<{ done: number; total: number }>({
     done: 0,
     total: 0,
   });
-  const [isFullscreen, setIsFullscreen] = useState(false);
+  const [isExpanded, setIsExpanded] = useState(false);
   const [renderKey, setRenderKey] = useState(0);
 
   useEffect(() => {
-    const handleChange = () => {
-      setIsFullscreen(Boolean(document.fullscreenElement));
-      // Re-renderiza na nova largura para manter nitidez (sem "zoom borrado").
-      setTimeout(() => setRenderKey((k) => k + 1), 60);
-    };
-    document.addEventListener("fullscreenchange", handleChange);
-    return () => document.removeEventListener("fullscreenchange", handleChange);
-  }, []);
+    if (!isExpanded) return;
 
-  const toggleFullscreen = async () => {
-    const el = wrapperRef.current;
-    if (!el) return;
-    try {
-      if (!document.fullscreenElement) {
-        await el.requestFullscreen();
-      } else {
-        await document.exitFullscreen();
-      }
-    } catch {
-      // fallback: expande via classes fixas caso a API falhe
-      setIsFullscreen((prev) => !prev);
-      setTimeout(() => setRenderKey((k) => k + 1), 60);
-    }
-  };
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setIsExpanded(false);
+    };
+    window.addEventListener("keydown", closeOnEscape);
+
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [isExpanded]);
+
+  useEffect(() => {
+    const timer = window.setTimeout(() => setRenderKey((key) => key + 1), 50);
+    return () => window.clearTimeout(timer);
+  }, [isExpanded]);
 
   useEffect(() => {
     if (!url) return;
@@ -75,8 +72,9 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         if (cancelled) return;
         setProgress({ done: 0, total: pdf.numPages });
 
-        const containerWidth = container.clientWidth || 320;
-        const availHeight = container.parentElement?.clientHeight ?? 0;
+        const viewport = viewportRef.current;
+        const containerWidth = viewport?.clientWidth || container.clientWidth || 320;
+        const availHeight = viewport?.clientHeight ?? 0;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let i = 1; i <= pdf.numPages; i++) {
@@ -89,11 +87,11 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
           const scaleH =
             availHeight > 0 ? (availHeight - 16) / baseViewport.height : scaleW;
           const cssScale = Math.min(scaleW, scaleH);
-          const viewport = page.getViewport({ scale: cssScale * dpr });
+          const renderViewport = page.getViewport({ scale: cssScale * dpr });
 
           const canvas = document.createElement("canvas");
-          canvas.width = Math.floor(viewport.width);
-          canvas.height = Math.floor(viewport.height);
+          canvas.width = Math.floor(renderViewport.width);
+          canvas.height = Math.floor(renderViewport.height);
           canvas.style.width = `${Math.floor(baseViewport.width * cssScale)}px`;
           canvas.style.maxWidth = "100%";
           canvas.style.height = "auto";
@@ -104,7 +102,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
           const ctx = canvas.getContext("2d");
           if (!ctx) throw new Error("canvas ctx null");
-          await page.render({ canvasContext: ctx, viewport }).promise;
+          await page.render({ canvasContext: ctx, viewport: renderViewport }).promise;
           if (cancelled) return;
           container.appendChild(canvas);
           setProgress({ done: i, total: pdf.numPages });
@@ -123,31 +121,12 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
   if (!url) return null;
 
-  return (
-    <div
-      ref={wrapperRef}
-      className={`flex h-full min-h-0 w-full flex-col bg-card ${
-        isFullscreen && !document.fullscreenElement
-          ? "fixed inset-0 z-50 h-screen w-screen"
-          : ""
-      } ${isFullscreen ? "bg-black/90" : ""}`}
-    >
+  const viewer = (
+    <div className={`flex min-h-0 w-full flex-col ${isExpanded ? "h-[100svh] bg-transparent" : "h-full bg-card"}`}>
       <div
-        className={`flex-1 overflow-auto overscroll-contain p-2 ${
-          isFullscreen ? "bg-transparent" : "bg-muted/30"
-        }`}
+        ref={viewportRef}
+        className={`flex-1 overflow-auto overscroll-contain ${isExpanded ? "p-4 sm:p-6" : "bg-muted/30 p-2"}`}
         style={{ WebkitOverflowScrolling: "touch" }}
-        onClick={(e) => {
-          // Clicar fora do PDF (na área escura) sai da tela cheia.
-          if (isFullscreen && e.target === e.currentTarget) {
-            if (document.fullscreenElement) {
-              document.exitFullscreen().catch(() => {});
-            } else {
-              setIsFullscreen(false);
-              setTimeout(() => setRenderKey((k) => k + 1), 60);
-            }
-          }
-        }}
       >
         {status === "loading" && (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
@@ -164,9 +143,9 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             </p>
           </div>
         )}
-        <div ref={containerRef} className="mx-auto w-full max-w-3xl" />
+        <div ref={containerRef} className={`mx-auto w-full ${isExpanded ? "max-w-none" : "max-w-3xl"}`} />
       </div>
-      <div className="shrink-0 border-t bg-card px-3 py-2">
+      {!isExpanded ? <div className="shrink-0 border-t bg-card px-3 py-2">
         <div className="mx-auto flex w-full max-w-sm gap-2">
           <a
             href={url}
@@ -177,23 +156,44 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
             <ExternalLink className="h-4 w-4" />
             Abrir em nova aba
           </a>
-          <button
+          <Button
             type="button"
-            onClick={toggleFullscreen}
-            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm"
+            onClick={() => setIsExpanded(true)}
+            className="min-h-11 flex-1"
           >
-            {isFullscreen ? (
-              <>
-                <Minimize className="h-4 w-4" /> Sair da tela cheia
-              </>
-            ) : (
-              <>
-                <Maximize className="h-4 w-4" /> Tela cheia
-              </>
-            )}
-          </button>
+            <Maximize className="h-4 w-4" /> Tela cheia
+          </Button>
         </div>
-      </div>
+      </div> : null}
     </div>
   );
+
+  if (isExpanded) {
+    return createPortal(
+      <div
+        className="fixed inset-0 z-[100] bg-foreground/90"
+        role="dialog"
+        aria-modal="true"
+        aria-label="PDF ampliado"
+        onClick={() => setIsExpanded(false)}
+      >
+        <Button
+          type="button"
+          size="icon"
+          variant="secondary"
+          className="absolute right-3 top-3 z-10 shadow-lg"
+          aria-label="Fechar PDF ampliado"
+          onClick={() => setIsExpanded(false)}
+        >
+          <X className="h-5 w-5" />
+        </Button>
+        <div className="h-full w-full" onClick={(event) => event.stopPropagation()}>
+          {viewer}
+        </div>
+      </div>,
+      document.body,
+    );
+  }
+
+  return viewer;
 }
