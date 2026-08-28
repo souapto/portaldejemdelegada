@@ -17,6 +17,29 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
+    const handleChange = () => {
+      setIsFullscreen(Boolean(document.fullscreenElement));
+    };
+    document.addEventListener("fullscreenchange", handleChange);
+    return () => document.removeEventListener("fullscreenchange", handleChange);
+  }, []);
+
+  const toggleFullscreen = async () => {
+    const el = wrapperRef.current;
+    if (!el) return;
+    try {
+      if (!document.fullscreenElement) {
+        await el.requestFullscreen();
+      } else {
+        await document.exitFullscreen();
+      }
+    } catch {
+      // fallback: expande via classes fixas caso a API falhe
+      setIsFullscreen((prev) => !prev);
+    }
+  };
+
+  useEffect(() => {
     if (!url) return;
     let cancelled = false;
     const container = containerRef.current;
