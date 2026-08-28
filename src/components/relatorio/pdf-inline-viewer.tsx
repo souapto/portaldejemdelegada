@@ -8,11 +8,13 @@ import { ExternalLink, Loader2, Maximize, Minimize } from "lucide-react";
  */
 export function PdfInlineViewer({ url }: { url: string | null }) {
   const containerRef = useRef<HTMLDivElement | null>(null);
+  const wrapperRef = useRef<HTMLDivElement | null>(null);
   const [status, setStatus] = useState<"loading" | "ok" | "error">("loading");
   const [progress, setProgress] = useState<{ done: number; total: number }>({
     done: 0,
     total: 0,
   });
+  const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
     if (!url) return;
