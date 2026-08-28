@@ -39,6 +39,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     } catch {
       // fallback: expande via classes fixas caso a API falhe
       setIsFullscreen((prev) => !prev);
+      setTimeout(() => setRenderKey((k) => k + 1), 60);
     }
   };
 
