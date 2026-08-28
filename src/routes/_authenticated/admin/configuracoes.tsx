@@ -90,7 +90,8 @@ function ConfiguracoesPage() {
 
   async function handleUpload(tipo: "logo" | "favicon", file: File) {
     try {
-      const { url } = await uploadFn({ data: { file, tipo } });
+      const dataUrl = await prepararImagemDataUrl(file, tipo === "logo" ? 512 : 128);
+      const { url } = await uploadFn({ data: { dataUrl, tipo } });
       if (tipo === "logo") setLogoPreview(url);
       else setFaviconPreview(url);
       toast.success(tipo === "logo" ? "Logo atualizado" : "Ícone atualizado");
