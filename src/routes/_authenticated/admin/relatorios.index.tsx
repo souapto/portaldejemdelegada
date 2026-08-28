@@ -15,7 +15,6 @@ import {
   FileStack,
   FileText,
   Filter as FilterIcon,
-  Fullscreen,
   Loader2,
   RefreshCw,
   Search as SearchIcon,
@@ -909,20 +908,6 @@ function RelatoriosPage() {
                       </Button>
                       <Button
                         size="sm"
-                        variant="ghost"
-                        className="h-8 px-2"
-                        onClick={() => viewPdf.mutate(r.id)}
-                        disabled={viewPdf.isPending && viewPdf.variables === r.id}
-                        title="Ver PDF em tela cheia"
-                      >
-                        {viewPdf.isPending && viewPdf.variables === r.id ? (
-                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
-                        ) : (
-                          <Fullscreen className="h-3.5 w-3.5" />
-                        )}
-                      </Button>
-                      <Button
-                        size="sm"
                         variant="outline"
                         className="h-8"
                         onClick={() => openPdf.mutate(r.id)}
@@ -1083,21 +1068,6 @@ function RelatoriosPage() {
                               <Eye className="h-4 w-4" />
                               <span className="ml-1 hidden lg:inline">Ver</span>
                             </Link>
-                          </Button>
-                          <Button
-                            size="sm"
-                            variant="ghost"
-                            className="h-8 px-2"
-                            onClick={() => viewPdf.mutate(r.id)}
-                            disabled={viewPdf.isPending && viewPdf.variables === r.id}
-                            title="Ver PDF em tela cheia"
-                          >
-                            {viewPdf.isPending && viewPdf.variables === r.id ? (
-                              <Loader2 className="h-4 w-4 animate-spin" />
-                            ) : (
-                              <Fullscreen className="h-4 w-4" />
-                            )}
-                            <span className="ml-1 hidden lg:inline">Tela cheia</span>
                           </Button>
                           <Button
                             size="sm"
