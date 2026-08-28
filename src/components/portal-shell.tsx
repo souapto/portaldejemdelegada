@@ -115,8 +115,13 @@ export function PortalShell({
                       const badge = badges?.[item.url] ?? 0;
                       return (
                         <SidebarMenuItem key={item.url}>
-                          <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                            <Link to={item.url} className="flex items-center gap-2">
+                          <SidebarMenuButton
+                            asChild
+                            isActive={active}
+                            tooltip={item.title}
+                            className="rounded-xl text-sidebar-foreground transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium data-[active=true]:shadow-lg data-[active=true]:shadow-sidebar-primary/25"
+                          >
+                            <Link to={item.url} className="flex items-center gap-3 px-3">
                               <item.icon className="h-4 w-4" />
                               <span className="flex-1 truncate">{item.title}</span>
                               {badge > 0 ? (
@@ -138,16 +143,16 @@ export function PortalShell({
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="border-t">
-            <div className="flex items-center gap-2 p-2">
-              <Avatar className="h-8 w-8 shrink-0">
-                <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+          <SidebarFooter className="border-t border-sidebar-border">
+            <div className="flex items-center gap-3 rounded-2xl bg-sidebar-accent/60 p-3 m-1">
+              <Avatar className="h-10 w-10 shrink-0">
+                <AvatarFallback className="text-xs font-bold bg-sidebar-primary text-sidebar-primary-foreground">
                   {initials || "PM"}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <p className="text-xs font-medium truncate">{nome}</p>
-                <p className="text-[10px] text-muted-foreground truncate">
+                <p className="text-xs font-bold text-sidebar-accent-foreground truncate">{nome}</p>
+                <p className="text-[10px] text-sidebar-foreground/70 truncate">
                   {data?.profile?.re ? `RE ${data.profile.re}` : ""}
                 </p>
               </div>
