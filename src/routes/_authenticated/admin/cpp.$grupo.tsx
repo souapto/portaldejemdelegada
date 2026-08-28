@@ -197,14 +197,15 @@ function AdminCppGrupoPage() {
 
   return (
     <div className="mx-auto w-full max-w-6xl space-y-6 font-admin-body">
-      <div className="flex items-start justify-between gap-4">
+      <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
           <Button asChild variant="ghost" size="sm" className="mb-2 -ml-2">
             <Link to="/admin/cpp">
               <ArrowLeft className="mr-1 h-4 w-4" /> CPP
             </Link>
           </Button>
-          <h1 className="font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">{label}</h1>
+          <div className="admin-section-title">Documentos operacionais</div>
+          <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">{label}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Cadastre os PDFs com nome e horário. Ex.: “Operações — 14h00 às 22h00”.
           </p>

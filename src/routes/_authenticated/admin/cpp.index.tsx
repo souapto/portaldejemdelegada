@@ -30,7 +30,7 @@ const grupos = [
 function AdminCppHome() {
   return (
     <div className="mx-auto w-full max-w-5xl space-y-6">
-      <div>
+      <div className="border-b border-border/60 pb-5 font-admin-body">
         <p className="admin-section-title">Documentos operacionais</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">CPP</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -47,7 +47,7 @@ function AdminCppHome() {
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.3, delay: i * 0.05 }}
           >
-            <Card className="admin-card h-full overflow-hidden transition-all duration-300 hover:shadow-admin-hover">
+            <Card className="admin-card shadow-admin-card border-border/60 h-full overflow-hidden transition-all duration-300 hover:shadow-admin-hover">
               <div className={`h-1.5 ${g.bar}`} />
               <CardHeader>
                 <div className="flex items-center gap-3">

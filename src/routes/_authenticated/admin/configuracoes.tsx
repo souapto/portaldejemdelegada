@@ -129,21 +129,24 @@ function ConfiguracoesPage() {
   }
 
   return (
-    <div className="space-y-6 p-4 md:p-6 max-w-5xl mx-auto">
-      <div className="flex items-center gap-3">
-        <Button variant="outline" size="icon" onClick={() => navigate({ to: "/admin" })}>
-          <ArrowLeft className="h-4 w-4" />
-        </Button>
+    <div className="mx-auto w-full max-w-5xl space-y-6 font-admin-body">
+      <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <h1 className="text-2xl font-bold tracking-tight">Identidade da Unidade</h1>
-          <p className="text-sm text-muted-foreground">
+          <div className="admin-section-title flex items-center gap-2">
+            <Palette className="h-3.5 w-3.5" /> Sistema
+          </div>
+          <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Identidade da Unidade</h1>
+          <p className="mt-1 text-sm text-muted-foreground">
             Personalize nome, cores, logo e rodapé para cada instalação do sistema.
           </p>
         </div>
+        <Button variant="outline" size="sm" onClick={() => navigate({ to: "/admin" })}>
+          <ArrowLeft className="mr-1.5 h-4 w-4" /> Voltar ao painel
+        </Button>
       </div>
 
       <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-6">
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Building2 className="h-5 w-5 text-primary" />
@@ -188,7 +191,7 @@ function ConfiguracoesPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Palette className="h-5 w-5 text-primary" />
@@ -213,7 +216,7 @@ function ConfiguracoesPage() {
           </CardContent>
         </Card>
 
-        <Card>
+        <Card className="admin-card shadow-admin-card border-border/60">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Image className="h-5 w-5 text-primary" />

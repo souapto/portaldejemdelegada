@@ -81,7 +81,7 @@ function AdminDejemSubtiposPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div>
+      <div className="border-b border-border/60 pb-5 font-admin-body">
         <p className="admin-section-title">Configurações</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Categorias DEJEM</h1>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -90,7 +90,7 @@ function AdminDejemSubtiposPage() {
         </p>
       </div>
 
-      <Card className="admin-card">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Adicionar nova categoria</CardTitle>
           <CardDescription>
@@ -137,7 +137,7 @@ function AdminDejemSubtiposPage() {
         </CardContent>
       </Card>
 
-      <Card className="admin-card">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Categorias existentes</CardTitle>
           <CardDescription>

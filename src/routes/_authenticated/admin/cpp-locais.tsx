@@ -100,7 +100,7 @@ function AdminCppLocaisPage() {
   });
 
   const renderTabela = (titulo: string, lista: Row[]) => (
-    <Card className="admin-card">
+    <Card className="admin-card shadow-admin-card border-border/60">
       <CardHeader>
         <CardTitle className="font-admin-display text-base">{titulo}</CardTitle>
         <CardDescription>
@@ -170,7 +170,7 @@ function AdminCppLocaisPage() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-6">
-      <div>
+      <div className="border-b border-border/60 pb-5 font-admin-body">
         <p className="admin-section-title">CPP</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">
           Locais de Emprego (CPP)
@@ -181,7 +181,7 @@ function AdminCppLocaisPage() {
         </p>
       </div>
 
-      <Card className="admin-card">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Adicionar novo local</CardTitle>
           <CardDescription>
