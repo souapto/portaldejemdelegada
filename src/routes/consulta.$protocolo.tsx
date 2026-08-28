@@ -12,7 +12,7 @@ export const Route = createFileRoute("/consulta/$protocolo")({
   ssr: false,
   loader: async () => {
     try {
-      const config = await getConfiguracaoUnidade();
+      const config = await getConfiguracaoUnidade({ data: {} });
       return { unidade: config ? { ...defaultUnidade, ...config } : defaultUnidade };
     } catch {
       return { unidade: defaultUnidade };
