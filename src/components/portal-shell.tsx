@@ -155,7 +155,7 @@ export function PortalShell({
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
-                {portalTitle}
+                {tituloPagina}
               </h1>
               <Button
                 variant="ghost"
@@ -175,21 +175,13 @@ export function PortalShell({
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              {data?.isAdmin ? (
-                <Badge variant="secondary" className="hidden sm:inline-flex">
-                  Administrador
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="hidden sm:inline-flex">
-                  Policial
-                </Badge>
-              )}
               <Breadcrumbs
-                items={items}
+                items={allItems}
                 rootHref={data?.isAdmin ? "/admin" : "/app"}
                 rootLabel={data?.isAdmin ? "Administração" : "Portal"}
               />
             </div>
+            {headerExtra}
             {data?.isAdmin ? <NotificationBell /> : null}
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
@@ -199,7 +191,8 @@ export function PortalShell({
           </header>
           <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6">{children}</main>
         </div>
-        <PortalBottomNav items={items} />
+        <PortalBottomNav items={bottomNavItems ?? items} />
+
       </div>
     </SidebarProvider>
   );
