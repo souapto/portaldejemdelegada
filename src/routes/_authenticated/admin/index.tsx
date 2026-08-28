@@ -30,7 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
 import { listarUnidades } from "@/lib/unidade.functions";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
-import { adminNavGroupsCompletos, ADMIN_NAV_DESCRICOES } from "@/lib/admin-nav";
+import { adminNavGroupsCompletos, ADMIN_NAV_DESCRICOES, ADMIN_CONFIG_HUB } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 
@@ -164,10 +164,19 @@ function AdminDashboard() {
     staleTime: 5 * 60_000,
   });
   const grupos = adminNavGroupsCompletos(!!unidadesData?.superAdmin);
-  const secoes = grupos.map((g) => ({
-    label: g.label,
-    items: toQuickNav(g.items.filter((i) => i.url !== "/admin")),
-  }));
+  // A Visão Geral mostra apenas os destinos do dia a dia + o hub de Configurações;
+  // os cadastros ficam agrupados dentro de /admin/config.
+  const secoes = [
+    {
+      label: "Ir para",
+      items: toQuickNav([
+        ...(grupos.find((g) => g.label === "Operação")?.items ?? []).filter(
+          (i) => i.url !== "/admin",
+        ),
+        ADMIN_CONFIG_HUB,
+      ]),
+    },
+  ];
 
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
