@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
 import type { ConfiguracaoUnidade } from "@/lib/unidade.functions";
 import { getUnidadeSlug } from "@/lib/unidade-slug";
@@ -27,9 +28,29 @@ export const defaultUnidade: ConfiguracaoUnidade = {
 export function useUnidade() {
   const slug = getUnidadeSlug();
   return useQuery({
-    queryKey: [...UNIDADE_QUERY_KEY, slug ?? "padrao"],
+    queryKey: [...UNIDADE_QUERY_KEY, slug ?? "auto"],
     queryFn: async () => {
-      const data = await getConfiguracaoUnidade({ data: slug ? { slug } : {} });
+      // 1) slug no link (?u= ou /slug) tem prioridade
+      if (slug) {
+        const data = await getConfiguracaoUnidade({ data: { slug } });
+        return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+      }
+      // 2) sem slug: resolve pela unidade do usuário logado (admin de outro batalhão)
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user) {
+        const { data: perfil } = await supabase
+          .from("profiles")
+          .select("unidade_id")
+          .eq("id", userData.user.id)
+          .maybeSingle();
+        const unidadeId = (perfil as { unidade_id?: number } | null)?.unidade_id;
+        if (unidadeId && unidadeId !== 1) {
+          const data = await getConfiguracaoUnidade({ data: { id: unidadeId } });
+          return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+        }
+      }
+      // 3) unidade padrão
+      const data = await getConfiguracaoUnidade({});
       return data ? { ...defaultUnidade, ...data } : defaultUnidade;
     },
     staleTime: 5 * 60 * 1000,
