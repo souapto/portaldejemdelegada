@@ -32,6 +32,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
+import { listarUnidades } from "@/lib/unidade.functions";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 import {
@@ -154,7 +155,25 @@ const quickNavItems: QuickNavItem[] = [
   },
 ];
 
+const unidadesNavItem: QuickNavItem = {
+  title: "Unidades (Batalhões)",
+  url: "/admin/unidades",
+  icon: Building2,
+  description: "Cadastre e ative outras unidades atendidas pelo portal.",
+  accent: "navy",
+};
+
 function AdminDashboard() {
+  const listarUnidadesFn = useServerFn(listarUnidades);
+  const { data: unidadesData } = useQuery({
+    queryKey: ["admin-unidades", "acesso"],
+    queryFn: () => listarUnidadesFn({}),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const navItems = unidadesData?.superAdmin
+    ? [...quickNavItems, unidadesNavItem]
+    : quickNavItems;
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
   const { data, isLoading } = useQuery({
@@ -207,7 +226,7 @@ function AdminDashboard() {
       </motion.section>
 
       {/* Navegação em blocos grandes */}
-      <AdminQuickNav items={quickNavItems} />
+      <AdminQuickNav items={navItems} />
 
       {/* Bento de KPIs */}
       <section>
