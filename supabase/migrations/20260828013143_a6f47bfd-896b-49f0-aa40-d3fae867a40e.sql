@@ -1,0 +1,2 @@
+ALTER TABLE public.configuracao_unidade DROP CONSTRAINT IF EXISTS configuracao_unidade_id_check;
+SELECT setval('configuracao_unidade_id_seq', GREATEST((SELECT COALESCE(MAX(id),1) FROM public.configuracao_unidade), 1), true);
