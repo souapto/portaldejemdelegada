@@ -143,7 +143,7 @@ function Usuarios() {
             <div className="rounded-lg border border-border/60 bg-muted/20 overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="font-admin-display text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
                     <TableHead>Nome</TableHead>
                     <TableHead>RE</TableHead>
                     <TableHead>Posto</TableHead>
