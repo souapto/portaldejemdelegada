@@ -57,6 +57,7 @@ function AdminEscalasPage() {
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
   const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
+  const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("enviar");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
@@ -242,16 +243,20 @@ function AdminEscalasPage() {
           <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
             {data?.total ?? 0} arquivo(s)
           </span>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="ghost" size="sm">
             <Link to="/admin/escala-grupos">
               <FolderTree className="h-4 w-4 mr-2" />
               Gerenciar grupos
             </Link>
           </Button>
+          <Button size="lg" onClick={() => setAba("enviar")} className="shadow-[var(--shadow-elegant)]">
+            <UploadCloud className="h-4 w-4 mr-2" />
+            Enviar escala
+          </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="enviar" className="w-full">
+      <Tabs value={aba} onValueChange={(v) => setAba(v as typeof aba)} className="w-full">
         <TabsList className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex">
           <TabsTrigger value="enviar" className="gap-2">
             <UploadCloud className="h-4 w-4" /> Enviar
