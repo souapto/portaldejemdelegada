@@ -440,7 +440,15 @@ function AdminDashboard() {
         </CardContent>
       </Card>
 
+      {/* Atalhos organizados por categoria */}
+      <div className="space-y-6">
+        {secoes.map((s) => (
+          <AdminQuickNav key={s.label} title={s.label} items={s.items} />
+        ))}
+      </div>
+
       {/* Gráficos */}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card className="admin-card shadow-admin-card lg:col-span-3">
           <CardHeader>
