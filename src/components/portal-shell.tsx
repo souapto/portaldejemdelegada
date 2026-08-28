@@ -82,7 +82,7 @@ export function PortalShell({
     .toUpperCase();
 
   const renderGroups: NavGroup[] = groups ?? [{ label: groupLabel, items }];
-  const allItems: NavItem[] = renderGroups.flatMap((g) => g.items);
+  const allItems: NavItem[] = lookupItems ?? renderGroups.flatMap((g) => g.items);
   const itemAtivo = [...allItems]
     .sort((a, b) => b.url.length - a.url.length)
     .find((i) => pathname === i.url || pathname.startsWith(i.url + "/"));
