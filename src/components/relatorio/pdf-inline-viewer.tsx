@@ -15,10 +15,13 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     total: 0,
   });
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [renderKey, setRenderKey] = useState(0);
 
   useEffect(() => {
     const handleChange = () => {
       setIsFullscreen(Boolean(document.fullscreenElement));
+      // Re-renderiza na nova largura para manter nitidez (sem "zoom borrado").
+      setTimeout(() => setRenderKey((k) => k + 1), 60);
     };
     document.addEventListener("fullscreenchange", handleChange);
     return () => document.removeEventListener("fullscreenchange", handleChange);
@@ -36,6 +39,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     } catch {
       // fallback: expande via classes fixas caso a API falhe
       setIsFullscreen((prev) => !prev);
+      setTimeout(() => setRenderKey((k) => k + 1), 60);
     }
   };
 
@@ -108,7 +112,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
     return () => {
       cancelled = true;
     };
-  }, [url]);
+  }, [url, renderKey]);
 
   if (!url) return null;
 
