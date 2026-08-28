@@ -14,6 +14,7 @@ import { Route as AuthRouteImport } from './routes/auth'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as NovoRelatorioIndexRouteImport } from './routes/novo-relatorio/index'
+import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as NovoRelatorioSucessoRouteImport } from './routes/novo-relatorio/sucesso'
 import { Route as ConsultaProtocoloRouteImport } from './routes/consulta.$protocolo'
 import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
@@ -61,6 +62,11 @@ const IndexRoute = IndexRouteImport.update({
 const NovoRelatorioIndexRoute = NovoRelatorioIndexRouteImport.update({
   id: '/novo-relatorio/',
   path: '/novo-relatorio/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const USlugRoute = USlugRouteImport.update({
+  id: '/u/$slug',
+  path: '/u/$slug',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoRelatorioSucessoRoute = NovoRelatorioSucessoRouteImport.update({
@@ -210,6 +216,7 @@ export interface FileRoutesByFullPath {
   '/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/u/$slug': typeof USlugRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
@@ -238,6 +245,7 @@ export interface FileRoutesByTo {
   '/bootstrap': typeof BootstrapRoute
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/u/$slug': typeof USlugRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
@@ -270,6 +278,7 @@ export interface FileRoutesById {
   '/_authenticated/app': typeof AuthenticatedAppRouteRouteWithChildren
   '/consulta/$protocolo': typeof ConsultaProtocoloRoute
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
+  '/u/$slug': typeof USlugRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
@@ -302,6 +311,7 @@ export interface FileRouteTypes {
     | '/app'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
+    | '/u/$slug'
     | '/novo-relatorio/'
     | '/admin/configuracoes'
     | '/admin/cpp-locais'
@@ -330,6 +340,7 @@ export interface FileRouteTypes {
     | '/bootstrap'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
+    | '/u/$slug'
     | '/novo-relatorio'
     | '/admin/configuracoes'
     | '/admin/cpp-locais'
@@ -361,6 +372,7 @@ export interface FileRouteTypes {
     | '/_authenticated/app'
     | '/consulta/$protocolo'
     | '/novo-relatorio/sucesso'
+    | '/u/$slug'
     | '/novo-relatorio/'
     | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/cpp-locais'
@@ -391,6 +403,7 @@ export interface RootRouteChildren {
   BootstrapRoute: typeof BootstrapRoute
   ConsultaProtocoloRoute: typeof ConsultaProtocoloRoute
   NovoRelatorioSucessoRoute: typeof NovoRelatorioSucessoRoute
+  USlugRoute: typeof USlugRoute
   NovoRelatorioIndexRoute: typeof NovoRelatorioIndexRoute
   ApiPublicHooksPurgeRelatoriosRoute: typeof ApiPublicHooksPurgeRelatoriosRoute
 }
@@ -430,6 +443,13 @@ declare module '@tanstack/react-router' {
       path: '/novo-relatorio'
       fullPath: '/novo-relatorio/'
       preLoaderRoute: typeof NovoRelatorioIndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/u/$slug': {
+      id: '/u/$slug'
+      path: '/u/$slug'
+      fullPath: '/u/$slug'
+      preLoaderRoute: typeof USlugRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-relatorio/sucesso': {
@@ -699,6 +719,7 @@ const rootRouteChildren: RootRouteChildren = {
   BootstrapRoute: BootstrapRoute,
   ConsultaProtocoloRoute: ConsultaProtocoloRoute,
   NovoRelatorioSucessoRoute: NovoRelatorioSucessoRoute,
+  USlugRoute: USlugRoute,
   NovoRelatorioIndexRoute: NovoRelatorioIndexRoute,
   ApiPublicHooksPurgeRelatoriosRoute: ApiPublicHooksPurgeRelatoriosRoute,
 }

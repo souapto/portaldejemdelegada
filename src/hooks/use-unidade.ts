@@ -1,8 +1,10 @@
 import { useQuery } from "@tanstack/react-query";
 import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
 import type { ConfiguracaoUnidade } from "@/lib/unidade.functions";
+import { getUnidadeSlug } from "@/lib/unidade-slug";
 
 export const UNIDADE_QUERY_KEY = ["configuracao-unidade"];
+
 
 export const defaultUnidade: ConfiguracaoUnidade = {
   id: 1,
