@@ -98,7 +98,7 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
           canvas.style.maxWidth = "100%";
           canvas.style.height = "auto";
           canvas.style.display = "block";
-          canvas.style.marginBottom = "8px";
+          canvas.style.margin = "0 auto 8px";
           canvas.style.background = "#fff";
           canvas.style.boxShadow = "0 1px 3px rgba(0,0,0,0.1)";
 
