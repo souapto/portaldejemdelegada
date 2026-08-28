@@ -1010,9 +1010,26 @@ function RelatoriosPage() {
                       </TableCell>
                       <TableCell className="tabular-nums">{fmtDateOnly(r.data_servico)}</TableCell>
                       <TableCell className="max-w-[220px] truncate font-medium">{r.opm}</TableCell>
-                      <TableCell className="max-w-[240px] truncate text-sm">
-                        <span className="text-muted-foreground">{r.chefe_escala_posto}</span>{" "}
-                        {r.chefe_escala_nome}
+                      <TableCell className="max-w-[240px] text-sm">
+                        <Link
+                          to="/admin/relatorios/$id"
+                          params={{ id: r.id }}
+                          className="flex items-center gap-2.5"
+                        >
+                          <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                            {(r.chefe_escala_nome ?? "PM")
+                              .split(" ")
+                              .filter((p) => p.length > 2 || p === p.toUpperCase())
+                              .map((p) => p[0])
+                              .slice(0, 2)
+                              .join("")
+                              .toUpperCase() || "PM"}
+                          </span>
+                          <span className="min-w-0 truncate">
+                            <span className="text-muted-foreground">{r.chefe_escala_posto}</span>{" "}
+                            <span className="font-medium">{r.chefe_escala_nome}</span>
+                          </span>
+                        </Link>
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {relTime(r.enviado_em)}

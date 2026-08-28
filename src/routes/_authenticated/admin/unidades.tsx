@@ -202,59 +202,74 @@ function AdminUnidadesPage() {
         </CardContent>
       </Card>
 
-      <Card>
+      <Card className="admin-card shadow-admin-card">
         <CardHeader>
-          <CardTitle className="text-base">Unidades cadastradas</CardTitle>
+          <CardTitle className="font-admin-display text-base">Unidades cadastradas</CardTitle>
         </CardHeader>
-        <CardContent className="overflow-x-auto">
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-14">#</TableHead>
-                <TableHead>Unidade</TableHead>
-                <TableHead>Identificador</TableHead>
-                <TableHead className="w-28">Ativa</TableHead>
-                <TableHead className="w-44 text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {rows.map((u) => (
-                <TableRow key={u.id}>
-                  <TableCell className="text-muted-foreground">{u.id}</TableCell>
-                  <TableCell>
-                    <div className="font-medium">{u.nome_unidade_curto}</div>
-                    <div className="text-xs text-muted-foreground">{u.nome_unidade_longo}</div>
-                  </TableCell>
-                  <TableCell>
-                    <Badge variant="secondary">{u.slug ?? `unidade-${u.id}`}</Badge>
-                  </TableCell>
-                  <TableCell>
-                    <Switch
-                      checked={u.ativo}
-                      onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
-                    />
-                  </TableCell>
-                  <TableCell className="text-right">
-                    <Button
-                      variant="outline"
-                      size="sm"
-                      onClick={() => setAdminDialog(u)}
-                    >
-                      <UserPlus className="mr-1.5 h-3.5 w-3.5" />
-                      Criar administrador
-                    </Button>
-                  </TableCell>
+        <CardContent>
+          <div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
+            <Table>
+              <TableHeader className="bg-muted/40">
+                <TableRow className="border-b border-border/60 hover:bg-transparent">
+                  <TableHead className="w-14 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">#</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Unidade</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Identificador</TableHead>
+                  <TableHead className="w-28 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ativa</TableHead>
+                  <TableHead className="w-44 text-right text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ações</TableHead>
                 </TableRow>
-              ))}
-              {rows.length === 0 && (
-                <TableRow>
-                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
-                    Nenhuma unidade cadastrada.
-                  </TableCell>
-                </TableRow>
-              )}
-            </TableBody>
-          </Table>
+              </TableHeader>
+              <TableBody>
+                {rows.map((u) => (
+                  <TableRow
+                    key={u.id}
+                    className="group border-b border-border/40 transition-colors hover:bg-muted/50"
+                  >
+                    <TableCell className="font-mono text-xs text-muted-foreground">{u.id}</TableCell>
+                    <TableCell>
+                      <div className="flex items-center gap-3">
+                        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-xl bg-primary/10 text-xs font-bold text-primary">
+                          {u.nome_unidade_curto.replace(/[^\dA-Za-z]/g, "").slice(0, 3) || "PM"}
+                        </span>
+                        <div className="min-w-0">
+                          <div className="truncate text-sm font-semibold">{u.nome_unidade_curto}</div>
+                          <div className="truncate text-xs text-muted-foreground">{u.nome_unidade_longo}</div>
+                        </div>
+                      </div>
+                    </TableCell>
+                    <TableCell>
+                      <Badge variant="secondary" className="font-mono text-[11px]">
+                        {u.slug ?? `unidade-${u.id}`}
+                      </Badge>
+                    </TableCell>
+                    <TableCell>
+                      <Switch
+                        checked={u.ativo}
+                        onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
+                      />
+                    </TableCell>
+                    <TableCell className="text-right">
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={() => setAdminDialog(u)}
+                        className="h-8 text-xs font-bold"
+                      >
+                        <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+                        Criar administrador
+                      </Button>
+                    </TableCell>
+                  </TableRow>
+                ))}
+                {rows.length === 0 && (
+                  <TableRow>
+                    <TableCell colSpan={5} className="py-16 text-center text-sm text-muted-foreground">
+                      Nenhuma unidade cadastrada.
+                    </TableCell>
+                  </TableRow>
+                )}
+              </TableBody>
+            </Table>
+          </div>
         </CardContent>
       </Card>
 
