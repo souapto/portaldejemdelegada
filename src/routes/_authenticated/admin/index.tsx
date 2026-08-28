@@ -229,7 +229,7 @@ function AdminDashboard() {
           icone={Inbox}
           tom="primary"
           to="/admin/relatorios"
-          search={{ ...RELATORIOS_SEARCH_DEFAULTS, statusDownload: "novos" as const }}
+          search={{ ...RELATORIOS_SEARCH_DEFAULTS, dl: "novos" as const }}
           loading={isLoading}
         />
         <AtencaoCard
