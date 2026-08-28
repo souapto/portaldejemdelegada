@@ -388,12 +388,12 @@ function AdminDashboard() {
         </CardHeader>
         <CardContent className="p-0 pb-0">
           {isLoading ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">
+            <div className="px-6 py-10 text-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               Carregando…
             </div>
           ) : !data?.ultimos.length ? (
-            <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+            <div className="m-6 rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
               Nenhum relatório recebido ainda.
             </div>
           ) : (
