@@ -6,6 +6,7 @@ import {
   FileStack,
   FolderTree,
   Layers,
+  FileSearch,
   LayoutDashboard,
   MapPin,
   Settings2,
@@ -26,6 +27,7 @@ export const ADMIN_CADASTROS: NavItem[] = [
   { title: "Tipos de Serviço", url: "/admin/dejem-subtipos", icon: Tags },
   { title: "Locais de Emprego (CPP)", url: "/admin/cpp-locais", icon: MapPin },
   { title: "Documentos CPP", url: "/admin/cpp", icon: Layers },
+  { title: "Log de Importação", url: "/admin/parse-log", icon: FileSearch },
 ];
 
 export const ADMIN_SISTEMA: NavItem[] = [
@@ -50,6 +52,7 @@ export const ADMIN_NAV_DESCRICOES: Record<string, string> = {
   "/admin/dejem-subtipos": "Configure os tipos e subtipos de serviço disponíveis.",
   "/admin/cpp-locais": "Cadastre e edite os locais CPP por tipo de serviço.",
   "/admin/cpp": "PDFs de CPP por grupo (DEJEM e DELEGADA), com nome e horário.",
+  "/admin/parse-log": "Histórico de leitura automática das escalas importadas.",
   "/admin/usuarios": "Crie e administre as contas de administradores.",
   "/admin/configuracoes": "Nome, cores, logo e rodapé exibidos ao efetivo.",
   "/admin/tutorial": "Guia rápido, em linguagem simples, de cada função.",
