@@ -39,18 +39,19 @@ function ParseLogPage() {
   });
 
   return (
-    <div className="mx-auto w-full max-w-6xl space-y-6">
-      <header>
-        <h1 className="font-display text-3xl font-bold tracking-tight">Escalas com parse incompleto</h1>
+    <div className="mx-auto w-full max-w-6xl space-y-6 font-admin-body">
+      <header className="border-b border-border/60 pb-5">
+        <div className="admin-section-title">Operacional</div>
+        <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Escalas com parse incompleto</h1>
         <p className="mt-1 text-sm text-muted-foreground">
           Escalas em que a extração automática divergiu da quantidade declarada no PDF ou falhou.
           Revise manualmente e marque como visto.
         </p>
       </header>
 
-      <Card className="border-border/60 shadow-[var(--shadow-card)]">
+      <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
-          <CardTitle className="font-display text-base sm:text-lg">Pendentes de revisão</CardTitle>
+          <CardTitle className="font-admin-display text-base sm:text-lg">Pendentes de revisão</CardTitle>
           <CardDescription>
             Ordenado por mais recentes. Registros marcados como revisados somem desta lista.
           </CardDescription>
