@@ -30,7 +30,9 @@ import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
 import { getDeviceId } from "@/lib/device-id";
 import { AlertTriangle, ShieldCheck } from "lucide-react";
-import { useUnidade } from "@/hooks/use-unidade";
+import { useUnidade, UNIDADE_QUERY_KEY } from "@/hooks/use-unidade";
+import { getUnidadeSlug, setUnidadeSlug } from "@/lib/unidade-slug";
+import { useQueryClient } from "@tanstack/react-query";
 
 import {
   defaultRelatorio,
@@ -259,6 +261,8 @@ function loadDraft(): RelatorioFormData {
 function NovoRelatorio() {
   const navigate = useNavigate();
   const { data: unidade } = useUnidade();
+  const queryClient = useQueryClient();
+
   const logoUrl = unidade?.logo_url || logo7bc.url;
   const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const unitShort = unidade?.nome_unidade_curto || "7º BC";
@@ -713,6 +717,11 @@ function NovoRelatorio() {
 
       if (res) {
         setEscalaCadastrada(true);
+        // Reconhece o batalhão dono da escala e aplica a identidade visual dele.
+        if (res.unidade_slug && res.unidade_slug !== getUnidadeSlug()) {
+          setUnidadeSlug(res.unidade_slug);
+          queryClient.invalidateQueries({ queryKey: UNIDADE_QUERY_KEY });
+        }
         window.open(res.signed_url, "_blank");
         preencherDaEscala(res.nome_arquivo);
       } else {

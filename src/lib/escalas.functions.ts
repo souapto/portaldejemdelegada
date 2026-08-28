@@ -175,7 +175,7 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("escalas")
-      .select("nome_arquivo, storage_path, enviado_em")
+      .select("nome_arquivo, storage_path, enviado_em, unidade_id")
       .eq("codigo", codigo);
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
@@ -188,10 +188,16 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
       .from("escalas")
       .createSignedUrl(row.storage_path, 300, { download: row.nome_arquivo });
     if (sErr) throw new Error(sErr.message);
+    const { data: uni } = await supabaseAdmin
+      .from("configuracao_unidade")
+      .select("slug")
+      .eq("id", (row as { unidade_id?: number }).unidade_id ?? 1)
+      .maybeSingle();
     return {
       nome_arquivo: row.nome_arquivo,
       enviado_em: row.enviado_em,
       signed_url: signed.signedUrl,
+      unidade_slug: (uni as { slug?: string } | null)?.slug ?? null,
     };
   });
 
