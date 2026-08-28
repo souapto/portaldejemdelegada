@@ -167,8 +167,30 @@ function AdminDashboard() {
         </Button>
       </motion.section>
 
-      {/* Navegação em blocos grandes */}
-      <AdminQuickNav items={navItems} />
+      {/* Precisa de atenção */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <AtencaoCard
+          titulo="Relatórios ainda não baixados"
+          valor={data?.atencao?.naoBaixados ?? 0}
+          descricao="Registros novos que nenhum administrador baixou até agora."
+          icone={Inbox}
+          tom="primary"
+          to="/admin/relatorios"
+          search={{ ...RELATORIOS_SEARCH_DEFAULTS, statusDownload: "novos" as const }}
+          loading={isLoading}
+        />
+        <AtencaoCard
+          titulo="Relatórios com data suspeita"
+          valor={data?.atencao?.dataSuspeita ?? 0}
+          descricao="Data do serviço com mais de 7 dias de atraso — confira antes de arquivar."
+          icone={AlertTriangle}
+          tom="warn"
+          to="/admin/relatorios"
+          search={RELATORIOS_SEARCH_DEFAULTS}
+          loading={isLoading}
+        />
+      </section>
+
 
       {/* Bento de KPIs */}
       <section>
