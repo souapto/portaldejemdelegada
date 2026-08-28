@@ -3,12 +3,13 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Building2, Loader2, Plus, ShieldAlert } from "lucide-react";
+import { Building2, Loader2, Plus, ShieldAlert, UserPlus } from "lucide-react";
 import {
   alternarUnidadeAtiva,
   criarUnidade,
   listarUnidades,
 } from "@/lib/unidade.functions";
+import { criarUsuarioAdmin } from "@/lib/admin.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -23,6 +24,14 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/unidades")({
   ssr: false,
@@ -65,6 +74,7 @@ function AdminUnidadesPage() {
   const [curto, setCurto] = useState("");
   const [longo, setLongo] = useState("");
   const [slug, setSlug] = useState("");
+  const [adminDialog, setAdminDialog] = useState<UnidadeRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-unidades"],
@@ -198,6 +208,7 @@ function AdminUnidadesPage() {
                 <TableHead>Unidade</TableHead>
                 <TableHead>Identificador</TableHead>
                 <TableHead className="w-28">Ativa</TableHead>
+                <TableHead className="w-44 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
@@ -217,11 +228,21 @@ function AdminUnidadesPage() {
                       onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
                     />
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAdminDialog(u)}
+                    >
+                      <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+                      Criar administrador
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
               {rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                     Nenhuma unidade cadastrada.
                   </TableCell>
                 </TableRow>
@@ -230,6 +251,102 @@ function AdminUnidadesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <CriarAdminDialog unidade={adminDialog} onClose={() => setAdminDialog(null)} />
     </div>
+  );
+}
+
+function CriarAdminDialog({
+  unidade,
+  onClose,
+}: {
+  unidade: UnidadeRow | null;
+  onClose: () => void;
+}) {
+  const criarFn = useServerFn(criarUsuarioAdmin);
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+
+  const mut = useMutation({
+    mutationFn: () =>
+      criarFn({
+        data: {
+          nome: nome.trim(),
+          email: email.trim(),
+          senha,
+          administrador: true,
+          unidade_id: unidade!.id,
+        },
+      }),
+    onSuccess: () => {
+      toast.success(`Administrador criado para ${unidade?.nome_unidade_curto}`);
+      setNome("");
+      setEmail("");
+      setSenha("");
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={!!unidade} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Novo administrador — {unidade?.nome_unidade_curto}</DialogTitle>
+          <DialogDescription>
+            Basta nome, login e senha. RE, graduação e demais dados podem ser
+            completados depois pelo próprio administrador da unidade.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-nome">Nome</Label>
+            <Input
+              id="adm-nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Nome do administrador"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-email">Login (e-mail)</Label>
+            <Input
+              id="adm-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@unidade.pm"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-senha">Senha inicial</Label>
+            <Input
+              id="adm-senha"
+              type="text"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              placeholder="Mínimo 8 caracteres"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={() => mut.mutate()}
+            disabled={
+              mut.isPending || !nome.trim() || !email.trim() || senha.length < 8
+            }
+          >
+            {mut.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <UserPlus className="mr-2 h-4 w-4" />
+            )}
+            Criar administrador
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
