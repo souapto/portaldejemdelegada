@@ -127,6 +127,9 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         ref={viewportRef}
         className={`flex-1 overflow-auto overscroll-contain ${isExpanded ? "p-4 sm:p-6" : "bg-muted/30 p-2"}`}
         style={{ WebkitOverflowScrolling: "touch" }}
+        onClick={(event) => {
+          if (isExpanded && event.target === event.currentTarget) setIsExpanded(false);
+        }}
       >
         {status === "loading" && (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
