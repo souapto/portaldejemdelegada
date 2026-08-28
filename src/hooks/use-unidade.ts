@@ -1,4 +1,5 @@
 import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
 import type { ConfiguracaoUnidade } from "@/lib/unidade.functions";
 import { getUnidadeSlug } from "@/lib/unidade-slug";
