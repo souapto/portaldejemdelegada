@@ -251,6 +251,102 @@ function AdminUnidadesPage() {
           </Table>
         </CardContent>
       </Card>
+
+      <CriarAdminDialog unidade={adminDialog} onClose={() => setAdminDialog(null)} />
     </div>
+  );
+}
+
+function CriarAdminDialog({
+  unidade,
+  onClose,
+}: {
+  unidade: UnidadeRow | null;
+  onClose: () => void;
+}) {
+  const criarFn = useServerFn(criarUsuarioAdmin);
+  const [nome, setNome] = useState("");
+  const [email, setEmail] = useState("");
+  const [senha, setSenha] = useState("");
+
+  const mut = useMutation({
+    mutationFn: () =>
+      criarFn({
+        data: {
+          nome: nome.trim(),
+          email: email.trim(),
+          senha,
+          administrador: true,
+          unidade_id: unidade!.id,
+        },
+      }),
+    onSuccess: () => {
+      toast.success(`Administrador criado para ${unidade?.nome_unidade_curto}`);
+      setNome("");
+      setEmail("");
+      setSenha("");
+      onClose();
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  return (
+    <Dialog open={!!unidade} onOpenChange={(o) => !o && onClose()}>
+      <DialogContent className="max-h-[calc(100svh-2rem)] overflow-y-auto sm:max-w-md">
+        <DialogHeader>
+          <DialogTitle>Novo administrador — {unidade?.nome_unidade_curto}</DialogTitle>
+          <DialogDescription>
+            Basta nome, login e senha. RE, graduação e demais dados podem ser
+            completados depois pelo próprio administrador da unidade.
+          </DialogDescription>
+        </DialogHeader>
+        <div className="space-y-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-nome">Nome</Label>
+            <Input
+              id="adm-nome"
+              value={nome}
+              onChange={(e) => setNome(e.target.value)}
+              placeholder="Nome do administrador"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-email">Login (e-mail)</Label>
+            <Input
+              id="adm-email"
+              type="email"
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              placeholder="admin@unidade.pm"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="adm-senha">Senha inicial</Label>
+            <Input
+              id="adm-senha"
+              type="text"
+              value={senha}
+              onChange={(e) => setSenha(e.target.value)}
+              placeholder="Mínimo 8 caracteres"
+            />
+          </div>
+        </div>
+        <DialogFooter>
+          <Button
+            onClick={() => mut.mutate()}
+            disabled={
+              mut.isPending || !nome.trim() || !email.trim() || senha.length < 8
+            }
+          >
+            {mut.isPending ? (
+              <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+            ) : (
+              <UserPlus className="mr-2 h-4 w-4" />
+            )}
+            Criar administrador
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
   );
 }
