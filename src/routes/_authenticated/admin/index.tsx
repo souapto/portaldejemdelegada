@@ -4,24 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useMemo } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
-  BookOpen,
-  Building2,
-  CalendarClock,
   CalendarDays,
   CalendarRange,
   Clock,
   FileStack,
-  FolderTree,
+  Inbox,
   Layers,
   Loader2,
-  MapPin,
   ShieldCheck,
-  Tags,
   TrendingUp,
-  Users,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Card,
@@ -35,7 +30,10 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
 import { listarUnidades } from "@/lib/unidade.functions";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
+import { adminNavGroups, ADMIN_NAV_DESCRICOES } from "@/lib/admin-nav";
+import { cn } from "@/lib/utils";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
+
 import {
   ResponsiveContainer,
   BarChart,
