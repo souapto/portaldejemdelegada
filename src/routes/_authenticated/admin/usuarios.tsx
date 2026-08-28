@@ -166,8 +166,15 @@ function Usuarios() {
                       const isSelf = me?.user?.id === u.id;
                       return (
                         <TableRow key={u.id}>
-                          <TableCell className="font-medium">{u.nome || "—"}</TableCell>
-                          <TableCell>{u.re || "—"}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2.5">
+                              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 font-admin-display text-[11px] font-semibold text-primary">
+                                {iniciais(u.nome || u.re)}
+                              </div>
+                              <span className="font-medium">{u.nome || "—"}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="tabular-nums">{u.re || "—"}</TableCell>
                           <TableCell>{u.posto_graduacao || "—"}</TableCell>
                           <TableCell>{u.unidade || "—"}</TableCell>
                           <TableCell>
