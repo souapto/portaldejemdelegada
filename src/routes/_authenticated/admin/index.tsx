@@ -8,6 +8,7 @@ import {
   ArrowUpRight,
   BarChart3,
   BookOpen,
+  Building2,
   CalendarClock,
   CalendarDays,
   CalendarRange,
