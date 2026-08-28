@@ -167,11 +167,11 @@ function DownloadStatusBadge({
     <span
       title="PDF ainda não baixado"
       className={[
-        "inline-flex shrink-0 items-center gap-1 rounded-full border border-border/60 bg-muted/70 px-2 py-0.5 text-[10px] font-medium text-muted-foreground",
+        "inline-flex shrink-0 items-center gap-1 rounded-full border border-success/30 bg-success/15 px-2 py-0.5 text-[10px] font-semibold text-success",
         className ?? "",
       ].join(" ")}
     >
-      <span className="h-1.5 w-1.5 rounded-full bg-primary" />
+      <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
       Novo
     </span>
   );
