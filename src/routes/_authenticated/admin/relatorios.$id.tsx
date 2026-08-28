@@ -40,6 +40,7 @@ import {
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
   component: RelatorioDetalhePage,
@@ -452,13 +453,8 @@ function PreviewBox({ url, loading, empty }: { url: string | null; loading: bool
     );
   }
   return (
-    <div className="space-y-2">
-      <iframe title="Pré-visualização" src={url} className="w-full h-[500px] rounded-lg border border-border/60 bg-background" />
-      <div className="text-right">
-        <Button size="sm" variant="ghost" onClick={() => abrirUrlDownload(url)}>
-          <ExternalLink className="h-4 w-4 mr-1" /> Abrir em nova aba
-        </Button>
-      </div>
+    <div className="h-[500px] overflow-hidden rounded-lg border border-border/60 bg-background">
+      <PdfInlineViewer url={url} />
     </div>
   );
 }
