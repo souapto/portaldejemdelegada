@@ -82,6 +82,11 @@ export function PortalShell({
     .toUpperCase();
 
   const renderGroups: NavGroup[] = groups ?? [{ label: groupLabel, items }];
+  const allItems: NavItem[] = renderGroups.flatMap((g) => g.items);
+  const itemAtivo = [...allItems]
+    .sort((a, b) => b.url.length - a.url.length)
+    .find((i) => pathname === i.url || pathname.startsWith(i.url + "/"));
+  const tituloPagina = itemAtivo?.title ?? portalTitle;
 
   return (
     <SidebarProvider defaultOpen={!isMobile}>
