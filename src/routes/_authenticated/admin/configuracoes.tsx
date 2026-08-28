@@ -14,6 +14,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useUnidade } from "@/hooks/use-unidade";
+import { prepararImagemDataUrl } from "@/lib/imagem-dataurl";
 import { useQuery } from "@tanstack/react-query";
 import {
   getMinhaUnidade,
