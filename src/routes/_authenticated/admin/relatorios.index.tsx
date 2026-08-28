@@ -68,6 +68,7 @@ import {
   zipRelatoriosAdmin,
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { useUnidade } from "@/hooks/use-unidade";
 import { listarDejemSubtiposAdmin } from "@/lib/dejem-subtipos.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
