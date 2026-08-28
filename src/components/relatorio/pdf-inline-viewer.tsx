@@ -128,7 +128,10 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         className={`flex-1 overflow-auto overscroll-contain ${isExpanded ? "p-4 sm:p-6" : "bg-muted/30 p-2"}`}
         style={{ WebkitOverflowScrolling: "touch" }}
         onClick={(event) => {
-          if (isExpanded && event.target === event.currentTarget) setIsExpanded(false);
+          if (!isExpanded) return;
+          event.stopPropagation();
+          const target = event.target;
+          if (target instanceof Element && !target.closest("canvas")) setIsExpanded(false);
         }}
       >
         {status === "loading" && (
