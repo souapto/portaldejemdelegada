@@ -74,6 +74,7 @@ function AdminUnidadesPage() {
   const [curto, setCurto] = useState("");
   const [longo, setLongo] = useState("");
   const [slug, setSlug] = useState("");
+  const [adminDialog, setAdminDialog] = useState<UnidadeRow | null>(null);
 
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-unidades"],
@@ -207,6 +208,7 @@ function AdminUnidadesPage() {
                 <TableHead>Unidade</TableHead>
                 <TableHead>Identificador</TableHead>
                 <TableHead className="w-28">Ativa</TableHead>
+                <TableHead className="w-44 text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
