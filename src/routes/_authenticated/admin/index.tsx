@@ -90,79 +90,17 @@ function fmtToday() {
   });
 }
 
-const quickNavItems: QuickNavItem[] = [
-  {
-    title: "Relatórios Recebidos",
-    url: "/admin/relatorios",
-    icon: FileStack,
-    description: "Consulte, filtre e gerencie os relatórios de serviço enviados.",
-    accent: "navy",
-  },
-  {
-    title: "Escalas Importadas",
-    url: "/admin/escalas",
-    icon: CalendarClock,
-    description: "Gerencie as escalas atuais e anteriores importadas no sistema.",
-    accent: "slate",
-  },
-  {
-    title: "Grupos de Escalas",
-    url: "/admin/escala-grupos",
-    icon: FolderTree,
-    description: "Organize escalas em grupos para facilitar a publicação.",
-    accent: "steel",
-  },
-  {
-    title: "Tipos de Serviço",
-    url: "/admin/dejem-subtipos",
-    icon: Tags,
-    description: "Configure os tipos e subtipos de serviço disponíveis.",
-    accent: "navy",
-  },
-  {
-    title: "Estatísticas e Indicadores",
-    url: "/admin/estatisticas",
-    icon: BarChart3,
-    description: "Visualize indicadores, gráficos e rankings de produtividade.",
-    accent: "slate",
-  },
-  {
-    title: "Administradores",
-    url: "/admin/usuarios",
-    icon: Users,
-    description: "Crie e administre contas de administradores do sistema.",
-    accent: "navy",
-  },
-  {
-    title: "Locais de Emprego (CPP)",
-    url: "/admin/cpp-locais",
-    icon: MapPin,
-    description: "Cadastre e edite os locais CPP disponíveis por tipo de serviço.",
-    accent: "slate",
-  },
-  {
-    title: "Documentos CPP",
-    url: "/admin/cpp",
-    icon: Layers,
-    description: "Cadastre PDFs de CPP por grupo (DEJEM e DELEGADA) com nome e horário.",
-    accent: "steel",
-  },
-  {
-    title: "Tutorial do Painel",
-    url: "/admin/tutorial",
-    icon: BookOpen,
-    description: "Guia rápido, em linguagem simples, de todas as funções do painel.",
-    accent: "navy",
-  },
-];
+const ACENTOS = ["navy", "slate", "steel"] as const;
 
-const unidadesNavItem: QuickNavItem = {
-  title: "Unidades (Batalhões)",
-  url: "/admin/unidades",
-  icon: Building2,
-  description: "Cadastre e ative outras unidades atendidas pelo portal.",
-  accent: "navy",
-};
+function toQuickNav(items: { title: string; url: string; icon: LucideIcon }[]): QuickNavItem[] {
+  return items.map((item, i) => ({
+    title: item.title,
+    url: item.url,
+    icon: item.icon,
+    description: ADMIN_NAV_DESCRICOES[item.url] ?? "",
+    accent: ACENTOS[i % ACENTOS.length],
+  }));
+}
 
 function AdminDashboard() {
   const listarUnidadesFn = useServerFn(listarUnidades);
@@ -172,9 +110,12 @@ function AdminDashboard() {
     retry: false,
     staleTime: 5 * 60_000,
   });
-  const navItems = unidadesData?.superAdmin
-    ? [...quickNavItems, unidadesNavItem]
-    : quickNavItems;
+  const grupos = adminNavGroups(!!unidadesData?.superAdmin);
+  const secoes = grupos.map((g) => ({
+    label: g.label,
+    items: toQuickNav(g.items.filter((i) => i.url !== "/admin")),
+  }));
+
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
   const { data, isLoading } = useQuery({
