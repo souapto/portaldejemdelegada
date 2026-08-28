@@ -123,11 +123,24 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         isFullscreen && !document.fullscreenElement
           ? "fixed inset-0 z-50 h-screen w-screen"
           : ""
-      }`}
+      } ${isFullscreen ? "bg-black/90" : ""}`}
     >
       <div
-        className="flex-1 overflow-auto overscroll-contain bg-muted/30 p-2"
+        className={`flex-1 overflow-auto overscroll-contain p-2 ${
+          isFullscreen ? "bg-transparent" : "bg-muted/30"
+        }`}
         style={{ WebkitOverflowScrolling: "touch" }}
+        onClick={(e) => {
+          // Clicar fora do PDF (na área escura) sai da tela cheia.
+          if (isFullscreen && e.target === e.currentTarget) {
+            if (document.fullscreenElement) {
+              document.exitFullscreen().catch(() => {});
+            } else {
+              setIsFullscreen(false);
+              setTimeout(() => setRenderKey((k) => k + 1), 60);
+            }
+          }
+        }}
       >
         {status === "loading" && (
           <div className="flex flex-col items-center justify-center gap-2 py-8 text-sm text-muted-foreground">
