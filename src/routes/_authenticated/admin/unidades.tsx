@@ -133,21 +133,27 @@ function AdminUnidadesPage() {
   }
 
   return (
-    <div className="space-y-6">
-      <header className="space-y-1">
-        <h1 className="font-serif text-2xl font-semibold tracking-tight">Unidades</h1>
-        <p className="text-sm text-muted-foreground">
-          Cada unidade (batalhão) tem escalas, relatórios, categorias e administradores próprios.
-        </p>
+    <div className="mx-auto w-full max-w-7xl space-y-6">
+      <header className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
+        <div>
+          <p className="admin-section-title">Sistema</p>
+          <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Unidades</h1>
+          <p className="mt-1 max-w-2xl font-admin-body text-sm text-muted-foreground">
+            Cada unidade (batalhão) tem escalas, relatórios, categorias e administradores próprios.
+          </p>
+        </div>
+        <span className="self-start rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground sm:self-auto">
+          {rows.length} {rows.length === 1 ? "unidade" : "unidades"}
+        </span>
       </header>
 
-      <Card>
+      <Card className="admin-card border-primary/30 bg-primary/5 shadow-admin-card">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2 text-base">
-            <Plus className="h-4 w-4" /> Nova unidade
+          <CardTitle className="flex items-center gap-2 font-admin-display text-base">
+            <Plus className="h-4 w-4 text-primary" /> Nova unidade
           </CardTitle>
           <CardDescription>
-            Depois de criar, cadastre o administrador da unidade em Usuários.
+            Basta o nome e o identificador — depois, use o botão <strong>Criar administrador</strong> na lista abaixo.
           </CardDescription>
         </CardHeader>
         <CardContent className="grid gap-3 sm:grid-cols-3">
