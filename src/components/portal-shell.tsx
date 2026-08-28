@@ -30,14 +30,31 @@ import { ThemeToggle } from "@/components/theme-toggle";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
+export type NavGroup = { label: string; items: NavItem[] };
 
 interface PortalShellProps {
   items: NavItem[];
   groupLabel: string;
   children: ReactNode;
+  /** Quando informado, a barra lateral é renderizada em seções. */
+  groups?: NavGroup[];
+  /** Itens fixos da barra inferior no celular (padrão: `items`). */
+  bottomNavItems?: NavItem[];
+  /** Contadores exibidos ao lado do item (chave = url). */
+  badges?: Record<string, number>;
+  /** Conteúdo extra no cabeçalho (ex.: busca rápida). */
+  headerExtra?: ReactNode;
 }
 
-export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
+export function PortalShell({
+  items,
+  groupLabel,
+  children,
+  groups,
+  bottomNavItems,
+  badges,
+  headerExtra,
+}: PortalShellProps) {
   const { data } = useCurrentProfile();
   const { data: unidade } = useUnidade();
   const navigate = useNavigate();
