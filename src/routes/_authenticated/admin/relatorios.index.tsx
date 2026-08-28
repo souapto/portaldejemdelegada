@@ -1130,6 +1130,17 @@ function RelatoriosPage() {
           </div>
         </CardContent>
       </Card>
+
+      <Dialog open={pdfViewer.open} onOpenChange={(v) => setPdfViewer((s) => ({ ...s, open: v }))}>
+        <DialogContent className="max-w-[100vw] max-h-[100vh] h-[100vh] w-[100vw] p-0 border-none rounded-none flex flex-col gap-0 overflow-hidden">
+          <DialogHeader className="sr-only">
+            <DialogTitle>Visualizar PDF</DialogTitle>
+          </DialogHeader>
+          <div className="flex-1 min-h-0 overflow-hidden">
+            <PdfInlineViewer url={pdfViewer.url} />
+          </div>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
