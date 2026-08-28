@@ -62,7 +62,7 @@ import {
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 import { useUnidade } from "@/hooks/use-unidade";
-import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
+import { listarDejemSubtiposAdmin } from "@/lib/dejem-subtipos.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 
 type RelatoriosSearch = {
@@ -317,9 +317,9 @@ function RelatoriosPage() {
   );
 
   // Categorias DEJEM cadastradas (para o filtro por grupo)
-  const subtiposFn = useServerFn(listarDejemSubtiposAtivos);
+  const subtiposFn = useServerFn(listarDejemSubtiposAdmin);
   const subtiposQuery = useQuery({
-    queryKey: ["dejem-subtipos-ativos"],
+    queryKey: ["dejem-subtipos-admin"],
     queryFn: () => subtiposFn({}),
     staleTime: 5 * 60_000,
   });

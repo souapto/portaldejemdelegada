@@ -47,6 +47,7 @@ export function CppPickerButton({
   label = "CPP",
   variant,
   className,
+  numeroEscala,
 }: {
   atual: CppEscolhido | null;
   onEscolher?: (cpp: CppEscolhido) => void;
@@ -54,6 +55,7 @@ export function CppPickerButton({
   label?: string;
   variant?: NonNullable<ButtonProps["variant"]>;
   className?: string;
+  numeroEscala?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA" | null>(null);
@@ -64,8 +66,14 @@ export function CppPickerButton({
   const urlFn = useServerFn(obterCppPdfUrlPublico);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["cpp-publico", grupo],
-    queryFn: () => listFn({ data: { grupo: grupo as "DEJEM" | "DELEGADA" } }),
+    queryKey: ["cpp-publico", grupo, numeroEscala ?? ""],
+    queryFn: () =>
+      listFn({
+        data: {
+          grupo: grupo as "DEJEM" | "DELEGADA",
+          ...(numeroEscala ? { numero_escala: numeroEscala } : {}),
+        },
+      }),
     enabled: !!grupo,
     staleTime: 60_000,
   });

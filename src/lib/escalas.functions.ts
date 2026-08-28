@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 /**
  * Extrai o "código" da escala a partir do nome do arquivo.
@@ -56,17 +57,6 @@ export function pickEscalaMaisRecente<T extends { nome_arquivo?: string | null; 
 
 
 
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
 
 // ============ ADMIN: listar escalas ============
 export const listEscalasAdmin = createServerFn({ method: "POST" })
@@ -81,11 +71,17 @@ export const listEscalasAdmin = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let q = supabaseAdmin
-      .from("escalas")
-      .select("id, codigo, tipo, grupo_id, nome_arquivo, storage_path, tamanho_bytes, enviado_em, grupo:escala_grupos(id, nome)", { count: "exact" })
+    let q = comUnidade(
+      supabaseAdmin
+        .from("escalas")
+        .select(
+          "id, codigo, tipo, grupo_id, nome_arquivo, storage_path, tamanho_bytes, enviado_em, grupo:escala_grupos(id, nome)",
+          { count: "exact" },
+        ),
+      escopo,
+    )
       .order("enviado_em", { ascending: false });
     if (data.search) {
       const s = data.search.replace(/[%,()]/g, " ").trim();
@@ -114,7 +110,7 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const codigo = parseCodigoDoNomeArquivo(data.nome_arquivo);
     if (!codigo) {
       throw new Error(
@@ -132,6 +128,7 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
         storage_path: data.storage_path,
         tamanho_bytes: data.tamanho_bytes ?? null,
         enviado_por: context.userId,
+        unidade_id: escopo.unidadeId,
       })
       .select("id, codigo, nome_arquivo, storage_path, enviado_em")
       .maybeSingle();
@@ -144,18 +141,22 @@ export const excluirEscalaAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error: e1 } = await supabaseAdmin
-      .from("escalas")
-      .select("storage_path")
+    const { data: row, error: e1 } = await comUnidade(
+      supabaseAdmin.from("escalas").select("storage_path"),
+      escopo,
+    )
       .eq("id", data.id)
       .maybeSingle();
     if (e1) throw new Error(e1.message);
     if (!row) throw new Error("Escala não encontrada");
     // remove do storage (não falha se já não existir)
     await supabaseAdmin.storage.from("escalas").remove([row.storage_path]);
-    const { error: e2 } = await supabaseAdmin.from("escalas").delete().eq("id", data.id);
+    const { error: e2 } = await comUnidade(
+      supabaseAdmin.from("escalas").delete(),
+      escopo,
+    ).eq("id", data.id);
     if (e2) throw new Error(e2.message);
     return { ok: true };
   });
@@ -285,7 +286,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("escalas")
-      .select("id, storage_path, nome_arquivo, enviado_em")
+      .select("id, storage_path, nome_arquivo, enviado_em, unidade_id")
       .eq("codigo", codigo);
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
@@ -319,6 +320,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       if (status !== "ok") {
         await supabaseAdmin.from("escalas_parse_log").insert({
           escala_id: row.id,
+          unidade_id: (row as { unidade_id?: number }).unidade_id ?? 1,
           codigo,
           arquivo_nome: row.nome_arquivo,
           quantidade_esperada: quantidadeEsperada,

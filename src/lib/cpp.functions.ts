@@ -1,18 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade, unidadeDaEscala } from "@/lib/unidade-escopo";
 
 const grupoEnum = z.enum(["DEJEM", "DELEGADA"]);
 const horaRe = /^\d{2}:\d{2}(:\d{2})?$/;
@@ -31,11 +20,14 @@ export const listarCpps = createServerFn({ method: "POST" })
     z.object({ grupo: grupoEnum }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rows, error } = await supabaseAdmin
-      .from("cpp_itens")
-      .select("id, grupo, nome, hora_inicio, hora_fim, pdf_path, pdf_nome, tamanho_bytes, criado_em, atualizado_em")
+    const { data: rows, error } = await comUnidade(
+      supabaseAdmin
+        .from("cpp_itens")
+        .select("id, grupo, nome, hora_inicio, hora_fim, pdf_path, pdf_nome, tamanho_bytes, criado_em, atualizado_em"),
+      escopo,
+    )
       .eq("grupo", data.grupo)
       .order("hora_inicio", { ascending: true })
       .order("nome", { ascending: true });
@@ -58,7 +50,7 @@ export const criarCpp = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const bytes = decodeBase64(data.pdf_base64);
@@ -83,6 +75,7 @@ export const criarCpp = createServerFn({ method: "POST" })
         pdf_nome: data.pdf_nome,
         tamanho_bytes: bytes.byteLength,
         criado_por: context.userId,
+        unidade_id: escopo.unidadeId,
       })
       .select("id")
       .maybeSingle();
@@ -108,12 +101,13 @@ export const atualizarCpp = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    const { data: atual, error: e0 } = await supabaseAdmin
-      .from("cpp_itens")
-      .select("pdf_path, grupo")
+    const { data: atual, error: e0 } = await comUnidade(
+      supabaseAdmin.from("cpp_itens").select("pdf_path, grupo"),
+      escopo,
+    )
       .eq("id", data.id)
       .maybeSingle();
     if (e0) throw new Error(e0.message);
@@ -149,10 +143,10 @@ export const atualizarCpp = createServerFn({ method: "POST" })
       pathAntigoParaRemover = atual.pdf_path;
     }
 
-    const { error } = await supabaseAdmin
-      .from("cpp_itens")
-      .update(patch)
-      .eq("id", data.id);
+    const { error } = await comUnidade(
+      supabaseAdmin.from("cpp_itens").update(patch),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
 
     if (pathAntigoParaRemover) {
@@ -165,17 +159,21 @@ export const excluirCpp = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error: e1 } = await supabaseAdmin
-      .from("cpp_itens")
-      .select("pdf_path")
+    const { data: row, error: e1 } = await comUnidade(
+      supabaseAdmin.from("cpp_itens").select("pdf_path"),
+      escopo,
+    )
       .eq("id", data.id)
       .maybeSingle();
     if (e1) throw new Error(e1.message);
     if (!row) throw new Error("Item não encontrado");
     await supabaseAdmin.storage.from("cpp_pdfs").remove([row.pdf_path]);
-    const { error: e2 } = await supabaseAdmin.from("cpp_itens").delete().eq("id", data.id);
+    const { error: e2 } = await comUnidade(
+      supabaseAdmin.from("cpp_itens").delete(),
+      escopo,
+    ).eq("id", data.id);
     if (e2) throw new Error(e2.message);
     return { ok: true };
   });
@@ -184,11 +182,12 @@ export const obterCppPdfUrl = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: row, error } = await supabaseAdmin
-      .from("cpp_itens")
-      .select("pdf_path, pdf_nome")
+    const { data: row, error } = await comUnidade(
+      supabaseAdmin.from("cpp_itens").select("pdf_path, pdf_nome"),
+      escopo,
+    )
       .eq("id", data.id)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -203,12 +202,18 @@ export const obterCppPdfUrl = createServerFn({ method: "POST" })
 // Endpoints públicos usados no formulário do policial — sem exigir login.
 // Retornam apenas metadados seguros; PDFs vêm via URL assinada com expiração.
 export const listarCppsPublico = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ grupo: grupoEnum }).parse(input))
+  .inputValidator((input: unknown) =>
+    z
+      .object({ grupo: grupoEnum, numero_escala: z.string().trim().max(60).optional() })
+      .parse(input),
+  )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const unidadeId = data.numero_escala ? await unidadeDaEscala(data.numero_escala) : 1;
     const { data: rows, error } = await supabaseAdmin
       .from("cpp_itens")
       .select("id, nome, hora_inicio, hora_fim, tamanho_bytes")
+      .eq("unidade_id", unidadeId)
       .eq("grupo", data.grupo)
       .order("hora_inicio", { ascending: true })
       .order("nome", { ascending: true });

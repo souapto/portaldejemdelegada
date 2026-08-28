@@ -90,6 +90,9 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         .from("relatorio_rascunhos")
         .insert({
           numero_escala: data.numero_escala,
+          unidade_id: await (await import("@/lib/unidade-escopo")).unidadeDaEscala(
+            data.numero_escala,
+          ),
           payload: { numero_escala: data.numero_escala } as never,
           etapa: 0,
           device_id: data.device_id,

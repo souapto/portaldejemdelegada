@@ -1,18 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 export const listarParseLogsAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -25,11 +14,14 @@ export const listarParseLogsAdmin = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let q = supabaseAdmin
-      .from("escalas_parse_log")
-      .select("id, escala_id, codigo, arquivo_nome, quantidade_esperada, quantidade_extraida, status, detalhes, revisado, revisado_em, created_at")
+    let q = comUnidade(
+      supabaseAdmin
+        .from("escalas_parse_log")
+        .select("id, escala_id, codigo, arquivo_nome, quantidade_esperada, quantidade_extraida, status, detalhes, revisado, revisado_em, created_at"),
+      escopo,
+    )
       .neq("status", "ok")
       .order("created_at", { ascending: false })
       .limit(data.limit);
@@ -45,16 +37,16 @@ export const marcarParseLogRevisado = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), revisado: z.boolean().optional().default(true) }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("escalas_parse_log")
-      .update({
+    const { error } = await comUnidade(
+      supabaseAdmin.from("escalas_parse_log").update({
         revisado: data.revisado,
         revisado_em: data.revisado ? new Date().toISOString() : null,
         revisado_por: data.revisado ? context.userId : null,
-      })
-      .eq("id", data.id);
+      }),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
