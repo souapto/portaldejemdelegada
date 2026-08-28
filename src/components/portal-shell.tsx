@@ -45,6 +45,8 @@ interface PortalShellProps {
   badges?: Record<string, number>;
   /** Conteúdo extra no cabeçalho (ex.: busca rápida). */
   headerExtra?: ReactNode;
+  /** Lista completa de telas para título/breadcrumbs (inclui as fora do menu). */
+  lookupItems?: NavItem[];
 }
 
 export function PortalShell({
@@ -55,6 +57,7 @@ export function PortalShell({
   bottomNavItems,
   badges,
   headerExtra,
+  lookupItems,
 }: PortalShellProps) {
   const { data } = useCurrentProfile();
   const { data: unidade } = useUnidade();
