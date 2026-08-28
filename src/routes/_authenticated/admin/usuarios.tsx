@@ -31,6 +31,7 @@ import {
   excluirUsuarioAdmin,
   resetarSenhaUsuario,
 } from "@/lib/admin.functions";
+import { listarUnidades } from "@/lib/unidade.functions";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 
 export const Route = createFileRoute("/_authenticated/admin/usuarios")({
@@ -56,9 +57,15 @@ function Usuarios() {
   const qc = useQueryClient();
   const { data: me } = useCurrentProfile();
   const fnList = useServerFn(listUsuariosAdmin);
+  const fnUnidades = useServerFn(listarUnidades);
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-usuarios"],
     queryFn: () => fnList({ data: undefined }),
+  });
+  const { data: unidadesData } = useQuery({
+    queryKey: ["admin-unidades-select"],
+    queryFn: () => fnUnidades({}),
+    enabled: !!me?.isSuperAdmin,
   });
 
   const [openCriar, setOpenCriar] = useState(false);
@@ -234,6 +241,8 @@ function Usuarios() {
         open={openCriar}
         onOpenChange={setOpenCriar}
         onCreated={invalidate}
+        isSuperAdmin={!!me?.isSuperAdmin}
+        unidades={(unidadesData?.unidades ?? []) as Array<{ id: number; nome_unidade_curto: string; nome_unidade_longo: string }>}
       />
 
       {/* Senha redefinida */}
@@ -320,10 +329,14 @@ function NovoUsuarioDialog({
   open,
   onOpenChange,
   onCreated,
+  isSuperAdmin,
+  unidades,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   onCreated: () => void;
+  isSuperAdmin: boolean;
+  unidades: Array<{ id: number; nome_unidade_curto: string; nome_unidade_longo: string }>;
 }) {
   const fn = useServerFn(criarUsuarioAdmin);
   const [form, setForm] = useState({
@@ -334,6 +347,7 @@ function NovoUsuarioDialog({
     posto_graduacao: "",
     unidade: "",
     administrador: true,
+    unidade_id: undefined as number | undefined,
   });
   const [showSenha, setShowSenha] = useState(false);
 
@@ -343,7 +357,7 @@ function NovoUsuarioDialog({
       toast.success("Usuário criado com sucesso");
       onCreated();
       onOpenChange(false);
-      setForm({ email: "", senha: "", nome: "", re: "", posto_graduacao: "", unidade: "", administrador: true });
+      setForm({ email: "", senha: "", nome: "", re: "", posto_graduacao: "", unidade: "", administrador: true, unidade_id: undefined });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -362,7 +376,8 @@ function NovoUsuarioDialog({
     form.senha.length >= 8 &&
     form.nome.trim().length > 0 &&
     form.re.trim().length > 0 &&
-    form.posto_graduacao.length > 0;
+    form.posto_graduacao.length > 0 &&
+    (!isSuperAdmin || form.unidade_id !== undefined);
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -374,6 +389,29 @@ function NovoUsuarioDialog({
           </DialogDescription>
         </DialogHeader>
         <div className="grid gap-3">
+          {isSuperAdmin && (
+            <div>
+              <Label>Unidade vinculada</Label>
+              <Select
+                value={form.unidade_id?.toString() ?? ""}
+                onValueChange={(v) => setForm({ ...form, unidade_id: v ? Number(v) : undefined })}
+              >
+                <SelectTrigger>
+                  <SelectValue placeholder="Selecione a unidade" />
+                </SelectTrigger>
+                <SelectContent>
+                  {unidades.map((u) => (
+                    <SelectItem key={u.id} value={u.id.toString()}>
+                      {u.nome_unidade_curto}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <p className="mt-1 text-xs text-muted-foreground">
+                Como super administrador, você pode criar o usuário em qualquer unidade.
+              </p>
+            </div>
+          )}
           <div className="grid grid-cols-2 gap-3">
             <div>
               <Label>Nome completo</Label>

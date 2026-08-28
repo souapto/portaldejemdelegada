@@ -1021,6 +1021,7 @@ const criarUsuarioSchema = z.object({
   posto_graduacao: z.string().trim().min(1).max(40),
   unidade: z.string().trim().max(120).optional().default(""),
   administrador: z.boolean().optional().default(true),
+  unidade_id: z.number().int().positive().optional(),
 });
 
 export const criarUsuarioAdmin = createServerFn({ method: "POST" })
@@ -1029,6 +1030,21 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+
+    // Super administrador pode escolher qualquer unidade; administrador comum fica preso à sua.
+    let unidadeDestino = escopo.unidadeId;
+    if (data.unidade_id !== undefined) {
+      if (!escopo.superAdmin) throw new Error("Apenas super administradores podem escolher a unidade.");
+      const { data: unidadeExiste, error: uErr } = await supabaseAdmin
+        .from("configuracao_unidade")
+        .select("id")
+        .eq("id", data.unidade_id)
+        .eq("ativo", true)
+        .maybeSingle();
+      if (uErr) throw new Error(uErr.message);
+      if (!unidadeExiste) throw new Error("Unidade não encontrada ou inativa.");
+      unidadeDestino = data.unidade_id;
+    }
 
     const { data: created, error: cErr } = await supabaseAdmin.auth.admin.createUser({
       email: data.email,
@@ -1048,7 +1064,7 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
     // Garante os dados do profile (idempotente) e ajusta a role.
     await supabaseAdmin.from("profiles").upsert({
       id: newId,
-      unidade_id: escopo.unidadeId,
+      unidade_id: unidadeDestino,
       nome: data.nome,
       re: data.re,
       posto_graduacao: data.posto_graduacao,
@@ -1065,9 +1081,9 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
 
     await logAdminAction({
       adminId: context.userId,
-      unidadeId: escopo.unidadeId,
+      unidadeId: unidadeDestino,
       acao: "criar_usuario",
-      metadata: { user_id: newId, email: data.email, administrador: data.administrador },
+      metadata: { user_id: newId, email: data.email, administrador: data.administrador, unidade_id: unidadeDestino },
     });
 
     return { ok: true, user_id: newId };
