@@ -17,7 +17,14 @@ const configuracaoSchema = z.object({
   favicon_url: z.string().max(2_000_000).optional().nullable(),
 });
 
-const fileSchema = z.instanceof(File);
+const uploadSchema = z.object({
+  dataUrl: z
+    .string()
+    .min(10)
+    .max(2_000_000)
+    .refine((v) => /^data:image\/[a-z0-9.+-]+;base64,/i.test(v), "Formato de imagem inválido."),
+  tipo: z.enum(["logo", "favicon"]),
+});
 
 export type ConfiguracaoUnidade = Database["public"]["Tables"]["configuracao_unidade"]["Row"];
 
@@ -200,27 +207,14 @@ export const updateConfiguracaoUnidade = createServerFn({ method: "POST" })
 
 export const uploadArquivoUnidade = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
-  .inputValidator((input: unknown) =>
-    z.object({ file: fileSchema, tipo: z.enum(["logo", "favicon"]) }).parse(input),
-  )
+  .inputValidator((input: unknown) => uploadSchema.parse(input))
   .handler(async ({ data, context }) => {
     const unidadeId = await assertAdmin(context.userId);
 
-    const ext = data.file.name.split(".").pop()?.toLowerCase() ?? "png";
-    const allowed = ["png", "jpg", "jpeg", "svg", "webp", "ico"];
-    if (!allowed.includes(ext)) {
-      throw new Error("Formato não suportado. Use PNG, JPG, SVG, WEBP ou ICO.");
+    const dataUrl = data.dataUrl;
+    if (dataUrl.length > 1_500_000) {
+      throw new Error("Imagem muito grande. Escolha um arquivo de até 500 KB.");
     }
-
-    const maxBytes = 500 * 1024; // 500 KB
-    const arrayBuffer = await data.file.arrayBuffer();
-    if (arrayBuffer.byteLength > maxBytes) {
-      throw new Error("Imagem muito grande. Escolha uma imagem de até 500 KB.");
-    }
-
-    const base64 = Buffer.from(arrayBuffer).toString("base64");
-    const mime = data.file.type || `image/${ext === "svg" ? "svg+xml" : ext}`;
-    const dataUrl = `data:${mime};base64,${base64}`;
 
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const update: Partial<ConfiguracaoUnidade> =
