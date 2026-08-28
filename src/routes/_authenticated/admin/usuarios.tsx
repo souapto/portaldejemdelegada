@@ -57,9 +57,15 @@ function Usuarios() {
   const qc = useQueryClient();
   const { data: me } = useCurrentProfile();
   const fnList = useServerFn(listUsuariosAdmin);
+  const fnUnidades = useServerFn(listarUnidades);
   const { data, isLoading, error } = useQuery({
     queryKey: ["admin-usuarios"],
     queryFn: () => fnList({ data: undefined }),
+  });
+  const { data: unidadesData } = useQuery({
+    queryKey: ["admin-unidades-select"],
+    queryFn: () => fnUnidades({}),
+    enabled: !!me?.isSuperAdmin,
   });
 
   const [openCriar, setOpenCriar] = useState(false);
