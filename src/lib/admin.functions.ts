@@ -99,16 +99,34 @@ export const getAdminStats = createServerFn({ method: "GET" })
 
     if (ultimos.error) throw new Error(ultimos.error.message);
 
+    // Pendências que exigem atenção do administrador
+    const [baixadosMap, suspeitos] = await Promise.all([
+      idsJaBaixados(supabaseAdmin, escopo),
+      count(
+        comUnidade(
+          supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
+          escopo,
+        ).eq("data_suspeita", true) as never,
+      ),
+    ]);
+    const totalRel = total.count ?? 0;
+    const naoBaixados = Math.max(0, totalRel - baixadosMap.size);
+
     return {
       hoje: hoje.count ?? 0,
       semana: semana.count ?? 0,
       mes: mes.count ?? 0,
-      total: total.count ?? 0,
+      total: totalRel,
       djem: djem.count ?? 0,
       delegada: delegada.count ?? 0,
       ultimos: ultimos.data ?? [],
+      atencao: {
+        naoBaixados,
+        dataSuspeita: suspeitos.count ?? 0,
+      },
     };
   });
+
 
 // ============= Listagem =============
 const filtrosSchema = z.object({
