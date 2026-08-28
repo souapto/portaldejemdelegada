@@ -17,7 +17,14 @@ const configuracaoSchema = z.object({
   favicon_url: z.string().max(2_000_000).optional().nullable(),
 });
 
-const fileSchema = z.instanceof(File);
+const uploadSchema = z.object({
+  dataUrl: z
+    .string()
+    .min(10)
+    .max(2_000_000)
+    .refine((v) => /^data:image\/[a-z0-9.+-]+;base64,/i.test(v), "Formato de imagem inválido."),
+  tipo: z.enum(["logo", "favicon"]),
+});
 
 export type ConfiguracaoUnidade = Database["public"]["Tables"]["configuracao_unidade"]["Row"];
 
