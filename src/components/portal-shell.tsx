@@ -79,8 +79,10 @@ export function PortalShell({
     .join("")
     .toUpperCase();
 
+  const renderGroups: NavGroup[] = groups ?? [{ label: groupLabel, items }];
+
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={!isMobile}>
       <div className="min-h-screen flex w-full bg-muted/30">
         <Sidebar collapsible="icon">
           <SidebarHeader className="border-b">
@@ -95,28 +97,40 @@ export function PortalShell({
             </div>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {items.map((item) => {
-                    const active =
-                      pathname === item.url || pathname.startsWith(item.url + "/");
-                    return (
-                      <SidebarMenuItem key={item.url}>
-                        <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                          <Link to={item.url} className="flex items-center gap-2">
-                            <item.icon className="h-4 w-4" />
-                            <span>{item.title}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            {renderGroups.map((group) => (
+              <SidebarGroup key={group.label}>
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map((item) => {
+                      const active =
+                        pathname === item.url || pathname.startsWith(item.url + "/");
+                      const badge = badges?.[item.url] ?? 0;
+                      return (
+                        <SidebarMenuItem key={item.url}>
+                          <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                            <Link to={item.url} className="flex items-center gap-2">
+                              <item.icon className="h-4 w-4" />
+                              <span className="flex-1 truncate">{item.title}</span>
+                              {badge > 0 ? (
+                                <Badge
+                                  variant="default"
+                                  className="h-5 shrink-0 px-1.5 text-[10px] tabular-nums group-data-[collapsible=icon]:hidden"
+                                >
+                                  {badge > 99 ? "99+" : badge}
+                                </Badge>
+                              ) : null}
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
           </SidebarContent>
+
           <SidebarFooter className="border-t">
             <div className="flex items-center gap-2 p-2">
               <Avatar className="h-8 w-8 shrink-0">
