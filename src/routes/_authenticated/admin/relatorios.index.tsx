@@ -902,6 +902,11 @@ function RelatoriosPage() {
                       Enviado {fmtDate(r.enviado_em)}
                     </span>
                     <div className="flex items-center gap-1">
+                      <Button asChild size="sm" variant="ghost" className="h-8 px-2">
+                        <Link to="/admin/relatorios/$id" params={{ id: r.id }} title="Ver detalhes">
+                          <Eye className="h-3.5 w-3.5" />
+                        </Link>
+                      </Button>
                       <Button
                         size="sm"
                         variant="ghost"
