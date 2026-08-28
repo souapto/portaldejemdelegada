@@ -105,9 +105,11 @@ function Usuarios() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 font-admin-body">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="admin-section-title">Administração</div>
+          <div className="admin-section-title flex items-center gap-2">
+            <Users className="h-3.5 w-3.5" /> Administração
+          </div>
           <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Usuários</h1>
           <p className="mt-1 text-sm text-muted-foreground">Gerenciar contas e permissões de administrador.</p>
         </div>
