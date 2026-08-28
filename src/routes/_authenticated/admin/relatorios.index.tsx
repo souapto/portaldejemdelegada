@@ -15,6 +15,7 @@ import {
   FileStack,
   FileText,
   Filter as FilterIcon,
+  Fullscreen,
   Loader2,
   RefreshCw,
   Search as SearchIcon,
@@ -32,6 +33,12 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from "@/components/ui/dialog";
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
