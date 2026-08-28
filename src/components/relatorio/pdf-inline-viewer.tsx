@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { ExternalLink, Loader2 } from "lucide-react";
+import { ExternalLink, Loader2, Maximize, Minimize } from "lucide-react";
 
 /**
  * Pré-visualização de PDF inline (mesma tela).
