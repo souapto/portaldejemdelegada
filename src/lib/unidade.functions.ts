@@ -41,34 +41,54 @@ async function assertAdmin(userId: string): Promise<number> {
 }
 
 // Leitura pública: usada em login, consulta de protocolo, SSR e head().
-export const getConfiguracaoUnidade = createServerFn({ method: "GET" }).handler(async () => {
-  const { createClient } = await import("@supabase/supabase-js");
-  const url = process.env["SUPABASE_URL"]!;
-  const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
+// Aceita { slug } ou { id }; sem parâmetros devolve a unidade 1 (padrão).
+export const getConfiguracaoUnidade = createServerFn({ method: "GET" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({
+        slug: z.string().trim().min(1).max(40).optional(),
+        id: z.coerce.number().int().positive().optional(),
+      })
+      .optional()
+      .parse(input ?? undefined),
+  )
+  .handler(async ({ data }) => {
+    const { createClient } = await import("@supabase/supabase-js");
+    const url = process.env["SUPABASE_URL"]!;
+    const key = process.env["SUPABASE_PUBLISHABLE_KEY"]!;
 
-  const supabasePublic = createClient<Database>(url, key, {
-    auth: { persistSession: false, autoRefreshToken: false },
-    global: {
-      fetch: (input, init) => {
-        const h = new Headers(init?.headers);
-        if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
-          h.delete("Authorization");
-        }
-        h.set("apikey", key);
-        return fetch(input, { ...init, headers: h });
+    const supabasePublic = createClient<Database>(url, key, {
+      auth: { persistSession: false, autoRefreshToken: false },
+      global: {
+        fetch: (input, init) => {
+          const h = new Headers(init?.headers);
+          if (key.startsWith("sb_") && h.get("Authorization") === `Bearer ${key}`) {
+            h.delete("Authorization");
+          }
+          h.set("apikey", key);
+          return fetch(input, { ...init, headers: h });
+        },
       },
-    },
+    });
+
+    const base = () => supabasePublic.from("configuracao_unidade").select("*");
+
+    // 1) slug informado
+    if (data?.slug) {
+      const { data: porSlug } = await base().eq("slug", data.slug).eq("ativo", true).maybeSingle();
+      if (porSlug) return porSlug;
+    }
+    // 2) id informado
+    if (data?.id) {
+      const { data: porId } = await base().eq("id", data.id).eq("ativo", true).maybeSingle();
+      if (porId) return porId;
+    }
+    // 3) padrão
+    const { data: padrao, error } = await base().eq("id", 1).maybeSingle();
+    if (error) throw new Error(error.message);
+    return padrao;
   });
 
-  const { data, error } = await supabasePublic
-    .from("configuracao_unidade")
-    .select("*")
-    .eq("id", 1)
-    .maybeSingle();
-
-  if (error) throw new Error(error.message);
-  return data;
-});
 
 /** Configuração da unidade do administrador logado (painel administrativo). */
 export const getMinhaUnidade = createServerFn({ method: "POST" })
