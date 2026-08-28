@@ -4,7 +4,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
 import { PortalShell } from "@/components/portal-shell";
 import { AdminCommandPalette } from "@/components/admin/admin-command-palette";
-import { adminNavGroups, ADMIN_OPERACAO } from "@/lib/admin-nav";
+import { adminNavGroups, adminNavGroupsCompletos, ADMIN_OPERACAO } from "@/lib/admin-nav";
 import { getAdminStats } from "@/lib/admin.functions";
 import { listarUnidades } from "@/lib/unidade.functions";
 
@@ -39,17 +39,23 @@ function AdminLayout() {
     staleTime: 30_000,
   });
 
-  const groups = adminNavGroups(!!unidadesData?.superAdmin);
+  const superAdmin = !!unidadesData?.superAdmin;
+  const groups = adminNavGroups(superAdmin);
+  const gruposCompletos = adminNavGroupsCompletos(superAdmin);
   const badges = { "/admin/relatorios": stats?.atencao?.naoBaixados ?? 0 };
 
   return (
     <PortalShell
       items={groups.flatMap((g) => g.items)}
       groups={groups}
+      lookupItems={[
+        ...gruposCompletos.flatMap((g) => g.items),
+        ...groups.flatMap((g) => g.items),
+      ]}
       bottomNavItems={ADMIN_OPERACAO}
       badges={badges}
       groupLabel="Administração"
-      headerExtra={<AdminCommandPalette groups={groups} />}
+      headerExtra={<AdminCommandPalette groups={gruposCompletos} />}
     >
       <Outlet />
     </PortalShell>

@@ -15,6 +15,7 @@ import {
 } from "@/lib/escalas.functions";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { EmptyState } from "@/components/admin/empty-state";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -56,6 +57,7 @@ function AdminEscalasPage() {
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
   const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
+  const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("enviar");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
@@ -241,16 +243,20 @@ function AdminEscalasPage() {
           <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
             {data?.total ?? 0} arquivo(s)
           </span>
-          <Button asChild variant="outline" size="sm">
+          <Button asChild variant="ghost" size="sm">
             <Link to="/admin/escala-grupos">
               <FolderTree className="h-4 w-4 mr-2" />
               Gerenciar grupos
             </Link>
           </Button>
+          <Button size="lg" onClick={() => setAba("enviar")} className="shadow-[var(--shadow-elegant)]">
+            <UploadCloud className="h-4 w-4 mr-2" />
+            Enviar escala
+          </Button>
         </div>
       </div>
 
-      <Tabs defaultValue="enviar" className="w-full">
+      <Tabs value={aba} onValueChange={(v) => setAba(v as typeof aba)} className="w-full">
         <TabsList className="grid grid-cols-3 w-full sm:w-auto sm:inline-flex">
           <TabsTrigger value="enviar" className="gap-2">
             <UploadCloud className="h-4 w-4" /> Enviar
@@ -284,7 +290,7 @@ function AdminEscalasPage() {
                 <SelectContent>
                   {grupos.length === 0 ? (
                     <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                      Nenhum grupo cadastrado.
+                      Nenhum grupo cadastrado — crie um em Grupos de Escalas.
                     </div>
                   ) : (
                     grupos.map((g) => (
@@ -332,7 +338,12 @@ function AdminEscalasPage() {
             </CardHeader>
             <CardContent>
               {ultimoPorGrupo.length === 0 ? (
-                <div className="text-sm text-muted-foreground">Nenhuma escala enviada ainda.</div>
+                <EmptyState
+                  compacto
+                  icone={UploadCloud}
+                  titulo="Nenhuma escala enviada ainda"
+                  descricao="Abra a aba “Enviar”, escolha o grupo e anexe o PDF da escala. Depois disso o histórico aparece aqui."
+                />
               ) : (
                 <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
                   {ultimoPorGrupo.map(([key, item]) => (
@@ -420,7 +431,13 @@ function AdminEscalasPage() {
                     {isLoading ? (
                       <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
                     ) : escalasFiltradas.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Nenhuma escala nesta categoria.</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={7} className="py-10">
+                        <EmptyState
+                          icone={FileText}
+                          titulo="Nenhuma escala nesta categoria"
+                          descricao="Ou ainda não houve envio para este tipo de serviço, ou o filtro atual não encontrou resultados. Envie um PDF na aba “Enviar” para começar."
+                        />
+                      </TableCell></TableRow>
                     ) : (
                       escalasFiltradas.map((e) => {
                         const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;

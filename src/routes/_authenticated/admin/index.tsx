@@ -30,7 +30,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
 import { listarUnidades } from "@/lib/unidade.functions";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
-import { adminNavGroups, ADMIN_NAV_DESCRICOES } from "@/lib/admin-nav";
+import { adminNavGroupsCompletos, ADMIN_NAV_DESCRICOES, ADMIN_CONFIG_HUB } from "@/lib/admin-nav";
 import { cn } from "@/lib/utils";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
 
@@ -113,7 +113,7 @@ function AtencaoCard({
     <Link to={to} search={search} className="group block">
       <Card
         className={cn(
-          "admin-card flex items-center gap-4 p-5 shadow-admin-card transition-all",
+          "admin-card flex h-full items-center gap-4 p-6 shadow-admin-card transition-all",
           "hover:-translate-y-0.5 hover:shadow-admin-hover",
           ativo && tom === "warn" && "border-warning/40",
           ativo && tom === "primary" && "border-primary/40",
@@ -121,19 +121,19 @@ function AtencaoCard({
       >
         <div
           className={cn(
-            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
+            "grid h-14 w-14 shrink-0 place-items-center rounded-2xl",
             tom === "warn" ? "bg-warning/15 text-warning" : "bg-primary/10 text-primary",
           )}
         >
-          <Icone className="h-6 w-6" />
+          <Icone className="h-7 w-7" />
         </div>
         <div className="min-w-0 flex-1">
           <div className="flex items-baseline gap-2">
-            <span className="font-admin-display text-2xl font-bold tabular-nums leading-none">
-              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : valor}
+            <span className="font-admin-display text-4xl font-bold tabular-nums leading-none">
+              {loading ? <Loader2 className="h-7 w-7 animate-spin" /> : valor}
             </span>
-            <span className="truncate text-sm font-medium">{titulo}</span>
           </div>
+          <p className="mt-1 text-sm font-semibold leading-tight">{titulo}</p>
           <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{descricao}</p>
         </div>
         <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground/50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
@@ -163,11 +163,20 @@ function AdminDashboard() {
     retry: false,
     staleTime: 5 * 60_000,
   });
-  const grupos = adminNavGroups(!!unidadesData?.superAdmin);
-  const secoes = grupos.map((g) => ({
-    label: g.label,
-    items: toQuickNav(g.items.filter((i) => i.url !== "/admin")),
-  }));
+  const grupos = adminNavGroupsCompletos(!!unidadesData?.superAdmin);
+  // A Visão Geral mostra apenas os destinos do dia a dia + o hub de Configurações;
+  // os cadastros ficam agrupados dentro de /admin/config.
+  const secoes = [
+    {
+      label: "Ir para",
+      items: toQuickNav([
+        ...(grupos.find((g) => g.label === "Operação")?.items ?? []).filter(
+          (i) => i.url !== "/admin",
+        ),
+        ADMIN_CONFIG_HUB,
+      ]),
+    },
+  ];
 
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
@@ -220,8 +229,13 @@ function AdminDashboard() {
         </Button>
       </motion.section>
 
-      {/* Precisa de atenção */}
-      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+      {/* Central do dia */}
+      <section>
+        <div className="mb-3 flex items-center gap-2 px-1">
+          <AlertTriangle className="h-4 w-4 text-muted-foreground" />
+          <h2 className="admin-section-title text-muted-foreground">O que precisa da sua atenção hoje</h2>
+        </div>
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-3">
         <AtencaoCard
           titulo="Relatórios ainda não baixados"
           valor={data?.atencao?.naoBaixados ?? 0}
@@ -242,6 +256,17 @@ function AdminDashboard() {
           search={RELATORIOS_SEARCH_DEFAULTS}
           loading={isLoading}
         />
+        <AtencaoCard
+          titulo="Relatórios recebidos hoje"
+          valor={data?.hoje ?? 0}
+          descricao="Enviados pelo efetivo desde a meia-noite. Clique para abrir a consulta."
+          icone={Clock}
+          tom="primary"
+          to="/admin/relatorios"
+          search={RELATORIOS_SEARCH_DEFAULTS}
+          loading={isLoading}
+        />
+        </div>
       </section>
 
 

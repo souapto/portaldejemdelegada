@@ -37,12 +37,12 @@ export function AdminCommandPalette({ groups }: Props) {
       <Button
         variant="outline"
         size="sm"
-        className="hidden h-9 gap-2 px-2.5 text-muted-foreground sm:inline-flex"
+        className="hidden h-9 w-52 justify-start gap-2 px-3 text-muted-foreground lg:w-64 sm:inline-flex"
         onClick={() => setOpen(true)}
       >
         <Search className="h-4 w-4" />
-        <span className="hidden text-xs lg:inline">Buscar tela…</span>
-        <kbd className="hidden rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium lg:inline">
+        <span className="flex-1 truncate text-left text-xs">Buscar tela ou função…</span>
+        <kbd className="hidden shrink-0 rounded border bg-muted px-1.5 py-0.5 text-[10px] font-medium lg:inline">
           Ctrl K
         </kbd>
       </Button>

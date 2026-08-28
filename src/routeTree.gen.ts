@@ -34,6 +34,7 @@ import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_au
 import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
 import { Route as AuthenticatedAdminCppLocaisRouteImport } from './routes/_authenticated/admin/cpp-locais'
 import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
+import { Route as AuthenticatedAdminConfigRouteImport } from './routes/_authenticated/admin/config'
 import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
 import { Route as AuthenticatedAdminCppIndexRouteImport } from './routes/_authenticated/admin/cpp.index'
 import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
@@ -177,6 +178,12 @@ const AuthenticatedAdminConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
+const AuthenticatedAdminConfigRoute =
+  AuthenticatedAdminConfigRouteImport.update({
+    id: '/config',
+    path: '/config',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
 const AuthenticatedAdminRelatoriosIndexRoute =
   AuthenticatedAdminRelatoriosIndexRouteImport.update({
     id: '/relatorios/',
@@ -225,6 +232,7 @@ export interface FileRoutesByFullPath {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/u/$slug': typeof USlugRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/admin/config': typeof AuthenticatedAdminConfigRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
@@ -255,6 +263,7 @@ export interface FileRoutesByTo {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/u/$slug': typeof USlugRoute
   '/novo-relatorio': typeof NovoRelatorioIndexRoute
+  '/admin/config': typeof AuthenticatedAdminConfigRoute
   '/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
@@ -289,6 +298,7 @@ export interface FileRoutesById {
   '/novo-relatorio/sucesso': typeof NovoRelatorioSucessoRoute
   '/u/$slug': typeof USlugRoute
   '/novo-relatorio/': typeof NovoRelatorioIndexRoute
+  '/_authenticated/admin/config': typeof AuthenticatedAdminConfigRoute
   '/_authenticated/admin/configuracoes': typeof AuthenticatedAdminConfiguracoesRoute
   '/_authenticated/admin/cpp-locais': typeof AuthenticatedAdminCppLocaisRoute
   '/_authenticated/admin/dejem-subtipos': typeof AuthenticatedAdminDejemSubtiposRoute
@@ -323,6 +333,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/u/$slug'
     | '/novo-relatorio/'
+    | '/admin/config'
     | '/admin/configuracoes'
     | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
@@ -353,6 +364,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/u/$slug'
     | '/novo-relatorio'
+    | '/admin/config'
     | '/admin/configuracoes'
     | '/admin/cpp-locais'
     | '/admin/dejem-subtipos'
@@ -386,6 +398,7 @@ export interface FileRouteTypes {
     | '/novo-relatorio/sucesso'
     | '/u/$slug'
     | '/novo-relatorio/'
+    | '/_authenticated/admin/config'
     | '/_authenticated/admin/configuracoes'
     | '/_authenticated/admin/cpp-locais'
     | '/_authenticated/admin/dejem-subtipos'
@@ -598,6 +611,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
+    '/_authenticated/admin/config': {
+      id: '/_authenticated/admin/config'
+      path: '/config'
+      fullPath: '/admin/config'
+      preLoaderRoute: typeof AuthenticatedAdminConfigRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
     '/_authenticated/admin/relatorios/': {
       id: '/_authenticated/admin/relatorios/'
       path: '/relatorios'
@@ -659,6 +679,7 @@ const AuthenticatedAdminRelatoriosIdRouteWithChildren =
   )
 
 interface AuthenticatedAdminRouteRouteChildren {
+  AuthenticatedAdminConfigRoute: typeof AuthenticatedAdminConfigRoute
   AuthenticatedAdminConfiguracoesRoute: typeof AuthenticatedAdminConfiguracoesRoute
   AuthenticatedAdminCppLocaisRoute: typeof AuthenticatedAdminCppLocaisRoute
   AuthenticatedAdminDejemSubtiposRoute: typeof AuthenticatedAdminDejemSubtiposRoute
@@ -678,6 +699,7 @@ interface AuthenticatedAdminRouteRouteChildren {
 
 const AuthenticatedAdminRouteRouteChildren: AuthenticatedAdminRouteRouteChildren =
   {
+    AuthenticatedAdminConfigRoute: AuthenticatedAdminConfigRoute,
     AuthenticatedAdminConfiguracoesRoute: AuthenticatedAdminConfiguracoesRoute,
     AuthenticatedAdminCppLocaisRoute: AuthenticatedAdminCppLocaisRoute,
     AuthenticatedAdminDejemSubtiposRoute: AuthenticatedAdminDejemSubtiposRoute,

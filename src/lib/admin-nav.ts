@@ -10,17 +10,26 @@ import {
   LayoutDashboard,
   MapPin,
   Settings2,
+  SlidersHorizontal,
   Tags,
   Users,
 } from "lucide-react";
 import type { NavGroup, NavItem } from "@/components/portal-shell";
 
+/** Itens do dia a dia — únicos exibidos na navegação principal. */
 export const ADMIN_OPERACAO: NavItem[] = [
   { title: "Visão Geral", url: "/admin", icon: LayoutDashboard },
   { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack },
   { title: "Escalas Importadas", url: "/admin/escalas", icon: CalendarClock },
   { title: "Estatísticas", url: "/admin/estatisticas", icon: BarChart3 },
 ];
+
+/** Hub que reúne todos os cadastros e ajustes do sistema. */
+export const ADMIN_CONFIG_HUB: NavItem = {
+  title: "Configurações",
+  url: "/admin/config",
+  icon: SlidersHorizontal,
+};
 
 export const ADMIN_CADASTROS: NavItem[] = [
   { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree },
@@ -42,12 +51,13 @@ export const ADMIN_UNIDADES: NavItem = {
   icon: Building2,
 };
 
-/** Descrições usadas nos cartões de atalho da Visão Geral. */
+/** Descrições usadas nos cartões de atalho e nos cabeçalhos das telas. */
 export const ADMIN_NAV_DESCRICOES: Record<string, string> = {
   "/admin": "Painel inicial com indicadores e pendências do dia.",
   "/admin/relatorios": "Consulte, filtre, baixe e gerencie os relatórios enviados.",
   "/admin/escalas": "Gerencie as escalas atuais e anteriores importadas no sistema.",
   "/admin/estatisticas": "Indicadores, gráficos e rankings de produtividade.",
+  "/admin/config": "Cadastros, contas e ajustes do portal em um só lugar.",
   "/admin/escala-grupos": "Organize escalas em grupos para facilitar a publicação.",
   "/admin/dejem-subtipos": "Configure os tipos e subtipos de serviço disponíveis.",
   "/admin/cpp-locais": "Cadastre e edite os locais CPP por tipo de serviço.",
@@ -59,7 +69,19 @@ export const ADMIN_NAV_DESCRICOES: Record<string, string> = {
   "/admin/unidades": "Cadastre e ative outras unidades atendidas pelo portal.",
 };
 
-export function adminNavGroups(superAdmin: boolean): NavGroup[] {
+/**
+ * Navegação principal (barra lateral): apenas 4 destinos do dia a dia
+ * + o hub de Configurações. O resto vive dentro do hub.
+ */
+export function adminNavGroups(_superAdmin: boolean): NavGroup[] {
+  return [
+    { label: "Painel", items: ADMIN_OPERACAO },
+    { label: "Ajustes", items: [ADMIN_CONFIG_HUB] },
+  ];
+}
+
+/** Todas as telas — usada pela busca rápida e pelo hub de Configurações. */
+export function adminNavGroupsCompletos(superAdmin: boolean): NavGroup[] {
   return [
     { label: "Operação", items: ADMIN_OPERACAO },
     { label: "Cadastros", items: ADMIN_CADASTROS },
