@@ -88,7 +88,62 @@ function fmtToday() {
   });
 }
 
+function AtencaoCard({
+  titulo,
+  valor,
+  descricao,
+  icone: Icone,
+  tom,
+  to,
+  search,
+  loading,
+}: {
+  titulo: string;
+  valor: number;
+  descricao: string;
+  icone: LucideIcon;
+  tom: "primary" | "warn";
+  to: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  search: any;
+  loading?: boolean;
+}) {
+  const ativo = valor > 0;
+  return (
+    <Link to={to} search={search} className="group block">
+      <Card
+        className={cn(
+          "admin-card flex items-center gap-4 p-5 shadow-admin-card transition-all",
+          "hover:-translate-y-0.5 hover:shadow-admin-hover",
+          ativo && tom === "warn" && "border-warning/40",
+          ativo && tom === "primary" && "border-primary/40",
+        )}
+      >
+        <div
+          className={cn(
+            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
+            tom === "warn" ? "bg-warning/15 text-warning" : "bg-primary/10 text-primary",
+          )}
+        >
+          <Icone className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <span className="font-admin-display text-2xl font-bold tabular-nums leading-none">
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : valor}
+            </span>
+            <span className="truncate text-sm font-medium">{titulo}</span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{descricao}</p>
+        </div>
+        <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground/50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </Card>
+    </Link>
+  );
+}
+
 const ACENTOS = ["navy", "slate", "steel"] as const;
+
 
 function toQuickNav(items: { title: string; url: string; icon: LucideIcon }[]): QuickNavItem[] {
   return items.map((item, i) => ({
