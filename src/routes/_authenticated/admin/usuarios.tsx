@@ -43,6 +43,15 @@ const GRADUACOES_PMESP = [
   "Asp Of PM", "2º Ten PM", "1º Ten PM", "Cap PM", "Maj PM", "Ten Cel PM", "Cel PM",
 ];
 
+function iniciais(nome: string | null): string {
+  if (!nome) return "?";
+  const parts = nome.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
+
 type UsuarioRow = {
   id: string;
   nome: string | null;
