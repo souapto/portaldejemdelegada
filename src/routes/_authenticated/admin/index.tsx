@@ -4,24 +4,19 @@ import { useQuery } from "@tanstack/react-query";
 import { motion } from "framer-motion";
 import { useMemo } from "react";
 import {
+  AlertTriangle,
   ArrowRight,
   ArrowUpRight,
-  BarChart3,
-  BookOpen,
-  Building2,
-  CalendarClock,
   CalendarDays,
   CalendarRange,
   Clock,
   FileStack,
-  FolderTree,
+  Inbox,
   Layers,
   Loader2,
-  MapPin,
   ShieldCheck,
-  Tags,
   TrendingUp,
-  Users,
+  type LucideIcon,
 } from "lucide-react";
 import {
   Card,
@@ -35,7 +30,10 @@ import { Badge } from "@/components/ui/badge";
 import { StatCard } from "@/components/admin/stat-card";
 import { listarUnidades } from "@/lib/unidade.functions";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
+import { adminNavGroups, ADMIN_NAV_DESCRICOES } from "@/lib/admin-nav";
+import { cn } from "@/lib/utils";
 import { getAdminStats, getAdminEstatisticas } from "@/lib/admin.functions";
+
 import {
   ResponsiveContainer,
   BarChart,
@@ -90,79 +88,72 @@ function fmtToday() {
   });
 }
 
-const quickNavItems: QuickNavItem[] = [
-  {
-    title: "Relatórios Recebidos",
-    url: "/admin/relatorios",
-    icon: FileStack,
-    description: "Consulte, filtre e gerencie os relatórios de serviço enviados.",
-    accent: "navy",
-  },
-  {
-    title: "Escalas Importadas",
-    url: "/admin/escalas",
-    icon: CalendarClock,
-    description: "Gerencie as escalas atuais e anteriores importadas no sistema.",
-    accent: "slate",
-  },
-  {
-    title: "Grupos de Escalas",
-    url: "/admin/escala-grupos",
-    icon: FolderTree,
-    description: "Organize escalas em grupos para facilitar a publicação.",
-    accent: "steel",
-  },
-  {
-    title: "Tipos de Serviço",
-    url: "/admin/dejem-subtipos",
-    icon: Tags,
-    description: "Configure os tipos e subtipos de serviço disponíveis.",
-    accent: "navy",
-  },
-  {
-    title: "Estatísticas e Indicadores",
-    url: "/admin/estatisticas",
-    icon: BarChart3,
-    description: "Visualize indicadores, gráficos e rankings de produtividade.",
-    accent: "slate",
-  },
-  {
-    title: "Administradores",
-    url: "/admin/usuarios",
-    icon: Users,
-    description: "Crie e administre contas de administradores do sistema.",
-    accent: "navy",
-  },
-  {
-    title: "Locais de Emprego (CPP)",
-    url: "/admin/cpp-locais",
-    icon: MapPin,
-    description: "Cadastre e edite os locais CPP disponíveis por tipo de serviço.",
-    accent: "slate",
-  },
-  {
-    title: "Documentos CPP",
-    url: "/admin/cpp",
-    icon: Layers,
-    description: "Cadastre PDFs de CPP por grupo (DEJEM e DELEGADA) com nome e horário.",
-    accent: "steel",
-  },
-  {
-    title: "Tutorial do Painel",
-    url: "/admin/tutorial",
-    icon: BookOpen,
-    description: "Guia rápido, em linguagem simples, de todas as funções do painel.",
-    accent: "navy",
-  },
-];
+function AtencaoCard({
+  titulo,
+  valor,
+  descricao,
+  icone: Icone,
+  tom,
+  to,
+  search,
+  loading,
+}: {
+  titulo: string;
+  valor: number;
+  descricao: string;
+  icone: LucideIcon;
+  tom: "primary" | "warn";
+  to: string;
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  search: any;
+  loading?: boolean;
+}) {
+  const ativo = valor > 0;
+  return (
+    <Link to={to} search={search} className="group block">
+      <Card
+        className={cn(
+          "admin-card flex items-center gap-4 p-5 shadow-admin-card transition-all",
+          "hover:-translate-y-0.5 hover:shadow-admin-hover",
+          ativo && tom === "warn" && "border-warning/40",
+          ativo && tom === "primary" && "border-primary/40",
+        )}
+      >
+        <div
+          className={cn(
+            "grid h-12 w-12 shrink-0 place-items-center rounded-2xl",
+            tom === "warn" ? "bg-warning/15 text-warning" : "bg-primary/10 text-primary",
+          )}
+        >
+          <Icone className="h-6 w-6" />
+        </div>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-baseline gap-2">
+            <span className="font-admin-display text-2xl font-bold tabular-nums leading-none">
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : valor}
+            </span>
+            <span className="truncate text-sm font-medium">{titulo}</span>
+          </div>
+          <p className="mt-1 line-clamp-2 text-xs text-muted-foreground">{descricao}</p>
+        </div>
+        <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground/50 transition-transform group-hover:-translate-y-0.5 group-hover:translate-x-0.5" />
+      </Card>
+    </Link>
+  );
+}
 
-const unidadesNavItem: QuickNavItem = {
-  title: "Unidades (Batalhões)",
-  url: "/admin/unidades",
-  icon: Building2,
-  description: "Cadastre e ative outras unidades atendidas pelo portal.",
-  accent: "navy",
-};
+const ACENTOS = ["navy", "slate", "steel"] as const;
+
+
+function toQuickNav(items: { title: string; url: string; icon: LucideIcon }[]): QuickNavItem[] {
+  return items.map((item, i) => ({
+    title: item.title,
+    url: item.url,
+    icon: item.icon,
+    description: ADMIN_NAV_DESCRICOES[item.url] ?? "",
+    accent: ACENTOS[i % ACENTOS.length],
+  }));
+}
 
 function AdminDashboard() {
   const listarUnidadesFn = useServerFn(listarUnidades);
@@ -172,9 +163,12 @@ function AdminDashboard() {
     retry: false,
     staleTime: 5 * 60_000,
   });
-  const navItems = unidadesData?.superAdmin
-    ? [...quickNavItems, unidadesNavItem]
-    : quickNavItems;
+  const grupos = adminNavGroups(!!unidadesData?.superAdmin);
+  const secoes = grupos.map((g) => ({
+    label: g.label,
+    items: toQuickNav(g.items.filter((i) => i.url !== "/admin")),
+  }));
+
   const statsFn = useServerFn(getAdminStats);
   const estatFn = useServerFn(getAdminEstatisticas);
   const { data, isLoading } = useQuery({
@@ -226,8 +220,30 @@ function AdminDashboard() {
         </Button>
       </motion.section>
 
-      {/* Navegação em blocos grandes */}
-      <AdminQuickNav items={navItems} />
+      {/* Precisa de atenção */}
+      <section className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+        <AtencaoCard
+          titulo="Relatórios ainda não baixados"
+          valor={data?.atencao?.naoBaixados ?? 0}
+          descricao="Registros novos que nenhum administrador baixou até agora."
+          icone={Inbox}
+          tom="primary"
+          to="/admin/relatorios"
+          search={{ ...RELATORIOS_SEARCH_DEFAULTS, dl: "novos" as const }}
+          loading={isLoading}
+        />
+        <AtencaoCard
+          titulo="Relatórios com data suspeita"
+          valor={data?.atencao?.dataSuspeita ?? 0}
+          descricao="Data do serviço com mais de 7 dias de atraso — confira antes de arquivar."
+          icone={AlertTriangle}
+          tom="warn"
+          to="/admin/relatorios"
+          search={RELATORIOS_SEARCH_DEFAULTS}
+          loading={isLoading}
+        />
+      </section>
+
 
       {/* Bento de KPIs */}
       <section>
@@ -424,7 +440,15 @@ function AdminDashboard() {
         </CardContent>
       </Card>
 
+      {/* Atalhos organizados por categoria */}
+      <div className="space-y-6">
+        {secoes.map((s) => (
+          <AdminQuickNav key={s.label} title={s.label} items={s.items} />
+        ))}
+      </div>
+
       {/* Gráficos */}
+
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-5">
         <Card className="admin-card shadow-admin-card lg:col-span-3">
           <CardHeader>

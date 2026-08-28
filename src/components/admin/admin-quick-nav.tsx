@@ -14,6 +14,8 @@ export type QuickNavItem = {
 
 interface AdminQuickNavProps {
   items: QuickNavItem[];
+  /** Título da seção de atalhos. */
+  title?: string;
 }
 
 const accentStyles = {
@@ -23,12 +25,13 @@ const accentStyles = {
   steel: "bg-slate-400/12 text-slate-600 dark:bg-slate-500/15 dark:text-slate-300",
 };
 
-export function AdminQuickNav({ items }: AdminQuickNavProps) {
+export function AdminQuickNav({ items, title = "Atalhos de navegação" }: AdminQuickNavProps) {
   return (
     <section>
       <div className="mb-4 flex items-center gap-2 px-1">
-        <h2 className="admin-section-title">Atalhos de navegação</h2>
+        <h2 className="admin-section-title">{title}</h2>
       </div>
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {items.map((item, index) => (
           <motion.div

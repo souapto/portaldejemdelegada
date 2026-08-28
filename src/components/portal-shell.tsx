@@ -24,25 +24,44 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { useUnidade } from "@/hooks/use-unidade";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon };
+export type NavGroup = { label: string; items: NavItem[] };
 
 interface PortalShellProps {
   items: NavItem[];
   groupLabel: string;
   children: ReactNode;
+  /** Quando informado, a barra lateral é renderizada em seções. */
+  groups?: NavGroup[];
+  /** Itens fixos da barra inferior no celular (padrão: `items`). */
+  bottomNavItems?: NavItem[];
+  /** Contadores exibidos ao lado do item (chave = url). */
+  badges?: Record<string, number>;
+  /** Conteúdo extra no cabeçalho (ex.: busca rápida). */
+  headerExtra?: ReactNode;
 }
 
-export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
+export function PortalShell({
+  items,
+  groupLabel,
+  children,
+  groups,
+  bottomNavItems,
+  badges,
+  headerExtra,
+}: PortalShellProps) {
   const { data } = useCurrentProfile();
   const { data: unidade } = useUnidade();
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
+  const isMobile = useIsMobile();
   const logoUrl = unidade?.logo_url || logo7bc.url;
   const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const unitShort = unidade?.nome_unidade_curto || "7º BC";
@@ -62,8 +81,15 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
     .join("")
     .toUpperCase();
 
+  const renderGroups: NavGroup[] = groups ?? [{ label: groupLabel, items }];
+  const allItems: NavItem[] = renderGroups.flatMap((g) => g.items);
+  const itemAtivo = [...allItems]
+    .sort((a, b) => b.url.length - a.url.length)
+    .find((i) => pathname === i.url || pathname.startsWith(i.url + "/"));
+  const tituloPagina = itemAtivo?.title ?? portalTitle;
+
   return (
-    <SidebarProvider defaultOpen={false}>
+    <SidebarProvider defaultOpen={!isMobile}>
       <div className="min-h-screen flex w-full bg-muted/30">
         <Sidebar collapsible="icon">
           <SidebarHeader className="border-b">
@@ -78,28 +104,40 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
             </div>
           </SidebarHeader>
           <SidebarContent>
-            <SidebarGroup>
-              <SidebarGroupLabel>{groupLabel}</SidebarGroupLabel>
-              <SidebarGroupContent>
-                <SidebarMenu>
-                  {items.map((item) => {
-                    const active =
-                      pathname === item.url || pathname.startsWith(item.url + "/");
-                    return (
-                      <SidebarMenuItem key={item.url}>
-                        <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                          <Link to={item.url} className="flex items-center gap-2">
-                            <item.icon className="h-4 w-4" />
-                            <span>{item.title}</span>
-                          </Link>
-                        </SidebarMenuButton>
-                      </SidebarMenuItem>
-                    );
-                  })}
-                </SidebarMenu>
-              </SidebarGroupContent>
-            </SidebarGroup>
+            {renderGroups.map((group) => (
+              <SidebarGroup key={group.label}>
+                <SidebarGroupLabel>{group.label}</SidebarGroupLabel>
+                <SidebarGroupContent>
+                  <SidebarMenu>
+                    {group.items.map((item) => {
+                      const active =
+                        pathname === item.url || pathname.startsWith(item.url + "/");
+                      const badge = badges?.[item.url] ?? 0;
+                      return (
+                        <SidebarMenuItem key={item.url}>
+                          <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
+                            <Link to={item.url} className="flex items-center gap-2">
+                              <item.icon className="h-4 w-4" />
+                              <span className="flex-1 truncate">{item.title}</span>
+                              {badge > 0 ? (
+                                <Badge
+                                  variant="default"
+                                  className="h-5 shrink-0 px-1.5 text-[10px] tabular-nums group-data-[collapsible=icon]:hidden"
+                                >
+                                  {badge > 99 ? "99+" : badge}
+                                </Badge>
+                              ) : null}
+                            </Link>
+                          </SidebarMenuButton>
+                        </SidebarMenuItem>
+                      );
+                    })}
+                  </SidebarMenu>
+                </SidebarGroupContent>
+              </SidebarGroup>
+            ))}
           </SidebarContent>
+
           <SidebarFooter className="border-t">
             <div className="flex items-center gap-2 p-2">
               <Avatar className="h-8 w-8 shrink-0">
@@ -122,7 +160,7 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
               <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
-                {portalTitle}
+                {tituloPagina}
               </h1>
               <Button
                 variant="ghost"
@@ -142,21 +180,13 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
               >
                 <ArrowLeft className="h-5 w-5" />
               </Button>
-              {data?.isAdmin ? (
-                <Badge variant="secondary" className="hidden sm:inline-flex">
-                  Administrador
-                </Badge>
-              ) : (
-                <Badge variant="outline" className="hidden sm:inline-flex">
-                  Policial
-                </Badge>
-              )}
               <Breadcrumbs
-                items={items}
+                items={allItems}
                 rootHref={data?.isAdmin ? "/admin" : "/app"}
                 rootLabel={data?.isAdmin ? "Administração" : "Portal"}
               />
             </div>
+            {headerExtra}
             {data?.isAdmin ? <NotificationBell /> : null}
             <ThemeToggle />
             <Button variant="ghost" size="sm" onClick={handleSignOut}>
@@ -166,7 +196,8 @@ export function PortalShell({ items, groupLabel, children }: PortalShellProps) {
           </header>
           <main className="flex-1 p-4 pb-24 sm:p-6 md:pb-6">{children}</main>
         </div>
-        <PortalBottomNav items={items} />
+        <PortalBottomNav items={bottomNavItems ?? items} />
+
       </div>
     </SidebarProvider>
   );

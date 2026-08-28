@@ -1,21 +1,12 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
-import { BarChart3, CalendarClock, FileStack, FolderTree, Layers, LayoutDashboard, MapPin, Settings2, Tags, Users } from "lucide-react";
+import { useQuery } from "@tanstack/react-query";
+import { useServerFn } from "@tanstack/react-start";
 import { supabase } from "@/integrations/supabase/client";
-import { PortalShell, type NavItem } from "@/components/portal-shell";
-
-const items: NavItem[] = [
-  { title: "Visão Geral", url: "/admin", icon: LayoutDashboard },
-  { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack },
-  { title: "Escalas Importadas", url: "/admin/escalas", icon: CalendarClock },
-  { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree },
-  { title: "Tipos de Serviço", url: "/admin/dejem-subtipos", icon: Tags },
-  { title: "Locais de Emprego (CPP)", url: "/admin/cpp-locais", icon: MapPin },
-  { title: "Documentos CPP", url: "/admin/cpp", icon: Layers },
-  { title: "Estatísticas e Indicadores", url: "/admin/estatisticas", icon: BarChart3 },
-  { title: "Administradores", url: "/admin/usuarios", icon: Users },
-  { title: "Identidade da Unidade", url: "/admin/configuracoes", icon: Settings2 },
-];
-
+import { PortalShell } from "@/components/portal-shell";
+import { AdminCommandPalette } from "@/components/admin/admin-command-palette";
+import { adminNavGroups, ADMIN_OPERACAO } from "@/lib/admin-nav";
+import { getAdminStats } from "@/lib/admin.functions";
+import { listarUnidades } from "@/lib/unidade.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
@@ -29,9 +20,38 @@ export const Route = createFileRoute("/_authenticated/admin")({
     const isAdmin = roles?.some((r) => r.role === "administrador");
     if (!isAdmin) throw redirect({ to: "/app" });
   },
-  component: () => (
-    <PortalShell items={items} groupLabel="Administração">
+  component: AdminLayout,
+});
+
+function AdminLayout() {
+  const listarUnidadesFn = useServerFn(listarUnidades);
+  const statsFn = useServerFn(getAdminStats);
+
+  const { data: unidadesData } = useQuery({
+    queryKey: ["admin-unidades", "acesso"],
+    queryFn: () => listarUnidadesFn({}),
+    retry: false,
+    staleTime: 5 * 60_000,
+  });
+  const { data: stats } = useQuery({
+    queryKey: ["admin-stats"],
+    queryFn: () => statsFn(),
+    staleTime: 30_000,
+  });
+
+  const groups = adminNavGroups(!!unidadesData?.superAdmin);
+  const badges = { "/admin/relatorios": stats?.atencao?.naoBaixados ?? 0 };
+
+  return (
+    <PortalShell
+      items={groups.flatMap((g) => g.items)}
+      groups={groups}
+      bottomNavItems={ADMIN_OPERACAO}
+      badges={badges}
+      groupLabel="Administração"
+      headerExtra={<AdminCommandPalette groups={groups} />}
+    >
       <Outlet />
     </PortalShell>
-  ),
-});
+  );
+}
