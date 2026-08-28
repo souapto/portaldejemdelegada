@@ -228,11 +228,21 @@ function AdminUnidadesPage() {
                       onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
                     />
                   </TableCell>
+                  <TableCell className="text-right">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setAdminDialog(u)}
+                    >
+                      <UserPlus className="mr-1.5 h-3.5 w-3.5" />
+                      Criar administrador
+                    </Button>
+                  </TableCell>
                 </TableRow>
               ))}
               {rows.length === 0 && (
                 <TableRow>
-                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                  <TableCell colSpan={5} className="py-8 text-center text-muted-foreground">
                     Nenhuma unidade cadastrada.
                   </TableCell>
                 </TableRow>
