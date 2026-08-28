@@ -31,6 +31,7 @@ import {
   excluirUsuarioAdmin,
   resetarSenhaUsuario,
 } from "@/lib/admin.functions";
+import { listarUnidades } from "@/lib/unidade.functions";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 
 export const Route = createFileRoute("/_authenticated/admin/usuarios")({
