@@ -386,56 +386,101 @@ function AdminDashboard() {
             </Link>
           </Button>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 pb-0">
           {isLoading ? (
-            <div className="py-10 text-center text-sm text-muted-foreground">
+            <div className="px-6 py-10 text-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
               Carregando…
             </div>
           ) : !data?.ultimos.length ? (
-            <div className="rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
+            <div className="m-6 rounded-lg border border-dashed py-10 text-center text-sm text-muted-foreground">
               Nenhum relatório recebido ainda.
             </div>
           ) : (
-            <ul className="divide-y divide-border/60">
-              {data.ultimos.map((r, i) => (
-                <motion.li
-                  key={r.id}
-                  initial={{ opacity: 0, x: -8 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={{ delay: i * 0.05, duration: 0.3 }}
-                >
-                  <Link
-                    to="/admin/relatorios/$id"
-                    params={{ id: r.id }}
-                    className="group grid grid-cols-[minmax(0,1fr)_auto] items-center gap-3 rounded-lg py-3 px-2 -mx-2 transition-colors hover:bg-muted/50 sm:flex sm:items-center"
-                  >
-                    <div className="flex min-w-0 flex-1 items-center gap-3">
-                      <Badge
-                        variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
-                        className="shrink-0"
-                      >
-                        {r.tipo_servico}
-                      </Badge>
-                      <div className="min-w-0 flex-1">
-                        <div className="flex flex-wrap items-baseline gap-x-2 text-sm font-medium">
-                          {r.protocolo ? (
+            <>
+              <div className="overflow-x-auto">
+                <table className="w-full text-left">
+                  <thead>
+                    <tr className="border-b border-border/60 text-[10px] font-bold uppercase tracking-widest text-muted-foreground">
+                      <th className="px-2 py-3 sm:px-4">Protocolo</th>
+                      <th className="px-2 py-3 sm:px-4">Responsável</th>
+                      <th className="hidden px-4 py-3 md:table-cell">OPM</th>
+                      <th className="hidden px-4 py-3 sm:table-cell">Enviado</th>
+                      <th className="px-2 py-3 sm:px-4">Tipo</th>
+                      <th className="px-2 py-3 text-right sm:px-4">Ação</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-border/40">
+                    {data.ultimos.map((r, i) => {
+                      const nomeResp = `${r.chefe_escala_posto ?? ""} ${r.chefe_escala_nome ?? ""}`.trim();
+                      const iniciais = (r.chefe_escala_nome ?? "PM")
+                        .split(" ")
+                        .filter((p) => p.length > 2 || p === p.toUpperCase())
+                        .map((p) => p[0])
+                        .slice(0, 2)
+                        .join("")
+                        .toUpperCase();
+                      return (
+                        <motion.tr
+                          key={r.id}
+                          initial={{ opacity: 0, y: 6 }}
+                          animate={{ opacity: 1, y: 0 }}
+                          transition={{ delay: i * 0.05, duration: 0.3 }}
+                          className="group transition-colors hover:bg-muted/50"
+                        >
+                          <td className="px-2 py-3.5 sm:px-4">
                             <span className="font-mono text-xs font-semibold text-primary">
-                              {r.protocolo}
+                              {r.protocolo ?? "—"}
                             </span>
-                          ) : null}
-                          <span className="truncate">{r.opm}</span>
-                        </div>
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
-                          {r.chefe_escala_posto} {r.chefe_escala_nome} · <span className="tabular-nums">{relTime(r.enviado_em)}</span>
-                        </div>
-                      </div>
-                    </div>
-                    <ArrowRight className="h-4 w-4 shrink-0 text-muted-foreground transition-transform group-hover:translate-x-0.5 group-hover:text-foreground" />
-                  </Link>
-                </motion.li>
-              ))}
-            </ul>
+                          </td>
+                          <td className="px-2 py-3.5 sm:px-4">
+                            <div className="flex items-center gap-3">
+                              <span className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-muted text-[10px] font-bold text-muted-foreground">
+                                {iniciais || "PM"}
+                              </span>
+                              <span className="max-w-[180px] truncate text-sm font-semibold">
+                                {nomeResp || "—"}
+                              </span>
+                            </div>
+                          </td>
+                          <td className="hidden max-w-[140px] truncate px-4 py-3.5 text-sm text-muted-foreground md:table-cell">
+                            {r.opm}
+                          </td>
+                          <td className="hidden whitespace-nowrap px-4 py-3.5 text-sm text-muted-foreground tabular-nums sm:table-cell">
+                            {relTime(r.enviado_em)}
+                          </td>
+                          <td className="px-2 py-3.5 sm:px-4">
+                            <Badge
+                              variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
+                              className="text-[10px] font-bold uppercase"
+                            >
+                              {r.tipo_servico}
+                            </Badge>
+                          </td>
+                          <td className="px-2 py-3.5 text-right sm:px-4">
+                            <Button asChild variant="ghost" size="sm" className="h-8 text-xs font-bold">
+                              <Link to="/admin/relatorios/$id" params={{ id: r.id }}>
+                                Ver
+                                <ArrowRight className="ml-1 h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />
+                              </Link>
+                            </Button>
+                          </td>
+                        </motion.tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+              <div className="border-t border-border/60 bg-muted/30 p-3 text-center">
+                <Link
+                  to="/admin/relatorios"
+                  search={RELATORIOS_SEARCH_DEFAULTS}
+                  className="text-xs font-bold text-muted-foreground transition-colors hover:text-primary"
+                >
+                  Ver histórico completo →
+                </Link>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

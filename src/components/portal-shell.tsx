@@ -92,14 +92,14 @@ export function PortalShell({
     <SidebarProvider defaultOpen={!isMobile}>
       <div className="min-h-screen flex w-full bg-muted/30">
         <Sidebar collapsible="icon">
-          <SidebarHeader className="border-b">
-            <div className="flex items-center gap-2 px-2 py-2">
-              <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-background grid place-items-center">
+          <SidebarHeader className="border-b border-sidebar-border">
+            <div className="flex items-center gap-3 px-2 py-2">
+              <div className="h-9 w-9 shrink-0 rounded-xl overflow-hidden bg-white/95 grid place-items-center shadow-sm">
                 <img src={logoUrl} alt={unitShort} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-semibold leading-tight truncate">{portalTitle}</p>
-                <p className="text-xs text-muted-foreground truncate">{unitShort}</p>
+                <p className="text-sm font-bold tracking-tight leading-tight truncate text-sidebar-accent-foreground">{portalTitle}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/70 truncate">{unitShort}</p>
               </div>
             </div>
           </SidebarHeader>
@@ -115,8 +115,13 @@ export function PortalShell({
                       const badge = badges?.[item.url] ?? 0;
                       return (
                         <SidebarMenuItem key={item.url}>
-                          <SidebarMenuButton asChild isActive={active} tooltip={item.title}>
-                            <Link to={item.url} className="flex items-center gap-2">
+                          <SidebarMenuButton
+                            asChild
+                            isActive={active}
+                            tooltip={item.title}
+                            className="rounded-xl text-sidebar-foreground transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium data-[active=true]:shadow-lg data-[active=true]:shadow-sidebar-primary/25"
+                          >
+                            <Link to={item.url} className="flex items-center gap-3 px-3">
                               <item.icon className="h-4 w-4" />
                               <span className="flex-1 truncate">{item.title}</span>
                               {badge > 0 ? (
@@ -138,16 +143,16 @@ export function PortalShell({
             ))}
           </SidebarContent>
 
-          <SidebarFooter className="border-t">
-            <div className="flex items-center gap-2 p-2">
-              <Avatar className="h-8 w-8 shrink-0">
-                <AvatarFallback className="text-xs bg-primary text-primary-foreground">
+          <SidebarFooter className="border-t border-sidebar-border">
+            <div className="flex items-center gap-3 rounded-2xl bg-sidebar-accent/60 p-3 m-1">
+              <Avatar className="h-10 w-10 shrink-0">
+                <AvatarFallback className="text-xs font-bold bg-sidebar-primary text-sidebar-primary-foreground">
                   {initials || "PM"}
                 </AvatarFallback>
               </Avatar>
               <div className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
-                <p className="text-xs font-medium truncate">{nome}</p>
-                <p className="text-[10px] text-muted-foreground truncate">
+                <p className="text-xs font-bold text-sidebar-accent-foreground truncate">{nome}</p>
+                <p className="text-[10px] text-sidebar-foreground/70 truncate">
                   {data?.profile?.re ? `RE ${data.profile.re}` : ""}
                 </p>
               </div>
