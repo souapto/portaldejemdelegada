@@ -904,6 +904,20 @@ function RelatoriosPage() {
                     <div className="flex items-center gap-1">
                       <Button
                         size="sm"
+                        variant="ghost"
+                        className="h-8 px-2"
+                        onClick={() => viewPdf.mutate(r.id)}
+                        disabled={viewPdf.isPending && viewPdf.variables === r.id}
+                        title="Ver PDF em tela cheia"
+                      >
+                        {viewPdf.isPending && viewPdf.variables === r.id ? (
+                          <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                        ) : (
+                          <Fullscreen className="h-3.5 w-3.5" />
+                        )}
+                      </Button>
+                      <Button
+                        size="sm"
                         variant="outline"
                         className="h-8"
                         onClick={() => openPdf.mutate(r.id)}
