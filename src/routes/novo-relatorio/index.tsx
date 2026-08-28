@@ -261,6 +261,8 @@ function loadDraft(): RelatorioFormData {
 function NovoRelatorio() {
   const navigate = useNavigate();
   const { data: unidade } = useUnidade();
+  const queryClient = useQueryClient();
+
   const logoUrl = unidade?.logo_url || logo7bc.url;
   const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const unitShort = unidade?.nome_unidade_curto || "7º BC";
