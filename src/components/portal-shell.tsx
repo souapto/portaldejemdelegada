@@ -92,14 +92,14 @@ export function PortalShell({
     <SidebarProvider defaultOpen={!isMobile}>
       <div className="min-h-screen flex w-full bg-muted/30">
         <Sidebar collapsible="icon">
-          <SidebarHeader className="border-b">
-            <div className="flex items-center gap-2 px-2 py-2">
-              <div className="h-9 w-9 shrink-0 rounded-lg overflow-hidden bg-background grid place-items-center">
+          <SidebarHeader className="border-b border-sidebar-border">
+            <div className="flex items-center gap-3 px-2 py-2">
+              <div className="h-9 w-9 shrink-0 rounded-xl overflow-hidden bg-white/95 grid place-items-center shadow-sm">
                 <img src={logoUrl} alt={unitShort} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-semibold leading-tight truncate">{portalTitle}</p>
-                <p className="text-xs text-muted-foreground truncate">{unitShort}</p>
+                <p className="text-sm font-bold tracking-tight leading-tight truncate text-sidebar-accent-foreground">{portalTitle}</p>
+                <p className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/70 truncate">{unitShort}</p>
               </div>
             </div>
           </SidebarHeader>
