@@ -43,6 +43,15 @@ const GRADUACOES_PMESP = [
   "Asp Of PM", "2º Ten PM", "1º Ten PM", "Cap PM", "Maj PM", "Ten Cel PM", "Cel PM",
 ];
 
+function iniciais(nome: string | null): string {
+  if (!nome) return "?";
+  const parts = nome.trim().split(/\s+/).filter(Boolean);
+  if (parts.length === 0) return "?";
+  const first = parts[0][0] ?? "";
+  const last = parts.length > 1 ? parts[parts.length - 1][0] : "";
+  return (first + last).toUpperCase();
+}
+
 type UsuarioRow = {
   id: string;
   nome: string | null;
@@ -105,9 +114,11 @@ function Usuarios() {
 
   return (
     <div className="max-w-7xl mx-auto space-y-6 font-admin-body">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+      <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
-          <div className="admin-section-title">Administração</div>
+          <div className="admin-section-title flex items-center gap-2">
+            <Users className="h-3.5 w-3.5" /> Administração
+          </div>
           <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">Usuários</h1>
           <p className="mt-1 text-sm text-muted-foreground">Gerenciar contas e permissões de administrador.</p>
         </div>
@@ -141,7 +152,7 @@ function Usuarios() {
             <div className="rounded-lg border border-border/60 bg-muted/20 overflow-x-auto">
               <Table>
                 <TableHeader>
-                  <TableRow>
+                  <TableRow className="font-admin-display text-xs uppercase tracking-wide text-muted-foreground hover:bg-transparent">
                     <TableHead>Nome</TableHead>
                     <TableHead>RE</TableHead>
                     <TableHead>Posto</TableHead>
@@ -164,8 +175,15 @@ function Usuarios() {
                       const isSelf = me?.user?.id === u.id;
                       return (
                         <TableRow key={u.id}>
-                          <TableCell className="font-medium">{u.nome || "—"}</TableCell>
-                          <TableCell>{u.re || "—"}</TableCell>
+                          <TableCell>
+                            <div className="flex items-center gap-2.5">
+                              <div className="grid h-8 w-8 shrink-0 place-items-center rounded-full bg-primary/10 font-admin-display text-[11px] font-semibold text-primary">
+                                {iniciais(u.nome || u.re)}
+                              </div>
+                              <span className="font-medium">{u.nome || "—"}</span>
+                            </div>
+                          </TableCell>
+                          <TableCell className="tabular-nums">{u.re || "—"}</TableCell>
                           <TableCell>{u.posto_graduacao || "—"}</TableCell>
                           <TableCell>{u.unidade || "—"}</TableCell>
                           <TableCell>
