@@ -55,6 +55,7 @@ export const executarBootstrap = createServerFn({ method: "POST" })
 
     await supabaseAdmin.from("profiles").upsert({
       id: newId,
+      unidade_id: 1,
       nome: data.nome,
       re: data.re,
       posto_graduacao: data.posto_graduacao,
@@ -65,6 +66,11 @@ export const executarBootstrap = createServerFn({ method: "POST" })
     await supabaseAdmin
       .from("user_roles")
       .upsert({ user_id: newId, role: "administrador" }, { onConflict: "user_id,role" });
+
+    // O primeiro administrador da instância também é super administrador.
+    await supabaseAdmin
+      .from("super_admins")
+      .upsert({ user_id: newId }, { onConflict: "user_id" });
 
     await supabaseAdmin
       .from("configuracao_unidade")
