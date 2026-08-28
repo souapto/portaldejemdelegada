@@ -113,7 +113,14 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
   if (!url) return null;
 
   return (
-    <div className="flex h-full min-h-0 w-full flex-col bg-card">
+    <div
+      ref={wrapperRef}
+      className={`flex h-full min-h-0 w-full flex-col bg-card ${
+        isFullscreen && !document.fullscreenElement
+          ? "fixed inset-0 z-50 h-screen w-screen"
+          : ""
+      }`}
+    >
       <div
         className="flex-1 overflow-auto overscroll-contain bg-muted/30 p-2"
         style={{ WebkitOverflowScrolling: "touch" }}
@@ -136,16 +143,31 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         <div ref={containerRef} className="mx-auto w-full max-w-3xl" />
       </div>
       <div className="shrink-0 border-t bg-card px-3 py-2">
-        <div className="flex justify-center">
+        <div className="mx-auto flex w-full max-w-sm gap-2">
           <a
             href={url}
             target="_blank"
             rel="noopener noreferrer"
-            className="inline-flex min-h-11 w-full max-w-sm items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm"
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm"
           >
             <ExternalLink className="h-4 w-4" />
             Abrir em nova aba
           </a>
+          <button
+            type="button"
+            onClick={toggleFullscreen}
+            className="inline-flex min-h-11 flex-1 items-center justify-center gap-2 rounded-md border border-primary bg-primary px-3 py-2 text-sm font-semibold text-primary-foreground shadow-sm"
+          >
+            {isFullscreen ? (
+              <>
+                <Minimize className="h-4 w-4" /> Sair da tela cheia
+              </>
+            ) : (
+              <>
+                <Maximize className="h-4 w-4" /> Tela cheia
+              </>
+            )}
+          </button>
         </div>
       </div>
     </div>
