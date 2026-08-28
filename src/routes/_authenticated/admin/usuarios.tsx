@@ -241,6 +241,8 @@ function Usuarios() {
         open={openCriar}
         onOpenChange={setOpenCriar}
         onCreated={invalidate}
+        isSuperAdmin={!!me?.isSuperAdmin}
+        unidades={(unidadesData?.unidades ?? []) as Array<{ id: number; nome_unidade_curto: string; nome_unidade_longo: string }>}
       />
 
       {/* Senha redefinida */}
