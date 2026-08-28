@@ -25,12 +25,14 @@ export const defaultUnidade: ConfiguracaoUnidade = {
 };
 
 export function useUnidade() {
+  const slug = getUnidadeSlug();
   return useQuery({
-    queryKey: UNIDADE_QUERY_KEY,
+    queryKey: [...UNIDADE_QUERY_KEY, slug ?? "padrao"],
     queryFn: async () => {
-      const data = await getConfiguracaoUnidade();
+      const data = await getConfiguracaoUnidade({ data: slug ? { slug } : {} });
       return data ? { ...defaultUnidade, ...data } : defaultUnidade;
     },
     staleTime: 5 * 60 * 1000,
   });
 }
+
