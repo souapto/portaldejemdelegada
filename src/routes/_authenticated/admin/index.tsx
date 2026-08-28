@@ -386,7 +386,7 @@ function AdminDashboard() {
             </Link>
           </Button>
         </CardHeader>
-        <CardContent>
+        <CardContent className="p-0 pb-0">
           {isLoading ? (
             <div className="py-10 text-center text-sm text-muted-foreground">
               <Loader2 className="mr-2 inline h-4 w-4 animate-spin" />
