@@ -117,20 +117,44 @@ export const Route = createRootRouteWithContext<{ queryClient: QueryClient }>()(
   errorComponent: ErrorComponent,
 });
 
+const DEFAULT_BRAND_COLOR = "#3b82f6";
+
+function brandOverrideCss(hex: string) {
+  const value = hex.trim();
+  if (!/^#[0-9A-Fa-f]{6}$/.test(value)) return null;
+  // The default seeded color means "use the built-in institutional theme".
+  if (value.toLowerCase() === DEFAULT_BRAND_COLOR) return null;
+
+  const r = parseInt(value.slice(1, 3), 16) / 255;
+  const g = parseInt(value.slice(3, 5), 16) / 255;
+  const b = parseInt(value.slice(5, 7), 16) / 255;
+  const lin = (c: number) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));
+  const luminance = 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b);
+  const foreground = luminance > 0.45 ? "oklch(0.16 0.03 260)" : "oklch(0.985 0.005 250)";
+
+  return `
+    :root, .dark {
+      --primary: ${value};
+      --primary-foreground: ${foreground};
+      --primary-glow: color-mix(in oklab, ${value} 72%, white);
+      --ring: ${value};
+      --sidebar-primary: ${value};
+      --sidebar-primary-foreground: ${foreground};
+      --gradient-primary: linear-gradient(135deg, color-mix(in oklab, ${value} 82%, black) 0%, ${value} 55%, color-mix(in oklab, ${value} 70%, white) 100%);
+    }
+  `;
+}
+
 function RootShell({ children }: { children: ReactNode }) {
   const loaderData = Route.useLoaderData();
   const unidade = loaderData?.unidade ?? defaultUnidade;
-  const primary = unidade.cor_principal || "#3b82f6";
+  const brandCss = brandOverrideCss(unidade.cor_principal || DEFAULT_BRAND_COLOR);
 
   return (
-    <html lang="pt-BR" style={{ ["--primary" as string]: primary }}>
+    <html lang="pt-BR">
       <head>
         <HeadContent />
-        <style>{`
-          :root {
-            --primary: ${primary};
-          }
-        `}</style>
+        {brandCss ? <style>{brandCss}</style> : null}
       </head>
       <body>
         {children}
@@ -139,6 +163,7 @@ function RootShell({ children }: { children: ReactNode }) {
     </html>
   );
 }
+
 
 function RootComponent() {
   const { queryClient } = Route.useRouteContext();
