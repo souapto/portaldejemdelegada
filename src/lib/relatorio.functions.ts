@@ -143,6 +143,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const QRCode = (await import("qrcode")).default;
     const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
+    const { unidadeDaEscala } = await import("@/lib/unidade-escopo");
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
       throw new Error("Selecione o tipo de serviço (DEJEM ou DELEGADA) antes de enviar.");
@@ -209,6 +210,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       .from("relatorios")
       .insert({
         id: relatorioId,
+        unidade_id: await unidadeDaEscala(values.numero_escala),
         codigo_relatorio: codigo,
         tipo_servico: tipoServico,
         dejem_subtipo:

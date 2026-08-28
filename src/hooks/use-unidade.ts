@@ -17,6 +17,8 @@ export const defaultUnidade: ConfiguracaoUnidade = {
   cor_principal: "#3b82f6",
   rodape: "7º Batalhão de Polícia Militar do Interior",
   email_contato: null,
+  slug: "unidade-1",
+  ativo: true,
   atualizado_em: new Date().toISOString(),
 };
 

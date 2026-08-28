@@ -1,17 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 export const listNotificacoesAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -24,11 +14,14 @@ export const listNotificacoesAdmin = createServerFn({ method: "POST" })
       .parse(input ?? {}),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let q = supabaseAdmin
-      .from("notificacoes")
-      .select("id, tipo, titulo, mensagem, relatorio_id, lida, lida_em, criado_em")
+    let q = comUnidade(
+      supabaseAdmin
+        .from("notificacoes")
+        .select("id, tipo, titulo, mensagem, relatorio_id, lida, lida_em, criado_em"),
+      escopo,
+    )
       .eq("destinatario_role", "administrador")
       .order("criado_em", { ascending: false })
       .limit(data.limit);
@@ -41,11 +34,12 @@ export const listNotificacoesAdmin = createServerFn({ method: "POST" })
 export const contarNaoLidasAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { count, error } = await supabaseAdmin
-      .from("notificacoes")
-      .select("id", { count: "exact", head: true })
+    const { count, error } = await comUnidade(
+      supabaseAdmin.from("notificacoes").select("id", { count: "exact", head: true }),
+      escopo,
+    )
       .eq("destinatario_role", "administrador")
       .eq("lida", false);
     if (error) throw new Error(error.message);
@@ -63,21 +57,22 @@ export const marcarComoLidaAdmin = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const now = new Date().toISOString();
     if (data.todas) {
-      const { error } = await supabaseAdmin
-        .from("notificacoes")
-        .update({ lida: true, lida_em: now })
+      const { error } = await comUnidade(
+        supabaseAdmin.from("notificacoes").update({ lida: true, lida_em: now }),
+        escopo,
+      )
         .eq("destinatario_role", "administrador")
         .eq("lida", false);
       if (error) throw new Error(error.message);
     } else if (data.id) {
-      const { error } = await supabaseAdmin
-        .from("notificacoes")
-        .update({ lida: true, lida_em: now })
-        .eq("id", data.id);
+      const { error } = await comUnidade(
+        supabaseAdmin.from("notificacoes").update({ lida: true, lida_em: now }),
+        escopo,
+      ).eq("id", data.id);
       if (error) throw new Error(error.message);
     }
     return { ok: true };

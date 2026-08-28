@@ -1243,6 +1243,7 @@ function NovoRelatorio() {
               <CppPickerButton
                 atual={null}
                 viewerOnly
+                numeroEscala={escalaId ?? undefined}
                 label="CPP"
                 variant="warning"
                 className="shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
@@ -1516,6 +1517,7 @@ function NovoRelatorio() {
                 <CppPickerButton
                   atual={null}
                   viewerOnly
+                  numeroEscala={escalaId ?? undefined}
                   label="Consultar CPP"
                   variant="warning"
                   className="w-full sm:w-auto shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
@@ -1736,9 +1738,13 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
   const tipo = form.watch("tipo_servico");
   const subtipo = form.watch("dejem_subtipo");
   const listarSubtiposFn = useServerFn(listarDejemSubtiposAtivos);
+  const numeroEscalaAtual = form.watch("numero_escala");
   const { data: subtiposData } = useQuery({
-    queryKey: ["dejem-subtipos-ativos"],
-    queryFn: () => listarSubtiposFn({}),
+    queryKey: ["dejem-subtipos-ativos", numeroEscalaAtual ?? ""],
+    queryFn: () =>
+      listarSubtiposFn({
+        data: numeroEscalaAtual ? { numero_escala: numeroEscalaAtual } : {},
+      }),
     staleTime: 60_000,
     enabled: tipo === "DEJEM",
   });

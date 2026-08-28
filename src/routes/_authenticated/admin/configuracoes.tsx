@@ -14,7 +14,9 @@ import { Textarea } from "@/components/ui/textarea";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Separator } from "@/components/ui/separator";
 import { useUnidade } from "@/hooks/use-unidade";
+import { useQuery } from "@tanstack/react-query";
 import {
+  getMinhaUnidade,
   updateConfiguracaoUnidade,
   uploadArquivoUnidade,
 } from "@/lib/unidade.functions";
@@ -39,7 +41,14 @@ export const Route = createFileRoute("/_authenticated/admin/configuracoes")({
 
 function ConfiguracoesPage() {
   const navigate = useNavigate();
-  const { data: unidade, isLoading } = useUnidade();
+  const { data: unidadePublica, isLoading: carregandoPublica } = useUnidade();
+  const minhaUnidadeFn = useServerFn(getMinhaUnidade);
+  const { data: minha, isLoading: carregandoMinha } = useQuery({
+    queryKey: ["minha-unidade"],
+    queryFn: () => minhaUnidadeFn({}),
+  });
+  const unidade = minha?.unidade ?? unidadePublica;
+  const isLoading = carregandoMinha || carregandoPublica;
   const [saving, setSaving] = useState(false);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [faviconPreview, setFaviconPreview] = useState<string | null>(null);

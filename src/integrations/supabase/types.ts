@@ -23,6 +23,7 @@ export type Database = {
           ip: string | null
           metadata: Json | null
           relatorio_id: string | null
+          unidade_id: number
           user_agent: string | null
         }
         Insert: {
@@ -33,6 +34,7 @@ export type Database = {
           ip?: string | null
           metadata?: Json | null
           relatorio_id?: string | null
+          unidade_id?: number
           user_agent?: string | null
         }
         Update: {
@@ -43,6 +45,7 @@ export type Database = {
           ip?: string | null
           metadata?: Json | null
           relatorio_id?: string | null
+          unidade_id?: number
           user_agent?: string | null
         }
         Relationships: [
@@ -51,6 +54,13 @@ export type Database = {
             columns: ["relatorio_id"]
             isOneToOne: false
             referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "admin_auditoria_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
             referencedColumns: ["id"]
           },
         ]
@@ -89,6 +99,7 @@ export type Database = {
       }
       configuracao_unidade: {
         Row: {
+          ativo: boolean
           atualizado_em: string
           cor_principal: string
           descricao: string
@@ -100,9 +111,11 @@ export type Database = {
           nome_unidade_curto: string
           nome_unidade_longo: string
           rodape: string
+          slug: string
           subtitulo: string
         }
         Insert: {
+          ativo?: boolean
           atualizado_em?: string
           cor_principal?: string
           descricao?: string
@@ -114,9 +127,11 @@ export type Database = {
           nome_unidade_curto?: string
           nome_unidade_longo?: string
           rodape?: string
+          slug: string
           subtitulo?: string
         }
         Update: {
+          ativo?: boolean
           atualizado_em?: string
           cor_principal?: string
           descricao?: string
@@ -128,6 +143,7 @@ export type Database = {
           nome_unidade_curto?: string
           nome_unidade_longo?: string
           rodape?: string
+          slug?: string
           subtitulo?: string
         }
         Relationships: []
@@ -145,6 +161,7 @@ export type Database = {
           pdf_nome: string | null
           pdf_path: string
           tamanho_bytes: number | null
+          unidade_id: number
         }
         Insert: {
           atualizado_em?: string
@@ -158,6 +175,7 @@ export type Database = {
           pdf_nome?: string | null
           pdf_path: string
           tamanho_bytes?: number | null
+          unidade_id?: number
         }
         Update: {
           atualizado_em?: string
@@ -171,8 +189,17 @@ export type Database = {
           pdf_nome?: string | null
           pdf_path?: string
           tamanho_bytes?: number | null
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cpp_itens_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       cpp_locais: {
         Row: {
@@ -183,6 +210,7 @@ export type Database = {
           id: string
           nome: string
           ordem: number
+          unidade_id: number
         }
         Insert: {
           ativo?: boolean
@@ -192,6 +220,7 @@ export type Database = {
           id?: string
           nome: string
           ordem?: number
+          unidade_id?: number
         }
         Update: {
           ativo?: boolean
@@ -201,8 +230,17 @@ export type Database = {
           id?: string
           nome?: string
           ordem?: number
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "cpp_locais_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       dejem_subtipos: {
         Row: {
@@ -212,6 +250,7 @@ export type Database = {
           id: string
           nome: string
           ordem: number
+          unidade_id: number
         }
         Insert: {
           ativo?: boolean
@@ -220,6 +259,7 @@ export type Database = {
           id?: string
           nome: string
           ordem?: number
+          unidade_id?: number
         }
         Update: {
           ativo?: boolean
@@ -228,8 +268,17 @@ export type Database = {
           id?: string
           nome?: string
           ordem?: number
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "dejem_subtipos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       distribuicao: {
         Row: {
@@ -309,6 +358,7 @@ export type Database = {
           id: string
           nome: string
           ordem: number
+          unidade_id: number
         }
         Insert: {
           ativo?: boolean
@@ -317,6 +367,7 @@ export type Database = {
           id?: string
           nome: string
           ordem?: number
+          unidade_id?: number
         }
         Update: {
           ativo?: boolean
@@ -325,8 +376,17 @@ export type Database = {
           id?: string
           nome?: string
           ordem?: number
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "escala_grupos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       escalas: {
         Row: {
@@ -340,6 +400,7 @@ export type Database = {
           storage_path: string
           tamanho_bytes: number | null
           tipo: string | null
+          unidade_id: number
         }
         Insert: {
           codigo: string
@@ -352,6 +413,7 @@ export type Database = {
           storage_path: string
           tamanho_bytes?: number | null
           tipo?: string | null
+          unidade_id?: number
         }
         Update: {
           codigo?: string
@@ -364,6 +426,7 @@ export type Database = {
           storage_path?: string
           tamanho_bytes?: number | null
           tipo?: string | null
+          unidade_id?: number
         }
         Relationships: [
           {
@@ -371,6 +434,13 @@ export type Database = {
             columns: ["grupo_id"]
             isOneToOne: false
             referencedRelation: "escala_grupos"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escalas_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
             referencedColumns: ["id"]
           },
         ]
@@ -389,6 +459,7 @@ export type Database = {
           revisado_em: string | null
           revisado_por: string | null
           status: string
+          unidade_id: number
         }
         Insert: {
           arquivo_nome?: string | null
@@ -403,6 +474,7 @@ export type Database = {
           revisado_em?: string | null
           revisado_por?: string | null
           status?: string
+          unidade_id?: number
         }
         Update: {
           arquivo_nome?: string | null
@@ -417,6 +489,7 @@ export type Database = {
           revisado_em?: string | null
           revisado_por?: string | null
           status?: string
+          unidade_id?: number
         }
         Relationships: [
           {
@@ -424,6 +497,13 @@ export type Database = {
             columns: ["escala_id"]
             isOneToOne: false
             referencedRelation: "escalas"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "escalas_parse_log_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
             referencedColumns: ["id"]
           },
         ]
@@ -441,6 +521,7 @@ export type Database = {
           relatorio_id: string | null
           tipo: string
           titulo: string
+          unidade_id: number
         }
         Insert: {
           canais_enviados?: Json
@@ -454,6 +535,7 @@ export type Database = {
           relatorio_id?: string | null
           tipo: string
           titulo: string
+          unidade_id?: number
         }
         Update: {
           canais_enviados?: Json
@@ -467,6 +549,7 @@ export type Database = {
           relatorio_id?: string | null
           tipo?: string
           titulo?: string
+          unidade_id?: number
         }
         Relationships: [
           {
@@ -474,6 +557,13 @@ export type Database = {
             columns: ["relatorio_id"]
             isOneToOne: false
             referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "notificacoes_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
             referencedColumns: ["id"]
           },
         ]
@@ -487,6 +577,7 @@ export type Database = {
           posto_graduacao: string
           re: string
           unidade: string
+          unidade_id: number
         }
         Insert: {
           criado_em?: string
@@ -496,6 +587,7 @@ export type Database = {
           posto_graduacao?: string
           re?: string
           unidade?: string
+          unidade_id?: number
         }
         Update: {
           criado_em?: string
@@ -505,8 +597,17 @@ export type Database = {
           posto_graduacao?: string
           re?: string
           unidade?: string
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "profiles_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       relatorio_rascunhos: {
         Row: {
@@ -521,6 +622,7 @@ export type Database = {
           payload: Json
           re_responsavel: string | null
           sicoordop_indisponivel: boolean
+          unidade_id: number
         }
         Insert: {
           atualizado_em?: string
@@ -534,6 +636,7 @@ export type Database = {
           payload: Json
           re_responsavel?: string | null
           sicoordop_indisponivel?: boolean
+          unidade_id?: number
         }
         Update: {
           atualizado_em?: string
@@ -547,8 +650,17 @@ export type Database = {
           payload?: Json
           re_responsavel?: string | null
           sicoordop_indisponivel?: boolean
+          unidade_id?: number
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "relatorio_rascunhos_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       relatorios: {
         Row: {
@@ -590,6 +702,7 @@ export type Database = {
           tipo_servico: string | null
           total_efetivo: number | null
           trocou_de_dispositivo: boolean
+          unidade_id: number
           usuario_id: string | null
           viaturas_2_rodas: number | null
           viaturas_4_rodas: number | null
@@ -633,6 +746,7 @@ export type Database = {
           tipo_servico?: string | null
           total_efetivo?: number | null
           trocou_de_dispositivo?: boolean
+          unidade_id?: number
           usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
@@ -676,11 +790,20 @@ export type Database = {
           tipo_servico?: string | null
           total_efetivo?: number | null
           trocou_de_dispositivo?: boolean
+          unidade_id?: number
           usuario_id?: string | null
           viaturas_2_rodas?: number | null
           viaturas_4_rodas?: number | null
         }
-        Relationships: []
+        Relationships: [
+          {
+            foreignKeyName: "relatorios_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
       }
       sistema_logs: {
         Row: {
@@ -721,6 +844,21 @@ export type Database = {
         }
         Relationships: []
       }
+      super_admins: {
+        Row: {
+          criado_em: string
+          user_id: string
+        }
+        Insert: {
+          criado_em?: string
+          user_id: string
+        }
+        Update: {
+          criado_em?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       user_roles: {
         Row: {
           id: string
@@ -751,6 +889,7 @@ export type Database = {
           usuario_id: string
         }[]
       }
+      admin_da_unidade: { Args: { _unidade_id: number }; Returns: boolean }
       admin_estatisticas_detalhe_opm: {
         Args: { _ano?: string; _mes?: string; _opm?: string; _tipo?: string }
         Returns: {
@@ -871,8 +1010,11 @@ export type Database = {
         }
         Returns: boolean
       }
+      is_super_admin: { Args: { _user_id: string }; Returns: boolean }
+      pode_unidade: { Args: { _unidade_id: number }; Returns: boolean }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
+      unidade_do_usuario: { Args: { _user_id: string }; Returns: number }
     }
     Enums: {
       app_role: "usuario" | "administrador"

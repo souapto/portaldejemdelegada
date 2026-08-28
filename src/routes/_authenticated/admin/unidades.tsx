@@ -1,0 +1,235 @@
+import { createFileRoute } from "@tanstack/react-router";
+import { useServerFn } from "@tanstack/react-start";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useState } from "react";
+import { toast } from "sonner";
+import { Building2, Loader2, Plus, ShieldAlert } from "lucide-react";
+import {
+  alternarUnidadeAtiva,
+  criarUnidade,
+  listarUnidades,
+} from "@/lib/unidade.functions";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Switch } from "@/components/ui/switch";
+import { Badge } from "@/components/ui/badge";
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from "@/components/ui/table";
+
+export const Route = createFileRoute("/_authenticated/admin/unidades")({
+  ssr: false,
+  component: AdminUnidadesPage,
+  head: () => ({
+    meta: [
+      { title: "Unidades — Portal DEJEM/Delegada" },
+      {
+        name: "description",
+        content:
+          "Gestão das unidades (batalhões) atendidas pelo portal de relatórios DEJEM e Atividade Delegada.",
+      },
+      { property: "og:title", content: "Unidades — Portal DEJEM/Delegada" },
+      {
+        property: "og:description",
+        content: "Cadastro e ativação de batalhões no portal de relatórios de serviço.",
+      },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
+});
+
+type UnidadeRow = {
+  id: number;
+  nome_portal: string;
+  nome_unidade_curto: string;
+  nome_unidade_longo: string;
+  slug: string | null;
+  ativo: boolean;
+  atualizado_em: string | null;
+};
+
+function AdminUnidadesPage() {
+  const qc = useQueryClient();
+  const listFn = useServerFn(listarUnidades);
+  const criarFn = useServerFn(criarUnidade);
+  const alternarFn = useServerFn(alternarUnidadeAtiva);
+
+  const [curto, setCurto] = useState("");
+  const [longo, setLongo] = useState("");
+  const [slug, setSlug] = useState("");
+
+  const { data, isLoading, error } = useQuery({
+    queryKey: ["admin-unidades"],
+    queryFn: () => listFn({}),
+    retry: false,
+  });
+  const rows = (data?.unidades ?? []) as UnidadeRow[];
+
+  const criarMut = useMutation({
+    mutationFn: () =>
+      criarFn({
+        data: {
+          nome_unidade_curto: curto.trim(),
+          nome_unidade_longo: longo.trim(),
+          slug: slug.trim().toLowerCase(),
+        },
+      }),
+    onSuccess: () => {
+      toast.success("Unidade criada");
+      setCurto("");
+      setLongo("");
+      setSlug("");
+      qc.invalidateQueries({ queryKey: ["admin-unidades"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const alternarMut = useMutation({
+    mutationFn: (v: { id: number; ativo: boolean }) => alternarFn({ data: v }),
+    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-unidades"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  if (isLoading) {
+    return (
+      <div className="flex min-h-[40vh] items-center justify-center">
+        <Loader2 className="h-8 w-8 animate-spin text-primary" />
+      </div>
+    );
+  }
+
+  if (error) {
+    return (
+      <Card className="mx-auto mt-10 max-w-lg">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <ShieldAlert className="h-5 w-5 text-destructive" />
+            Acesso restrito
+          </CardTitle>
+          <CardDescription>
+            Esta área é exclusiva do super administrador do portal.
+          </CardDescription>
+        </CardHeader>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <header className="space-y-1">
+        <h1 className="font-serif text-2xl font-semibold tracking-tight">Unidades</h1>
+        <p className="text-sm text-muted-foreground">
+          Cada unidade (batalhão) tem escalas, relatórios, categorias e administradores próprios.
+        </p>
+      </header>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-base">
+            <Plus className="h-4 w-4" /> Nova unidade
+          </CardTitle>
+          <CardDescription>
+            Depois de criar, cadastre o administrador da unidade em Usuários.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="grid gap-3 sm:grid-cols-3">
+          <div className="space-y-1.5">
+            <Label htmlFor="curto">Nome curto</Label>
+            <Input
+              id="curto"
+              value={curto}
+              onChange={(e) => setCurto(e.target.value)}
+              placeholder="14º BPM/M"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="longo">Nome completo</Label>
+            <Input
+              id="longo"
+              value={longo}
+              onChange={(e) => setLongo(e.target.value)}
+              placeholder="14º Batalhão de Polícia Militar Metropolitano"
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="slug">Identificador</Label>
+            <Input
+              id="slug"
+              value={slug}
+              onChange={(e) => setSlug(e.target.value)}
+              placeholder="14-bpm-m"
+            />
+          </div>
+          <div className="sm:col-span-3">
+            <Button
+              onClick={() => criarMut.mutate()}
+              disabled={
+                criarMut.isPending || !curto.trim() || !longo.trim() || !slug.trim()
+              }
+            >
+              {criarMut.isPending ? (
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+              ) : (
+                <Building2 className="mr-2 h-4 w-4" />
+              )}
+              Criar unidade
+            </Button>
+          </div>
+        </CardContent>
+      </Card>
+
+      <Card>
+        <CardHeader>
+          <CardTitle className="text-base">Unidades cadastradas</CardTitle>
+        </CardHeader>
+        <CardContent className="overflow-x-auto">
+          <Table>
+            <TableHeader>
+              <TableRow>
+                <TableHead className="w-14">#</TableHead>
+                <TableHead>Unidade</TableHead>
+                <TableHead>Identificador</TableHead>
+                <TableHead className="w-28">Ativa</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {rows.map((u) => (
+                <TableRow key={u.id}>
+                  <TableCell className="text-muted-foreground">{u.id}</TableCell>
+                  <TableCell>
+                    <div className="font-medium">{u.nome_unidade_curto}</div>
+                    <div className="text-xs text-muted-foreground">{u.nome_unidade_longo}</div>
+                  </TableCell>
+                  <TableCell>
+                    <Badge variant="secondary">{u.slug ?? `unidade-${u.id}`}</Badge>
+                  </TableCell>
+                  <TableCell>
+                    <Switch
+                      checked={u.ativo}
+                      onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
+                    />
+                  </TableCell>
+                </TableRow>
+              ))}
+              {rows.length === 0 && (
+                <TableRow>
+                  <TableCell colSpan={4} className="py-8 text-center text-muted-foreground">
+                    Nenhuma unidade cadastrada.
+                  </TableCell>
+                </TableRow>
+              )}
+            </TableBody>
+          </Table>
+        </CardContent>
+      </Card>
+    </div>
+  );
+}

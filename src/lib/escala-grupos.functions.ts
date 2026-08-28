@@ -1,28 +1,18 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 // ADMIN — lista todos os grupos (ativos e inativos)
 export const listarEscalaGruposAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("escala_grupos")
-      .select("id, nome, ordem, ativo, criado_em")
+    const { data, error } = await comUnidade(
+      supabaseAdmin.from("escala_grupos").select("id, nome, ordem, ativo, criado_em"),
+      escopo,
+    )
       .order("ordem", { ascending: true })
       .order("nome", { ascending: true });
     if (error) throw new Error(error.message);
@@ -33,11 +23,12 @@ export const listarEscalaGruposAdmin = createServerFn({ method: "POST" })
 export const listarEscalaGruposAtivos = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("escala_grupos")
-      .select("id, nome, ordem")
+    const { data, error } = await comUnidade(
+      supabaseAdmin.from("escala_grupos").select("id, nome, ordem"),
+      escopo,
+    )
       .eq("ativo", true)
       .order("ordem", { ascending: true })
       .order("nome", { ascending: true });
@@ -56,12 +47,12 @@ export const criarEscalaGrupo = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const nome = data.nome.toUpperCase();
     const { data: row, error } = await supabaseAdmin
       .from("escala_grupos")
-      .insert({ nome, ordem: data.ordem, criado_por: context.userId })
+      .insert({ nome, ordem: data.ordem, criado_por: context.userId, unidade_id: escopo.unidadeId })
       .select("id, nome, ordem, ativo")
       .maybeSingle();
     if (error) {
@@ -77,12 +68,12 @@ export const alternarEscalaGrupo = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), ativo: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("escala_grupos")
-      .update({ ativo: data.ativo })
-      .eq("id", data.id);
+    const { error } = await comUnidade(
+      supabaseAdmin.from("escala_grupos").update({ ativo: data.ativo }),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -91,9 +82,12 @@ export const excluirEscalaGrupo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("escala_grupos").delete().eq("id", data.id);
+    const { error } = await comUnidade(
+      supabaseAdmin.from("escala_grupos").delete(),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });

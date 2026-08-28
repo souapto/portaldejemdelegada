@@ -2,18 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade, type EscopoUnidade } from "@/lib/unidade-escopo";
 
 type AdminAcao =
   | "visualizar_lista"
@@ -40,6 +29,7 @@ async function logAdminAction(input: {
   acao: AdminAcao;
   relatorioId?: string | null;
   metadata?: Record<string, unknown>;
+  unidadeId?: number;
 }) {
   try {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
@@ -65,6 +55,7 @@ async function logAdminAction(input: {
       metadata: (input.metadata ?? null) as any,
       ip,
       user_agent: ua,
+      ...(input.unidadeId ? { unidade_id: input.unidadeId } : {}),
     });
   } catch {
     // Nunca quebrar a ação por falha de auditoria
@@ -75,7 +66,7 @@ async function logAdminAction(input: {
 export const getAdminStats = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const now = new Date();
@@ -86,16 +77,22 @@ export const getAdminStats = createServerFn({ method: "GET" })
     const count = (query: ReturnType<typeof supabaseAdmin.from>) =>
       query as unknown as Promise<{ count: number | null; error: { message: string } | null }>;
 
+    const rel = () =>
+      comUnidade(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }), escopo);
+
     const [total, djem, delegada, mes, semana, hoje, ultimos] = await Promise.all([
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }) as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DEJEM") as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).eq("tipo_servico", "DELEGADA") as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfMonth.toISOString()) as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfWeek.toISOString()) as never),
-      count(supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }).gte("enviado_em", startOfDay.toISOString()) as never),
-      supabaseAdmin
-        .from("relatorios")
-        .select("id, codigo_relatorio, protocolo, tipo_servico, opm, data_servico, chefe_escala_nome, chefe_escala_posto, enviado_em")
+      count(rel() as never),
+      count(rel().eq("tipo_servico", "DEJEM") as never),
+      count(rel().eq("tipo_servico", "DELEGADA") as never),
+      count(rel().gte("enviado_em", startOfMonth.toISOString()) as never),
+      count(rel().gte("enviado_em", startOfWeek.toISOString()) as never),
+      count(rel().gte("enviado_em", startOfDay.toISOString()) as never),
+      comUnidade(
+        supabaseAdmin
+          .from("relatorios")
+          .select("id, codigo_relatorio, protocolo, tipo_servico, opm, data_servico, chefe_escala_nome, chefe_escala_posto, enviado_em"),
+        escopo,
+      )
         .order("enviado_em", { ascending: false, nullsFirst: false })
         .limit(5),
     ]);
@@ -136,11 +133,13 @@ const ACOES_DOWNLOAD = ["baixar_relatorio_pdf", "baixar_zip_relatorios"] as cons
 async function idsJaBaixados(
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   supabaseAdmin: any,
+  escopo: EscopoUnidade,
   ids?: string[],
 ): Promise<Map<string, string>> {
-  let q = supabaseAdmin
-    .from("admin_auditoria")
-    .select("relatorio_id, criado_em")
+  let q = comUnidade(
+    supabaseAdmin.from("admin_auditoria").select("relatorio_id, criado_em"),
+    escopo,
+  )
     .in("acao", ACOES_DOWNLOAD as unknown as string[])
     .not("relatorio_id", "is", null)
     .order("criado_em", { ascending: false })
@@ -159,19 +158,22 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => filtrosSchema.parse(input ?? {}))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Mapa global de relatórios já baixados (derivado da auditoria)
-    const todosBaixadosMap = await idsJaBaixados(supabaseAdmin);
+    const todosBaixadosMap = await idsJaBaixados(supabaseAdmin, escopo);
     const idsBaixados = Array.from(todosBaixadosMap.keys());
 
-    let q = supabaseAdmin
-      .from("relatorios")
-      .select(
-        "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
-        { count: "exact" },
-      );
+    let q = comUnidade(
+      supabaseAdmin
+        .from("relatorios")
+        .select(
+          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
+          { count: "exact" },
+        ),
+      escopo,
+    );
 
     if (data.statusDownload === "baixados") {
       if (idsBaixados.length === 0) {
@@ -260,15 +262,16 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     }));
 
     // Total global de relatórios ainda não baixados
-    const { count: totalGeral } = await supabaseAdmin
-      .from("relatorios")
-      .select("id", { count: "exact", head: true });
+    const { count: totalGeral } = await comUnidade(
+      supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
+      escopo,
+    );
     const { count: totalBaixados } =
       idsBaixados.length > 0
-        ? await supabaseAdmin
-            .from("relatorios")
-            .select("id", { count: "exact", head: true })
-            .in("id", idsBaixados)
+        ? await comUnidade(
+            supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
+            escopo,
+          ).in("id", idsBaixados)
         : { count: 0 };
     const novosTotalGlobal = Math.max(0, (totalGeral ?? 0) - (totalBaixados ?? 0));
 
@@ -277,6 +280,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     // Log leve (uma vez a cada listagem, mas não polui detalhes)
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "visualizar_lista",
       metadata: {
         search: data.search,
@@ -310,16 +314,18 @@ export const getRelatorioAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => detailSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const [rel, eq, dist, anx] = await Promise.all([
-      supabaseAdmin.from("relatorios").select("*").eq("id", data.relatorioId).maybeSingle(),
+    const rel = await comUnidade(supabaseAdmin.from("relatorios").select("*"), escopo)
+      .eq("id", data.relatorioId)
+      .maybeSingle();
+    if (rel.error) throw new Error(rel.error.message);
+    if (!rel.data) throw new Error("Relatório não encontrado");
+    const [eq, dist, anx] = await Promise.all([
       supabaseAdmin.from("equipe").select("*").eq("relatorio_id", data.relatorioId),
       supabaseAdmin.from("distribuicao").select("*").eq("relatorio_id", data.relatorioId),
       supabaseAdmin.from("anexos").select("*").eq("relatorio_id", data.relatorioId),
     ]);
-    if (rel.error) throw new Error(rel.error.message);
-    if (!rel.data) throw new Error("Relatório não encontrado");
 
     // Autor (opcional)
     let autor: { nome: string | null; re: string | null; posto_graduacao: string | null } | null = null;
@@ -334,6 +340,7 @@ export const getRelatorioAdmin = createServerFn({ method: "POST" })
 
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "visualizar_detalhes",
       relatorioId: data.relatorioId,
     });
@@ -357,11 +364,14 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => pdfSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data: rel, error } = await supabaseAdmin
-      .from("relatorios")
-      .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino")
+    const { data: rel, error } = await comUnidade(
+      supabaseAdmin
+        .from("relatorios")
+        .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino"),
+      escopo,
+    )
       .eq("id", data.relatorioId)
       .maybeSingle();
     if (error) throw new Error(error.message);
@@ -400,6 +410,7 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     // "fire-and-forget", e o registro de download se perderia.
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: data.intent === "visualizar" ? "visualizar_pdf" : "baixar_relatorio_pdf",
       relatorioId: data.relatorioId,
     });
@@ -459,7 +470,7 @@ export const getEscalaPdfAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => escalaSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: signed, error } = await supabaseAdmin.storage
       .from("escalas_assinadas")
@@ -468,6 +479,7 @@ export const getEscalaPdfAdmin = createServerFn({ method: "POST" })
 
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: data.intent === "visualizar" ? "visualizar_escala" : "baixar_escala_assinada",
       relatorioId: data.relatorioId ?? null,
       metadata: { path: data.path },
@@ -481,16 +493,24 @@ export const regenerarRelatorioPdf = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ relatorioId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: pertence } = await comUnidade(
+      supabaseAdmin.from("relatorios").select("id"),
+      escopo,
+    )
+      .eq("id", data.relatorioId)
+      .maybeSingle();
+    if (!pertence) throw new Error("Relatório não encontrado");
     const res = await gerarRelatorioPdfById(data.relatorioId);
-    await supabaseAdmin
-      .from("relatorios")
-      .update({ pdf_regerado_por: context.userId })
-      .eq("id", data.relatorioId);
+    await comUnidade(
+      supabaseAdmin.from("relatorios").update({ pdf_regerado_por: context.userId }),
+      escopo,
+    ).eq("id", data.relatorioId);
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "regerar_pdf",
       relatorioId: data.relatorioId,
       metadata: { pdf_sha256: res.pdf_sha256, pdf_versao: res.pdf_versao },
@@ -507,15 +527,17 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => exportSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    let q = supabaseAdmin
-      .from("relatorios")
-      .select(
-        "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em",
-      )
-      .limit(5000);
+    let q = comUnidade(
+      supabaseAdmin
+        .from("relatorios")
+        .select(
+          "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em",
+        ),
+      escopo,
+    ).limit(5000);
 
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
     if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
@@ -563,6 +585,7 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       data.formato === "pdf" ? "exportar_pdf" : data.formato === "excel" ? "exportar_excel" : "exportar_csv";
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao,
       metadata: { filtros: { ...data }, total: rows?.length ?? 0 },
     });
@@ -575,9 +598,10 @@ export const registrarImpressaoAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ relatorioId: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "imprimir",
       relatorioId: data.relatorioId,
     });
@@ -724,12 +748,15 @@ export const getAdminEstatisticas = createServerFn({ method: "POST" })
 export const listUsuariosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const [profiles, roles, counts] = await Promise.all([
-      supabaseAdmin
-        .from("profiles")
-        .select("id, nome, re, posto_graduacao, unidade, perfil, criado_em")
+      comUnidade(
+        supabaseAdmin
+          .from("profiles")
+          .select("id, nome, re, posto_graduacao, unidade, perfil, criado_em"),
+        escopo,
+      )
         .order("criado_em", { ascending: false }),
       supabaseAdmin.from("user_roles").select("user_id, role"),
       // eslint-disable-next-line @typescript-eslint/no-explicit-any
@@ -781,15 +808,17 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => zipSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { zipSync } = await import("fflate");
     const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
 
-    const { data: rels, error } = await supabaseAdmin
-      .from("relatorios")
-      .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, dejem_subtipo, data_servico, hora_inicio, hora_termino")
-      .in("id", data.ids);
+    const { data: rels, error } = await comUnidade(
+      supabaseAdmin
+        .from("relatorios")
+        .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, dejem_subtipo, data_servico, hora_inicio, hora_termino"),
+      escopo,
+    ).in("id", data.ids);
     if (error) throw new Error(error.message);
     if (!rels || rels.length === 0) throw new Error("Nenhum relatório encontrado");
 
@@ -849,6 +878,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
             admin_id: context.userId,
             acao: "baixar_zip_relatorios",
             relatorio_id: id,
+            unidade_id: escopo.unidadeId,
           })),
         );
       } catch {
@@ -872,6 +902,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
     void logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "baixar_zip_relatorios",
       metadata: {
         solicitados: data.ids.length,
@@ -895,13 +926,14 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Busca metadados para remover arquivos do storage
-    const { data: rel, error: relErr } = await supabaseAdmin
-      .from("relatorios")
-      .select("id, codigo_relatorio, protocolo")
+    const { data: rel, error: relErr } = await comUnidade(
+      supabaseAdmin.from("relatorios").select("id, codigo_relatorio, protocolo"),
+      escopo,
+    )
       .eq("id", data.id)
       .maybeSingle();
     if (relErr) throw new Error(relErr.message);
@@ -919,14 +951,15 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
     }
 
     // Anexos (equipe, distribuicao) caem via ON DELETE CASCADE
-    const { error: delErr } = await supabaseAdmin
-      .from("relatorios")
-      .delete()
-      .eq("id", data.id);
+    const { error: delErr } = await comUnidade(
+      supabaseAdmin.from("relatorios").delete(),
+      escopo,
+    ).eq("id", data.id);
     if (delErr) throw new Error(delErr.message);
 
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "excluir_relatorio",
       relatorioId: data.id,
       metadata: {
@@ -940,14 +973,35 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
 
 // ============= Gestão de usuários administradores =============
 
-async function countAdmins(): Promise<number> {
+async function countAdmins(escopo: EscopoUnidade): Promise<number> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { count, error } = await supabaseAdmin
+  const { data: roles, error } = await supabaseAdmin
     .from("user_roles")
-    .select("*", { count: "exact", head: true })
+    .select("user_id")
     .eq("role", "administrador");
   if (error) throw new Error(error.message);
+  const ids = (roles ?? []).map((r) => r.user_id);
+  if (ids.length === 0) return 0;
+  if (escopo.superAdmin) return ids.length;
+  const { count } = await supabaseAdmin
+    .from("profiles")
+    .select("id", { count: "exact", head: true })
+    .in("id", ids)
+    .eq("unidade_id", escopo.unidadeId);
   return count ?? 0;
+}
+
+/** Garante que o usuário alvo pertence à mesma unidade do admin logado. */
+async function assertMesmaUnidade(userIdAlvo: string, escopo: EscopoUnidade) {
+  if (escopo.superAdmin) return;
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data } = await supabaseAdmin
+    .from("profiles")
+    .select("unidade_id")
+    .eq("id", userIdAlvo)
+    .maybeSingle();
+  const unidadeAlvo = (data as { unidade_id?: number } | null)?.unidade_id ?? null;
+  if (unidadeAlvo !== escopo.unidadeId) throw new Error("Acesso negado");
 }
 
 function gerarSenhaAleatoria(len = 14): string {
@@ -973,7 +1027,7 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => criarUsuarioSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     const { data: created, error: cErr } = await supabaseAdmin.auth.admin.createUser({
@@ -994,6 +1048,7 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
     // Garante os dados do profile (idempotente) e ajusta a role.
     await supabaseAdmin.from("profiles").upsert({
       id: newId,
+      unidade_id: escopo.unidadeId,
       nome: data.nome,
       re: data.re,
       posto_graduacao: data.posto_graduacao,
@@ -1004,11 +1059,13 @@ export const criarUsuarioAdmin = createServerFn({ method: "POST" })
     if (data.administrador) {
       await supabaseAdmin
         .from("user_roles")
-        .upsert({ user_id: newId, role: "administrador" }, { onConflict: "user_id,role" });
+        .upsert(
+{ user_id: newId, role: "administrador" }, { onConflict: "user_id,role" });
     }
 
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "criar_usuario",
       metadata: { user_id: newId, email: data.email, administrador: data.administrador },
     });
@@ -1022,15 +1079,18 @@ export const promoverParaAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => userIdSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    await assertMesmaUnidade(data.userId, escopo);
     const { error } = await supabaseAdmin
       .from("user_roles")
-      .upsert({ user_id: data.userId, role: "administrador" }, { onConflict: "user_id,role" });
+      .upsert(
+{ user_id: data.userId, role: "administrador" }, { onConflict: "user_id,role" });
     if (error) throw new Error(error.message);
     await supabaseAdmin.from("profiles").update({ perfil: "administrador" }).eq("id", data.userId);
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "promover_admin",
       metadata: { user_id: data.userId },
     });
@@ -1041,11 +1101,12 @@ export const revogarAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => userIdSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     if (data.userId === context.userId) {
       throw new Error("Você não pode revogar seu próprio acesso de administrador.");
     }
-    const total = await countAdmins();
+    await assertMesmaUnidade(data.userId, escopo);
+    const total = await countAdmins(escopo);
     if (total <= 1) {
       throw new Error("Não é possível revogar o último administrador do sistema.");
     }
@@ -1059,6 +1120,7 @@ export const revogarAdmin = createServerFn({ method: "POST" })
     await supabaseAdmin.from("profiles").update({ perfil: "usuario" }).eq("id", data.userId);
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "revogar_admin",
       metadata: { user_id: data.userId },
     });
@@ -1069,10 +1131,11 @@ export const excluirUsuarioAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => userIdSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     if (data.userId === context.userId) {
       throw new Error("Você não pode excluir sua própria conta.");
     }
+    await assertMesmaUnidade(data.userId, escopo);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     // Se for admin, garante que não é o último
     const { data: roles } = await supabaseAdmin
@@ -1081,13 +1144,14 @@ export const excluirUsuarioAdmin = createServerFn({ method: "POST" })
       .eq("user_id", data.userId);
     const eraAdmin = (roles ?? []).some((r) => r.role === "administrador");
     if (eraAdmin) {
-      const total = await countAdmins();
+      const total = await countAdmins(escopo);
       if (total <= 1) throw new Error("Não é possível excluir o último administrador do sistema.");
     }
     const { error } = await supabaseAdmin.auth.admin.deleteUser(data.userId);
     if (error) throw new Error(error.message);
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "excluir_usuario",
       metadata: { user_id: data.userId, era_admin: eraAdmin },
     });
@@ -1098,7 +1162,8 @@ export const resetarSenhaUsuario = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => userIdSchema.parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
+    await assertMesmaUnidade(data.userId, escopo);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const novaSenha = gerarSenhaAleatoria(14);
     const { error } = await supabaseAdmin.auth.admin.updateUserById(data.userId, {
@@ -1107,6 +1172,7 @@ export const resetarSenhaUsuario = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     await logAdminAction({
       adminId: context.userId,
+      unidadeId: escopo.unidadeId,
       acao: "resetar_senha",
       metadata: { user_id: data.userId },
     });

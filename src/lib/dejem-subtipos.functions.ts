@@ -1,41 +1,41 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-
-async function assertAdmin(userId: string) {
-  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
-    .from("user_roles")
-    .select("role")
-    .eq("user_id", userId)
-    .eq("role", "administrador")
-    .maybeSingle();
-  if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
-  if (!data) throw new Error("Acesso negado");
-}
+import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 // PÚBLICO — lista os subtipos ativos (usado no formulário)
-export const listarDejemSubtiposAtivos = createServerFn({ method: "GET" }).handler(async () => {
+export const listarDejemSubtiposAtivos = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z
+      .object({ numero_escala: z.string().trim().max(60).optional() })
+      .catch({})
+      .parse(input ?? {}),
+  )
+  .handler(async ({ data }) => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data, error } = await supabaseAdmin
+  const { unidadeDaEscala } = await import("@/lib/unidade-escopo");
+  const unidadeId = data.numero_escala ? await unidadeDaEscala(data.numero_escala) : 1;
+  const { data: rows, error } = await supabaseAdmin
     .from("dejem_subtipos")
     .select("id, nome, ordem")
+    .eq("unidade_id", unidadeId)
     .eq("ativo", true)
     .order("ordem", { ascending: true })
     .order("nome", { ascending: true });
   if (error) throw new Error(error.message);
-  return { subtipos: data ?? [] };
-});
+  return { subtipos: rows ?? [] };
+  });
 
 // ADMIN — lista tudo
 export const listarDejemSubtiposAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { data, error } = await supabaseAdmin
-      .from("dejem_subtipos")
-      .select("id, nome, ordem, ativo, criado_em")
+    const { data, error } = await comUnidade(
+      supabaseAdmin.from("dejem_subtipos").select("id, nome, ordem, ativo, criado_em"),
+      escopo,
+    )
       .order("ordem", { ascending: true })
       .order("nome", { ascending: true });
     if (error) throw new Error(error.message);
@@ -54,12 +54,12 @@ export const criarDejemSubtipo = createServerFn({ method: "POST" })
       .parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const nome = data.nome.toUpperCase();
     const { data: row, error } = await supabaseAdmin
       .from("dejem_subtipos")
-      .insert({ nome, ordem: data.ordem, criado_por: context.userId })
+      .insert({ nome, ordem: data.ordem, criado_por: context.userId, unidade_id: escopo.unidadeId })
       .select("id, nome, ordem, ativo")
       .maybeSingle();
     if (error) {
@@ -76,12 +76,12 @@ export const alternarDejemSubtipo = createServerFn({ method: "POST" })
     z.object({ id: z.string().uuid(), ativo: z.boolean() }).parse(input),
   )
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin
-      .from("dejem_subtipos")
-      .update({ ativo: data.ativo })
-      .eq("id", data.id);
+    const { error } = await comUnidade(
+      supabaseAdmin.from("dejem_subtipos").update({ ativo: data.ativo }),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -91,9 +91,12 @@ export const excluirDejemSubtipo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
   .handler(async ({ data, context }) => {
-    await assertAdmin(context.userId);
+    const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const { error } = await supabaseAdmin.from("dejem_subtipos").delete().eq("id", data.id);
+    const { error } = await comUnidade(
+      supabaseAdmin.from("dejem_subtipos").delete(),
+      escopo,
+    ).eq("id", data.id);
     if (error) throw new Error(error.message);
     return { ok: true };
   });
