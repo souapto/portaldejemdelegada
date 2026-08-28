@@ -76,19 +76,26 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
         setProgress({ done: 0, total: pdf.numPages });
 
         const containerWidth = container.clientWidth || 320;
+        const availHeight = container.parentElement?.clientHeight ?? 0;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let i = 1; i <= pdf.numPages; i++) {
           if (cancelled) return;
           const page = await pdf.getPage(i);
           const baseViewport = page.getViewport({ scale: 1 });
-          const scale = (containerWidth / baseViewport.width) * dpr;
-          const viewport = page.getViewport({ scale });
+          // Mantém a proporção: a página cabe inteira na altura disponível,
+          // limitada pela largura do contêiner.
+          const scaleW = containerWidth / baseViewport.width;
+          const scaleH =
+            availHeight > 0 ? (availHeight - 16) / baseViewport.height : scaleW;
+          const cssScale = Math.min(scaleW, scaleH);
+          const viewport = page.getViewport({ scale: cssScale * dpr });
 
           const canvas = document.createElement("canvas");
           canvas.width = Math.floor(viewport.width);
           canvas.height = Math.floor(viewport.height);
-          canvas.style.width = "100%";
+          canvas.style.width = `${Math.floor(baseViewport.width * cssScale)}px`;
+          canvas.style.maxWidth = "100%";
           canvas.style.height = "auto";
           canvas.style.display = "block";
           canvas.style.marginBottom = "8px";
