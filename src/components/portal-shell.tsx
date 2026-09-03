@@ -24,6 +24,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { useUnidade } from "@/hooks/use-unidade";
+import { clearUnidadeSlug } from "@/lib/unidade-slug";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
