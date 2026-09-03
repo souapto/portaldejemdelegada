@@ -72,9 +72,11 @@ export function PortalShell({
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
+    clearUnidadeSlug();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
+
 
   const nome = data?.profile?.nome || data?.user?.email || "Usuário";
   const initials = nome
