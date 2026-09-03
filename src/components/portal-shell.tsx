@@ -24,6 +24,8 @@ import { Avatar, AvatarFallback } from "@/components/ui/avatar";
 import { supabase } from "@/integrations/supabase/client";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 import { useUnidade } from "@/hooks/use-unidade";
+import { clearUnidadeSlug } from "@/lib/unidade-slug";
+
 import { useIsMobile } from "@/hooks/use-mobile";
 import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
@@ -72,9 +74,11 @@ export function PortalShell({
   async function handleSignOut() {
     await queryClient.cancelQueries();
     queryClient.clear();
+    clearUnidadeSlug();
     await supabase.auth.signOut();
     navigate({ to: "/auth", replace: true });
   }
+
 
   const nome = data?.profile?.nome || data?.user?.email || "Usuário";
   const initials = nome

@@ -30,12 +30,9 @@ export function useUnidade() {
   return useQuery({
     queryKey: [...UNIDADE_QUERY_KEY, slug ?? "auto"],
     queryFn: async () => {
-      // 1) slug no link (?u= ou /slug) tem prioridade
-      if (slug) {
-        const data = await getConfiguracaoUnidade({ data: { slug } });
-        return data ? { ...defaultUnidade, ...data } : defaultUnidade;
-      }
-      // 2) sem slug: resolve pela unidade do usuário logado (admin de outro batalhão)
+      // 1) Usuário logado (admin): a identidade SEMPRE vem da unidade do perfil.
+      //    Isso evita que um slug guardado no navegador (visita anterior a /55i,
+      //    ?u=..., etc.) misture a identidade de outra unidade no painel.
       const { data: userData } = await supabase.auth.getUser();
       if (userData.user) {
         const { data: perfil } = await supabase
@@ -44,10 +41,15 @@ export function useUnidade() {
           .eq("id", userData.user.id)
           .maybeSingle();
         const unidadeId = (perfil as { unidade_id?: number } | null)?.unidade_id;
-        if (unidadeId && unidadeId !== 1) {
+        if (unidadeId) {
           const data = await getConfiguracaoUnidade({ data: { id: unidadeId } });
           return data ? { ...defaultUnidade, ...data } : defaultUnidade;
         }
+      }
+      // 2) Visitante: slug no link (?u= ou /slug)
+      if (slug) {
+        const data = await getConfiguracaoUnidade({ data: { slug } });
+        return data ? { ...defaultUnidade, ...data } : defaultUnidade;
       }
       // 3) unidade padrão
       const data = await getConfiguracaoUnidade({});
@@ -56,4 +58,5 @@ export function useUnidade() {
     staleTime: 5 * 60 * 1000,
   });
 }
+
 
