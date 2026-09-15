@@ -74,19 +74,16 @@ export function PdfInlineViewer({ url }: { url: string | null }) {
 
         const viewport = viewportRef.current;
         const containerWidth = viewport?.clientWidth || container.clientWidth || 320;
-        const availHeight = viewport?.clientHeight ?? 0;
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
         for (let i = 1; i <= pdf.numPages; i++) {
           if (cancelled) return;
           const page = await pdf.getPage(i);
           const baseViewport = page.getViewport({ scale: 1 });
-          // Mantém a proporção: a página cabe inteira na altura disponível,
-          // limitada pela largura do contêiner.
-          const scaleW = containerWidth / baseViewport.width;
-          const scaleH =
-            availHeight > 0 ? (availHeight - 16) / baseViewport.height : scaleW;
-          const cssScale = Math.min(scaleW, scaleH);
+          // Preenche a largura disponível e mantém a proporção da página.
+          // A rolagem vertical permite leitura confortável sem reduzir o PDF
+          // para que a folha inteira caiba na pequena altura da prévia.
+          const cssScale = containerWidth / baseViewport.width;
           const renderViewport = page.getViewport({ scale: cssScale * dpr });
 
           const canvas = document.createElement("canvas");

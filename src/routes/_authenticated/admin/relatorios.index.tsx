@@ -32,13 +32,6 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-} from "@/components/ui/dialog";
-
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -67,7 +60,6 @@ import {
   zipRelatoriosAdmin,
   excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
-import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { useUnidade } from "@/hooks/use-unidade";
 import { listarDejemSubtiposAdmin } from "@/lib/dejem-subtipos.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
@@ -353,21 +345,6 @@ function RelatoriosPage() {
     },
 
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
-  });
-
-  const [pdfViewer, setPdfViewer] = useState<{ open: boolean; url: string | null; filename: string }>({
-    open: false,
-    url: null,
-    filename: "",
-  });
-
-  const viewPdf = useMutation({
-    mutationFn: (relatorioId: string) => pdfFn({ data: { relatorioId, intent: "visualizar" } }),
-    onSuccess: (res) => {
-      setPdfViewer({ open: true, url: res.signed_url, filename: res.filename });
-      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
-    },
-    onError: (e: Error) => toast.error(e.message || "Falha ao carregar PDF"),
   });
 
   const exportMut = useMutation({
@@ -1135,16 +1112,6 @@ function RelatoriosPage() {
         </CardContent>
       </Card>
 
-      <Dialog open={pdfViewer.open} onOpenChange={(v) => setPdfViewer((s) => ({ ...s, open: v }))}>
-        <DialogContent className="max-w-[100vw] max-h-[100vh] h-[100vh] w-[100vw] p-0 border-none rounded-none flex flex-col gap-0 overflow-hidden">
-          <DialogHeader className="sr-only">
-            <DialogTitle>Visualizar PDF</DialogTitle>
-          </DialogHeader>
-          <div className="flex-1 min-h-0 overflow-hidden">
-            <PdfInlineViewer url={pdfViewer.url} />
-          </div>
-        </DialogContent>
-      </Dialog>
     </div>
   );
 }
