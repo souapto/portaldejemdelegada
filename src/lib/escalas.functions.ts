@@ -180,9 +180,10 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
     if (!row) {
-      throw new Error(
-        "Escala não encontrada para este ID. Verifique com o coordenador se ela já foi disponibilizada.",
-      );
+      return {
+        encontrada: false as const,
+        mensagem: "Escala não encontrada para este ID. Verifique o número ou contate o administrador.",
+      };
     }
     const { data: signed, error: sErr } = await supabaseAdmin.storage
       .from("escalas")
@@ -194,6 +195,7 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
       .eq("id", (row as { unidade_id?: number }).unidade_id ?? 1)
       .maybeSingle();
     return {
+      encontrada: true as const,
       nome_arquivo: row.nome_arquivo,
       enviado_em: row.enviado_em,
       signed_url: signed.signedUrl,
