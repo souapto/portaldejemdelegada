@@ -709,7 +709,8 @@ function NovoRelatorio() {
         buscarEscalaFn({ data: { codigo: v } }),
         extrairFn({ data: { codigo: v } }),
       ]);
-      const res = resSettled.status === "fulfilled" ? resSettled.value : null;
+      const resultadoBusca = resSettled.status === "fulfilled" ? resSettled.value : null;
+      const res = resultadoBusca?.encontrada ? resultadoBusca : null;
       const extrai = extraiSettled.status === "fulfilled" ? extraiSettled.value : { policiais: [], comandante: null };
 
       if (res) {
@@ -734,11 +735,7 @@ function NovoRelatorio() {
         preencherDaEscala(res.nome_arquivo);
       } else {
         setEscalaCadastrada(false);
-        const erroBusca = resSettled.status === "rejected"
-          ? String((resSettled.reason as Error)?.message ?? resSettled.reason)
-          : "";
-        const naoEncontrada = erroBusca.includes("Escala não encontrada para este ID");
-        if (!naoEncontrada) {
+        if (resSettled.status === "rejected") {
           throw new Error("Não foi possível consultar a escala agora. Verifique sua conexão e tente novamente.");
         }
 

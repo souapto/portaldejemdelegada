@@ -13,6 +13,10 @@ export function BuscadorEscala() {
   const mut = useMutation({
     mutationFn: (c: string) => fn({ data: { codigo: c } }),
     onSuccess: (res) => {
+      if (!res.encontrada) {
+        toast.error(res.mensagem);
+        return;
+      }
       // dispara download automaticamente em nova aba
       window.open(res.signed_url, "_blank");
       toast.success(`Escala ${res.nome_arquivo} pronta para baixar`);
