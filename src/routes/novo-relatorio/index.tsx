@@ -378,6 +378,9 @@ function NovoRelatorio() {
     } catch { /* ignore */ }
   }
   const [escalaError, setEscalaError] = useState<string | null>(null);
+  const [tentativasEscalaInexistente, setTentativasEscalaInexistente] = useState(0);
+  const [escalaLiberadaSemCadastro, setEscalaLiberadaSemCadastro] = useState<string | null>(null);
+  const [ultimaEscalaInexistente, setUltimaEscalaInexistente] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
@@ -699,12 +702,6 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
-    salvarHistorico(re, v);
-    form.setValue("numero_escala", v, { shouldValidate: false });
-
-    // 1. Reivindica posse (verifica se já foi enviada, cria/retoma/troca).
-    const seguir = await reivindicarPosse(v, re);
-    if (!seguir) return;
 
     setBaixandoEscala(true);
     try {
@@ -716,7 +713,18 @@ function NovoRelatorio() {
       const extrai = extraiSettled.status === "fulfilled" ? extraiSettled.value : { policiais: [], comandante: null };
 
       if (res) {
+        setEscalaError(null);
+        setTentativasEscalaInexistente(0);
+        setEscalaLiberadaSemCadastro(null);
+        setUltimaEscalaInexistente(null);
         setEscalaCadastrada(true);
+        salvarHistorico(re, v);
+        form.setValue("numero_escala", v, { shouldValidate: false });
+
+        // Só cria ou recupera um rascunho depois de confirmar que a escala existe.
+        const seguir = await reivindicarPosse(v, re);
+        if (!seguir) return;
+
         // Reconhece o batalhão dono da escala e aplica a identidade visual dele.
         if (res.unidade_slug && res.unidade_slug !== getUnidadeSlug()) {
           setUnidadeSlug(res.unidade_slug);
@@ -726,7 +734,30 @@ function NovoRelatorio() {
         preencherDaEscala(res.nome_arquivo);
       } else {
         setEscalaCadastrada(false);
-        toast.warning("Escala não encontrada no sistema. Você pode anexar o PDF a seguir (opcional).");
+        const erroBusca = resSettled.status === "rejected"
+          ? String((resSettled.reason as Error)?.message ?? resSettled.reason)
+          : "";
+        const naoEncontrada = erroBusca.includes("Escala não encontrada para este ID");
+        if (!naoEncontrada) {
+          throw new Error("Não foi possível consultar a escala agora. Verifique sua conexão e tente novamente.");
+        }
+
+        const novaTentativa = ultimaEscalaInexistente === v ? tentativasEscalaInexistente + 1 : 1;
+        setUltimaEscalaInexistente(v);
+        setTentativasEscalaInexistente(novaTentativa);
+        const restantes = Math.max(0, 3 - novaTentativa);
+        if (novaTentativa >= 3) {
+          setEscalaLiberadaSemCadastro(v);
+          setEscalaError(
+            `ID ${v} não encontrado. Confirme o número ou contate o administrador. Se precisar, agora você pode continuar sem a escala.`,
+          );
+        } else {
+          setEscalaLiberadaSemCadastro(null);
+          setEscalaError(
+            `ID ${v} não encontrado. Verifique se digitou corretamente ou contate o administrador. ${restantes === 1 ? "Após mais 1 tentativa, será possível continuar sem a escala." : `Após mais ${restantes} tentativas, será possível continuar sem a escala.`}`,
+          );
+        }
+        return;
       }
 
       const lista: SugestaoPolicial[] = [];
@@ -760,6 +791,10 @@ function NovoRelatorio() {
     const parsed = validarEntradaInicial();
     if (!parsed.ok) return;
     const { v, re } = parsed;
+    if (escalaLiberadaSemCadastro !== v) {
+      setEscalaError("Primeiro confirme o ID. Só será possível continuar após três tentativas com um ID não encontrado.");
+      return;
+    }
     salvarHistorico(re, v);
     form.setValue("numero_escala", v, { shouldValidate: false });
     const seguir = await reivindicarPosse(v, re);
@@ -1443,7 +1478,11 @@ function NovoRelatorio() {
                     <Input
                       id="escala-id"
                       value={escalaId}
-                      onChange={(ev) => setEscalaId(ev.target.value)}
+                       onChange={(ev) => {
+                         setEscalaId(ev.target.value);
+                         setEscalaError(null);
+                         setEscalaLiberadaSemCadastro(null);
+                       }}
                       placeholder="Ex.: 8585337"
                       inputMode="numeric"
                       autoComplete="off"
@@ -1470,7 +1509,12 @@ function NovoRelatorio() {
                         ))}
                       </div>
                     )}
-                    {escalaError && <p className="text-xs text-destructive">{escalaError}</p>}
+                    {escalaError && (
+                      <div role="alert" className="flex gap-2 rounded-md border border-destructive/40 bg-destructive/10 p-3 text-sm text-destructive">
+                        <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
+                        <p className="font-medium leading-snug">{escalaError}</p>
+                      </div>
+                    )}
                   </div>
                   <Button
                     type="submit"
@@ -1487,14 +1531,17 @@ function NovoRelatorio() {
                       <>Baixar escala e continuar <ArrowRight className="h-4 w-4 ml-1" /></>
                     )}
                   </Button>
-                  <button
-                    type="button"
-                    onClick={pularDownload}
-                    disabled={baixandoEscala || restaurandoNuvem}
-                    className="w-full text-xs text-muted-foreground hover:text-foreground underline underline-offset-2 pt-1"
-                  >
-                    Continuar sem baixar
-                  </button>
+                  {escalaLiberadaSemCadastro === escalaId.trim() && (
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={pularDownload}
+                      disabled={baixandoEscala || restaurandoNuvem}
+                      className="w-full"
+                    >
+                      Continuar sem a escala
+                    </Button>
+                  )}
                 </form>
               </CardContent>
             </Card>
