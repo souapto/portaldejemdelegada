@@ -380,6 +380,7 @@ function NovoRelatorio() {
   const [escalaError, setEscalaError] = useState<string | null>(null);
   const [tentativasEscalaInexistente, setTentativasEscalaInexistente] = useState(0);
   const [escalaLiberadaSemCadastro, setEscalaLiberadaSemCadastro] = useState<string | null>(null);
+  const [ultimaEscalaInexistente, setUltimaEscalaInexistente] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [maxReached, setMaxReached] = useState(0);
@@ -715,6 +716,7 @@ function NovoRelatorio() {
         setEscalaError(null);
         setTentativasEscalaInexistente(0);
         setEscalaLiberadaSemCadastro(null);
+        setUltimaEscalaInexistente(null);
         setEscalaCadastrada(true);
         salvarHistorico(re, v);
         form.setValue("numero_escala", v, { shouldValidate: false });
@@ -740,7 +742,8 @@ function NovoRelatorio() {
           throw new Error("Não foi possível consultar a escala agora. Verifique sua conexão e tente novamente.");
         }
 
-        const novaTentativa = tentativasEscalaInexistente + 1;
+        const novaTentativa = ultimaEscalaInexistente === v ? tentativasEscalaInexistente + 1 : 1;
+        setUltimaEscalaInexistente(v);
         setTentativasEscalaInexistente(novaTentativa);
         const restantes = Math.max(0, 3 - novaTentativa);
         if (novaTentativa >= 3) {
