@@ -1287,7 +1287,7 @@ function NovoRelatorio() {
                 numeroEscala={escalaId ?? undefined}
                 label="Ver CPP"
                 variant="warning"
-                className="shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+                className="border-2 border-warning-foreground/20 shadow-elevated ring-4 ring-warning/25 ring-offset-2 ring-offset-background"
               />
             )}
           </div>
@@ -1573,7 +1573,7 @@ function NovoRelatorio() {
                   numeroEscala={escalaId ?? undefined}
                   label="Ver CPP"
                   variant="warning"
-                  className="w-full sm:w-auto shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
+                  className="w-full border-2 border-warning-foreground/20 shadow-elevated ring-4 ring-warning/25 ring-offset-2 ring-offset-background sm:w-auto"
                 />
               </div>
             )}
