@@ -126,7 +126,7 @@ export function CppPickerButton({
       <Button
         type="button"
         variant={computedVariant}
-        size={viewerOnly ? "sm" : "sm"}
+        size={viewerOnly ? "default" : "sm"}
         onClick={(e) => {
           // iOS Safari às vezes propaga o toque para elementos vizinhos no
           // header (tap-through). Interrompemos aqui para garantir que só o
@@ -136,9 +136,14 @@ export function CppPickerButton({
           reset();
           setOpen(true);
         }}
-        className={cn("gap-1.5", viewerOnly && "px-3 sm:px-4 shadow-sm", className)}
+        className={cn(
+          "gap-1.5",
+          viewerOnly &&
+            "min-w-[7.5rem] px-4 font-bold shadow-elevated transition-transform hover:-translate-y-0.5 [&_svg]:size-5",
+          className,
+        )}
       >
-        <BookOpen className="h-4 w-4" />
+        <BookOpen className={cn("h-4 w-4", viewerOnly && "rounded-sm bg-warning-foreground/10 p-0.5")} />
         <span className="hidden sm:inline">{label}</span>
         <span className="sm:hidden">{label}</span>
         {atual && (
