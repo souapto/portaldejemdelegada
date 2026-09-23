@@ -1285,7 +1285,7 @@ function NovoRelatorio() {
                 atual={null}
                 viewerOnly
                 numeroEscala={escalaId ?? undefined}
-                label="CPP"
+                label="Ver CPP"
                 variant="warning"
                 className="shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
               />
@@ -1571,7 +1571,7 @@ function NovoRelatorio() {
                   atual={null}
                   viewerOnly
                   numeroEscala={escalaId ?? undefined}
-                  label="Consultar CPP"
+                  label="Ver CPP"
                   variant="warning"
                   className="w-full sm:w-auto shadow-md ring-2 ring-warning/40 ring-offset-2 ring-offset-background"
                 />
