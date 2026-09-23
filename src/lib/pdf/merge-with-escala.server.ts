@@ -36,7 +36,10 @@ async function loadPageItems(
 ): Promise<TextItem[][]> {
   await ensureDOMMatrix();
   const { getDocumentProxy } = await import("unpdf");
-  const pdf = await getDocumentProxy(escalaBytes);
+  // O PDF.js transfere o ArrayBuffer recebido para o worker e pode deixá-lo
+  // detached. Cada leitura precisa receber bytes próprios para não invalidar
+  // as etapas seguintes (assinatura e marcações de ausência).
+  const pdf = await getDocumentProxy(Uint8Array.from(escalaBytes));
 
   const pages: TextItem[][] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
@@ -370,7 +373,7 @@ async function detectChefeSigBox(
   try {
     await ensureDOMMatrix();
     const { getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(escalaBytes);
+    const pdf = await getDocumentProxy(Uint8Array.from(escalaBytes));
 
     const lastPage = await pdf.getPage(pdf.numPages);
     const content = await lastPage.getTextContent();
@@ -427,7 +430,10 @@ export async function mergeEscalaWithRelatorio(opts: {
 
   if (opts.escalaBytes && opts.escalaBytes.length > 0) {
     try {
-      const escalaPdf = await PDFDocument.load(opts.escalaBytes, { ignoreEncryption: true });
+      // Mantém uma fonte intacta e fornece uma cópia para cada biblioteca.
+      // O PDF.js pode transferir/destacar o buffer que recebe.
+      const escalaSource = Uint8Array.from(opts.escalaBytes);
+      const escalaPdf = await PDFDocument.load(Uint8Array.from(escalaSource), { ignoreEncryption: true });
 
       // Estampa a assinatura do chefe na última página (se coubermos).
       if (opts.chefeAssinaturaPng) {
@@ -438,7 +444,7 @@ export async function mergeEscalaWithRelatorio(opts: {
           const last = pages[pages.length - 1];
           const { width: pw, height: ph } = last.getSize();
           if (pw > ph) {
-            const detected = await detectChefeSigBox(opts.escalaBytes, pw, ph);
+            const detected = await detectChefeSigBox(Uint8Array.from(escalaSource), pw, ph);
             const box = detected ?? {
               x: pw * (CHEFE_SIG_BOX.x / REF_W),
               y: ph * (CHEFE_SIG_BOX.y / REF_H),
@@ -466,7 +472,7 @@ export async function mergeEscalaWithRelatorio(opts: {
 
       // Estampa marcações de AUSENTE (texto vermelho) sobre a tabela.
       if (opts.ausentes && opts.ausentes.length > 0) {
-        await stampAusentes(escalaPdf, opts.escalaBytes, opts.ausentes);
+        await stampAusentes(escalaPdf, Uint8Array.from(escalaSource), opts.ausentes);
       }
 
       const escalaFinal = await escalaPdf.save();
