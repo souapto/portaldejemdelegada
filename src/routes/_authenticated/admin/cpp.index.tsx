@@ -5,6 +5,16 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Button } from "@/components/ui/button";
 
 export const Route = createFileRoute("/_authenticated/admin/cpp/")({
+  head: () => ({
+    meta: [
+      { title: "Documentos CPP | Painel Administrativo" },
+      { name: "description", content: "Gerencie os PDFs consultados pelos usuários no botão Ver CPP." },
+      { property: "og:title", content: "Documentos CPP | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie os PDFs consultados pelos usuários no botão Ver CPP." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminCppHome,
 });
 
@@ -12,7 +22,7 @@ const grupos = [
   {
     slug: "dejem",
     label: "CPP DEJEM",
-    desc: "Cadastre e gerencie os PDFs de CPP relacionados ao serviço DEJEM.",
+    desc: "Anexe os PDFs exibidos em Ver CPP. Cada novo documento também cria um Local de Emprego DEJEM.",
     icon: ShieldCheck,
     accent: "bg-slate-700/10 text-slate-700 dark:bg-slate-400/15 dark:text-slate-300",
     bar: "bg-slate-700 dark:bg-slate-500",
@@ -20,7 +30,7 @@ const grupos = [
   {
     slug: "delegada",
     label: "CPP DELEGADA",
-    desc: "Cadastre e gerencie os PDFs de CPP relacionados ao serviço DELEGADA.",
+    desc: "Anexe os PDFs exibidos em Ver CPP. Cada novo documento também cria um Local de Emprego Delegada.",
     icon: Siren,
     accent: "bg-primary/10 text-primary",
     bar: "bg-primary",
@@ -34,8 +44,8 @@ function AdminCppHome() {
         <p className="admin-section-title">Documentos operacionais</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">CPP</h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Gerencie os arquivos de CPP separados por grupo de serviço. Cada item contém um PDF,
-          um nome e o horário de vigência.
+          Estes são os PDFs que o usuário consulta no botão <strong>Ver CPP</strong>. Ao criar
+          um documento, o nome também entra automaticamente na lista de Local de Emprego das equipes.
         </p>
       </div>
 
