@@ -1,6 +1,6 @@
 # Tarefas
 
-- [ ] Permitir editar locais de emprego DEJEM e Delegada
-- [ ] Permitir editar categorias DEJEM
-- [ ] Permitir editar grupos de escalas
-- [ ] Validar painel no celular e sem erros
+- [x] Permitir editar locais de emprego DEJEM e Delegada
+- [x] Permitir editar categorias DEJEM
+- [x] Permitir editar grupos de escalas
+- [x] Validar painel no celular e sem erros

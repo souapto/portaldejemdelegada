@@ -91,6 +91,7 @@ function AdminCppLocaisPage() {
       setNome("");
       setOrdem("50");
       qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-publico"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -98,7 +99,10 @@ function AdminCppLocaisPage() {
   const alternarMut = useMutation({
     mutationFn: (v: { id: string; ativo: boolean }) =>
       atualizarFn({ data: { id: v.id, ativo: v.ativo } }),
-    onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] }),
+    onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-publico"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -109,7 +113,7 @@ function AdminCppLocaisPage() {
       toast.success("Local atualizado");
       setEditando(null);
       qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
-      qc.invalidateQueries({ queryKey: ["cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-publico"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
@@ -119,6 +123,7 @@ function AdminCppLocaisPage() {
     onSuccess: () => {
       toast.success("Local removido");
       qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-publico"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
