@@ -107,7 +107,19 @@ export const criarCpp = createServerFn({ method: "POST" })
       unidade_id: escopo.unidadeId,
     });
 
-    if (localError && localError.code !== "23505") {
+    if (localError?.code === "23505") {
+      const { error: reativarError } = await supabaseAdmin
+        .from("cpp_locais")
+        .update({ ativo: true })
+        .eq("unidade_id", escopo.unidadeId)
+        .eq("grupo", data.grupo)
+        .eq("nome", data.nome);
+      if (reativarError) {
+        if (row?.id) await supabaseAdmin.from("cpp_itens").delete().eq("id", row.id);
+        await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
+        throw new Error(`O documento não foi criado: ${reativarError.message}`);
+      }
+    } else if (localError) {
       if (row?.id) await supabaseAdmin.from("cpp_itens").delete().eq("id", row.id);
       await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
       throw new Error(`O documento não foi criado: ${localError.message}`);

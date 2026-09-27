@@ -304,8 +304,8 @@ export function CppPickerButton({
                   </div>
                 </div>
                 <p className="mt-3 text-xs text-muted-foreground">
-                  Baixe o PDF para consultar no aparelho e confirme para preencher o
-                  <span className="font-medium"> Local de Emprego</span> automaticamente.
+                  Baixe o PDF para consultar as orientações deste CPP no aparelho.
+                  O Local de Emprego de cada equipe é selecionado na Etapa 6.
                 </p>
               </div>
               <div className="grid gap-2 sm:grid-cols-2">
