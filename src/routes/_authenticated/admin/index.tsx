@@ -51,6 +51,18 @@ import {
 } from "recharts";
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
+  loader: async ({ context: { queryClient } }) => {
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-stats"],
+      queryFn: () => getAdminStats(),
+      staleTime: 30_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-estatisticas", "dashboard"],
+      queryFn: () => getAdminEstatisticas({ data: {} }),
+      staleTime: 60_000,
+    });
+  },
 export const Route = createFileRoute("/_authenticated/admin/")({
   head: () => ({
     meta: [
