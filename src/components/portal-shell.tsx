@@ -2,7 +2,7 @@ import { Link, useNavigate, useRouterState } from "@tanstack/react-router";
 import { ArrowLeft, LogOut, type LucideIcon } from "lucide-react";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 import { useQueryClient } from "@tanstack/react-query";
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo } from "react";
 
 import {
   Sidebar,
@@ -67,6 +67,7 @@ export function PortalShell({
   const queryClient = useQueryClient();
   const pathname = useRouterState({ select: (s) => s.location.pathname });
   const isMobile = useIsMobile();
+  
   const logoUrl = unidade?.logo_url || logo7bc.url;
   const portalTitle = unidade?.nome_portal || "Portal DEJEM/Delegada";
   const unitShort = unidade?.nome_unidade_curto || "7º BC";
@@ -79,20 +80,30 @@ export function PortalShell({
     navigate({ to: "/auth", replace: true });
   }
 
-
   const nome = data?.profile?.nome || data?.user?.email || "Usuário";
-  const initials = nome
-    .split(" ")
-    .map((n) => n[0])
-    .slice(0, 2)
-    .join("")
-    .toUpperCase();
+  const initials = useMemo(() => {
+    return nome
+      .split(" ")
+      .map((n) => n[0])
+      .slice(0, 2)
+      .join("")
+      .toUpperCase();
+  }, [nome]);
 
-  const renderGroups: NavGroup[] = groups ?? [{ label: groupLabel, items }];
-  const allItems: NavItem[] = lookupItems ?? renderGroups.flatMap((g) => g.items);
-  const itemAtivo = [...allItems]
-    .sort((a, b) => b.url.length - a.url.length)
-    .find((i) => pathname === i.url || pathname.startsWith(i.url + "/"));
+  const renderGroups = useMemo<NavGroup[]>(() => {
+    return groups ?? [{ label: groupLabel, items }];
+  }, [groups, groupLabel, items]);
+
+  const allItems = useMemo<NavItem[]>(() => {
+    return lookupItems ?? renderGroups.flatMap((g) => g.items);
+  }, [lookupItems, renderGroups]);
+
+  const itemAtivo = useMemo(() => {
+    return [...allItems]
+      .sort((a, b) => b.url.length - a.url.length)
+      .find((i) => pathname === i.url || pathname.startsWith(i.url + "/"));
+  }, [allItems, pathname]);
+
   const tituloPagina = itemAtivo?.title ?? portalTitle;
 
   return (
