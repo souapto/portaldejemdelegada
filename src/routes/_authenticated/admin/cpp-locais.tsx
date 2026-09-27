@@ -215,11 +215,12 @@ function AdminCppLocaisPage() {
       <div className="border-b border-border/60 pb-5 font-admin-body">
         <p className="admin-section-title">CPP</p>
         <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">
-          Locais de Emprego (CPP)
+          Locais para as Equipes (CPP)
         </h1>
         <p className="mt-1 text-sm text-muted-foreground">
-          Gerencie as opções de <strong>Local de Emprego</strong> que aparecem para o usuário
-          na Etapa 6, separadas por tipo de serviço (DEJEM ou DELEGADA).
+          Aqui ficam as opções que o usuário escolhe no campo <strong>Local de Emprego</strong>
+          de cada equipe, na Etapa 6. Novos Documentos CPP entram nesta lista automaticamente;
+          você também pode adicionar opções manuais, alterar a ordem ou desativá-las.
         </p>
       </div>
 
@@ -227,7 +228,8 @@ function AdminCppLocaisPage() {
         <CardHeader>
           <CardTitle className="font-admin-display text-base">Adicionar novo local</CardTitle>
           <CardDescription>
-            Escolha o grupo (DEJEM ou DELEGADA), o nome e a ordem de exibição.
+            Use esta área somente para criar uma opção sem documento PDF. Escolha o grupo,
+            o nome e a ordem em que ela aparecerá para o usuário.
           </CardDescription>
         </CardHeader>
         <CardContent>

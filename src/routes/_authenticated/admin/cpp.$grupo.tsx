@@ -44,6 +44,21 @@ export const Route = createFileRoute("/_authenticated/admin/cpp/$grupo")({
   beforeLoad: ({ params }) => {
     if (params.grupo !== "dejem" && params.grupo !== "delegada") throw notFound();
   },
+  head: ({ params }) => {
+    const grupo = params.grupo === "dejem" ? "DEJEM" : "Delegada";
+    const title = `Documentos CPP ${grupo} | Painel Administrativo`;
+    const description = `Gerencie os PDFs CPP ${grupo} e as opções de local criadas com cada documento.`;
+    return {
+      meta: [
+        { title },
+        { name: "description", content: description },
+        { property: "og:title", content: title },
+        { property: "og:description", content: description },
+        { property: "og:type", content: "website" },
+        { name: "twitter:card", content: "summary" },
+      ],
+    };
+  },
   component: AdminCppGrupoPage,
 });
 
@@ -152,21 +167,28 @@ function AdminCppGrupoPage() {
         await atualizarFn({ data: payload });
         toast.success("Item atualizado");
       } else {
-        const pdf_base64 = await fileToBase64(file!);
-        await criarFn({
+        if (!file) return;
+        const pdf_base64 = await fileToBase64(file);
+        const resultado = await criarFn({
           data: {
             grupo: grupoUpper,
             nome: nome.trim(),
             hora_inicio: hIni,
             hora_fim: hFim,
             pdf_base64,
-            pdf_nome: file!.name,
+            pdf_nome: file.name,
           },
         });
-        toast.success("Item criado");
+        toast.success(
+          resultado.localCriado
+            ? "Documento e Local de Emprego criados"
+            : "Documento criado; o Local de Emprego já existia",
+        );
       }
       setDialogOpen(false);
       qc.invalidateQueries({ queryKey: ["admin-cpp", grupoUpper] });
+      qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-locais"] });
     } catch (e) {
       toast.error((e as Error).message);
     } finally {
@@ -207,7 +229,8 @@ function AdminCppGrupoPage() {
           <div className="admin-section-title">Documentos operacionais</div>
           <h1 className="mt-1 font-admin-display text-2xl font-bold tracking-tight sm:text-3xl">{label}</h1>
           <p className="mt-1 text-sm text-muted-foreground">
-            Cadastre os PDFs com nome e horário. Ex.: “Operações — 14h00 às 22h00”.
+            Cadastre os PDFs exibidos no botão <strong>Ver CPP</strong>. Ao criar um documento,
+            o mesmo nome também será adicionado às opções de Local de Emprego das equipes.
           </p>
         </div>
         <Button onClick={abrirNovo}>
@@ -218,7 +241,9 @@ function AdminCppGrupoPage() {
       <Card className="admin-card shadow-admin-card border-border/60">
         <CardHeader>
           <CardTitle className="font-admin-display">Itens cadastrados</CardTitle>
-          <CardDescription>Ordenados por horário de início.</CardDescription>
+          <CardDescription>
+            PDFs disponíveis para consulta do usuário, ordenados pelo horário de início.
+          </CardDescription>
         </CardHeader>
         <CardContent>
           <div className="rounded-lg border border-border/60 bg-muted/20 overflow-x-auto">
@@ -303,7 +328,7 @@ function AdminCppGrupoPage() {
             <DialogDescription>
               {editando
                 ? "Deixe o campo de PDF em branco para manter o arquivo atual."
-                : "Preencha os dados e anexe o PDF."}
+                : "Anexe o PDF. O nome informado também será criado como uma opção de Local de Emprego para as equipes."}
             </DialogDescription>
           </DialogHeader>
 

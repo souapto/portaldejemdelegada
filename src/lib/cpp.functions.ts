@@ -83,7 +83,49 @@ export const criarCpp = createServerFn({ method: "POST" })
       await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
       throw new Error(error.message);
     }
-    return { id: row?.id };
+
+    const { data: ultimoLocal, error: ordemError } = await supabaseAdmin
+      .from("cpp_locais")
+      .select("ordem")
+      .eq("unidade_id", escopo.unidadeId)
+      .eq("grupo", data.grupo)
+      .order("ordem", { ascending: false })
+      .limit(1)
+      .maybeSingle();
+
+    if (ordemError) {
+      if (row?.id) await supabaseAdmin.from("cpp_itens").delete().eq("id", row.id);
+      await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
+      throw new Error(`O documento não foi criado: ${ordemError.message}`);
+    }
+
+    const { error: localError } = await supabaseAdmin.from("cpp_locais").insert({
+      grupo: data.grupo,
+      nome: data.nome,
+      ordem: (ultimoLocal?.ordem ?? 0) + 10,
+      ativo: true,
+      unidade_id: escopo.unidadeId,
+    });
+
+    if (localError?.code === "23505") {
+      const { error: reativarError } = await supabaseAdmin
+        .from("cpp_locais")
+        .update({ ativo: true })
+        .eq("unidade_id", escopo.unidadeId)
+        .eq("grupo", data.grupo)
+        .eq("nome", data.nome);
+      if (reativarError) {
+        if (row?.id) await supabaseAdmin.from("cpp_itens").delete().eq("id", row.id);
+        await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
+        throw new Error(`O documento não foi criado: ${reativarError.message}`);
+      }
+    } else if (localError) {
+      if (row?.id) await supabaseAdmin.from("cpp_itens").delete().eq("id", row.id);
+      await supabaseAdmin.storage.from("cpp_pdfs").remove([storagePath]);
+      throw new Error(`O documento não foi criado: ${localError.message}`);
+    }
+
+    return { id: row?.id, localCriado: !localError };
   });
 
 export const atualizarCpp = createServerFn({ method: "POST" })

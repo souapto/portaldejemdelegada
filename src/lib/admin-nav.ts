@@ -34,7 +34,7 @@ export const ADMIN_CONFIG_HUB: NavItem = {
 export const ADMIN_CADASTROS: NavItem[] = [
   { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree },
   { title: "Tipos de Serviço", url: "/admin/dejem-subtipos", icon: Tags },
-  { title: "Locais de Emprego (CPP)", url: "/admin/cpp-locais", icon: MapPin },
+  { title: "Locais para as Equipes (CPP)", url: "/admin/cpp-locais", icon: MapPin },
   { title: "Documentos CPP", url: "/admin/cpp", icon: Layers },
   { title: "Log de Importação", url: "/admin/parse-log", icon: FileSearch },
 ];
@@ -60,8 +60,8 @@ export const ADMIN_NAV_DESCRICOES: Record<string, string> = {
   "/admin/config": "Cadastros, contas e ajustes do portal em um só lugar.",
   "/admin/escala-grupos": "Organize escalas em grupos para facilitar a publicação.",
   "/admin/dejem-subtipos": "Configure os tipos e subtipos de serviço disponíveis.",
-  "/admin/cpp-locais": "Cadastre e edite os locais CPP por tipo de serviço.",
-  "/admin/cpp": "PDFs de CPP por grupo (DEJEM e DELEGADA), com nome e horário.",
+  "/admin/cpp-locais": "Opções de Local de Emprego escolhidas em cada equipe do relatório.",
+  "/admin/cpp": "PDFs exibidos em Ver CPP; cada novo documento também cria um local para as equipes.",
   "/admin/parse-log": "Histórico de leitura automática das escalas importadas.",
   "/admin/usuarios": "Crie e administre as contas de administradores.",
   "/admin/configuracoes": "Nome, cores, logo e rodapé exibidos ao efetivo.",
