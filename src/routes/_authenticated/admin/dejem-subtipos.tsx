@@ -3,10 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   listarDejemSubtiposAdmin,
   criarDejemSubtipo,
+  atualizarDejemSubtipo,
   alternarDejemSubtipo,
   excluirDejemSubtipo,
 } from "@/lib/dejem-subtipos.functions";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { EditListItemDialog, type EditableListItem } from "@/components/admin/edit-list-item-dialog";
 import {
   Table,
   TableBody,
@@ -25,6 +27,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/dejem-subtipos")({
+  head: () => ({
+    meta: [
+      { title: "Categorias DEJEM | Painel Administrativo" },
+      { name: "description", content: "Gerencie as categorias DEJEM disponíveis na unidade." },
+      { property: "og:title", content: "Categorias DEJEM | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie as categorias DEJEM disponíveis na unidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminDejemSubtiposPage,
 });
 
@@ -34,11 +46,13 @@ function AdminDejemSubtiposPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listarDejemSubtiposAdmin);
   const criarFn = useServerFn(criarDejemSubtipo);
+  const atualizarFn = useServerFn(atualizarDejemSubtipo);
   const alternarFn = useServerFn(alternarDejemSubtipo);
   const excluirFn = useServerFn(excluirDejemSubtipo);
 
   const [nome, setNome] = useState("");
   const [ordem, setOrdem] = useState<string>("50");
+  const [editando, setEditando] = useState<EditableListItem | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-dejem-subtipos"],
@@ -63,6 +77,17 @@ function AdminDejemSubtiposPage() {
   const alternarMut = useMutation({
     mutationFn: (v: { id: string; ativo: boolean }) => alternarFn({ data: v }),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-dejem-subtipos"] });
+      qc.invalidateQueries({ queryKey: ["dejem-subtipos-ativos"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const editarMut = useMutation({
+    mutationFn: (values: EditableListItem) => atualizarFn({ data: values }),
+    onSuccess: () => {
+      toast.success("Categoria atualizada");
+      setEditando(null);
       qc.invalidateQueries({ queryKey: ["admin-dejem-subtipos"] });
       qc.invalidateQueries({ queryKey: ["dejem-subtipos-ativos"] });
     },
@@ -189,17 +214,30 @@ function AdminDejemSubtiposPage() {
                         />
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive"
-                          onClick={() => {
-                            if (confirm(`Excluir a categoria "${r.nome}"?`)) excluirMut.mutate(r.id);
-                          }}
-                          disabled={excluirMut.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            title={`Editar ${r.nome}`}
+                            aria-label={`Editar ${r.nome}`}
+                            onClick={() => setEditando({ id: r.id, nome: r.nome, ordem: r.ordem })}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-destructive"
+                            title={`Excluir ${r.nome}`}
+                            aria-label={`Excluir ${r.nome}`}
+                            onClick={() => {
+                              if (confirm(`Excluir a categoria "${r.nome}"?`)) excluirMut.mutate(r.id);
+                            }}
+                            disabled={excluirMut.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -209,6 +247,16 @@ function AdminDejemSubtiposPage() {
           </div>
         </CardContent>
       </Card>
+
+      <EditListItemDialog
+        item={editando}
+        title="Editar categoria DEJEM"
+        description="Altere o nome e a posição desta categoria na lista."
+        nameLabel="Nome da categoria"
+        saving={editarMut.isPending}
+        onClose={() => setEditando(null)}
+        onSave={(values) => editarMut.mutate(values)}
+      />
     </div>
   );
 }

@@ -69,6 +69,32 @@ export const criarDejemSubtipo = createServerFn({ method: "POST" })
     return { subtipo: row };
   });
 
+export const atualizarDejemSubtipo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      id: z.string().uuid(),
+      nome: z.string().trim().min(1, "Informe o nome").max(80),
+      ordem: z.number().int().min(0).max(9999),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const escopo = await assertAdminUnidade(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await comUnidade(
+      supabaseAdmin.from("dejem_subtipos").update({
+        nome: data.nome.toUpperCase(),
+        ordem: data.ordem,
+      }),
+      escopo,
+    ).eq("id", data.id);
+    if (error) {
+      if (error.code === "23505") throw new Error("Já existe uma categoria com esse nome.");
+      throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
 // ADMIN — alternar ativo
 export const alternarDejemSubtipo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])

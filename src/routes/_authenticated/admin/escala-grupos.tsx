@@ -3,10 +3,11 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   listarEscalaGruposAdmin,
   criarEscalaGrupo,
+  atualizarEscalaGrupo,
   alternarEscalaGrupo,
   excluirEscalaGrupo,
 } from "@/lib/escala-grupos.functions";
@@ -15,6 +16,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { EditListItemDialog, type EditableListItem } from "@/components/admin/edit-list-item-dialog";
 import {
   Table,
   TableBody,
@@ -25,6 +27,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/escala-grupos")({
+  head: () => ({
+    meta: [
+      { title: "Grupos de Escalas | Painel Administrativo" },
+      { name: "description", content: "Gerencie os grupos usados para organizar as escalas da unidade." },
+      { property: "og:title", content: "Grupos de Escalas | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie os grupos usados para organizar as escalas da unidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminEscalaGruposPage,
 });
 
@@ -34,11 +46,13 @@ function AdminEscalaGruposPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listarEscalaGruposAdmin);
   const criarFn = useServerFn(criarEscalaGrupo);
+  const atualizarFn = useServerFn(atualizarEscalaGrupo);
   const alternarFn = useServerFn(alternarEscalaGrupo);
   const excluirFn = useServerFn(excluirEscalaGrupo);
 
   const [nome, setNome] = useState("");
   const [ordem, setOrdem] = useState<string>("50");
+  const [editando, setEditando] = useState<EditableListItem | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-escala-grupos"],
@@ -63,6 +77,17 @@ function AdminEscalaGruposPage() {
   const alternarMut = useMutation({
     mutationFn: (v: { id: string; ativo: boolean }) => alternarFn({ data: v }),
     onSuccess: () => {
+      qc.invalidateQueries({ queryKey: ["admin-escala-grupos"] });
+      qc.invalidateQueries({ queryKey: ["escala-grupos-ativos"] });
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const editarMut = useMutation({
+    mutationFn: (values: EditableListItem) => atualizarFn({ data: values }),
+    onSuccess: () => {
+      toast.success("Grupo atualizado");
+      setEditando(null);
       qc.invalidateQueries({ queryKey: ["admin-escala-grupos"] });
       qc.invalidateQueries({ queryKey: ["escala-grupos-ativos"] });
     },
@@ -190,17 +215,30 @@ function AdminEscalaGruposPage() {
                         />
                       </TableCell>
                       <TableCell className="text-right">
-                        <Button
-                          size="sm"
-                          variant="ghost"
-                          className="text-destructive"
-                          onClick={() => {
-                            if (confirm(`Excluir o grupo "${r.nome}"?`)) excluirMut.mutate(r.id);
-                          }}
-                          disabled={excluirMut.isPending}
-                        >
-                          <Trash2 className="h-4 w-4" />
-                        </Button>
+                        <div className="inline-flex items-center gap-1">
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            title={`Editar ${r.nome}`}
+                            aria-label={`Editar ${r.nome}`}
+                            onClick={() => setEditando({ id: r.id, nome: r.nome, ordem: r.ordem })}
+                          >
+                            <Pencil className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            size="icon"
+                            variant="ghost"
+                            className="text-destructive"
+                            title={`Excluir ${r.nome}`}
+                            aria-label={`Excluir ${r.nome}`}
+                            onClick={() => {
+                              if (confirm(`Excluir o grupo "${r.nome}"?`)) excluirMut.mutate(r.id);
+                            }}
+                            disabled={excluirMut.isPending}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
                       </TableCell>
                     </TableRow>
                   ))
@@ -210,6 +248,16 @@ function AdminEscalaGruposPage() {
           </div>
         </CardContent>
       </Card>
+
+      <EditListItemDialog
+        item={editando}
+        title="Editar grupo de escalas"
+        description="Altere o nome e a posição deste grupo na lista."
+        nameLabel="Nome do grupo"
+        saving={editarMut.isPending}
+        onClose={() => setEditando(null)}
+        onSave={(values) => editarMut.mutate(values)}
+      />
     </div>
   );
 }
