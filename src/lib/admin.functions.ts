@@ -139,6 +139,7 @@ const filtrosSchema = z.object({
   mes: z.string().optional().default(""),
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
   statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
+  dataSuspeita: z.boolean().optional().default(false),
   // Categorias DEJEM (subtipos). Vazio = todas.
   subtipos: z.array(z.string().trim().max(80)).optional().default([]),
   page: z.number().int().min(1).optional().default(1),
@@ -205,6 +206,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
 
     // apply filters (need proper typing)
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
+    if (data.dataSuspeita) q = q.eq("data_suspeita", true);
     if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);
     if (data.campoData === "envio") {
       // enviado_em é timestamptz — usa janela local (-03:00) para o dia YYYY-MM-DD
@@ -309,6 +311,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         mes: data.mes,
         sort: data.sort,
         statusDownload: data.statusDownload,
+        dataSuspeita: data.dataSuspeita,
         page: data.page,
         pageSize: data.pageSize,
         resultCount: rows?.length ?? 0,

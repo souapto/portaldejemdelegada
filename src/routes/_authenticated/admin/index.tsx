@@ -111,6 +111,15 @@ function fmtToday() {
   });
 }
 
+function hojeEmSaoPaulo() {
+  return new Intl.DateTimeFormat("en-CA", {
+    timeZone: "America/Sao_Paulo",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+  }).format(new Date());
+}
+
 function AtencaoCard({
   titulo,
   valor,
@@ -276,7 +285,7 @@ function AdminDashboard() {
           icone={AlertTriangle}
           tom="warn"
           to="/admin/relatorios"
-          search={RELATORIOS_SEARCH_DEFAULTS}
+          search={{ ...RELATORIOS_SEARCH_DEFAULTS, suspeita: true }}
           loading={isLoading}
         />
         <AtencaoCard
@@ -286,7 +295,12 @@ function AdminDashboard() {
           icone={Clock}
           tom="primary"
           to="/admin/relatorios"
-          search={RELATORIOS_SEARCH_DEFAULTS}
+          search={{
+            ...RELATORIOS_SEARCH_DEFAULTS,
+            periodo: "HOJE",
+            di: hojeEmSaoPaulo(),
+            df: hojeEmSaoPaulo(),
+          }}
           loading={isLoading}
         />
         </div>
