@@ -1,6 +1,6 @@
 import { Link } from "@tanstack/react-router";
 import { motion } from "framer-motion";
-import { ArrowUpRight, type LucideIcon } from "lucide-react";
+import { ArrowRight, type LucideIcon } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { cn } from "@/lib/utils";
 
@@ -44,31 +44,33 @@ export function AdminQuickNav({ items, title = "Atalhos de navegação" }: Admin
               <Card
                 className={cn(
                   "relative h-full overflow-hidden p-5 transition-all duration-300",
-                  "border-border/60 bg-card",
-                  "hover:-translate-y-1 hover:border-primary/20 hover:shadow-admin-hover",
+                  "border-border bg-card",
+                  "hover:-translate-y-0.5 hover:border-primary/30 hover:shadow-admin-hover",
                   "shadow-admin-card"
                 )}
               >
-                <div className="flex h-full flex-col justify-between gap-4">
-                  <div className="flex items-start justify-between">
+                <div className="flex h-full flex-col justify-between gap-5">
+                  <div className="flex items-start gap-4">
                     <div
                       className={cn(
-                        "grid h-12 w-12 shrink-0 place-items-center rounded-2xl transition-colors",
+                        "grid h-12 w-12 shrink-0 place-items-center rounded-lg transition-colors",
                         accentStyles[item.accent ?? "default"]
                       )}
                     >
                       <item.icon className="h-6 w-6" />
                     </div>
-                    <ArrowUpRight className="h-5 w-5 shrink-0 text-muted-foreground/50 transition-all duration-300 group-hover:-translate-y-0.5 group-hover:translate-x-0.5 group-hover:text-primary" />
-                  </div>
-                  <div>
-                    <h3 className="font-admin-display text-lg font-semibold tracking-tight text-foreground">
+                    <div className="min-w-0">
+                    <h3 className="font-admin-display text-lg font-bold text-foreground">
                       {item.title}
                     </h3>
-                    <p className="mt-1 line-clamp-2 text-sm leading-relaxed text-muted-foreground">
+                    <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
                       {item.description}
                     </p>
+                    </div>
                   </div>
+                  <span className="inline-flex items-center gap-2 text-sm font-bold text-primary">
+                    Abrir esta função <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+                  </span>
                 </div>
               </Card>
             </Link>

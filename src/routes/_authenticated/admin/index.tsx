@@ -14,6 +14,7 @@ import {
   Inbox,
   Layers,
   Loader2,
+  MapPin,
   ShieldCheck,
   TrendingUp,
   type LucideIcon,
@@ -51,6 +52,16 @@ import {
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
 export const Route = createFileRoute("/_authenticated/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Visão Geral | Administração" },
+      { name: "description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
+      { property: "og:title", content: "Visão Geral | Administração" },
+      { property: "og:description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AdminDashboard,
 });
 
@@ -201,7 +212,7 @@ function AdminDashboard() {
   }, [estat?.seriePorMes]);
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-6 px-1 sm:px-0">
+    <div className="mx-auto w-full max-w-7xl space-y-8 px-1 font-admin-body sm:px-0">
       {/* Cabeçalho enxuto */}
       <motion.section
         initial={{ opacity: 0, y: -6 }}
@@ -213,17 +224,17 @@ function AdminDashboard() {
           <p className="text-xs font-semibold uppercase tracking-[0.14em] text-muted-foreground">
             {fmtToday()}
           </p>
-          <h1 className="mt-1 font-admin-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
-            {greeting()}, Administrador
+          <h1 className="mt-1 font-admin-display text-3xl font-bold leading-tight sm:text-4xl">
+            Painel Administrativo
           </h1>
           <p className="mt-1 max-w-2xl font-admin-body text-sm text-muted-foreground">
-            Visão consolidada dos relatórios de serviço enviados pelo efetivo.
+            {greeting()}. Escolha abaixo o que você precisa fazer hoje.
           </p>
         </div>
         <Button asChild size="lg" className="shrink-0 shadow-[var(--shadow-elegant)]">
           <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}>
             <FileStack className="h-4 w-4" />
-            <span className="ml-1 hidden sm:inline">Ver relatórios</span>
+            <span className="ml-1">Ver relatórios</span>
             <ArrowRight className="ml-1 h-4 w-4" />
           </Link>
         </Button>
@@ -266,6 +277,47 @@ function AdminDashboard() {
           search={RELATORIOS_SEARCH_DEFAULTS}
           loading={isLoading}
         />
+        </div>
+      </section>
+
+      <section>
+        <div className="mb-3 flex items-center gap-2 px-1">
+          <Layers className="h-4 w-4 text-muted-foreground" />
+          <h2 className="admin-section-title text-muted-foreground">Gestão prioritária</h2>
+        </div>
+        <div className="grid gap-4 lg:grid-cols-2">
+          <Card className="admin-card border-primary/20 p-5 shadow-admin-card">
+            <div className="flex items-start gap-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-primary text-primary-foreground">
+                <Layers className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-admin-display text-xl font-bold">Documentos CPP</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Publique os PDFs que o policial abre no botão Ver CPP. Ao criar um documento, o mesmo nome também vira um local para a equipe.
+                </p>
+                <Button asChild className="mt-4 w-full sm:w-auto">
+                  <Link to="/admin/cpp">Gerenciar documentos CPP <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </Button>
+              </div>
+            </div>
+          </Card>
+          <Card className="admin-card border-success/25 p-5 shadow-admin-card">
+            <div className="flex items-start gap-4">
+              <div className="grid h-12 w-12 shrink-0 place-items-center rounded-lg bg-success text-success-foreground">
+                <MapPin className="h-6 w-6" />
+              </div>
+              <div className="min-w-0 flex-1">
+                <h2 className="font-admin-display text-xl font-bold">Locais para as Equipes (CPP)</h2>
+                <p className="mt-1 text-sm leading-relaxed text-muted-foreground">
+                  Edite as opções de local que o policial escolhe para cada equipe. Também é possível criar locais sem anexar um PDF.
+                </p>
+                <Button asChild variant="outline" className="mt-4 w-full border-success/40 text-success hover:bg-success/10 hover:text-success sm:w-auto">
+                  <Link to="/admin/cpp-locais">Editar locais das equipes <ArrowRight className="ml-1 h-4 w-4" /></Link>
+                </Button>
+              </div>
+            </div>
+          </Card>
         </div>
       </section>
 
@@ -513,7 +565,7 @@ function AdminDashboard() {
       {/* Atalhos organizados por categoria */}
       <div className="space-y-6">
         {secoes.map((s) => (
-          <AdminQuickNav key={s.label} title={s.label} items={s.items} />
+          <AdminQuickNav key={s.label} title="Outras funções do painel" items={s.items} />
         ))}
       </div>
 

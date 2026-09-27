@@ -18,10 +18,10 @@ import type { NavGroup, NavItem } from "@/components/portal-shell";
 
 /** Itens do dia a dia — únicos exibidos na navegação principal. */
 export const ADMIN_OPERACAO: NavItem[] = [
-  { title: "Visão Geral", url: "/admin", icon: LayoutDashboard },
-  { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack },
-  { title: "Escalas Importadas", url: "/admin/escalas", icon: CalendarClock },
-  { title: "Estatísticas", url: "/admin/estatisticas", icon: BarChart3 },
+  { title: "Visão Geral", url: "/admin", icon: LayoutDashboard, description: "Pendências, números e acessos do dia." },
+  { title: "Relatórios Recebidos", url: "/admin/relatorios", icon: FileStack, description: "Consulte, baixe ou exclua relatórios." },
+  { title: "Escalas Importadas", url: "/admin/escalas", icon: CalendarClock, description: "Veja as escalas atuais e anteriores." },
+  { title: "Estatísticas", url: "/admin/estatisticas", icon: BarChart3, description: "Acompanhe resultados e produtividade." },
 ];
 
 /** Hub que reúne todos os cadastros e ajustes do sistema. */
@@ -29,26 +29,28 @@ export const ADMIN_CONFIG_HUB: NavItem = {
   title: "Configurações",
   url: "/admin/config",
   icon: SlidersHorizontal,
+  description: "Cadastros, contas e identidade do portal.",
 };
 
 export const ADMIN_CADASTROS: NavItem[] = [
-  { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree },
-  { title: "Tipos de Serviço", url: "/admin/dejem-subtipos", icon: Tags },
-  { title: "Locais para as Equipes (CPP)", url: "/admin/cpp-locais", icon: MapPin },
-  { title: "Documentos CPP", url: "/admin/cpp", icon: Layers },
-  { title: "Log de Importação", url: "/admin/parse-log", icon: FileSearch },
+  { title: "Grupos de Escalas", url: "/admin/escala-grupos", icon: FolderTree, description: "Organize as escalas publicadas." },
+  { title: "Tipos de Serviço", url: "/admin/dejem-subtipos", icon: Tags, description: "Edite as opções DEJEM do formulário." },
+  { title: "Locais para as Equipes (CPP)", url: "/admin/cpp-locais", icon: MapPin, description: "Edite os locais escolhidos pelas equipes." },
+  { title: "Documentos CPP", url: "/admin/cpp", icon: Layers, description: "Publique os PDFs exibidos em Ver CPP." },
+  { title: "Log de Importação", url: "/admin/parse-log", icon: FileSearch, description: "Confira a leitura automática das escalas." },
 ];
 
 export const ADMIN_SISTEMA: NavItem[] = [
-  { title: "Administradores", url: "/admin/usuarios", icon: Users },
-  { title: "Identidade da Unidade", url: "/admin/configuracoes", icon: Settings2 },
-  { title: "Tutorial do Painel", url: "/admin/tutorial", icon: BookOpen },
+  { title: "Administradores", url: "/admin/usuarios", icon: Users, description: "Crie e gerencie acessos administrativos." },
+  { title: "Identidade da Unidade", url: "/admin/configuracoes", icon: Settings2, description: "Altere nome, cores, logo e rodapé." },
+  { title: "Tutorial do Painel", url: "/admin/tutorial", icon: BookOpen, description: "Consulte o guia de cada função." },
 ];
 
 export const ADMIN_UNIDADES: NavItem = {
   title: "Unidades (Batalhões)",
   url: "/admin/unidades",
   icon: Building2,
+  description: "Cadastre e ative unidades atendidas.",
 };
 
 /** Descrições usadas nos cartões de atalho e nos cabeçalhos das telas. */
@@ -75,8 +77,8 @@ export const ADMIN_NAV_DESCRICOES: Record<string, string> = {
  */
 export function adminNavGroups(_superAdmin: boolean): NavGroup[] {
   return [
-    { label: "Painel", items: ADMIN_OPERACAO },
-    { label: "Ajustes", items: [ADMIN_CONFIG_HUB] },
+    { label: "Acompanhar", items: ADMIN_OPERACAO },
+    { label: "Administrar", items: [ADMIN_CONFIG_HUB] },
   ];
 }
 

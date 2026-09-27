@@ -7,3 +7,6 @@
 - [x] Criar automaticamente um Local de Emprego ao cadastrar Documento CPP
 - [x] Esclarecer no painel a função e a relação dos dois cadastros CPP
 - [x] Validar criação vinculada e apresentação no celular
+- [x] Aplicar direção "Ações em destaque" ao painel administrativo inteiro
+- [x] Tornar menu, atalhos e configurações autoexplicativos
+- [x] Validar painel administrativo no celular e computador

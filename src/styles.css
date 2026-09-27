@@ -76,15 +76,15 @@
   --font-mono: "JetBrains Mono", ui-monospace, monospace;
 
   /* Admin panel typography aliases */
-  --font-admin-body: "Manrope", "DM Sans", ui-sans-serif, system-ui, sans-serif;
-  --font-admin-display: "Sora", "Space Grotesk", "DM Sans", ui-sans-serif, sans-serif;
+  --font-admin-body: "Figtree", "Manrope", ui-sans-serif, system-ui, sans-serif;
+  --font-admin-display: "Outfit", "Sora", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.75rem;
+  --radius: 0.5rem;
 
   /* Neutral surface stack — warm off-white, layered */
-  --background: oklch(0.985 0.004 250);
+  --background: oklch(0.977 0.003 248);
   --foreground: oklch(0.16 0.03 260);
   --surface: oklch(0.975 0.006 250);
   --elevated: oklch(1 0 0);
@@ -94,7 +94,7 @@
   --popover-foreground: oklch(0.16 0.03 260);
 
   /* Institutional primary — deep navy with luminous glow */
-  --primary: oklch(0.36 0.13 260);
+  --primary: oklch(0.354 0.073 251);
   --primary-foreground: oklch(0.985 0.005 250);
   --primary-glow: oklch(0.62 0.19 262);
 
@@ -108,9 +108,9 @@
   --accent-foreground: oklch(0.22 0.05 260);
 
   /* Status */
-  --success: oklch(0.62 0.14 158);
+  --success: oklch(0.523 0.107 158);
   --success-foreground: oklch(0.99 0.005 158);
-  --warning: oklch(0.76 0.16 75);
+  --warning: oklch(0.755 0.112 85);
   --warning-foreground: oklch(0.2 0.05 75);
   --destructive: oklch(0.58 0.24 27);
   --destructive-foreground: oklch(0.985 0.003 250);

@@ -11,3 +11,4 @@
 
 - Use o diálogo compartilhado de edição para listas administrativas de nome e ordem, garantindo comportamento consistente no celular.
 - Ao criar um Documento CPP, crie também um Local de Emprego ativo com mesmo nome, grupo e unidade; edições e exclusões posteriores permanecem independentes.
+- O painel administrativo usa a direção "Ações em destaque": Outfit/Figtree, menu por objetivo e acessos com descrição e resultado explícito, para orientar usuários iniciantes.

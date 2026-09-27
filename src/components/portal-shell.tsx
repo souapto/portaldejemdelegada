@@ -32,7 +32,7 @@ import { PortalBottomNav } from "@/components/portal-bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Breadcrumbs } from "@/components/breadcrumbs";
 
-export type NavItem = { title: string; url: string; icon: LucideIcon };
+export type NavItem = { title: string; url: string; icon: LucideIcon; description?: string };
 export type NavGroup = { label: string; items: NavItem[] };
 
 interface PortalShellProps {
@@ -98,15 +98,15 @@ export function PortalShell({
   return (
     <SidebarProvider defaultOpen={!isMobile}>
       <div className="min-h-screen flex w-full bg-muted/30">
-        <Sidebar collapsible="icon">
+        <Sidebar collapsible="icon" className="border-r-0">
           <SidebarHeader className="border-b border-sidebar-border">
-            <div className="flex items-center gap-3 px-2 py-2">
-              <div className="h-9 w-9 shrink-0 rounded-xl overflow-hidden bg-white/95 grid place-items-center shadow-sm">
+            <div className="flex items-center gap-3 px-2 py-3">
+              <div className="grid h-10 w-10 shrink-0 place-items-center overflow-hidden rounded-lg bg-sidebar-accent shadow-sm">
                 <img src={logoUrl} alt={unitShort} className="h-full w-full object-contain" />
               </div>
               <div className="min-w-0 group-data-[collapsible=icon]:hidden">
-                <p className="text-sm font-bold tracking-tight leading-tight truncate text-sidebar-accent-foreground">{portalTitle}</p>
-                <p className="text-[10px] font-semibold uppercase tracking-widest text-sidebar-foreground/70 truncate">{unitShort}</p>
+                <p className="truncate text-sm font-bold leading-tight text-sidebar-accent-foreground">{portalTitle}</p>
+                <p className="truncate text-[10px] font-semibold uppercase text-sidebar-foreground/70">{unitShort}</p>
               </div>
             </div>
           </SidebarHeader>
@@ -126,11 +126,14 @@ export function PortalShell({
                             asChild
                             isActive={active}
                             tooltip={item.title}
-                            className="rounded-xl text-sidebar-foreground transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium data-[active=true]:shadow-lg data-[active=true]:shadow-sidebar-primary/25"
+                            className="h-auto min-h-11 rounded-lg py-2 text-sidebar-foreground transition-all hover:bg-sidebar-accent hover:text-sidebar-accent-foreground data-[active=true]:bg-sidebar-primary data-[active=true]:text-sidebar-primary-foreground data-[active=true]:font-medium"
                           >
                             <Link to={item.url} className="flex items-center gap-3 px-3">
-                              <item.icon className="h-4 w-4" />
-                              <span className="flex-1 truncate">{item.title}</span>
+                              <item.icon className="h-5 w-5 shrink-0" />
+                              <span className="min-w-0 flex-1 group-data-[collapsible=icon]:hidden">
+                                <span className="block truncate text-sm font-semibold">{item.title}</span>
+                                {item.description ? <span className="mt-0.5 block truncate text-[10px] font-normal opacity-70">{item.description}</span> : null}
+                              </span>
                               {badge > 0 ? (
                                 <Badge
                                   variant="default"
@@ -168,10 +171,10 @@ export function PortalShell({
         </Sidebar>
 
         <div className="flex-1 flex flex-col min-w-0">
-          <header className="sticky top-0 z-30 h-14 flex items-center gap-3 border-b border-border/70 glass-panel px-3 sm:px-4">
+          <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur sm:gap-3 sm:px-4">
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <h1 className="truncate font-display text-sm font-semibold sm:text-base tracking-tight">
+              <h1 className="hidden truncate font-admin-display text-sm font-bold sm:block sm:text-base">
                 {tituloPagina}
               </h1>
               <Button
