@@ -51,6 +51,17 @@ import {
 } from "recharts";
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 
+export const Route = createFileRoute("/_authenticated/admin/")({
+  head: () => ({
+    meta: [
+      { title: "Visão Geral | Administração" },
+      { name: "description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
+      { property: "og:title", content: "Visão Geral | Administração" },
+      { property: "og:description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   loader: async ({ context: { queryClient } }) => {
     void queryClient.prefetchQuery({
       queryKey: ["admin-stats"],
@@ -63,17 +74,6 @@ import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
       staleTime: 60_000,
     });
   },
-export const Route = createFileRoute("/_authenticated/admin/")({
-  head: () => ({
-    meta: [
-      { title: "Visão Geral | Administração" },
-      { name: "description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
-      { property: "og:title", content: "Visão Geral | Administração" },
-      { property: "og:description", content: "Acompanhe pendências, relatórios e acessos administrativos do portal." },
-      { property: "og:type", content: "website" },
-      { name: "twitter:card", content: "summary_large_image" },
-    ],
-  }),
   component: AdminDashboard,
 });
 
