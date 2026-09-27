@@ -9,6 +9,16 @@ import { listarUnidades } from "@/lib/unidade.functions";
 import type { NavItem } from "@/components/portal-shell";
 
 export const Route = createFileRoute("/_authenticated/admin/config")({
+  head: () => ({
+    meta: [
+      { title: "Configurações | Administração" },
+      { name: "description", content: "Gerencie cadastros, contas e identidade visual do portal." },
+      { property: "og:title", content: "Configurações | Administração" },
+      { property: "og:description", content: "Gerencie cadastros, contas e identidade visual do portal." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary_large_image" },
+    ],
+  }),
   component: AdminConfigHub,
 });
 
@@ -38,18 +48,18 @@ function AdminConfigHub() {
   );
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-8">
+    <div className="mx-auto w-full max-w-7xl space-y-8 font-admin-body">
       <AdminPageHeader
         secao="Sistema"
         icone={SlidersHorizontal}
         titulo="Configurações"
-        descricao="Tudo o que você configura uma vez e quase não mexe depois: cadastros usados nas telas de operação, contas de administrador e a identidade visual do portal."
+        descricao="Escolha o que deseja alterar. Cada opção explica onde a mudança aparecerá para o administrador ou para o policial."
       />
 
       {grupos.map((grupo) => (
         <AdminQuickNav
           key={grupo.label}
-          title={grupo.label === "Cadastros" ? "Cadastros usados nas telas" : "Sistema e contas"}
+          title={grupo.label === "Cadastros" ? "Opções exibidas nos formulários" : "Acessos e aparência do portal"}
           items={toQuickNav(grupo.items)}
         />
       ))}
