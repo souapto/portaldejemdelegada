@@ -31,6 +31,18 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/escalas")({
+  loader: async ({ context: { queryClient } }) => {
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-escalas", ""],
+      queryFn: () => listEscalasAdmin({ data: { search: "", page: 1, pageSize: 200 } }),
+      staleTime: 15_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["escala-grupos-ativos"],
+      queryFn: () => listarEscalaGruposAtivos({}),
+      staleTime: 60_000,
+    });
+  },
   component: AdminEscalasPage,
 });
 
