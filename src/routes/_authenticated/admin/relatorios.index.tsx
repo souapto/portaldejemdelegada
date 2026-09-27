@@ -75,6 +75,7 @@ type RelatoriosSearch = {
   mes: string;
   sort: string;
   dl: string;
+  suspeita: boolean;
   page: number;
   ps: number;
 };
@@ -96,6 +97,7 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
     mes: str(raw.mes, ""),
     sort: str(raw.sort, "recentes"),
     dl: str(raw.dl, "todos"),
+    suspeita: raw.suspeita === true || raw.suspeita === "true",
     page: int(raw.page, 1),
     ps: int(raw.ps, 20),
   };
@@ -119,6 +121,7 @@ export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
       mes: search.mes,
       sort: search.sort as any,
       statusDownload: search.dl as any,
+      dataSuspeita: search.suspeita,
     };
     void queryClient.prefetchQuery({
       queryKey: ["admin-relatorios", filtros, search.page, search.ps],
@@ -280,6 +283,7 @@ function RelatoriosPage() {
   )
     ? (rawSearch.dl as "todos" | "novos" | "baixados")
     : "todos";
+  const dataSuspeita = rawSearch.suspeita;
   const page = Math.max(1, rawSearch.page);
   const pageSize = Math.max(10, Math.min(500, rawSearch.ps));
 
@@ -335,8 +339,8 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload }),
-    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload],
+    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita }),
+    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita],
   );
 
   // Categorias DEJEM cadastradas (para o filtro por grupo)
@@ -477,7 +481,7 @@ function RelatoriosPage() {
     navigate({
       search: () => ({
         q: "", tipo: "TODOS", sub: "", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
-        sort: "recentes", dl: "todos", page: 1, ps: pageSize,
+        sort: "recentes", dl: "todos", suspeita: false, page: 1, ps: pageSize,
 
       }),
       replace: true,
@@ -486,7 +490,7 @@ function RelatoriosPage() {
   }
 
   const hasFiltros =
-    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS";
+    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS" || statusDownload !== "todos" || dataSuspeita;
 
   const periodChips: Array<{ id: Periodo; label: string }> = [
     { id: "HOJE", label: "Hoje" },
@@ -507,6 +511,16 @@ function RelatoriosPage() {
   if (periodo !== "TODOS") {
     const lbl = periodChips.find((p) => p.id === periodo)?.label ?? periodo;
     activeChips.push({ key: "periodo", label: `Período: ${lbl}`, onRemove: () => aplicarPeriodo("TODOS") });
+  }
+  if (statusDownload !== "todos") {
+    activeChips.push({
+      key: "download",
+      label: statusDownload === "novos" ? "Ainda não baixados" : "Já baixados",
+      onRemove: () => setField("dl", "todos"),
+    });
+  }
+  if (dataSuspeita) {
+    activeChips.push({ key: "suspeita", label: "Data suspeita", onRemove: () => setField("suspeita", false) });
   }
   if (dataInicio) activeChips.push({ key: "di", label: `De: ${fmtDateOnly(dataInicio)}`, onRemove: () => setField("di", "") });
   if (dataFim) activeChips.push({ key: "df", label: `Até: ${fmtDateOnly(dataFim)}`, onRemove: () => setField("df", "") });
