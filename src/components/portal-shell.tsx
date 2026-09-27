@@ -174,7 +174,7 @@ export function PortalShell({
           <header className="sticky top-0 z-30 flex min-h-14 items-center gap-2 border-b border-border bg-card/95 px-3 backdrop-blur sm:gap-3 sm:px-4">
             <SidebarTrigger />
             <div className="flex min-w-0 flex-1 items-center gap-3">
-              <h1 className="truncate font-admin-display text-sm font-bold sm:text-base">
+              <h1 className="hidden truncate font-admin-display text-sm font-bold sm:block sm:text-base">
                 {tituloPagina}
               </h1>
               <Button

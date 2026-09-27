@@ -234,7 +234,7 @@ function AdminDashboard() {
         <Button asChild size="lg" className="shrink-0 shadow-[var(--shadow-elegant)]">
           <Link to="/admin/relatorios" search={RELATORIOS_SEARCH_DEFAULTS}>
             <FileStack className="h-4 w-4" />
-            <span className="ml-1 hidden sm:inline">Ver relatórios</span>
+            <span className="ml-1">Ver relatórios</span>
             <ArrowRight className="ml-1 h-4 w-4" />
           </Link>
         </Button>

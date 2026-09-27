@@ -9,4 +9,4 @@
 - [x] Validar criação vinculada e apresentação no celular
 - [x] Aplicar direção "Ações em destaque" ao painel administrativo inteiro
 - [x] Tornar menu, atalhos e configurações autoexplicativos
-- [ ] Validar painel administrativo no celular e computador
+- [x] Validar painel administrativo no celular e computador
