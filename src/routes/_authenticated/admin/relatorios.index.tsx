@@ -106,7 +106,8 @@ export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
   validateSearch: (raw: Record<string, unknown>) => parseSearch(raw),
-  loader: async ({ search, context: { queryClient } }) => {
+  loaderDeps: ({ search }) => search,
+  loader: async ({ deps: search, context: { queryClient } }) => {
     const filtros = {
       search: search.q,
       tipo: (search.tipo === "DEJEM" || search.tipo === "DELEGADA" ? search.tipo : "TODOS") as "TODOS" | "DEJEM" | "DELEGADA",
