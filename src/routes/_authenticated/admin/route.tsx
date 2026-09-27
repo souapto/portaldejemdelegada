@@ -1,7 +1,7 @@
 import { createFileRoute, Outlet, redirect } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { supabase } from "@/integrations/supabase/client";
+import { useMemo } from "react";
 import { PortalShell } from "@/components/portal-shell";
 import { AdminCommandPalette } from "@/components/admin/admin-command-palette";
 import { adminNavGroups, adminNavGroupsCompletos, ADMIN_OPERACAO } from "@/lib/admin-nav";
@@ -10,15 +10,26 @@ import { listarUnidades } from "@/lib/unidade.functions";
 
 export const Route = createFileRoute("/_authenticated/admin")({
   ssr: false,
-  beforeLoad: async () => {
-    const { data } = await supabase.auth.getUser();
-    if (!data.user) throw redirect({ to: "/auth" });
-    const { data: roles } = await supabase
-      .from("user_roles")
-      .select("role")
-      .eq("user_id", data.user.id);
-    const isAdmin = roles?.some((r) => r.role === "administrador");
-    if (!isAdmin) throw redirect({ to: "/app" });
+  beforeLoad: async ({ context }) => {
+    // Reutiliza a verificação de admin já feita no componente pai (_authenticated)
+    // Evita chamadas redundantes ao Supabase Auth/Roles em cada navegação admin
+    if (!context.isAdmin) {
+      throw redirect({ to: "/app" });
+    }
+  },
+  loader: async ({ context: { queryClient } }) => {
+    // Pre-fetch das queries básicas do layout administrativo
+    // Com 'preload: intent' no router, isso inicia ao passar o mouse no link
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-unidades", "acesso"],
+      queryFn: () => listarUnidades({}),
+      staleTime: 5 * 60_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-stats"],
+      queryFn: () => getAdminStats(),
+      staleTime: 30_000,
+    });
   },
   component: AdminLayout,
 });
@@ -33,6 +44,7 @@ function AdminLayout() {
     retry: false,
     staleTime: 5 * 60_000,
   });
+
   const { data: stats } = useQuery({
     queryKey: ["admin-stats"],
     queryFn: () => statsFn(),
@@ -40,18 +52,25 @@ function AdminLayout() {
   });
 
   const superAdmin = !!unidadesData?.superAdmin;
-  const groups = adminNavGroups(superAdmin);
-  const gruposCompletos = adminNavGroupsCompletos(superAdmin);
-  const badges = { "/admin/relatorios": stats?.atencao?.naoBaixados ?? 0 };
+  
+  // Memoriza cálculos do menu para evitar reprocessamento em cada render do layout
+  const groups = useMemo(() => adminNavGroups(superAdmin), [superAdmin]);
+  const gruposCompletos = useMemo(() => adminNavGroupsCompletos(superAdmin), [superAdmin]);
+  const lookupItems = useMemo(() => [
+    ...gruposCompletos.flatMap((g) => g.items),
+    ...groups.flatMap((g) => g.items),
+  ], [gruposCompletos, groups]);
+  
+  const sidebarItems = useMemo(() => groups.flatMap((g) => g.items), [groups]);
+  const badges = useMemo(() => ({ 
+    "/admin/relatorios": stats?.atencao?.naoBaixados ?? 0 
+  }), [stats?.atencao?.naoBaixados]);
 
   return (
     <PortalShell
-      items={groups.flatMap((g) => g.items)}
+      items={sidebarItems}
       groups={groups}
-      lookupItems={[
-        ...gruposCompletos.flatMap((g) => g.items),
-        ...groups.flatMap((g) => g.items),
-      ]}
+      lookupItems={lookupItems}
       bottomNavItems={ADMIN_OPERACAO}
       badges={badges}
       groupLabel="Administração"

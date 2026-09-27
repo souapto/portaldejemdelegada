@@ -62,6 +62,18 @@ export const Route = createFileRoute("/_authenticated/admin/")({
       { name: "twitter:card", content: "summary_large_image" },
     ],
   }),
+  loader: async ({ context: { queryClient } }) => {
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-stats"],
+      queryFn: () => getAdminStats(),
+      staleTime: 30_000,
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-estatisticas", "dashboard"],
+      queryFn: () => getAdminEstatisticas({ data: {} }),
+      staleTime: 60_000,
+    });
+  },
   component: AdminDashboard,
 });
 

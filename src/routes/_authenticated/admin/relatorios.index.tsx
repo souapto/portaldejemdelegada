@@ -106,6 +106,30 @@ export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
   validateSearch: (raw: Record<string, unknown>) => parseSearch(raw),
+  loaderDeps: ({ search }) => search,
+  loader: async ({ deps: search, context: { queryClient } }) => {
+    const filtros = {
+      search: search.q,
+      tipo: (search.tipo === "DEJEM" || search.tipo === "DELEGADA" ? search.tipo : "TODOS") as "TODOS" | "DEJEM" | "DELEGADA",
+      subtipos: search.sub.split(",").map((s) => s.trim()).filter(Boolean),
+      dataInicio: search.di,
+      dataFim: search.df,
+      campoData: (search.periodo !== "TODOS" ? "envio" : "servico") as "envio" | "servico",
+      ano: search.ano,
+      mes: search.mes,
+      sort: search.sort as any,
+      statusDownload: search.dl as any,
+    };
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-relatorios", filtros, search.page, search.ps],
+      queryFn: () => listRelatoriosAdmin({ data: { ...filtros, page: search.page, pageSize: search.ps } }),
+    });
+    void queryClient.prefetchQuery({
+      queryKey: ["dejem-subtipos-admin"],
+      queryFn: () => listarDejemSubtiposAdmin({}),
+      staleTime: 5 * 60_000,
+    });
+  },
   component: RelatoriosPage,
 });
 

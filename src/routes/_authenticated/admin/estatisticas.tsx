@@ -24,6 +24,14 @@ import {
 import { getAdminEstatisticas } from "@/lib/admin.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/estatisticas")({
+  loader: async ({ context: { queryClient } }) => {
+    const ano = String(new Date().getFullYear());
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-estatisticas", ano, "", "TODOS", ""],
+      queryFn: () => getAdminEstatisticas({ data: { ano, mes: "", tipo: "TODOS", opm: "" } }),
+      staleTime: 30_000,
+    });
+  },
   component: EstatisticasPage,
 });
 
