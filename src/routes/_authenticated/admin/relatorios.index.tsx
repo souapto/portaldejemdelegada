@@ -370,6 +370,7 @@ function RelatoriosPage() {
     onSuccess: (res) => {
       abrirUrlDownload(res.signed_url, res.filename);
       void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
     },
 
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
@@ -430,6 +431,7 @@ function RelatoriosPage() {
         toast.success(`ZIP baixado com ${res.included} PDF(s).`);
       }
       void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
   });
@@ -504,6 +506,13 @@ function RelatoriosPage() {
   ];
 
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
+  const destaqueFiltro = dataSuspeita
+    ? "Relatórios com data suspeita"
+    : statusDownload === "novos"
+      ? "Relatórios ainda não baixados"
+      : periodo === "HOJE"
+        ? "Relatórios recebidos hoje"
+        : null;
   if (tipo !== "TODOS") activeChips.push({ key: "tipo", label: `Tipo: ${tipo}`, onRemove: () => setField("tipo", "TODOS") });
   for (const s of subtipos) {
     activeChips.push({
@@ -619,6 +628,28 @@ function RelatoriosPage() {
           </DropdownMenu>
         </div>
       </section>
+
+      {destaqueFiltro && (
+        <section className="flex flex-col gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4 sm:flex-row sm:items-center sm:justify-between">
+          <div className="flex min-w-0 items-start gap-3">
+            <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+              <FilterIcon className="h-4 w-4" />
+            </div>
+            <div className="min-w-0">
+              <p className="font-admin-display font-bold">Filtro ativo: {destaqueFiltro}</p>
+              <p className="mt-0.5 text-sm text-muted-foreground">
+                {query.isFetching
+                  ? "Atualizando quantidade…"
+                  : `${total.toLocaleString("pt-BR")} ${total === 1 ? "relatório encontrado" : "relatórios encontrados"}.`}
+              </p>
+            </div>
+          </div>
+          <Button variant="outline" size="sm" className="w-full shrink-0 sm:w-auto" onClick={limparFiltros}>
+            <X className="h-4 w-4" />
+            Limpar filtro
+          </Button>
+        </section>
+      )}
 
       <Card className="admin-card border-border/60">
         <CardContent className="space-y-4 pt-6 font-admin-body">
