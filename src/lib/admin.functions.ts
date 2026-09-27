@@ -100,8 +100,8 @@ export const getAdminStats = createServerFn({ method: "GET" })
     if (ultimos.error) throw new Error(ultimos.error.message);
 
     // Pendências que exigem atenção do administrador
-    const [baixadosMap, suspeitos] = await Promise.all([
-      idsJaBaixados(supabaseAdmin, escopo),
+    const [naoBaixados, suspeitos] = await Promise.all([
+      count(rel().is("baixado_em", null) as never),
       count(
         comUnidade(
           supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
@@ -110,7 +110,6 @@ export const getAdminStats = createServerFn({ method: "GET" })
       ),
     ]);
     const totalRel = total.count ?? 0;
-    const naoBaixados = Math.max(0, totalRel - baixadosMap.size);
 
     return {
       hoje: hoje.count ?? 0,
@@ -121,7 +120,7 @@ export const getAdminStats = createServerFn({ method: "GET" })
       delegada: delegada.count ?? 0,
       ultimos: ultimos.data ?? [],
       atencao: {
-        naoBaixados,
+        naoBaixados: naoBaixados.count ?? 0,
         dataSuspeita: suspeitos.count ?? 0,
       },
     };
@@ -146,33 +145,6 @@ const filtrosSchema = z.object({
   pageSize: z.number().int().min(1).max(5000).optional().default(20),
 });
 
-const ACOES_DOWNLOAD = ["baixar_relatorio_pdf", "baixar_zip_relatorios"] as const;
-
-/** Ids de relatórios que já tiveram o PDF baixado por algum admin. */
-async function idsJaBaixados(
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  supabaseAdmin: any,
-  escopo: EscopoUnidade,
-  ids?: string[],
-): Promise<Map<string, string>> {
-  let q = comUnidade(
-    supabaseAdmin.from("admin_auditoria").select("relatorio_id, criado_em"),
-    escopo,
-  )
-    .in("acao", ACOES_DOWNLOAD as unknown as string[])
-    .not("relatorio_id", "is", null)
-    .order("criado_em", { ascending: false })
-    .limit(50000);
-  if (ids && ids.length > 0) q = q.in("relatorio_id", ids);
-  const { data } = await q;
-  const map = new Map<string, string>();
-  for (const row of (data ?? []) as { relatorio_id: string; criado_em: string }[]) {
-    if (!map.has(row.relatorio_id)) map.set(row.relatorio_id, row.criado_em);
-  }
-  return map;
-}
-
-
 export const listRelatoriosAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) => filtrosSchema.parse(input ?? {}))
@@ -180,27 +152,20 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Mapa global de relatórios já baixados (derivado da auditoria)
-    const todosBaixadosMap = await idsJaBaixados(supabaseAdmin, escopo);
-    const idsBaixados = Array.from(todosBaixadosMap.keys());
-
     let q = comUnidade(
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id",
+          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em",
           { count: "exact" },
         ),
       escopo,
     );
 
     if (data.statusDownload === "baixados") {
-      if (idsBaixados.length === 0) {
-        return { relatorios: [], total: 0, page: data.page, pageSize: data.pageSize, novosTotal: 0 };
-      }
-      q = q.in("id", idsBaixados);
-    } else if (data.statusDownload === "novos" && idsBaixados.length > 0) {
-      q = q.not("id", "in", `(${idsBaixados.join(",")})`);
+      q = q.not("baixado_em", "is", null);
+    } else if (data.statusDownload === "novos") {
+      q = q.is("baixado_em", null);
     }
 
 
@@ -275,25 +240,18 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
-    const relatorios = (rows ?? []).map((r) => ({
-      ...r,
-      baixado: todosBaixadosMap.has(r.id),
-      baixado_em: todosBaixadosMap.get(r.id) ?? null,
-    }));
+    const relatorios = (rows ?? []).map((r) => ({ ...r, baixado: Boolean(r.baixado_em) }));
 
     // Total global de relatórios ainda não baixados
     const { count: totalGeral } = await comUnidade(
       supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
       escopo,
     );
-    const { count: totalBaixados } =
-      idsBaixados.length > 0
-        ? await comUnidade(
-            supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
-            escopo,
-          ).in("id", idsBaixados)
-        : { count: 0 };
-    const novosTotalGlobal = Math.max(0, (totalGeral ?? 0) - (totalBaixados ?? 0));
+    const { count: novosTotal } = await comUnidade(
+      supabaseAdmin.from("relatorios").select("id", { count: "exact", head: true }),
+      escopo,
+    ).is("baixado_em", null);
+    const novosTotalGlobal = Math.min(totalGeral ?? 0, novosTotal ?? 0);
 
 
 
@@ -435,6 +393,12 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       acao: data.intent === "visualizar" ? "visualizar_pdf" : "baixar_relatorio_pdf",
       relatorioId: data.relatorioId,
     });
+    if (data.intent === "baixar") {
+      await comUnidade(
+        supabaseAdmin.from("relatorios").update({ baixado_em: new Date().toISOString() }),
+        escopo,
+      ).eq("id", data.relatorioId).is("baixado_em", null);
+    }
 
 
     return { signed_url: signedUrl, filename: downloadName };
@@ -894,6 +858,10 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
     // Marca cada relatório incluído como baixado (indicador do painel)
     if (includedIds.length > 0) {
       try {
+        await comUnidade(
+          supabaseAdmin.from("relatorios").update({ baixado_em: new Date().toISOString() }),
+          escopo,
+        ).in("id", includedIds).is("baixado_em", null);
         await supabaseAdmin.from("admin_auditoria").insert(
           includedIds.map((id) => ({
             admin_id: context.userId,

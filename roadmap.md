@@ -10,3 +10,5 @@
 - [x] Aplicar direção "Ações em destaque" ao painel administrativo inteiro
 - [x] Tornar menu, atalhos e configurações autoexplicativos
 - [x] Validar painel administrativo no celular e computador
+- [x] Otimizar a consulta de relatórios ainda não baixados
+- [x] Destacar o filtro aberto pelos cartões com quantidade e ação para limpar
