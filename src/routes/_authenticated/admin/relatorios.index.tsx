@@ -388,7 +388,11 @@ function RelatoriosPage() {
         toast.error("Nenhum registro para exportar.");
         return;
       }
-      await gerarPDF(rows, { ...filtros, subtipos: filtros.subtipos.join(", ") }, portalTitle);
+      await gerarPDF(rows, {
+        ...filtros,
+        dataSuspeita: filtros.dataSuspeita ? "sim" : "não",
+        subtipos: filtros.subtipos.join(", "),
+      }, portalTitle);
       toast.success(`Exportado (${rows.length} registros)`);
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao exportar"),
