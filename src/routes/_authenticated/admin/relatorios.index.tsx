@@ -370,6 +370,7 @@ function RelatoriosPage() {
     onSuccess: (res) => {
       abrirUrlDownload(res.signed_url, res.filename);
       void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
     },
 
     onError: (e: Error) => toast.error(e.message || "Falha ao abrir PDF"),
@@ -430,6 +431,7 @@ function RelatoriosPage() {
         toast.success(`ZIP baixado com ${res.included} PDF(s).`);
       }
       void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
   });
