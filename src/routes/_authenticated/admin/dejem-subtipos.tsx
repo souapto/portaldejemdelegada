@@ -27,6 +27,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/dejem-subtipos")({
+  head: () => ({
+    meta: [
+      { title: "Categorias DEJEM | Painel Administrativo" },
+      { name: "description", content: "Gerencie as categorias DEJEM disponíveis na unidade." },
+      { property: "og:title", content: "Categorias DEJEM | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie as categorias DEJEM disponíveis na unidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminDejemSubtiposPage,
 });
 

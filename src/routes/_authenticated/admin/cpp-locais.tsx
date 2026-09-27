@@ -33,6 +33,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/cpp-locais")({
+  head: () => ({
+    meta: [
+      { title: "Locais de Emprego | Painel Administrativo" },
+      { name: "description", content: "Gerencie os locais de emprego DEJEM e Delegada da unidade." },
+      { property: "og:title", content: "Locais de Emprego | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie os locais de emprego DEJEM e Delegada da unidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminCppLocaisPage,
 });
 

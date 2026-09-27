@@ -27,6 +27,16 @@ import {
 } from "@/components/ui/table";
 
 export const Route = createFileRoute("/_authenticated/admin/escala-grupos")({
+  head: () => ({
+    meta: [
+      { title: "Grupos de Escalas | Painel Administrativo" },
+      { name: "description", content: "Gerencie os grupos usados para organizar as escalas da unidade." },
+      { property: "og:title", content: "Grupos de Escalas | Painel Administrativo" },
+      { property: "og:description", content: "Gerencie os grupos usados para organizar as escalas da unidade." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AdminEscalaGruposPage,
 });
 
