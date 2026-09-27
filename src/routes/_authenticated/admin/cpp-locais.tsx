@@ -3,7 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Loader2, Plus, Trash2 } from "lucide-react";
+import { Loader2, Pencil, Plus, Trash2 } from "lucide-react";
 import {
   adminListarCppLocais,
   adminCriarCppLocal,
@@ -15,6 +15,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Switch } from "@/components/ui/switch";
 import { Badge } from "@/components/ui/badge";
+import { EditListItemDialog, type EditableListItem } from "@/components/admin/edit-list-item-dialog";
 import {
   Select,
   SelectContent,
@@ -53,6 +54,7 @@ function AdminCppLocaisPage() {
   const [grupo, setGrupo] = useState<"DEJEM" | "DELEGADA">("DEJEM");
   const [nome, setNome] = useState("");
   const [ordem, setOrdem] = useState<string>("50");
+  const [editando, setEditando] = useState<EditableListItem | null>(null);
 
   const { data, isLoading } = useQuery({
     queryKey: ["admin-cpp-locais"],
@@ -87,6 +89,18 @@ function AdminCppLocaisPage() {
     mutationFn: (v: { id: string; ativo: boolean }) =>
       atualizarFn({ data: { id: v.id, ativo: v.ativo } }),
     onSuccess: () => qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] }),
+    onError: (e: Error) => toast.error(e.message),
+  });
+
+  const editarMut = useMutation({
+    mutationFn: (values: EditableListItem) =>
+      atualizarFn({ data: { id: values.id, nome: values.nome, ordem: values.ordem } }),
+    onSuccess: () => {
+      toast.success("Local atualizado");
+      setEditando(null);
+      qc.invalidateQueries({ queryKey: ["admin-cpp-locais"] });
+      qc.invalidateQueries({ queryKey: ["cpp-locais"] });
+    },
     onError: (e: Error) => toast.error(e.message),
   });
 
@@ -146,17 +160,30 @@ function AdminCppLocaisPage() {
                       />
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="ghost"
-                        className="text-destructive"
-                        onClick={() => {
-                          if (confirm(`Excluir "${r.nome}"?`)) excluirMut.mutate(r.id);
-                        }}
-                        disabled={excluirMut.isPending}
-                      >
-                        <Trash2 className="h-4 w-4" />
-                      </Button>
+                      <div className="inline-flex items-center gap-1">
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          title={`Editar ${r.nome}`}
+                          aria-label={`Editar ${r.nome}`}
+                          onClick={() => setEditando({ id: r.id, nome: r.nome, ordem: r.ordem })}
+                        >
+                          <Pencil className="h-4 w-4" />
+                        </Button>
+                        <Button
+                          size="icon"
+                          variant="ghost"
+                          className="text-destructive"
+                          title={`Excluir ${r.nome}`}
+                          aria-label={`Excluir ${r.nome}`}
+                          onClick={() => {
+                            if (confirm(`Excluir "${r.nome}"?`)) excluirMut.mutate(r.id);
+                          }}
+                          disabled={excluirMut.isPending}
+                        >
+                          <Trash2 className="h-4 w-4" />
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))
@@ -250,6 +277,16 @@ function AdminCppLocaisPage() {
           {renderTabela("Locais DELEGADA", delegada)}
         </>
       )}
+
+      <EditListItemDialog
+        item={editando}
+        title="Editar local de emprego"
+        description="Altere o nome e a posição deste local na lista."
+        nameLabel="Nome do local"
+        saving={editarMut.isPending}
+        onClose={() => setEditando(null)}
+        onSave={(values) => editarMut.mutate(values)}
+      />
     </div>
   );
 }
