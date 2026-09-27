@@ -35,6 +35,12 @@ import { listarUnidades } from "@/lib/unidade.functions";
 import { useCurrentProfile } from "@/hooks/use-current-profile";
 
 export const Route = createFileRoute("/_authenticated/admin/usuarios")({
+  loader: async ({ context: { queryClient } }) => {
+    void queryClient.prefetchQuery({
+      queryKey: ["admin-usuarios"],
+      queryFn: () => listUsuariosAdmin({ data: undefined }),
+    });
+  },
   component: Usuarios,
 });
 
