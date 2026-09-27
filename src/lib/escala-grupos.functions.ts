@@ -62,6 +62,32 @@ export const criarEscalaGrupo = createServerFn({ method: "POST" })
     return { grupo: row };
   });
 
+export const atualizarEscalaGrupo = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) =>
+    z.object({
+      id: z.string().uuid(),
+      nome: z.string().trim().min(1, "Informe o nome").max(80),
+      ordem: z.number().int().min(0).max(9999),
+    }).parse(input),
+  )
+  .handler(async ({ data, context }) => {
+    const escopo = await assertAdminUnidade(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { error } = await comUnidade(
+      supabaseAdmin.from("escala_grupos").update({
+        nome: data.nome.toUpperCase(),
+        ordem: data.ordem,
+      }),
+      escopo,
+    ).eq("id", data.id);
+    if (error) {
+      if (error.code === "23505") throw new Error("Já existe um grupo com esse nome.");
+      throw new Error(error.message);
+    }
+    return { ok: true };
+  });
+
 export const alternarEscalaGrupo = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
   .inputValidator((input: unknown) =>
