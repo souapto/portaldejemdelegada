@@ -7,6 +7,19 @@ function normalizeRe(re: string): string {
   return (re || "").replace(/\D/g, "");
 }
 
+function normalizeIdentidadeRe(re: string): string {
+  return (re || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+
+export function deveAssinarCampoOriginal(
+  comandanteRe: string | null | undefined,
+  encarregadoRe: string | null | undefined,
+): boolean {
+  const comandante = normalizeIdentidadeRe(comandanteRe ?? "");
+  const encarregado = normalizeIdentidadeRe(encarregadoRe ?? "");
+  return comandante.length > 0 && encarregado.length > 0 && comandante === encarregado;
+}
+
 /** Retorna "-HH:MM" a partir do texto da célula de horário. */
 function calcHorasNegativas(cell: string): string {
   const s = (cell || "").replace(/[Hh]/g, ":").replace(/\s+/g, "");
@@ -451,11 +464,8 @@ export async function mergeEscalaWithRelatorio(opts: {
       let podeAssinarCampoOriginal = false;
       if (opts.chefeAssinaturaPng && opts.chefeRe) {
         try {
-          const comandanteRe = normalizeRe(
-            (await detectComandanteRe(Uint8Array.from(escalaSource))) ?? "",
-          );
-          const chefeRe = normalizeRe(opts.chefeRe);
-          podeAssinarCampoOriginal = comandanteRe.length > 0 && comandanteRe === chefeRe;
+          const comandanteRe = await detectComandanteRe(Uint8Array.from(escalaSource));
+          podeAssinarCampoOriginal = deveAssinarCampoOriginal(comandanteRe, opts.chefeRe);
         } catch (e) {
           console.warn("[mergeEscala] não foi possível confirmar o comandante original", e);
         }
