@@ -875,8 +875,8 @@ export function DistribuicaoStep({
   function trocarModo(modo: "VIATURA_4_RODAS" | "MOTOS") {
     const atual = form.getValues("distribuicao") ?? [];
     if (modo === "MOTOS") {
-      const grupo = novoGrupoEquipe();
       const linhas = atual.flatMap((linha) => {
+        const grupo = novoGrupoEquipe();
         const policiais = Array.from(parseEquipeSelection(linha.equipe ?? ""));
         const base = policiais.length > 0 ? policiais : [""];
         while (base.length < 2) base.push("");
@@ -888,9 +888,10 @@ export function DistribuicaoStep({
           grupo_equipe: grupo,
         }));
       });
+      const grupoInicial = novoGrupoEquipe();
       form.setValue("distribuicao", linhas.length > 0 ? linhas : [
-        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
-        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
       ], { shouldDirty: true, shouldValidate: false });
     } else {
       const grupos = new Map<string, typeof atual>();
@@ -1123,8 +1124,10 @@ export function DistribuicaoStep({
   function adicionarEquipe() {
     if (modoAtual === "MOTOS") {
       const grupo = novoGrupoEquipe();
-      append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo });
-      append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo });
+      append([
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+      ]);
       return;
     }
     append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "VIATURA_4_RODAS", grupo_equipe: null });

@@ -45,7 +45,13 @@ const previewSchema = z.object({
   escala_upload_path: z.string().max(400).nullable().optional(),
   equipe: z.array(integranteInputSchema),
   distribuicao: z.array(
-    z.object({ viatura: z.string(), equipe: z.string(), local: z.string() }),
+    z.object({
+      viatura: z.string(),
+      equipe: z.string(),
+      local: z.string(),
+      tipo_equipe: z.enum(["VIATURA_4_RODAS", "MOTOS"]).optional().default("VIATURA_4_RODAS"),
+      grupo_equipe: z.string().uuid().nullable().optional().default(null),
+    }),
   ),
 });
 
@@ -266,7 +272,14 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     // 4. Insert distribuição
     const { error: dErr } = await supabaseAdmin
       .from("distribuicao")
-      .insert(values.distribuicao.map((item) => ({ ...item, relatorio_id: relatorioId })));
+      .insert(values.distribuicao.map((item) => ({
+        viatura: item.viatura,
+        equipe: item.equipe,
+        local: item.local,
+        tipo_equipe: item.tipo_equipe ?? "VIATURA_4_RODAS",
+        grupo_equipe: item.grupo_equipe ?? null,
+        relatorio_id: relatorioId,
+      })));
     if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);
 
     // 5. Generate merged final PDF (escala + relatorio, both signed)

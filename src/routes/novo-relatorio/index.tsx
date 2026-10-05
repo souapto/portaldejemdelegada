@@ -1634,7 +1634,7 @@ function NovoRelatorio() {
                 {step === 1 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 2 && <Step4 form={form} count={historico.length} />}
                 {step === 3 && <Step5 form={form} />}
-                {step === 4 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} />}
+                {step === 4 && <DistribuicaoStep form={form} integrantes={form.watch("equipe") ?? []} opcoesLocalCpp={opcoesLocalCpp} tipoServicoSelecionado={tipoServicoAtual === "DEJEM" || tipoServicoAtual === "DELEGADA"} grupoEscala={classificacaoEscala?.grupoNome} />}
                 {step === 5 && <StepMapa form={form} />}
                 {step === 6 && (
                   <div className="space-y-4">
@@ -2273,7 +2273,7 @@ function Step9({
         <div className="space-y-2">
           {values.distribuicao.map((d, i) => (
             <div key={i} className="text-xs bg-muted rounded p-2">
-              <span className="font-medium">{d.viatura}</span> — {d.equipe} — {d.local}
+              <span className="font-medium">{d.tipo_equipe === "MOTOS" ? "Moto" : "Viatura"} {d.viatura}</span> — {d.equipe} — {d.local}
             </div>
           ))}
         </div>
