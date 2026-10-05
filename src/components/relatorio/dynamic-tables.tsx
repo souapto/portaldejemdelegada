@@ -55,6 +55,7 @@ export type SugestaoPolicial = {
   posto_graduacao: string;
   re: string;
   nome: string;
+  comandante?: boolean;
 };
 
 function preserveScroll(fn: () => void) {
@@ -114,16 +115,14 @@ export function EquipeStep({
       return;
     }
     sugestaoAplicadaRef.current = chaveSugestoes;
-    // O primeiro item de `sugestoes` é o Comandante da Escala (definido pelo
-    // parser em escalas.functions.ts). Já marcamos ele como Encarregado.
-    const novos = sugestoes.map((p, i) => ({
+    const novos = sugestoes.map((p) => ({
       posto_graduacao: p.posto_graduacao,
       re: p.re,
       nome: p.nome,
       qra: "",
       telefone: "",
       assinatura_png: "",
-      encarregado: i === 0,
+      encarregado: p.comandante === true,
       ausente: false,
     }));
     form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });

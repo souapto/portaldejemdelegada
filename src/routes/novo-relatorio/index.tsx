@@ -601,6 +601,7 @@ function NovoRelatorio() {
           posto_graduacao: extrai.comandante.posto_graduacao,
           re: extrai.comandante.re,
           nome: extrai.comandante.nome,
+          comandante: true,
         });
       }
       for (const p of extrai.policiais ?? []) {
@@ -804,6 +805,7 @@ function NovoRelatorio() {
           posto_graduacao: extrai.comandante.posto_graduacao,
           re: extrai.comandante.re,
           nome: extrai.comandante.nome,
+          comandante: true,
         });
       }
       for (const p of extrai.policiais ?? []) {
