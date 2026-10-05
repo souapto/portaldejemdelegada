@@ -14,3 +14,4 @@
 - [x] Destacar o filtro aberto pelos cartões com quantidade e ação para limpar
 - [x] Preservar filtros e pastas dos relatórios ao renomear categorias DEJEM
 - [x] Impedir assinatura no campo de outro policial na folha de escala
+- [x] Identificar automaticamente o tipo e o grupo do serviço pelo ID da escala

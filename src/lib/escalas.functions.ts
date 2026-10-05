@@ -175,7 +175,7 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: rows, error } = await supabaseAdmin
       .from("escalas")
-      .select("nome_arquivo, storage_path, enviado_em, unidade_id")
+      .select("nome_arquivo, storage_path, enviado_em, unidade_id, tipo, grupo:escala_grupos(nome)")
       .eq("codigo", codigo);
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
@@ -200,6 +200,9 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
       enviado_em: row.enviado_em,
       signed_url: signed.signedUrl,
       unidade_slug: (uni as { slug?: string } | null)?.slug ?? null,
+      tipo: row.tipo === "DEJEM" || row.tipo === "DELEGADA" ? row.tipo : null,
+      grupo_nome:
+        (row.grupo as { nome?: string } | null)?.nome?.trim() || null,
     };
   });
 

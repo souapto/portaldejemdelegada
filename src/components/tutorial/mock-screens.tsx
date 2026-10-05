@@ -66,11 +66,10 @@ export function ScreenEtapa1() {
     <Frame>
       <div className="space-y-3">
         <h3 className="font-semibold">Etapa 1 — Serviço e Efetivo</h3>
-        <div className="grid grid-cols-2 gap-2">
-          <div className="rounded-md border-2 border-primary bg-primary/5 px-3 py-2 text-center text-xs font-medium">DEJEM ✓</div>
-          <div className="rounded-md border px-3 py-2 text-center text-xs text-muted-foreground">DELEGADA</div>
+        <div className="rounded-md border-2 border-primary bg-primary/5 px-3 py-2 text-xs">
+          <div className="font-medium">Serviço identificado: DEJEM</div>
+          <div className="mt-1 text-muted-foreground">Tipo de DEJEM: FÓRUM</div>
         </div>
-        <Field label="Subtipo do DEJEM" value="DEJEM Ordinário" />
         <div className="grid grid-cols-2 gap-3">
           <Field label="MAPA FORÇA SICOORDOP" value="123456" />
           <Field label="Data" value="15/07/2026" />
@@ -232,7 +231,7 @@ export const TUTORIAL_STEPS: TutorialStep[] = [
     title: "Etapa 1 — Serviço e efetivo",
     screen: <ScreenEtapa1 />,
     tips: [
-      "Escolha DEJEM ou DELEGADA (nada vem pré-selecionado, evite erros).",
+      "O sistema identifica DEJEM ou Delegada e o grupo automaticamente pelo ID da escala.",
       "Preencha o MAPA FORÇA SICOORDOP e a quantidade de oficiais/praças.",
       "Data e horário já vêm da escala baixada — confira antes de avançar.",
     ],
