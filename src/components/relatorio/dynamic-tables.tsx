@@ -978,9 +978,15 @@ export function DistribuicaoStep({
       for (const [k, lbl] of Object.entries(mapaLinha)) {
         if (labels.has(lbl)) m.set(k, i);
       }
+      for (const label of labels) {
+        const match = opcoesIntegrantes.find((o) =>
+          formatLabel(o.posto, o.qra).toUpperCase() === label.toUpperCase(),
+        );
+        if (match) m.set(match.key, i);
+      }
     });
     return m;
-  }, [distribuicao, labelsMap]);
+  }, [distribuicao, labelsMap, opcoesIntegrantes]);
 
   const totalPolic = opcoesIntegrantes.length;
   const atribuidosCount = atribuicaoPorKey.size;
