@@ -15,6 +15,6 @@
 - [x] Preservar filtros e pastas dos relatórios ao renomear categorias DEJEM
 - [x] Impedir assinatura no campo de outro policial na folha de escala
 - [x] Identificar automaticamente o tipo e o grupo do serviço pelo ID da escala
-- [ ] Permitir múltiplas equipes RPM com uma ou mais motos por equipe
-- [ ] Exibir uma linha por moto no PDF e preservar equipes de quatro rodas
-- [ ] Validar rascunho, envio e revisão das equipes RPM
+- [x] Permitir múltiplas equipes RPM com uma ou mais motos por equipe
+- [x] Exibir uma linha por moto no PDF e preservar equipes de quatro rodas
+- [x] Validar rascunho, envio e revisão das equipes RPM
