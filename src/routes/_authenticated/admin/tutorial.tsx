@@ -82,29 +82,29 @@ function AdminTutorialPage() {
             Clique em cada item para expandir os detalhes.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6">
           <Accordion type="multiple" className="w-full">
             {TUTORIAL_SECTIONS.map((section, index) => {
               const Icon = section.icon;
               return (
                 <AccordionItem key={section.id} value={section.id}>
-                  <AccordionTrigger className="hover:no-underline">
+                   <AccordionTrigger className="items-start py-4 hover:no-underline">
                     <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold sm:text-base">
+                        <div className="break-words pr-2 text-sm font-semibold leading-snug sm:text-base">
                           {index + 1}. {section.title}
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        <div className="mt-1 line-clamp-2 break-words pr-2 text-xs leading-relaxed text-muted-foreground sm:line-clamp-none">
                           {section.summary}
                         </div>
                       </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <div className="space-y-4 pl-12 pt-2">
+                    <div className="space-y-4 pl-1 pt-2 sm:pl-12">
                       <p className="text-sm text-muted-foreground">
                         {section.summary}
                       </p>
