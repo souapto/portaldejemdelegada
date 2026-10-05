@@ -16,6 +16,7 @@
 
 import {
   BarChart3,
+  Building2,
   CalendarClock,
   ClipboardList,
   FileStack,
@@ -42,7 +43,7 @@ export type TutorialSection = {
   relatedRoute?: string;
 };
 
-export const TUTORIAL_LAST_UPDATED = "26/08/2026";
+export const TUTORIAL_LAST_UPDATED = "05/10/2026";
 
 export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
@@ -54,7 +55,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     steps: [
       "O administrador envia o PDF da escala oficial no menu 'Escalas Importadas'.",
       "O policial acessa o portal, informa o RE e o ID da escala e o sistema preenche automaticamente os dados a partir do PDF enviado.",
-      "O policial preenche os campos restantes (equipes, histórico, protocolos) e assina no próprio dispositivo. O relatório é enviado ao painel.",
+      "O policial confere o serviço identificado, escolhe o encarregado, completa assinaturas, histórico, equipes e protocolos. Em RPM, organiza uma moto e um policial por linha.",
       "O relatório fica disponível em 'Relatórios Recebidos' por 1 ano. Depois desse prazo é excluído automaticamente pelo sistema.",
     ],
   },
@@ -102,6 +103,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Use 'Baixar ZIP (filtro atual)' para gerar um ZIP com vários relatórios de uma vez (limite: 5000 relatórios por download). Os PDFs vêm separados em pastas por categoria (ex.: FORUM/, MERCADAO/, SEM_CATEGORIA/).",
       "Exportações em CSV e PDF da lista seguem exatamente os mesmos filtros que estiverem aplicados.",
       "Se um relatório precisar ser removido, use o botão de excluir (ação irreversível).",
+      "O painel mostra o filtro ativo e a quantidade encontrada. Use 'Limpar filtro' para voltar à lista completa.",
     ],
     warnings: [
       "'Data suspeita' é um alerta amarelo que aparece quando a data do serviço preenchida pelo policial está há mais de 7 dias no passado. Não bloqueia o envio — apenas sinaliza para conferência.",
@@ -117,7 +119,8 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     summary:
       "Bloco principal com indicadores em tempo real do que está sendo enviado pelo efetivo.",
     steps: [
-      "O bloco 'Hoje' mostra quantos relatórios chegaram desde 00h.",
+      "Clique em 'Recebidos hoje', 'Ainda não baixados' ou 'Data suspeita' para abrir diretamente a lista com aquele filtro aplicado.",
+      "O bloco 'Hoje' considera o horário de Brasília e mostra quantos relatórios chegaram desde 00h.",
       "'7 dias' e 'Mês atual' mostram o volume nos últimos 7 dias e no mês corrente.",
       "'DEJEM' e 'Delegada' separam o total por tipo de serviço.",
       "O gráfico 'Volume por mês' compara DEJEM x DELEGADA ao longo do tempo.",
@@ -130,24 +133,26 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     icon: Tags,
     title: "Tipos de Serviço (Subtipos DEJEM)",
     summary:
-      "Configure os subtipos de serviço DEJEM que aparecerão para o policial durante o preenchimento.",
+      "Configure as categorias DEJEM usadas na identificação, nos filtros e nas pastas de download.",
     steps: [
-      "Clique em 'Novo subtipo' e informe o nome (ex: 'Pancadão', 'Ronda Escolar').",
+      "Clique em 'Novo subtipo' e informe o nome (ex.: RPM, Fórum ou Ronda Escolar).",
       "Ative ou desative subtipos conforme a necessidade da corporação.",
-      "Os subtipos ativos aparecem no formulário do policial na Etapa 1.",
+      "Use Editar para alterar nome e ordem. Ao renomear, os relatórios anteriores da mesma unidade acompanham a nova categoria.",
+      "O sistema identifica a categoria pela versão mais recente da escala; a seleção manual só aparece quando essa classificação não existe.",
     ],
     relatedRoute: "/admin/dejem-subtipos",
   },
   {
     id: "cpp-locais",
     icon: MapPin,
-    title: "Locais de Emprego (CPP)",
+    title: "Locais para as Equipes (CPP)",
     summary:
-      "Cadastre os locais CPP (CPP-1, CPP-2, ...) que aparecem no seletor 'Local de Emprego' da Etapa 6.",
+      "Gerencie as opções que o policial escolhe no campo 'Local de Emprego' ao montar uma equipe.",
     steps: [
       "Escolha o tipo de serviço (DEJEM ou DELEGADA).",
-      "Adicione os locais na ordem que devem aparecer.",
-      "Ative ou desative locais sem precisar excluí-los.",
+      "Use Editar para alterar o nome e a ordem; ative ou desative opções sem precisar excluí-las.",
+      "Ao criar um Documento CPP, um local ativo com o mesmo nome é criado aqui automaticamente.",
+      "Depois da criação, documento e local são independentes: editar ou excluir um não altera o outro.",
     ],
     relatedRoute: "/admin/cpp-locais",
   },
@@ -156,11 +161,12 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     icon: Layers,
     title: "Documentos CPP",
     summary:
-      "Envie os PDFs de referência de cada CPP, separados por grupo DEJEM e DELEGADA.",
+      "Envie os PDFs que o policial consulta pelo botão 'Ver CPP', separados por grupo DEJEM e Delegada.",
     steps: [
       "Entre em 'CPP DEJEM' ou 'CPP DELEGADA'.",
-      "Envie o PDF com o nome do CPP e o horário correspondente.",
-      "Esses documentos ficam disponíveis para consulta interna e para anexo automático nos relatórios.",
+      "Envie o PDF com o nome e o grupo correspondentes. O arquivo fica disponível para consulta no preenchimento.",
+      "Ao criar o documento, o sistema também cria automaticamente um Local para as Equipes com o mesmo nome, grupo e unidade.",
+      "Documento é o PDF consultado; Local para as Equipes é a opção selecionada na distribuição. Após a criação, os dois podem ser editados separadamente.",
     ],
     relatedRoute: "/admin/cpp",
   },
@@ -171,28 +177,45 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     summary:
       "Gerencie quem tem acesso ao painel administrativo.",
     steps: [
-      "Clique em 'Novo administrador' e informe o e-mail.",
-      "O usuário receberá acesso ao painel no próximo login.",
+      "Clique em 'Novo administrador' e informe nome, login e senha.",
+      "A conta fica vinculada à unidade escolhida e só enxerga os dados permitidos para ela.",
       "Você pode revogar o acesso a qualquer momento pelo mesmo menu.",
     ],
     warnings: [
-      "Apenas administradores conseguem ver relatórios, escalas e configurações. Policiais comuns nunca veem a tela de login.",
+      "Uma conta administrativa de unidade não deve ser confundida com a conta do administrador geral.",
     ],
     relatedRoute: "/admin/usuarios",
+  },
+  {
+    id: "unidades",
+    icon: Building2,
+    title: "Unidades e links de acesso",
+    summary:
+      "Crie e organize as unidades atendidas, cada uma com dados, administradores e identidade próprios.",
+    steps: [
+      "Cadastre uma unidade e escolha um link curto e fácil de divulgar, como /55i.",
+      "O policial usa esse link para abrir a identidade correta sem precisar escolher a unidade.",
+      "Vincule os administradores à unidade correspondente para manter relatórios, escalas e configurações separados.",
+      "Use o link atual enquanto prepara uma nova identidade; a configuração visual não altera o endereço já divulgado.",
+    ],
+    warnings: [
+      "Confirme a unidade antes de criar uma conta administrativa. A separação impede que dados de unidades diferentes sejam misturados.",
+    ],
+    relatedRoute: "/admin/unidades",
   },
   {
     id: "identidade",
     icon: Settings2,
     title: "Identidade da Unidade",
     summary:
-      "Personalize nome, sigla, logotipo e textos do sistema — usado quando o sistema é replicado em outro batalhão.",
+      "Personalize nome, sigla, logotipo e textos exibidos no link de cada unidade.",
     steps: [
       "Abra 'Identidade da Unidade' e altere o nome da unidade, a sigla e o logotipo exibido no portal e no painel.",
       "As alterações valem imediatamente para todas as telas, sem precisar mexer no código.",
-      "Ao replicar o sistema para outra unidade, o primeiro acesso é feito pela página /bootstrap, que cria o primeiro administrador e define a identidade daquela instância.",
+      "Na preparação de uma nova instalação, /bootstrap cria a configuração inicial e o primeiro administrador; depois, a gestão acontece pelo painel.",
     ],
     warnings: [
-      "Cada unidade roda em uma instância independente: os relatórios de um batalhão nunca aparecem no painel de outro.",
+      "A identidade e os dados obedecem ao vínculo da unidade. Confira o link antes de divulgá-lo ao efetivo.",
     ],
     relatedRoute: "/admin/configuracoes",
   },
@@ -242,12 +265,13 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     steps: [
       "Comece e termine o preenchimento no mesmo dispositivo — trocar de aparelho faz o sistema pedir assinaturas novamente.",
       "Se sair no meio do preenchimento, ao voltar informe o RE e o ID da escala — o sistema retoma exatamente na etapa em que parou.",
-      "A etapa de efetivo (quantidade de policiais e viaturas) foi removida: o sistema conta oficiais e praças automaticamente pela lista da equipe.",
+      "O serviço, o grupo e os policiais vêm da versão mais recente da escala. A seleção manual só aparece quando não há classificação.",
       "Na etapa Equipe, o QRA pode ter mais de um nome: basta tocar em vários pedaços do nome (inclusive DA, DE, DOS) — tocar de novo remove.",
       "O telefone informado pelo encarregado fica salvo no navegador do aparelho e é preenchido automaticamente nas próximas vezes.",
       "As escalas são sempre as oficiais já cadastradas pelo administrador — o anexo manual de escala foi desativado.",
+      "Em RPM, cada equipe começa com duas motos. O policial informa um policial e um prefixo em cada linha, escolhe o local compartilhado, salva e então cria a próxima equipe.",
       "Antes de enviar aparece uma confirmação: o envio é definitivo e deve ser feito somente ao final do serviço.",
-      "No topo da tela inicial existe um botão 'Tutorial' com PDF ilustrado para os policiais.",
+      "No topo da tela inicial existe o botão 'Tutorial', com este fluxo ilustrado e atualizado.",
     ],
   },
   {
@@ -258,8 +282,9 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Diagnóstico de problemas quando o sistema não conseguiu extrair dados de uma escala em PDF.",
     steps: [
       "Acesse quando um policial reclamar que os dados da escala não foram preenchidos automaticamente.",
-      "Veja qual regex falhou e quais campos ficaram vazios.",
-      "Reenvie a escala corrigida em 'Escalas Importadas' se o PDF estiver corrompido ou fora do padrão.",
+      "Confira o ID, a quantidade esperada, a quantidade extraída e a mensagem registrada para localizar a falha.",
+      "Reenvie uma versão mais recente em 'Escalas Importadas' se o PDF estiver corrompido ou fora do padrão.",
+      "Se o PDF estiver correto e continuar sem importar policiais, registre o ID e encaminhe o diagnóstico para correção do leitor.",
     ],
     relatedRoute: "/admin/parse-log",
   },
