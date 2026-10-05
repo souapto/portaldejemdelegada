@@ -45,7 +45,8 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
     supabaseAdmin
       .from("distribuicao")
       .select("viatura, equipe, local, tipo_equipe, grupo_equipe")
-      .eq("relatorio_id", relatorioId),
+      .eq("relatorio_id", relatorioId)
+      .order("ordem", { ascending: true }),
   ]);
   if (eqErr) throw new Error(`Falha ao carregar equipe: ${eqErr.message}`);
   if (dErr) throw new Error(`Falha ao carregar distribuição: ${dErr.message}`);

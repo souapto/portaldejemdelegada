@@ -272,12 +272,13 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     // 4. Insert distribuição
     const { error: dErr } = await supabaseAdmin
       .from("distribuicao")
-      .insert(values.distribuicao.map((item) => ({
+      .insert(values.distribuicao.map((item, ordem) => ({
         viatura: item.viatura,
         equipe: item.equipe,
         local: item.local,
         tipo_equipe: item.tipo_equipe ?? "VIATURA_4_RODAS",
         grupo_equipe: item.grupo_equipe ?? null,
+        ordem,
         relatorio_id: relatorioId,
       })));
     if (dErr) throw new Error(`Falha ao salvar distribuição: ${dErr.message}`);

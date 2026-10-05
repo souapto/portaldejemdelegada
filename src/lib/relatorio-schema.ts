@@ -110,6 +110,7 @@ function validarDistribuicao(
 ) {
   const vistas = new Map<string, number>(); // labelUpper -> primeira linha em que apareceu
   const prefixosMoto = new Map<string, number>();
+  const gruposMoto = new Map<string, number[]>();
   (dist ?? []).forEach((linha, idx) => {
     if (!linhaDistribuicaoIniciada(linha)) return;
     const equipe = (linha.equipe ?? "").trim();
@@ -122,6 +123,15 @@ function validarDistribuicao(
       return;
     }
     if (linha.tipo_equipe === "MOTOS") {
+      if (!linha.grupo_equipe) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "grupo_equipe"],
+          message: "Não foi possível identificar esta equipe de motos. Troque para viatura e selecione motos novamente.",
+        });
+      } else {
+        gruposMoto.set(linha.grupo_equipe, [...(gruposMoto.get(linha.grupo_equipe) ?? []), idx]);
+      }
       if (!(linha.viatura ?? "").trim()) {
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
@@ -171,6 +181,16 @@ function validarDistribuicao(
           message: `Selecione o QRA de "${label}" antes de prosseguir.`,
         });
       }
+    }
+  });
+  gruposMoto.forEach((indices) => {
+    const locais = new Set(indices.map((idx) => (dist?.[idx]?.local ?? "").trim().toUpperCase()));
+    if (locais.size > 1) {
+      indices.forEach((idx) => ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["distribuicao", idx, "local"],
+        message: "Todas as motos desta equipe devem usar o mesmo Local de Emprego.",
+      }));
     }
   });
 }
