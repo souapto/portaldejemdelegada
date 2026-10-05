@@ -20,6 +20,10 @@ export const Route = createFileRoute("/_authenticated/admin/tutorial")({
     meta: [
       { title: "Tutorial do Painel" },
       { name: "description", content: "Guia rápido de todas as funções do painel administrativo." },
+      { property: "og:title", content: "Tutorial do Painel | Portal DEJEM e Delegada" },
+      { property: "og:description", content: "Guia atualizado das funções do painel administrativo." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
     ],
   }),
   component: AdminTutorialPage,
@@ -43,23 +47,15 @@ function AdminTutorialPage() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.35 }}
       >
-        <Card
-          className="relative overflow-hidden border-transparent text-primary-foreground shadow-admin-card"
-          style={{ background: "var(--gradient-hero)" }}
-        >
-          <div
-            aria-hidden
-            className="pointer-events-none absolute -right-16 -top-16 h-64 w-64 rounded-full opacity-30 blur-3xl"
-            style={{ background: "var(--primary-glow)" }}
-          />
+        <Card className="relative overflow-hidden border-primary/30 bg-primary text-primary-foreground shadow-admin-card">
           <CardHeader className="relative">
-            <div className="inline-flex w-fit items-center gap-2 rounded-full bg-white/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em] backdrop-blur-sm">
+            <div className="inline-flex w-fit items-center gap-2 rounded-md bg-primary-foreground/15 px-3 py-1 text-[11px] font-semibold uppercase tracking-[0.1em]">
               <BookOpen className="h-3.5 w-3.5" /> Tutorial
             </div>
             <CardTitle className="mt-3 font-admin-display text-3xl font-bold leading-tight tracking-tight sm:text-4xl">
               Como usar o painel administrativo
             </CardTitle>
-            <CardDescription className="text-white/85">
+            <CardDescription className="text-primary-foreground/85">
               Um guia rápido, em linguagem simples, sobre o que cada função do painel faz
               e o fluxo geral do sistema. Ideal para quem está entrando agora.
             </CardDescription>
@@ -86,29 +82,29 @@ function AdminTutorialPage() {
             Clique em cada item para expandir os detalhes.
           </CardDescription>
         </CardHeader>
-        <CardContent>
+        <CardContent className="px-3 sm:px-6">
           <Accordion type="multiple" className="w-full">
             {TUTORIAL_SECTIONS.map((section, index) => {
               const Icon = section.icon;
               return (
                 <AccordionItem key={section.id} value={section.id}>
-                  <AccordionTrigger className="hover:no-underline">
+                   <AccordionTrigger className="items-start py-4 hover:no-underline">
                     <div className="flex min-w-0 flex-1 items-center gap-3 text-left">
                       <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
                         <Icon className="h-4 w-4" />
                       </div>
                       <div className="min-w-0 flex-1">
-                        <div className="truncate text-sm font-semibold sm:text-base">
+                        <div className="break-words pr-2 text-sm font-semibold leading-snug sm:text-base">
                           {index + 1}. {section.title}
                         </div>
-                        <div className="mt-0.5 truncate text-xs text-muted-foreground">
+                        <div className="mt-1 line-clamp-2 break-words pr-2 text-xs leading-relaxed text-muted-foreground sm:line-clamp-none">
                           {section.summary}
                         </div>
                       </div>
                     </div>
                   </AccordionTrigger>
                   <AccordionContent>
-                    <div className="space-y-4 pl-12 pt-2">
+                    <div className="space-y-4 pl-1 pt-2 sm:pl-12">
                       <p className="text-sm text-muted-foreground">
                         {section.summary}
                       </p>
@@ -154,10 +150,8 @@ function AdminTutorialPage() {
         </CardContent>
       </Card>
 
-      {/* Rodapé */}
       <p className="text-center text-xs text-muted-foreground">
-        Se algo estiver desatualizado ou faltando, avise a equipe técnica para
-        atualizar o arquivo <code className="rounded bg-muted px-1 py-0.5 text-[11px]">admin-tutorial-content.ts</code>.
+        Este guia acompanha as funções disponíveis na plataforma.
       </p>
     </div>
   );

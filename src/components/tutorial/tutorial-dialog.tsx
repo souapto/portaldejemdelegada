@@ -30,7 +30,7 @@ export function TutorialButton() {
           reset();
           setOpen(true);
         }}
-        className="rounded-full h-10 px-5 font-semibold shadow-sm"
+        className="h-10 px-5 font-semibold shadow-sm"
       >
         <span className="grid h-5 w-5 place-items-center rounded-full bg-white/20">
           <HelpCircle className="h-3.5 w-3.5 text-primary-foreground" />
@@ -47,19 +47,17 @@ export function TutorialButton() {
         }}
       >
         <DialogContent
-          className="max-w-3xl w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[92vh] p-0 gap-0 sm:rounded-2xl overflow-hidden border-border/60 shadow-2xl flex flex-col"
+          className="max-w-3xl w-[100vw] sm:w-[95vw] h-[100dvh] sm:h-auto sm:max-h-[92vh] p-0 gap-0 sm:rounded-lg overflow-hidden border-border/60 shadow-2xl flex flex-col"
         >
           <VisuallyHidden>
             <DialogTitle>Tutorial — {current.title}</DialogTitle>
           </VisuallyHidden>
 
-          {/* Header com gradiente */}
-          <div className="relative shrink-0 overflow-hidden border-b bg-gradient-to-br from-primary/10 via-background to-background px-4 sm:px-6 py-4 pr-12">
-            <div className="pointer-events-none absolute -top-16 -right-16 h-40 w-40 rounded-full bg-primary/20 blur-3xl" />
+          <div className="relative shrink-0 overflow-hidden border-b bg-primary/5 px-4 sm:px-6 py-4 pr-12">
             <div className="relative">
               <div className="flex items-center gap-2 text-xs font-medium uppercase tracking-wider text-primary">
                 <Sparkles className="h-3.5 w-3.5" />
-                Tutorial guiado
+                Guia atualizado da plataforma
               </div>
               <h2 className="mt-1 truncate text-base sm:text-lg font-semibold">
                 {current.title}
@@ -72,21 +70,20 @@ export function TutorialButton() {
             {/* Barra de progresso */}
             <div className="relative mt-3 h-1 w-full overflow-hidden rounded-full bg-muted">
               <div
-                className="h-full rounded-full bg-gradient-to-r from-primary to-primary/60 transition-all duration-500 ease-out"
+                className="h-full rounded-full bg-primary transition-all duration-500 ease-out"
                 style={{ width: `${((step + 1) / total) * 100}%` }}
               />
             </div>
           </div>
 
           {/* Corpo */}
-          <div className="flex-1 overflow-y-auto bg-gradient-to-b from-muted/20 to-transparent">
+          <div className="flex-1 overflow-y-auto bg-muted/20">
             <div key={step} className="animate-in fade-in-50 slide-in-from-right-2 duration-300 p-4 sm:p-6 space-y-5">
               <div className="rounded-xl bg-background/60 p-3 sm:p-4 ring-1 ring-border/50 shadow-sm">
                 {current.screen}
               </div>
 
-              <div className="relative overflow-hidden rounded-xl border border-amber-500/20 bg-gradient-to-br from-amber-500/5 via-background to-background p-4 sm:p-5">
-                <div className="pointer-events-none absolute -bottom-8 -right-8 h-24 w-24 rounded-full bg-amber-500/10 blur-2xl" />
+              <div className="relative overflow-hidden rounded-lg border border-warning/30 bg-warning/10 p-4 sm:p-5">
                 <div className="relative">
                   <div className="mb-3 flex items-center gap-2 text-sm font-semibold">
                     <span className="grid h-6 w-6 place-items-center rounded-full bg-amber-500/15 text-amber-600 dark:text-amber-400">
