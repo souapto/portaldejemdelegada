@@ -9,7 +9,7 @@ Permitir que uma equipe de motos reúna vários policiais, mantendo a regra de *
   - **Viatura 4 rodas** — comportamento atual: um prefixo e vários policiais na mesma equipe.
   - **Motos** — uma única equipe com várias duplas de campos **Prefixo da moto + Policial**.
 - Fora de RPM, continuar abrindo em **Viatura 4 rodas**, como hoje; o usuário ainda poderá escolher motos manualmente.
-- Em equipe de motos, permitir “Adicionar moto” para incluir outro prefixo e escolher outro policial da mesma equipe.
+- Em equipe de motos, iniciar com **2 espaços de moto** como sugestão, mas permitir remover até restar apenas 1 ou usar **Adicionar moto** para incluir uma 3ª, 4ª ou quantas forem necessárias.
 - Impedir dois policiais na mesma moto, uma moto sem policial e o mesmo policial em mais de uma equipe/moto.
 - Manter o Local de Emprego (CPP) compartilhado por toda a equipe de motos.
 
@@ -25,7 +25,7 @@ Permitir que uma equipe de motos reúna vários policiais, mantendo a regra de *
 - Salvar e restaurar corretamente o novo formato nos rascunhos locais e na nuvem.
 
 ## Validação
-- Testar escala RPM com duas ou mais motos na mesma equipe.
+- Testar escala RPM iniciando com duas motos, reduzindo para uma e adicionando mais de três na mesma equipe.
 - Testar troca manual entre motos e quatro rodas sem perder policiais indevidamente.
 - Testar escala não RPM para confirmar que o padrão atual permanece.
 - Testar duplicidade de policial, prefixo vazio e policial não atribuído.
