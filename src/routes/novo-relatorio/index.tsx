@@ -2225,6 +2225,18 @@ function Step9({
   onEdit: (step: number) => void;
 }) {
   const assinadosCount = values.equipe.filter((m) => (m.assinatura_png ?? "").length > 50).length;
+  const distribuicaoAgrupada = values.distribuicao.reduce<Array<{
+    key: string;
+    tipo: "VIATURA_4_RODAS" | "MOTOS";
+    itens: typeof values.distribuicao;
+  }>>((grupos, item, index) => {
+    const tipo = item.tipo_equipe === "MOTOS" ? "MOTOS" : "VIATURA_4_RODAS";
+    const key = tipo === "MOTOS" ? (item.grupo_equipe ?? `moto-${index}`) : `viatura-${index}`;
+    const existente = grupos.find((grupo) => grupo.key === key);
+    if (existente) existente.itens.push(item);
+    else grupos.push({ key, tipo, itens: [item] });
+    return grupos;
+  }, []);
   return (
     <div className="space-y-4">
       <div>
@@ -2271,9 +2283,14 @@ function Step9({
 
       <ReviewSection title="5. Distribuição do Efetivo" onEdit={() => onEdit(4)}>
         <div className="space-y-2">
-          {values.distribuicao.map((d, i) => (
-            <div key={i} className="text-xs bg-muted rounded p-2">
-              <span className="font-medium">{d.tipo_equipe === "MOTOS" ? "Moto" : "Viatura"} {d.viatura}</span> — {d.equipe} — {d.local}
+          {distribuicaoAgrupada.map((grupo, grupoIndex) => (
+            <div key={grupo.key} className="rounded bg-muted p-2 text-xs">
+              <div className="mb-1 font-semibold">Equipe {grupoIndex + 1} · {grupo.tipo === "MOTOS" ? "Motos" : "Viatura 4 rodas"}</div>
+              {grupo.itens.map((d, itemIndex) => (
+                <div key={`${grupo.key}-${itemIndex}`} className="py-0.5">
+                  <span className="font-medium">{grupo.tipo === "MOTOS" ? `Moto ${itemIndex + 1}` : "Viatura"}: {d.viatura}</span> — {d.equipe} — {d.local}
+                </div>
+              ))}
             </div>
           ))}
         </div>
