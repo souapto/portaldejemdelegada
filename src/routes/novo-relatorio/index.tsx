@@ -53,6 +53,16 @@ import {
 
 export const Route = createFileRoute("/novo-relatorio/")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Novo Relatório | Portal DEJEM e Delegada" },
+      { name: "description", content: "Preencha o relatório de serviço usando o ID da escala." },
+      { property: "og:title", content: "Novo Relatório | Portal DEJEM e Delegada" },
+      { property: "og:description", content: "Preencha o relatório de serviço usando o ID da escala." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: NovoRelatorio,
 });
 
