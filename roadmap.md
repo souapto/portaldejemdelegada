@@ -22,3 +22,6 @@
 - [x] Simplificar a identificação de pendências na etapa Equipe
 - [x] Diferenciar com clareza viaturas, motos e grupos RPM
 - [x] Validar o fluxo revisado no celular e no computador
+- [ ] Reorganizar equipes RPM em blocos salvos com duas motos iniciais
+- [ ] Destacar criação e edição das Equipes 2, 3 e seguintes
+- [ ] Validar o novo fluxo RPM no celular, computador e PDF

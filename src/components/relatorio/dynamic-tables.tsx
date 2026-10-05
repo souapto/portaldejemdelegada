@@ -10,7 +10,7 @@ function maskTelefone(raw: string): string {
   if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
 }
-import { AlertTriangle, Bike, Car, Check, ChevronDown, ChevronUp, Circle, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
+import { AlertTriangle, Bike, Car, Check, CheckCircle2, ChevronDown, ChevronUp, Circle, Pencil, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -952,6 +952,7 @@ export function DistribuicaoStep({
   const modoAtual = distribuicao?.[0]?.tipo_equipe === "MOTOS" ? "MOTOS" : "VIATURA_4_RODAS";
   const sugestaoAplicadaRef = useRef(false);
   const [modoPendente, setModoPendente] = useState<"VIATURA_4_RODAS" | "MOTOS" | null>(null);
+  const [gruposSalvos, setGruposSalvos] = useState<Set<string>>(() => new Set());
 
   function novoGrupoEquipe(): string {
     return crypto.randomUUID();
@@ -964,7 +965,7 @@ export function DistribuicaoStep({
         const grupo = novoGrupoEquipe();
         const policiais = Array.from(parseEquipeSelection(linha.equipe ?? ""));
         const base = policiais.length > 0 ? policiais : [""];
-        while (base.length < 3) base.push("");
+        while (base.length < 2) base.push("");
         return base.map((policial, index) => ({
           viatura: index === 0 ? linha.viatura ?? "" : "",
           equipe: policial,
@@ -975,7 +976,6 @@ export function DistribuicaoStep({
       });
       const grupoInicial = novoGrupoEquipe();
       form.setValue("distribuicao", linhas.length > 0 ? linhas : [
-        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
       ], { shouldDirty: true, shouldValidate: false });
@@ -994,6 +994,7 @@ export function DistribuicaoStep({
       })), { shouldDirty: true, shouldValidate: false });
     }
     setLabelsMap({});
+    setGruposSalvos(new Set());
   }
 
   function solicitarTrocaModo(modo: "VIATURA_4_RODAS" | "MOTOS") {
@@ -1229,6 +1230,11 @@ export function DistribuicaoStep({
     });
     form.setValue("distribuicao", novas, { shouldDirty: true, shouldValidate: false });
     setLabelsMap({});
+    setGruposSalvos((atuais) => {
+      const proximos = new Set(atuais);
+      proximos.delete(grupo);
+      return proximos;
+    });
   }
 
   function adicionarEquipe() {
@@ -1237,11 +1243,60 @@ export function DistribuicaoStep({
       append([
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
-        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
       ]);
       return;
     }
     append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "VIATURA_4_RODAS", grupo_equipe: null });
+  }
+
+  function salvarEquipeMoto(grupo: string, numeroEquipe: number) {
+    const linhas = form.getValues("distribuicao") ?? [];
+    const indices = gruposMoto.get(grupo) ?? [];
+    const primeiroIncompleto = indices.find((indice) => {
+      const linha = linhas[indice];
+      return !(linha?.viatura ?? "").trim() || parseEquipeSelection(linha?.equipe ?? "").size !== 1;
+    });
+    const local = (linhas[indices[0]]?.local ?? "").trim();
+    if (primeiroIncompleto !== undefined || !local) {
+      indices.forEach((indice) => {
+        void form.trigger(`distribuicao.${indice}` as const);
+      });
+      toast.error(
+        !local
+          ? `Selecione o Local de Emprego da Equipe ${numeroEquipe}.`
+          : `Preencha o policial e o prefixo de cada moto da Equipe ${numeroEquipe}.`,
+      );
+      if (primeiroIncompleto !== undefined) focarCard(primeiroIncompleto);
+      return;
+    }
+    const prefixos = new Set<string>();
+    const repetido = linhas.find((linha) => {
+      if (linha.tipo_equipe !== "MOTOS") return false;
+      const prefixo = (linha.viatura ?? "").trim().toUpperCase();
+      if (!prefixo) return false;
+      if (prefixos.has(prefixo)) return true;
+      prefixos.add(prefixo);
+      return false;
+    });
+    if (repetido) {
+      void form.trigger("distribuicao");
+      toast.error("Há um prefixo de moto repetido. Informe um prefixo diferente.");
+      return;
+    }
+    setGruposSalvos((atuais) => new Set(atuais).add(grupo));
+    toast.success(`Equipe ${numeroEquipe} salva.`);
+  }
+
+  function excluirEquipeMoto(grupo: string) {
+    const restantes = (form.getValues("distribuicao") ?? []).filter((linha) => linha.grupo_equipe !== grupo);
+    if (restantes.length === 0) return;
+    form.setValue("distribuicao", restantes, { shouldDirty: true, shouldValidate: false });
+    setLabelsMap({});
+    setGruposSalvos((atuais) => {
+      const proximos = new Set(atuais);
+      proximos.delete(grupo);
+      return proximos;
+    });
   }
 
   return (
