@@ -68,6 +68,15 @@ async function loadPageItems(
   return pages;
 }
 
+async function detectComandanteRe(escalaBytes: Uint8Array): Promise<string | null> {
+  const pagesItems = await loadPageItems(escalaBytes);
+  const text = pagesItems.flat().map((item) => item.str).join(" ").replace(/\s+/g, " ");
+  const bloco = text.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
+  const reNoBloco = bloco?.[1]?.match(/(\d{5,7}-[A-Z0-9])/i)?.[1];
+  if (reNoBloco) return reNoBloco;
+  return text.match(/(\d{5,7}-[A-Z0-9])/i)?.[1] ?? null;
+}
+
 /**
  * Estampa "AUSENTE" (vermelho) entre a coluna OPM e a coluna de horário,
  * e "-HH:MM" (vermelho) após o horário, na linha de cada policial ausente.
@@ -442,9 +451,9 @@ export async function mergeEscalaWithRelatorio(opts: {
       let podeAssinarCampoOriginal = false;
       if (opts.chefeAssinaturaPng && opts.chefeRe) {
         try {
-          const { parsePoliciaisFromPdf } = await import("@/lib/escalas.functions");
-          const { comandante } = await parsePoliciaisFromPdf(Uint8Array.from(escalaSource));
-          const comandanteRe = normalizeRe(comandante?.re ?? "");
+          const comandanteRe = normalizeRe(
+            (await detectComandanteRe(Uint8Array.from(escalaSource))) ?? "",
+          );
           const chefeRe = normalizeRe(opts.chefeRe);
           podeAssinarCampoOriginal = comandanteRe.length > 0 && comandanteRe === chefeRe;
         } catch (e) {
