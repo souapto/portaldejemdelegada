@@ -951,6 +951,7 @@ export function DistribuicaoStep({
   const distribuicao = form.watch("distribuicao");
   const modoAtual = distribuicao?.[0]?.tipo_equipe === "MOTOS" ? "MOTOS" : "VIATURA_4_RODAS";
   const sugestaoAplicadaRef = useRef(false);
+  const [modoPendente, setModoPendente] = useState<"VIATURA_4_RODAS" | "MOTOS" | null>(null);
 
   function novoGrupoEquipe(): string {
     return crypto.randomUUID();
@@ -963,7 +964,7 @@ export function DistribuicaoStep({
         const grupo = novoGrupoEquipe();
         const policiais = Array.from(parseEquipeSelection(linha.equipe ?? ""));
         const base = policiais.length > 0 ? policiais : [""];
-        while (base.length < 2) base.push("");
+        while (base.length < 3) base.push("");
         return base.map((policial, index) => ({
           viatura: index === 0 ? linha.viatura ?? "" : "",
           equipe: policial,
@@ -974,6 +975,7 @@ export function DistribuicaoStep({
       });
       const grupoInicial = novoGrupoEquipe();
       form.setValue("distribuicao", linhas.length > 0 ? linhas : [
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
       ], { shouldDirty: true, shouldValidate: false });
@@ -992,6 +994,13 @@ export function DistribuicaoStep({
       })), { shouldDirty: true, shouldValidate: false });
     }
     setLabelsMap({});
+  }
+
+  function solicitarTrocaModo(modo: "VIATURA_4_RODAS" | "MOTOS") {
+    if (modo === modoAtual) return;
+    const temDados = (form.getValues("distribuicao") ?? []).some(linhaDistribuicaoPreenchida);
+    if (temDados) setModoPendente(modo);
+    else trocarModo(modo);
   }
 
   useEffect(() => {
@@ -1228,6 +1237,7 @@ export function DistribuicaoStep({
       append([
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
         { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
       ]);
       return;
     }
@@ -1236,18 +1246,23 @@ export function DistribuicaoStep({
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border bg-muted/30 p-3">
-        <Label className="mb-2 block text-xs">Tipo de equipe</Label>
-        <div className="grid grid-cols-2 gap-2">
-          <Button type="button" variant={modoAtual === "VIATURA_4_RODAS" ? "default" : "outline"} onClick={() => trocarModo("VIATURA_4_RODAS")}>
-            <Car className="mr-2 h-4 w-4" /> Viatura 4 rodas
+      <div className="rounded-lg border border-primary/25 bg-card p-3 sm:p-4">
+        <Label className="mb-3 block text-sm font-semibold">Como as equipes estão trabalhando?</Label>
+        <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+          <Button type="button" variant={modoAtual === "VIATURA_4_RODAS" ? "default" : "outline"} onClick={() => solicitarTrocaModo("VIATURA_4_RODAS")} className="h-auto min-h-16 justify-start whitespace-normal px-3 py-3 text-left">
+            <Car className="h-5 w-5 shrink-0" />
+            <span><span className="block font-bold">Viatura 4 rodas</span><span className="block text-xs font-normal opacity-85">Uma viatura pode levar vários policiais.</span></span>
           </Button>
-          <Button type="button" variant={modoAtual === "MOTOS" ? "default" : "outline"} onClick={() => trocarModo("MOTOS")}>
-            <Bike className="mr-2 h-4 w-4" /> Motos
+          <Button type="button" variant={modoAtual === "MOTOS" ? "default" : "outline"} onClick={() => solicitarTrocaModo("MOTOS")} className="h-auto min-h-16 justify-start whitespace-normal px-3 py-3 text-left">
+            <Bike className="h-5 w-5 shrink-0" />
+            <span><span className="block font-bold">Motos</span><span className="block text-xs font-normal opacity-85">Cada moto recebe um prefixo e um policial.</span></span>
           </Button>
         </div>
         {grupoEscala?.trim().toUpperCase() === "RPM" && (
-          <p className="mt-2 text-xs text-muted-foreground">Modo motos sugerido automaticamente porque a escala é RPM.</p>
+          <div className="mt-3 flex items-start gap-2 rounded-md border border-success/35 bg-success/10 p-2.5 text-xs text-foreground">
+            <Check className="mt-0.5 h-4 w-4 shrink-0 text-success" />
+            <span><strong>Escala RPM identificada:</strong> o modo Motos foi selecionado automaticamente. Você ainda pode trocar para viatura.</span>
+          </div>
         )}
       </div>
       {sugestoesViatura.length > 0 && (
@@ -1257,7 +1272,7 @@ export function DistribuicaoStep({
       )}
 
       {/* PAINEL DE RESUMO — sticky no topo */}
-      <div className="sticky top-2 z-20 rounded-xl border bg-card/95 backdrop-blur px-3 py-3 shadow-sm space-y-2">
+      <div className="rounded-xl border border-border-strong bg-card px-3 py-3 shadow-sm space-y-2 md:sticky md:top-2 md:z-20 md:bg-card/95 md:backdrop-blur">
         <div className="flex items-center justify-between gap-2 flex-wrap">
           <div className="flex items-center gap-2">
             <Users className="h-4 w-4 text-primary" />
@@ -1288,7 +1303,7 @@ export function DistribuicaoStep({
               <div>
                 <span className="font-semibold">Falta o QRA</span> em{" "}
                 {semQra.length} integrante{semQra.length === 1 ? "" : "s"}. Volte à
-                Etapa 3 (Equipe) e preencha o campo <span className="font-semibold">QRA</span>{" "}
+                Etapa 2 (Equipe) e preencha o campo <span className="font-semibold">QRA</span>{" "}
                 para poder distribuí-los nas equipes.
               </div>
             </div>
@@ -1349,12 +1364,12 @@ export function DistribuicaoStep({
               {/* CABEÇALHO */}
               <div className="flex items-center justify-between gap-2">
                 <div className="flex items-center gap-2 min-w-0">
-                  <span className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 text-primary text-sm font-bold">
-                    {index + 1}
+                  <span className="inline-flex h-8 min-w-8 shrink-0 items-center justify-center rounded-full bg-primary/10 px-2 text-primary text-sm font-bold">
+                    {infoMoto ? `${infoMoto.equipe}.${infoMoto.moto}` : index + 1}
                   </span>
                   <div className="min-w-0">
                     <div className="text-sm font-semibold truncate">
-                      {infoMoto ? `Equipe ${infoMoto.equipe} · Moto ${infoMoto.moto}` : `Equipe ${index + 1}`}
+                      {infoMoto ? `Equipe ${infoMoto.equipe} — Moto ${infoMoto.moto}` : `Equipe ${index + 1} — Viatura`}
                     </div>
                     <div className="text-[11px] text-muted-foreground">
                       {selecionados.size} policial{selecionados.size === 1 ? "" : "is"}
@@ -1380,11 +1395,11 @@ export function DistribuicaoStep({
               {/* VIATURA + LOCAL */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">{infoMoto ? "Prefixo da moto" : "Viatura"}</Label>
+                  <Label className="text-xs">{infoMoto ? "Prefixo desta moto *" : "Prefixo da viatura"}</Label>
                   <Input
                     list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
                     autoComplete="off"
-                    placeholder="Ex.: M-12345"
+                    placeholder={infoMoto ? "Ex.: M-12345" : "Ex.: I-12345"}
                     maxLength={DIST_VIATURA_MAX}
                     {...form.register(`distribuicao.${index}.viatura` as const)}
                   />
@@ -1498,10 +1513,15 @@ export function DistribuicaoStep({
                   <UserPlus className="h-4 w-4 mr-2" />
                   {infoMoto ? "Selecionar policial" : "Adicionar policial"}
                 </Button>
+                {infoMoto && (
+                  <p className="text-center text-xs font-medium text-muted-foreground">
+                    Cada moto pode ter exatamente 1 policial. Uma nova escolha substitui a anterior.
+                  </p>
+                )}
 
                 {opcoesIntegrantes.length === 0 && (
                   <p className="text-xs text-muted-foreground text-center">
-                    Preencha a Etapa 3 (Equipe) para escolher policiais aqui.
+                    Preencha a Etapa 2 (Equipe) para escolher policiais aqui.
                   </p>
                 )}
 
@@ -1510,8 +1530,8 @@ export function DistribuicaoStep({
                 )}
               </div>
               {ultimaMotoGrupo && grupoMoto && (
-                <Button type="button" variant="secondary" className="w-full" onClick={() => adicionarMoto(grupoMoto, index)}>
-                  <Plus className="mr-2 h-4 w-4" /> Adicionar moto nesta equipe
+                <Button type="button" variant="secondary" className="w-full border border-primary/20" onClick={() => adicionarMoto(grupoMoto, index)}>
+                  <Bike className="mr-2 h-4 w-4" /> Adicionar outra moto à Equipe {infoMoto.equipe}
                 </Button>
               )}
             </div>
@@ -1525,7 +1545,7 @@ export function DistribuicaoStep({
         onClick={adicionarEquipe}
         className="w-full h-11"
       >
-        <Plus className="h-4 w-4 mr-2" /> Adicionar Equipe
+        <Plus className="h-4 w-4 mr-2" /> {modoAtual === "MOTOS" ? "Criar nova equipe com 3 motos" : "Criar outra equipe de viatura"}
       </Button>
 
       {typeof errors?.message === "string" && (
@@ -1537,6 +1557,10 @@ export function DistribuicaoStep({
         aberto={sheetAberto !== null}
         onFechar={() => setSheetAberto(null)}
         equipeIndex={sheetAberto ?? 0}
+        modoMoto={sheetAberto !== null && distribuicao?.[sheetAberto]?.tipo_equipe === "MOTOS"}
+        tituloAlvo={sheetAberto !== null && numeroGrupoPorIndice.get(sheetAberto)
+          ? `Equipe ${numeroGrupoPorIndice.get(sheetAberto)?.equipe} — Moto ${numeroGrupoPorIndice.get(sheetAberto)?.moto}`
+          : `Equipe ${(sheetAberto ?? 0) + 1} — Viatura`}
         opcoes={opcoesIntegrantes}
         atribuicaoPorKey={atribuicaoPorKey}
         onSelecionar={(integ) => {
@@ -1549,6 +1573,22 @@ export function DistribuicaoStep({
         }}
         onIrParaEquipe={(i) => focarCard(i)}
       />
+      <AlertDialog open={modoPendente !== null} onOpenChange={(open) => { if (!open) setModoPendente(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Trocar o tipo das equipes?</AlertDialogTitle>
+            <AlertDialogDescription>
+              A distribuição atual será reorganizada para o novo formato. Confira novamente os prefixos e os policiais depois da troca.
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Manter como está</AlertDialogCancel>
+            <AlertDialogAction onClick={() => { if (modoPendente) trocarModo(modoPendente); setModoPendente(null); }}>
+              Trocar e reorganizar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
@@ -1557,6 +1597,8 @@ function SeletorPolicialSheet({
   aberto,
   onFechar,
   equipeIndex,
+  modoMoto,
+  tituloAlvo,
   opcoes,
   atribuicaoPorKey,
   onSelecionar,
@@ -1566,6 +1608,8 @@ function SeletorPolicialSheet({
   aberto: boolean;
   onFechar: () => void;
   equipeIndex: number;
+  modoMoto: boolean;
+  tituloAlvo: string;
   opcoes: IntegOpcao[];
   atribuicaoPorKey: Map<string, number>;
   onSelecionar: (integ: IntegOpcao) => void;
@@ -1605,11 +1649,13 @@ function SeletorPolicialSheet({
       >
         <SheetHeader className="px-4 pt-4 pb-3 border-b">
           <SheetTitle className="text-base">
-            Equipe {equipeIndex + 1} · Selecionar policiais
+            {tituloAlvo} · Selecionar policial
           </SheetTitle>
           <SheetDescription className="text-xs">
-            Toque para marcar/desmarcar. Você pode selecionar vários de uma vez.
-            Se o policial já estiver em outra equipe, será movido para esta.
+            {modoMoto
+              ? "Escolha exatamente um policial para esta moto. Escolher outro substitui o atual."
+              : "Toque para marcar ou desmarcar. A viatura pode receber vários policiais."}
+            {" "}Se alguém já estiver em outra equipe, será movido para esta.
           </SheetDescription>
           <div className="relative mt-2">
             <Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-4 w-4 text-muted-foreground" />
@@ -1657,8 +1703,8 @@ function SeletorPolicialSheet({
                       }`}
                     >
                       <div className="flex items-center gap-2">
-                        <div className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${nesta ? "border-emerald-600 bg-emerald-600 text-white" : "border-muted-foreground/40 bg-background"}`}>
-                          {nesta && <Check className="h-3.5 w-3.5" />}
+                        <div className={`flex h-5 w-5 shrink-0 items-center justify-center border ${modoMoto ? "rounded-full" : "rounded"} ${nesta ? "border-success bg-success text-success-foreground" : "border-muted-foreground/60 bg-background"}`}>
+                          {nesta ? <Check className="h-3.5 w-3.5" /> : modoMoto ? <Circle className="h-2 w-2 fill-transparent" /> : null}
                         </div>
                         <div className="min-w-0 flex-1">
                           <div className="text-sm font-semibold truncate">
@@ -1678,7 +1724,7 @@ function SeletorPolicialSheet({
                               setTimeout(() => onIrParaEquipe(emLinha!), 250);
                             }}
                           >
-                            Equipe {emLinha! + 1} · mover
+                            Em outra equipe · mover
                           </span>
                         )}
                         {semQra && !nesta && (
@@ -1697,7 +1743,7 @@ function SeletorPolicialSheet({
 
         <div className="border-t px-4 py-3 flex items-center justify-between gap-2">
           <span className="text-xs text-muted-foreground">
-            {totalNesta} selecionado{totalNesta === 1 ? "" : "s"} nesta equipe
+            {modoMoto ? `${totalNesta}/1 policial selecionado` : `${totalNesta} selecionado${totalNesta === 1 ? "" : "s"} nesta equipe`}
           </span>
           <Button type="button" onClick={onFechar}>Concluir</Button>
         </div>
