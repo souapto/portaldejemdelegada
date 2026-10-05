@@ -325,7 +325,7 @@ export const stepMapaSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["historico"],
-          message: `Volte à Etapa 4 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+        message: `Volte à Etapa 3 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
         });
       }
       return;

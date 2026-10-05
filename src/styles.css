@@ -55,6 +55,9 @@
   --color-input: var(--input);
   --color-ring: var(--ring);
   --color-ring-offset-background: var(--background);
+  --color-signature-surface: var(--signature-surface);
+  --color-signature-ink: var(--signature-ink);
+  --color-signature-guide: var(--signature-guide);
 
   --color-chart-1: var(--chart-1);
   --color-chart-2: var(--chart-2);
@@ -122,6 +125,9 @@
   --border-strong: oklch(0.86 0.018 258);
   --input: oklch(0.92 0.012 258);
   --ring: oklch(0.55 0.15 260);
+  --signature-surface: oklch(1 0 0);
+  --signature-ink: oklch(0.16 0.03 260);
+  --signature-guide: oklch(0.6 0.02 260);
 
   /* Gradients */
   --gradient-primary: linear-gradient(135deg, oklch(0.32 0.12 260) 0%, oklch(0.5 0.18 262) 55%, oklch(0.62 0.19 268) 100%);

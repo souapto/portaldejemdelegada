@@ -1720,8 +1720,9 @@ function SeletorPolicialSheet({
                             onClick={(e) => {
                               e.stopPropagation();
                               e.preventDefault();
+                              if (emLinha === undefined) return;
                               onFechar();
-                              setTimeout(() => onIrParaEquipe(emLinha!), 250);
+                              setTimeout(() => onIrParaEquipe(emLinha), 250);
                             }}
                           >
                             Em outra equipe · mover

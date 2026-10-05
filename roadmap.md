@@ -18,7 +18,7 @@
 - [x] Permitir múltiplas equipes RPM com uma ou mais motos por equipe
 - [x] Exibir uma linha por moto no PDF e preservar equipes de quatro rodas
 - [x] Validar rascunho, envio e revisão das equipes RPM
-- [ ] Reforçar contraste e legibilidade das telas principais
-- [ ] Simplificar a identificação de pendências na etapa Equipe
-- [ ] Diferenciar com clareza viaturas, motos e grupos RPM
+- [x] Reforçar contraste e legibilidade das telas principais
+- [x] Simplificar a identificação de pendências na etapa Equipe
+- [x] Diferenciar com clareza viaturas, motos e grupos RPM
 - [ ] Validar o fluxo revisado no celular e no computador

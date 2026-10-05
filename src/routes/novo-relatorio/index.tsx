@@ -1085,7 +1085,13 @@ function NovoRelatorio() {
     if (step < STEP_SCHEMAS.length) {
       const fields = STEP_FIELDS[step];
       const ok = await form.trigger(fields as never);
-      if (!ok) return;
+      if (!ok) {
+        toast.error("Confira os campos destacados antes de continuar.");
+        requestAnimationFrame(() => {
+          document.querySelector<HTMLElement>('[role="alert"]')?.scrollIntoView({ behavior: "smooth", block: "center" });
+        });
+        return;
+      }
       if (step === 1) {
         const equipeAtual = form.getValues("equipe") ?? [];
         const temEncarregado = equipeAtual.some(
@@ -1469,7 +1475,7 @@ function NovoRelatorio() {
                 aria-hidden
               />
               <CardContent className="pt-6">
-                <div className="mb-4 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                <div className="mb-4 rounded-md border border-warning/50 bg-warning/15 p-3 text-xs text-warning-foreground sm:text-sm">
                   <p className="font-semibold">⏰ Preencha durante o serviço, envie apenas ao final.</p>
                   <p className="mt-1 leading-snug">
                     Você pode iniciar agora e continuar depois neste mesmo aparelho. Envie o relatório somente após concluir o serviço — <b>depois de enviado, não é possível editar</b>.
@@ -1641,7 +1647,7 @@ function NovoRelatorio() {
                 {step === 5 && <StepMapa form={form} />}
                 {step === 6 && (
                   <div className="space-y-4">
-                    <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-xs sm:text-sm text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                    <div className="rounded-md border border-warning/50 bg-warning/15 p-3 text-xs text-warning-foreground sm:text-sm">
                       <p className="font-semibold">⚠️ Este é o envio final.</p>
                       <p className="mt-1 leading-snug">
                         Confirme que o serviço já terminou e que todos os dados e assinaturas estão corretos. <b>Após o envio, o relatório não poderá ser editado.</b> Caso precise corrigir algo depois, será necessário solicitar ao administrador a exclusão e refazer o preenchimento (incluindo as assinaturas).
@@ -1768,12 +1774,12 @@ function NovoRelatorio() {
               <DialogContent className="max-w-md">
                 <DialogHeader>
                   <DialogTitle className="flex items-center gap-2">
-                    <AlertTriangle className="h-5 w-5 text-amber-600" />
+                    <AlertTriangle className="h-5 w-5 text-warning-foreground" />
                     Tem certeza que deseja enviar?
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-3 text-sm">
-                  <div className="rounded-md border border-amber-300 bg-amber-50 p-3 text-amber-900 dark:border-amber-500/40 dark:bg-amber-500/10 dark:text-amber-100">
+                  <div className="rounded-md border border-warning/50 bg-warning/15 p-3 text-warning-foreground">
                     <p className="font-semibold">Ao enviar, não será possível editar o relatório.</p>
                     <p className="mt-1 leading-snug">
                       O envio deve ser feito <b>apenas ao final do serviço</b>, com todas as ocorrências e assinaturas já registradas.
