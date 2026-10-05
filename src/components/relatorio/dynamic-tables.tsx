@@ -1468,7 +1468,7 @@ export function DistribuicaoStep({
                       <p className="text-xs font-medium text-muted-foreground">Adicione um policial e o prefixo da moto correspondente em cada linha.</p>
                     </div>
                   </div>
-                  {gruposMoto.size > 1 && (
+                  {gruposMoto.size > 1 && grupoMoto && (
                     <Button type="button" variant="outline" size="sm" onClick={() => excluirEquipeMoto(grupoMoto)} className="text-destructive hover:text-destructive">
                       <Trash2 className="mr-2 h-4 w-4" /> Excluir equipe
                     </Button>
