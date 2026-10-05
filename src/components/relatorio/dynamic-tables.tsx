@@ -55,6 +55,7 @@ export type SugestaoPolicial = {
   posto_graduacao: string;
   re: string;
   nome: string;
+  comandante?: boolean;
 };
 
 function preserveScroll(fn: () => void) {
@@ -102,27 +103,26 @@ export function EquipeStep({
 
   // Auto-preenche a equipe com as sugestões da escala na primeira vez que elas chegam,
   // desde que ainda não haja integrantes preenchidos (evita duplicação em rascunhos).
-  const autoPopuladoRef = useRef(false);
+  const sugestaoAplicadaRef = useRef<string | null>(null);
   useEffect(() => {
-    if (autoPopuladoRef.current) return;
     if (!sugestoes || sugestoes.length === 0) return;
+    const chaveSugestoes = sugestoes.map((p) => p.re).join("|");
+    if (sugestaoAplicadaRef.current === chaveSugestoes) return;
     const atual = form.getValues("equipe") ?? [];
     const algumPreenchido = atual.some((m) => (m.re || "").trim() || (m.nome || "").trim());
     if (algumPreenchido) {
-      autoPopuladoRef.current = true;
+      sugestaoAplicadaRef.current = chaveSugestoes;
       return;
     }
-    autoPopuladoRef.current = true;
-    // O primeiro item de `sugestoes` é o Comandante da Escala (definido pelo
-    // parser em escalas.functions.ts). Já marcamos ele como Encarregado.
-    const novos = sugestoes.map((p, i) => ({
+    sugestaoAplicadaRef.current = chaveSugestoes;
+    const novos = sugestoes.map((p) => ({
       posto_graduacao: p.posto_graduacao,
       re: p.re,
       nome: p.nome,
       qra: "",
       telefone: "",
       assinatura_png: "",
-      encarregado: i === 0,
+      encarregado: p.comandante === true,
       ausente: false,
     }));
     form.setValue("equipe", novos, { shouldDirty: true, shouldValidate: false });

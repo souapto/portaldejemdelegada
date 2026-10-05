@@ -313,7 +313,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     }
     const buffer = new Uint8Array(await fileData.arrayBuffer());
 
-    const { policiais, comandante, quantidadeEsperada, textLen } =
+    const { policiais, comandante, quantidadeEsperada, textLen, erroLeitura } =
       await parsePoliciaisFromPdf(buffer, { errorLog: true });
 
     console.log(
@@ -337,7 +337,10 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
           quantidade_esperada: quantidadeEsperada,
           quantidade_extraida: policiais.length,
           status,
-          detalhes: { res_extraidos: policiais.map((p) => p.re) },
+          detalhes: {
+            res_extraidos: policiais.map((p) => p.re),
+            ...(erroLeitura ? { erro: erroLeitura } : {}),
+          },
         });
       }
     } catch (logErr) {
@@ -360,21 +363,29 @@ async function parsePoliciaisFromPdf(
   data_servico?: string | null;
   hora_inicio?: string | null;
   hora_termino?: string | null;
+  erroLeitura?: string | null;
 }> {
   let text = "";
   try {
-    if (typeof (globalThis as unknown as { DOMMatrix?: unknown }).DOMMatrix === "undefined") {
-      const DOMMatrixMod = await import("dommatrix");
-      (globalThis as unknown as { DOMMatrix: unknown }).DOMMatrix =
-        (DOMMatrixMod as { default?: unknown }).default ?? DOMMatrixMod;
-    }
+    // O bundle serverless do unpdf instala o polyfill de DOMMatrix durante o
+    // próprio import. Importar um polyfill diferente antes dele fazia o PDF.js
+    // enxergar uma implementação parcial em alguns ambientes e interrompia a
+    // leitura antes mesmo de extrair o texto.
     const { extractText, getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(buffer);
+    // PDF.js pode transferir/destacar o ArrayBuffer recebido. Entregue uma
+    // cópia exclusiva para que o mesmo arquivo continue utilizável no fluxo.
+    const pdf = await getDocumentProxy(Uint8Array.from(buffer));
     const { text: pageTexts } = await extractText(pdf, { mergePages: true });
     text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
   } catch (e) {
     console.error("[parsePoliciaisFromPdf] falha ao extrair texto", e);
-    return { policiais: [], comandante: null, quantidadeEsperada: null, textLen: 0 };
+    return {
+      policiais: [],
+      comandante: null,
+      quantidadeEsperada: null,
+      textLen: 0,
+      erroLeitura: e instanceof Error ? e.message : "Falha desconhecida ao ler o PDF",
+    };
   }
 
   const raw = text.replace(/\s+/g, " ");
@@ -395,10 +406,10 @@ async function parsePoliciaisFromPdf(
 
     const before = raw.slice(Math.max(0, idx - 80), idx);
     const postoMatch = before.match(
-      /([A-ZÃÇÕÉÊÁÍÚÀÂÔ][A-ZÃÇÕÉÊÁÍÚÀÂÔ.° ]{1,30}?\s?PM)\s*$/,
+      /(SUB\s*TEN\s+PM|ASP\s*OF\s+PM|TEN\s*CEL\s+PM|[123][º°.\s]*SGT\s+PM|[12][º°.\s]*TEN\s+PM|SD\s+PM|CB\s+PM|CAP\s+PM|MAJ\s+PM|CEL\s+PM)\s*$/i,
     );
     if (!postoMatch) continue;
-    const posto = postoMatch[1].replace(/^\d+\s*[°º.]?\s+/, "").trim();
+    const posto = canonicalizarPosto(postoMatch[1]);
 
     const startAfter = idx + re.length;
     const next = anchors[i + 1];
@@ -440,14 +451,6 @@ async function parsePoliciaisFromPdf(
       }
     }
   }
-  if (!comandante && policiais[0]) {
-    comandante = {
-      posto_graduacao: policiais[0].posto_graduacao,
-      re: policiais[0].re,
-      nome: policiais[0].nome,
-    };
-  }
-
   // ---- Data e horários extraídos do texto (funciona quando o nome do arquivo
   // não segue o padrão "DDMMMYY ... DAS HHhMM ÀS HHhMM").
   let data_servico: string | null = null;
@@ -479,6 +482,30 @@ async function parsePoliciaisFromPdf(
   }
 
   return { policiais, comandante, quantidadeEsperada, textLen: raw.length, data_servico, hora_inicio, hora_termino };
+}
+
+function canonicalizarPosto(valor: string): string {
+  const chave = valor
+    .toUpperCase()
+    .replace(/[°.]/g, "º")
+    .replace(/\s+/g, " ")
+    .trim();
+  const postos: Record<string, string> = {
+    "SD PM": "Sd PM",
+    "CB PM": "Cb PM",
+    "3º SGT PM": "3º Sgt PM",
+    "2º SGT PM": "2º Sgt PM",
+    "1º SGT PM": "1º Sgt PM",
+    "SUB TEN PM": "Sub Ten PM",
+    "ASP OF PM": "Asp Of PM",
+    "2º TEN PM": "2º Ten PM",
+    "1º TEN PM": "1º Ten PM",
+    "CAP PM": "Cap PM",
+    "MAJ PM": "Maj PM",
+    "TEN CEL PM": "Ten Cel PM",
+    "CEL PM": "Cel PM",
+  };
+  return postos[chave] ?? valor.replace(/\s+/g, " ").trim();
 }
 
 
