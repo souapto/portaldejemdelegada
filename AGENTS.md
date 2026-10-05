@@ -18,3 +18,4 @@
 - Na folha de escala, só aplique a assinatura quando o RE selecionado for o comandante identificado no PDF; em troca ou dúvida, preserve o campo original em branco.
 - Use a classificação da versão mais recente da escala como fonte do tipo de serviço e do grupo no relatório; seleção manual existe apenas para escala sem cadastro/classificação.
 - Modele equipes RPM como linhas de uma moto e um policial, unidas por `grupo_equipe`, para preservar uma linha por moto no PDF e manter compatibilidade com viaturas.
+- Apresente equipes RPM como blocos salvos: duas motos iniciais, local compartilhado, resumo recolhido e criação sequencial da próxima equipe, reduzindo ambiguidades no preenchimento.

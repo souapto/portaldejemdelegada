@@ -1530,8 +1530,8 @@ export function DistribuicaoStep({
                   )}
                 </div>
 
-                <div className="space-y-1.5">
-                  <Label className="text-xs">Local de Emprego (CPP)</Label>
+                {(!infoMoto || primeiraMotoGrupo) && <div className="space-y-1.5">
+                  <Label className="text-xs">{infoMoto ? `Local de Emprego da Equipe ${infoMoto.equipe} (CPP)` : "Local de Emprego (CPP)"}</Label>
                   {!tipoServicoSelecionado && (
                     <p className="text-xs text-muted-foreground">
                       Selecione o tipo de serviço na Etapa 1.
@@ -1579,7 +1579,7 @@ export function DistribuicaoStep({
                   {rowErr?.local && (
                     <p className="text-xs text-destructive">{rowErr.local.message}</p>
                   )}
-                </div>
+                </div>}
               </div>
 
               {/* POLICIAIS DA EQUIPE */}
@@ -1633,7 +1633,7 @@ export function DistribuicaoStep({
                   className="w-full h-11"
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
-                  {infoMoto ? "Selecionar policial" : "Adicionar policial"}
+                  {infoMoto ? "Adicionar policial desta moto" : "Adicionar policial"}
                 </Button>
                 {infoMoto && (
                   <p className="text-center text-xs font-medium text-muted-foreground">
