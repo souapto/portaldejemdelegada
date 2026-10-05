@@ -363,13 +363,14 @@ async function parsePoliciaisFromPdf(
 }> {
   let text = "";
   try {
-    if (typeof (globalThis as unknown as { DOMMatrix?: unknown }).DOMMatrix === "undefined") {
-      const DOMMatrixMod = await import("dommatrix");
-      (globalThis as unknown as { DOMMatrix: unknown }).DOMMatrix =
-        (DOMMatrixMod as { default?: unknown }).default ?? DOMMatrixMod;
-    }
+    // O bundle serverless do unpdf instala o polyfill de DOMMatrix durante o
+    // próprio import. Importar um polyfill diferente antes dele fazia o PDF.js
+    // enxergar uma implementação parcial em alguns ambientes e interrompia a
+    // leitura antes mesmo de extrair o texto.
     const { extractText, getDocumentProxy } = await import("unpdf");
-    const pdf = await getDocumentProxy(buffer);
+    // PDF.js pode transferir/destacar o ArrayBuffer recebido. Entregue uma
+    // cópia exclusiva para que o mesmo arquivo continue utilizável no fluxo.
+    const pdf = await getDocumentProxy(Uint8Array.from(buffer));
     const { text: pageTexts } = await extractText(pdf, { mergePages: true });
     text = Array.isArray(pageTexts) ? pageTexts.join("\n") : String(pageTexts ?? "");
   } catch (e) {
