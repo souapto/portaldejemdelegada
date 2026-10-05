@@ -15,3 +15,4 @@
 - Compartilhe a consulta em cache do perfil e das permissões entre a proteção das telas e o cabeçalho, evitando novas verificações a cada navegação.
 - Use `relatorios.baixado_em` como fonte do estado de download; a auditoria permanece apenas como histórico detalhado, evitando varreduras a cada listagem.
 - Sincronize `relatorios.dejem_subtipo` por unidade ao renomear uma categoria DEJEM, preservando filtros e agrupamentos históricos.
+- Na folha de escala, só aplique a assinatura quando o RE selecionado for o comandante identificado no PDF; em troca ou dúvida, preserve o campo original em branco.

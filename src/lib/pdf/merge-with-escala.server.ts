@@ -7,6 +7,19 @@ function normalizeRe(re: string): string {
   return (re || "").replace(/\D/g, "");
 }
 
+function normalizeIdentidadeRe(re: string): string {
+  return (re || "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+}
+
+export function deveAssinarCampoOriginal(
+  comandanteRe: string | null | undefined,
+  encarregadoRe: string | null | undefined,
+): boolean {
+  const comandante = normalizeIdentidadeRe(comandanteRe ?? "");
+  const encarregado = normalizeIdentidadeRe(encarregadoRe ?? "");
+  return comandante.length > 0 && encarregado.length > 0 && comandante === encarregado;
+}
+
 /** Retorna "-HH:MM" a partir do texto da célula de horário. */
 function calcHorasNegativas(cell: string): string {
   const s = (cell || "").replace(/[Hh]/g, ":").replace(/\s+/g, "");
@@ -66,6 +79,15 @@ async function loadPageItems(
     pages.push(items);
   }
   return pages;
+}
+
+async function detectComandanteRe(escalaBytes: Uint8Array): Promise<string | null> {
+  const pagesItems = await loadPageItems(escalaBytes);
+  const text = pagesItems.flat().map((item) => item.str).join(" ").replace(/\s+/g, " ");
+  const bloco = text.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
+  const reNoBloco = bloco?.[1]?.match(/(\d{5,7}-[A-Z0-9])/i)?.[1];
+  if (reNoBloco) return reNoBloco;
+  return text.match(/(\d{5,7}-[A-Z0-9])/i)?.[1] ?? null;
 }
 
 /**
@@ -423,6 +445,7 @@ export async function mergeEscalaWithRelatorio(opts: {
   escalaBytes: Uint8Array | null;
   relatorioBytes: Uint8Array;
   chefeAssinaturaPng?: string | null;
+  chefeRe?: string | null;
   ausentes?: { re: string; nome: string }[];
 }): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
   const merged = await PDFDocument.create();
@@ -435,8 +458,20 @@ export async function mergeEscalaWithRelatorio(opts: {
       const escalaSource = Uint8Array.from(opts.escalaBytes);
       const escalaPdf = await PDFDocument.load(Uint8Array.from(escalaSource), { ignoreEncryption: true });
 
-      // Estampa a assinatura do chefe na última página (se coubermos).
-      if (opts.chefeAssinaturaPng) {
+      // Só assina o campo original quando o encarregado selecionado é o mesmo
+      // comandante identificado no PDF. Se houver troca ou qualquer dúvida,
+      // preserva a escala sem colocar uma assinatura no campo de outra pessoa.
+      let podeAssinarCampoOriginal = false;
+      if (opts.chefeAssinaturaPng && opts.chefeRe) {
+        try {
+          const comandanteRe = await detectComandanteRe(Uint8Array.from(escalaSource));
+          podeAssinarCampoOriginal = deveAssinarCampoOriginal(comandanteRe, opts.chefeRe);
+        } catch (e) {
+          console.warn("[mergeEscala] não foi possível confirmar o comandante original", e);
+        }
+      }
+
+      if (opts.chefeAssinaturaPng && podeAssinarCampoOriginal) {
         try {
           const pngBytes = cleanSignaturePngBytes(dataUrlToBytes(opts.chefeAssinaturaPng));
           const png = await escalaPdf.embedPng(pngBytes);
