@@ -152,7 +152,7 @@ function validarDistribuicao(
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["distribuicao", idx, "viatura"],
-          message: `Este prefixo já foi usado na moto ${anterior + 1}.`,
+          message: "Este prefixo já foi usado em outra moto. Informe um prefixo diferente.",
         });
       } else if (prefixo) {
         prefixosMoto.set(prefixo, idx);

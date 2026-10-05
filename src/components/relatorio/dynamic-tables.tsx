@@ -10,7 +10,7 @@ function maskTelefone(raw: string): string {
   if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
 }
-import { AlertTriangle, Bike, Car, Check, ChevronDown, ChevronUp, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
+import { AlertTriangle, Bike, Car, Check, ChevronDown, ChevronUp, Circle, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -25,6 +25,16 @@ import {
 } from "@/components/ui/select";
 
 import { Sheet, SheetContent, SheetHeader, SheetTitle, SheetDescription } from "@/components/ui/sheet";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { listarSugestoesViatura } from "@/lib/relatorio.functions";
 import { DIST_VIATURA_MAX, DIST_EQUIPE_MAX, DIST_LOCAL_MAX, type RelatorioFormData } from "@/lib/relatorio-schema";
@@ -82,6 +92,7 @@ export function EquipeStep({
   const totalAusentes = (equipe ?? []).filter((m) => m.ausente).length;
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set());
   const [pendingExpandNew, setPendingExpandNew] = useState(false);
+  const [confirmarAcao, setConfirmarAcao] = useState<{ tipo: "ausente" | "remover"; index: number } | null>(null);
   const toggleExpanded = (id: string) => {
     setExpanded((prev) => {
       const next = new Set(prev);
@@ -248,17 +259,62 @@ export function EquipeStep({
   const jaAdicionados = new Set(
     (equipe ?? []).map((m) => (m.re || "").trim()).filter(Boolean),
   );
+  const presentes = (equipe ?? []).filter((m) => !m.ausente);
+  const completos = presentes.filter(
+    (m) =>
+      (m.qra ?? "").trim().length > 0 &&
+      (m.telefone ?? "").replace(/\D/g, "").length >= 10 &&
+      (m.assinatura_png ?? "").length >= 50,
+  ).length;
+  const encarregadoDefinido = presentes.some((m) => m.encarregado);
+  const sugestoesPendentes = sugestoes.filter((p) => !jaAdicionados.has(p.re.trim()));
+
+  function solicitarAusencia(index: number) {
+    const integrante = form.getValues(`equipe.${index}` as const);
+    if (integrante?.ausente) {
+      alternarAusente(index);
+      return;
+    }
+    const perderaDados =
+      !!integrante?.encarregado ||
+      !!integrante?.telefone?.trim() ||
+      (integrante?.assinatura_png ?? "").length > 50;
+    if (perderaDados) setConfirmarAcao({ tipo: "ausente", index });
+    else alternarAusente(index);
+  }
+
+  function confirmarAcaoPendente() {
+    if (!confirmarAcao) return;
+    if (confirmarAcao.tipo === "ausente") alternarAusente(confirmarAcao.index);
+    else if (fields.length > 1) remove(confirmarAcao.index);
+    setConfirmarAcao(null);
+  }
 
   return (
     <div className="space-y-4">
-      <div className="rounded-lg border border-border bg-muted/60 p-3 text-xs text-foreground leading-relaxed">
-        Cada integrante deve <span className="font-semibold">assinar na tela</span>{" "}
-        e ter <span className="font-semibold">telefone informado</span>. Marque{" "}
-        <span className="font-semibold">Encarregado da escala</span> em quem
-        comanda a equipe — os dados dele serão usados no bloco do Chefe de Escala.
-        Se algum policial <span className="font-semibold">não compareceu</span>,
-        toque em <span className="font-semibold">AUSENTE</span> — telefone e
-        assinatura ficam dispensados.
+      <div className="rounded-lg border border-primary/30 bg-primary/5 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2 text-sm font-semibold text-foreground">
+            <Users className="h-4 w-4 text-primary" /> Cadastro dos integrantes
+          </div>
+          <span className={completos === presentes.length && presentes.length > 0 ? "text-sm font-bold text-success" : "text-sm font-bold text-warning-foreground"}>
+            {completos}/{presentes.length} presentes completos
+          </span>
+        </div>
+        <div className="mt-3 grid gap-2 text-xs sm:grid-cols-3">
+          <div className="rounded-md border bg-background p-2 text-foreground">
+            <span className="font-semibold">1. Encarregado:</span> {encarregadoDefinido ? "definido" : "selecione um"}
+          </div>
+          <div className="rounded-md border bg-background p-2 text-foreground">
+            <span className="font-semibold">2. Dados:</span> QRA e telefone dos presentes
+          </div>
+          <div className="rounded-md border bg-background p-2 text-foreground">
+            <span className="font-semibold">3. Assinatura:</span> cada presente assina na tela
+          </div>
+        </div>
+        <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+          Quem não compareceu deve ser marcado como <span className="font-semibold text-foreground">Ausente</span>; nesse caso, telefone e assinatura ficam dispensados.
+        </p>
       </div>
 
       {totalAusentes > 0 && (
@@ -274,7 +330,7 @@ export function EquipeStep({
         </div>
       )}
 
-      {sugestoes.length > 0 ? (
+      {sugestoes.length > 0 ? sugestoesPendentes.length > 0 ? (
         <div className="rounded-lg border bg-card p-3">
           <div className="flex items-center gap-2 mb-2 flex-wrap">
             <Users className="h-4 w-4 text-primary" />
@@ -316,6 +372,10 @@ export function EquipeStep({
               );
             })}
           </div>
+        </div>
+      ) : (
+        <div className="flex items-center gap-2 rounded-lg border border-success/35 bg-success/10 p-3 text-sm font-semibold text-success">
+          <Check className="h-4 w-4" /> Todos os policiais identificados na escala já foram incluídos.
         </div>
       ) : escalaBaixada ? (
         <div className="rounded-lg border border-dashed bg-muted/30 p-3 text-xs text-muted-foreground">
@@ -409,24 +469,24 @@ export function EquipeStep({
                   </div>
                 )}
 
-                {/* Ações — grid 3 colunas no mobile, inline no desktop */}
+                {/* Ações — ícone e texto permanecem visíveis também no celular. */}
                 <div className="grid grid-cols-3 gap-1.5 sm:flex sm:flex-wrap sm:justify-end">
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
                     onClick={() => toggleExpanded(field.id)}
-                    className="h-10 text-xs px-1.5 w-full sm:w-auto"
+                    className="min-h-11 h-auto flex-col gap-0.5 px-1.5 text-xs w-full sm:h-10 sm:w-auto sm:flex-row sm:gap-2"
                     title={isOpen ? "Recolher" : "Editar todos os campos"}
                   >
                     {isOpen ? (
                       <>
-                        <ChevronUp className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                        <ChevronUp className="h-3.5 w-3.5" />
                         <span>Fechar</span>
                       </>
                     ) : (
                       <>
-                        <ChevronDown className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                        <ChevronDown className="h-3.5 w-3.5" />
                         <span>Editar</span>
                       </>
                     )}
@@ -435,23 +495,23 @@ export function EquipeStep({
                     type="button"
                     variant={isAusente ? "destructive" : "outline"}
                     size="sm"
-                    onClick={() => alternarAusente(index)}
-                    className="h-10 text-xs px-1.5 w-full sm:w-auto"
+                    onClick={() => solicitarAusencia(index)}
+                    className="min-h-11 h-auto flex-col gap-0.5 px-1.5 text-xs w-full sm:h-10 sm:w-auto sm:flex-row sm:gap-2"
                     title={isAusente ? "Marcar como presente" : "Marcar como ausente"}
                   >
-                    <UserX className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                    <UserX className="h-3.5 w-3.5" />
                     <span>{isAusente ? "AUSENTE" : "Ausente"}</span>
                   </Button>
                   <Button
                     type="button"
                     variant="outline"
                     size="sm"
-                    onClick={() => fields.length > 1 && remove(index)}
+                    onClick={() => fields.length > 1 && setConfirmarAcao({ tipo: "remover", index })}
                     disabled={fields.length === 1}
-                    className="h-10 text-xs px-1.5 w-full sm:w-auto text-destructive hover:text-destructive hover:bg-destructive/10"
+                    className="min-h-11 h-auto flex-col gap-0.5 px-1.5 text-xs w-full text-destructive hover:text-destructive hover:bg-destructive/10 sm:h-10 sm:w-auto sm:flex-row sm:gap-2"
                     title="Remover integrante"
                   >
-                    <Trash2 className="hidden sm:inline h-3.5 w-3.5 sm:mr-1" />
+                    <Trash2 className="h-3.5 w-3.5" />
                     <span>Remover</span>
                   </Button>
                 </div>
@@ -761,8 +821,28 @@ export function EquipeStep({
         <Plus className="h-4 w-4 mr-2" /> Adicionar Integrante
       </Button>
       {typeof errors?.message === "string" && (
-        <p className="text-xs text-destructive">{errors.message}</p>
+        <p role="alert" className="text-sm font-semibold text-destructive">{errors.message}</p>
       )}
+      <AlertDialog open={confirmarAcao !== null} onOpenChange={(open) => { if (!open) setConfirmarAcao(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>
+              {confirmarAcao?.tipo === "ausente" ? "Marcar integrante como ausente?" : "Remover integrante?"}
+            </AlertDialogTitle>
+            <AlertDialogDescription>
+              {confirmarAcao?.tipo === "ausente"
+                ? "O telefone e a assinatura serão apagados. Se esta pessoa for o encarregado, será necessário escolher outro integrante."
+                : "Os dados e a assinatura deste integrante serão removidos do relatório."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Voltar</AlertDialogCancel>
+            <AlertDialogAction onClick={confirmarAcaoPendente} className="bg-destructive text-destructive-foreground hover:bg-destructive/90">
+              {confirmarAcao?.tipo === "ausente" ? "Sim, marcar ausente" : "Sim, remover"}
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }
