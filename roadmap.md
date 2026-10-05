@@ -25,3 +25,6 @@
 - [x] Reorganizar equipes RPM em blocos salvos com duas motos iniciais
 - [x] Destacar criação e edição das Equipes 2, 3 e seguintes
 - [x] Validar o novo fluxo RPM no celular, computador e preservar uma linha por moto no PDF
+- [ ] Atualizar o tutorial guiado com as sete etapas atuais do relatório
+- [ ] Atualizar o tutorial administrativo com funções, filtros e cadastros atuais
+- [ ] Validar os dois tutoriais no celular e no computador

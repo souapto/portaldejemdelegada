@@ -148,10 +148,10 @@ function etapaDoCampo(campo: string): number {
 
 
 const TUTORIAL_STEPS = [
-  { number: 1, text: "Digite o ID da sua escala. O PDF será baixado para conferência." },
-  { number: 2, text: "Preencha as etapas do relatório." },
-  { number: 3, text: "O Encarregado assina uma única vez — sua assinatura vale também como Chefe de Escala." },
-  { number: 4, text: "Confirme o PDF unificado (escala + relatório) e envie." },
+  { number: 1, text: "Digite seu RE e o ID. O serviço e os policiais serão identificados automaticamente." },
+  { number: 2, text: "Confira a equipe, escolha o encarregado e colete as assinaturas no mesmo aparelho." },
+  { number: 3, text: "Monte as equipes. Em RPM, salve cada grupo de motos antes de criar o próximo." },
+  { number: 4, text: "Revise o PDF unificado e envie somente após o encerramento do serviço." },
 ];
 
 
