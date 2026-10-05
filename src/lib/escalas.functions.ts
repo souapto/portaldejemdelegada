@@ -406,7 +406,7 @@ async function parsePoliciaisFromPdf(
 
     const before = raw.slice(Math.max(0, idx - 80), idx);
     const postoMatch = before.match(
-      /([0-9A-ZÃÇÕÉÊÁÍÚÀÂÔ][0-9A-ZÃÇÕÉÊÁÍÚÀÂÔ.°º ]{1,30}?\s?PM)\s*$/,
+      /(SUB\s*TEN\s+PM|ASP\s*OF\s+PM|TEN\s*CEL\s+PM|[123][º°.\s]*SGT\s+PM|[12][º°.\s]*TEN\s+PM|SD\s+PM|CB\s+PM|CAP\s+PM|MAJ\s+PM|CEL\s+PM)\s*$/i,
     );
     if (!postoMatch) continue;
     const posto = canonicalizarPosto(postoMatch[1]);
