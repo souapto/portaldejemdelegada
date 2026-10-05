@@ -90,6 +90,7 @@ function AdminDejemSubtiposPage() {
       setEditando(null);
       qc.invalidateQueries({ queryKey: ["admin-dejem-subtipos"] });
       qc.invalidateQueries({ queryKey: ["dejem-subtipos-ativos"] });
+      qc.invalidateQueries({ queryKey: ["admin-relatorios"] });
     },
     onError: (e: Error) => toast.error(e.message),
   });
