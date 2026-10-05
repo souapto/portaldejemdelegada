@@ -839,6 +839,10 @@ function parseEquipeSelection(value: string): Set<string> {
   );
 }
 
+function linhaDistribuicaoPreenchida(linha: { viatura?: string; equipe?: string; local?: string }): boolean {
+  return Boolean(linha.viatura?.trim() || linha.equipe?.trim() || linha.local?.trim());
+}
+
 type IntegOpcao = { key: string; posto: string; nome: string; re: string; qra: string };
 
 export function DistribuicaoStep({
