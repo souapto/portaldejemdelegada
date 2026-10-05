@@ -15,6 +15,20 @@
       "when": 1791202527052,
       "tag": "0001_cascade_dejem_category_rename",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1791223200549,
+      "tag": "0002_add_motorcycle_team_grouping",
+      "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791223367290,
+      "tag": "0003_preserve_distribution_order",
+      "breakpoints": true
     }
   ]
 }

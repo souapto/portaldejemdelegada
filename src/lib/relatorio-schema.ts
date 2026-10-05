@@ -83,6 +83,8 @@ export const distribuicaoSchema = z.object({
   viatura: z.string().trim().max(DIST_VIATURA_MAX, `Máximo ${DIST_VIATURA_MAX} caracteres`).optional().default(""),
   equipe: z.string().trim().max(DIST_EQUIPE_MAX, `Máximo ${DIST_EQUIPE_MAX} caracteres`).optional().default(""),
   local: z.string().trim().max(DIST_LOCAL_MAX, `Máximo ${DIST_LOCAL_MAX} caracteres`).optional().default(""),
+  tipo_equipe: z.enum(["VIATURA_4_RODAS", "MOTOS"]).optional().default("VIATURA_4_RODAS"),
+  grupo_equipe: z.string().uuid().nullable().optional().default(null),
 });
 export type DistribuicaoLinha = z.infer<typeof distribuicaoSchema>;
 
@@ -103,10 +105,12 @@ function parseLabelsEquipe(equipe: string): string[] {
     .filter(Boolean);
 }
 function validarDistribuicao(
-  dist: { viatura?: string; equipe?: string; local?: string }[] | undefined,
+  dist: { viatura?: string; equipe?: string; local?: string; tipo_equipe?: "VIATURA_4_RODAS" | "MOTOS"; grupo_equipe?: string | null }[] | undefined,
   ctx: z.RefinementCtx,
 ) {
   const vistas = new Map<string, number>(); // labelUpper -> primeira linha em que apareceu
+  const prefixosMoto = new Map<string, number>();
+  const gruposMoto = new Map<string, number[]>();
   (dist ?? []).forEach((linha, idx) => {
     if (!linhaDistribuicaoIniciada(linha)) return;
     const equipe = (linha.equipe ?? "").trim();
@@ -117,6 +121,42 @@ function validarDistribuicao(
         message: "Selecione ao menos 1 integrante (com QRA) para esta equipe.",
       });
       return;
+    }
+    if (linha.tipo_equipe === "MOTOS") {
+      if (!linha.grupo_equipe) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "grupo_equipe"],
+          message: "Não foi possível identificar esta equipe de motos. Troque para viatura e selecione motos novamente.",
+        });
+      } else {
+        gruposMoto.set(linha.grupo_equipe, [...(gruposMoto.get(linha.grupo_equipe) ?? []), idx]);
+      }
+      if (!(linha.viatura ?? "").trim()) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "viatura"],
+          message: "Informe o prefixo desta moto.",
+        });
+      }
+      if (parseLabelsEquipe(equipe).length !== 1) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "equipe"],
+          message: "Selecione exatamente 1 policial para esta moto.",
+        });
+      }
+      const prefixo = (linha.viatura ?? "").trim().toUpperCase();
+      const anterior = prefixosMoto.get(prefixo);
+      if (prefixo && anterior !== undefined) {
+        ctx.addIssue({
+          code: z.ZodIssueCode.custom,
+          path: ["distribuicao", idx, "viatura"],
+          message: `Este prefixo já foi usado na moto ${anterior + 1}.`,
+        });
+      } else if (prefixo) {
+        prefixosMoto.set(prefixo, idx);
+      }
     }
     const labels = parseLabelsEquipe(equipe);
     for (const label of labels) {
@@ -141,6 +181,16 @@ function validarDistribuicao(
           message: `Selecione o QRA de "${label}" antes de prosseguir.`,
         });
       }
+    }
+  });
+  gruposMoto.forEach((indices) => {
+    const locais = new Set(indices.map((idx) => (dist?.[idx]?.local ?? "").trim().toUpperCase()));
+    if (locais.size > 1) {
+      indices.forEach((idx) => ctx.addIssue({
+        code: z.ZodIssueCode.custom,
+        path: ["distribuicao", idx, "local"],
+        message: "Todas as motos desta equipe devem usar o mesmo Local de Emprego.",
+      }));
     }
   });
 }
@@ -421,7 +471,7 @@ export const defaultRelatorio: RelatorioFormData = {
   historico: "",
   processo_sei: "",
   observacoes: "",
-  distribuicao: [{ viatura: "", equipe: "", local: "" }],
+  distribuicao: [{ viatura: "", equipe: "", local: "", tipo_equipe: "VIATURA_4_RODAS", grupo_equipe: null }],
   chefe_escala_posto: "",
   chefe_escala_nome: "",
   chefe_escala_assinatura: "",

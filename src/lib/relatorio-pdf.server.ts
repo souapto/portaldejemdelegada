@@ -44,8 +44,9 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
       .eq("relatorio_id", relatorioId),
     supabaseAdmin
       .from("distribuicao")
-      .select("viatura, equipe, local")
-      .eq("relatorio_id", relatorioId),
+      .select("viatura, equipe, local, tipo_equipe, grupo_equipe")
+      .eq("relatorio_id", relatorioId)
+      .order("ordem", { ascending: true }),
   ]);
   if (eqErr) throw new Error(`Falha ao carregar equipe: ${eqErr.message}`);
   if (dErr) throw new Error(`Falha ao carregar distribuição: ${dErr.message}`);
@@ -90,6 +91,8 @@ export async function gerarRelatorioPdfById(relatorioId: string) {
       viatura: item.viatura ?? "",
       equipe: item.equipe ?? "",
       local: item.local ?? "",
+      tipo_equipe: item.tipo_equipe === "MOTOS" ? "MOTOS" : "VIATURA_4_RODAS",
+      grupo_equipe: item.grupo_equipe ?? null,
     })),
     qr_png: qrPng,
   });

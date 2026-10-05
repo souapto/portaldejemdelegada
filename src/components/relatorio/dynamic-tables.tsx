@@ -10,7 +10,7 @@ function maskTelefone(raw: string): string {
   if (digits.length <= 10) return `(${digits.slice(0, 2)}) ${digits.slice(2, 6)}-${digits.slice(6)}`;
   return `(${digits.slice(0, 2)}) ${digits.slice(2, 7)}-${digits.slice(7, 11)}`;
 }
-import { AlertTriangle, Check, ChevronDown, ChevronUp, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
+import { AlertTriangle, Bike, Car, Check, ChevronDown, ChevronUp, Plus, Search, Star, Trash2, UserPlus, Users, UserX, X } from "lucide-react";
 import { useServerFn } from "@tanstack/react-start";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -839,6 +839,10 @@ function parseEquipeSelection(value: string): Set<string> {
   );
 }
 
+function linhaDistribuicaoPreenchida(linha: { viatura?: string; equipe?: string; local?: string }): boolean {
+  return Boolean(linha.viatura?.trim() || linha.equipe?.trim() || linha.local?.trim());
+}
+
 type IntegOpcao = { key: string; posto: string; nome: string; re: string; qra: string };
 
 export function DistribuicaoStep({
@@ -847,12 +851,14 @@ export function DistribuicaoStep({
   defaultLocalEmprego,
   opcoesLocalCpp,
   tipoServicoSelecionado = true,
+  grupoEscala,
 }: {
   form: UseFormReturn<RelatorioFormData>;
   integrantes?: IntegranteMin[];
   defaultLocalEmprego?: string;
   opcoesLocalCpp?: string[];
   tipoServicoSelecionado?: boolean;
+  grupoEscala?: string | null;
 }) {
   const opcoes = opcoesLocalCpp && opcoesLocalCpp.length > 0
     ? opcoesLocalCpp
@@ -863,6 +869,69 @@ export function DistribuicaoStep({
   });
   const errors = form.formState.errors.distribuicao;
   const distribuicao = form.watch("distribuicao");
+  const modoAtual = distribuicao?.[0]?.tipo_equipe === "MOTOS" ? "MOTOS" : "VIATURA_4_RODAS";
+  const sugestaoAplicadaRef = useRef(false);
+
+  function novoGrupoEquipe(): string {
+    return crypto.randomUUID();
+  }
+
+  function trocarModo(modo: "VIATURA_4_RODAS" | "MOTOS") {
+    const atual = form.getValues("distribuicao") ?? [];
+    if (modo === "MOTOS") {
+      const linhas = atual.flatMap((linha) => {
+        const grupo = novoGrupoEquipe();
+        const policiais = Array.from(parseEquipeSelection(linha.equipe ?? ""));
+        const base = policiais.length > 0 ? policiais : [""];
+        while (base.length < 2) base.push("");
+        return base.map((policial, index) => ({
+          viatura: index === 0 ? linha.viatura ?? "" : "",
+          equipe: policial,
+          local: linha.local ?? defaultLocalEmprego ?? "",
+          tipo_equipe: "MOTOS" as const,
+          grupo_equipe: grupo,
+        }));
+      });
+      const grupoInicial = novoGrupoEquipe();
+      form.setValue("distribuicao", linhas.length > 0 ? linhas : [
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupoInicial },
+      ], { shouldDirty: true, shouldValidate: false });
+    } else {
+      const grupos = new Map<string, typeof atual>();
+      atual.forEach((linha, index) => {
+        const chave = linha.grupo_equipe ?? `linha-${index}`;
+        grupos.set(chave, [...(grupos.get(chave) ?? []), linha]);
+      });
+      form.setValue("distribuicao", Array.from(grupos.values()).map((linhas) => ({
+        viatura: linhas[0]?.viatura ?? "",
+        equipe: linhas.map((linha) => linha.equipe).filter(Boolean).join("; "),
+        local: linhas[0]?.local ?? "",
+        tipo_equipe: "VIATURA_4_RODAS" as const,
+        grupo_equipe: null,
+      })), { shouldDirty: true, shouldValidate: false });
+    }
+    setLabelsMap({});
+  }
+
+  useEffect(() => {
+    if (sugestaoAplicadaRef.current || !grupoEscala) return;
+    sugestaoAplicadaRef.current = true;
+    const atual = form.getValues("distribuicao") ?? [];
+    const estaVazio = atual.length === 1 && !atual[0]?.viatura && !atual[0]?.equipe && !atual[0]?.local;
+    if (grupoEscala.trim().toUpperCase() === "RPM" && estaVazio) trocarModo("MOTOS");
+    // A classificação oficial só sugere o modo uma vez; a escolha posterior é do usuário.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [grupoEscala]);
+
+  useEffect(() => {
+    const motos = (distribuicao ?? []).filter((linha) => linha.tipo_equipe === "MOTOS").length;
+    const viaturas = (distribuicao ?? []).filter(
+      (linha) => linha.tipo_equipe !== "MOTOS" && linhaDistribuicaoPreenchida(linha),
+    ).length;
+    form.setValue("viaturas_2_rodas", motos, { shouldValidate: false });
+    form.setValue("viaturas_4_rodas", viaturas, { shouldValidate: false });
+  }, [distribuicao, form]);
 
   const fetchSugestoes = useServerFn(listarSugestoesViatura);
   const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
@@ -909,9 +978,15 @@ export function DistribuicaoStep({
       for (const [k, lbl] of Object.entries(mapaLinha)) {
         if (labels.has(lbl)) m.set(k, i);
       }
+      for (const label of labels) {
+        const match = opcoesIntegrantes.find((o) =>
+          formatLabel(o.posto, o.qra).toUpperCase() === label.toUpperCase(),
+        );
+        if (match) m.set(match.key, i);
+      }
     });
     return m;
-  }, [distribuicao, labelsMap]);
+  }, [distribuicao, labelsMap, opcoesIntegrantes]);
 
   const totalPolic = opcoesIntegrantes.length;
   const atribuidosCount = atribuicaoPorKey.size;
@@ -1015,6 +1090,10 @@ export function DistribuicaoStep({
     // Adiciona nesta
     const atual = form.getValues(`distribuicao.${index}.equipe` as const) ?? "";
     const sel = parseEquipeSelection(atual);
+    if (form.getValues(`distribuicao.${index}.tipo_equipe` as const) === "MOTOS") {
+      sel.clear();
+      novoLabelsMap[index] = {};
+    }
     sel.add(novoLabel);
     novoLabelsMap[index] = { ...(novoLabelsMap[index] ?? {}), [integ.key]: novoLabel };
     setLabelsMap(novoLabelsMap);
@@ -1034,9 +1113,63 @@ export function DistribuicaoStep({
   }
 
   const progressoPct = totalPolic > 0 ? Math.round((atribuidosCount / totalPolic) * 100) : 0;
+  const gruposMoto = useMemo(() => {
+    const mapa = new Map<string, number[]>();
+    (distribuicao ?? []).forEach((linha, index) => {
+      if (linha.tipo_equipe !== "MOTOS") return;
+      const chave = linha.grupo_equipe ?? `sem-grupo-${index}`;
+      mapa.set(chave, [...(mapa.get(chave) ?? []), index]);
+    });
+    return mapa;
+  }, [distribuicao]);
+  const numeroGrupoPorIndice = useMemo(() => {
+    const mapa = new Map<number, { equipe: number; moto: number; total: number }>();
+    Array.from(gruposMoto.values()).forEach((indices, equipe) => {
+      indices.forEach((indice, moto) => mapa.set(indice, { equipe: equipe + 1, moto: moto + 1, total: indices.length }));
+    });
+    return mapa;
+  }, [gruposMoto]);
+
+  function adicionarMoto(grupo: string, aposIndice: number) {
+    const linhas = form.getValues("distribuicao") ?? [];
+    const referencia = linhas[aposIndice];
+    const novas = [...linhas];
+    novas.splice(aposIndice + 1, 0, {
+      viatura: "", equipe: "", local: referencia?.local ?? defaultLocalEmprego ?? "",
+      tipo_equipe: "MOTOS", grupo_equipe: grupo,
+    });
+    form.setValue("distribuicao", novas, { shouldDirty: true, shouldValidate: false });
+    setLabelsMap({});
+  }
+
+  function adicionarEquipe() {
+    if (modoAtual === "MOTOS") {
+      const grupo = novoGrupoEquipe();
+      append([
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+        { viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "MOTOS", grupo_equipe: grupo },
+      ]);
+      return;
+    }
+    append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "", tipo_equipe: "VIATURA_4_RODAS", grupo_equipe: null });
+  }
 
   return (
     <div className="space-y-4">
+      <div className="rounded-lg border bg-muted/30 p-3">
+        <Label className="mb-2 block text-xs">Tipo de equipe</Label>
+        <div className="grid grid-cols-2 gap-2">
+          <Button type="button" variant={modoAtual === "VIATURA_4_RODAS" ? "default" : "outline"} onClick={() => trocarModo("VIATURA_4_RODAS")}>
+            <Car className="mr-2 h-4 w-4" /> Viatura 4 rodas
+          </Button>
+          <Button type="button" variant={modoAtual === "MOTOS" ? "default" : "outline"} onClick={() => trocarModo("MOTOS")}>
+            <Bike className="mr-2 h-4 w-4" /> Motos
+          </Button>
+        </div>
+        {grupoEscala?.trim().toUpperCase() === "RPM" && (
+          <p className="mt-2 text-xs text-muted-foreground">Modo motos sugerido automaticamente porque a escala é RPM.</p>
+        )}
+      </div>
       {sugestoesViatura.length > 0 && (
         <datalist id={VIATURA_DATALIST_ID}>
           {sugestoesViatura.map((v) => (<option key={v} value={v} />))}
@@ -1122,6 +1255,10 @@ export function DistribuicaoStep({
             const lbl = labelsMap[index]?.[o.key];
             return !!lbl && selecionados.has(lbl);
           });
+          const infoMoto = numeroGrupoPorIndice.get(index);
+          const grupoMoto = distribuicao?.[index]?.grupo_equipe ?? null;
+          const indicesGrupo = grupoMoto ? gruposMoto.get(grupoMoto) ?? [] : [];
+          const ultimaMotoGrupo = infoMoto && index === indicesGrupo[indicesGrupo.length - 1];
 
           return (
             <div
@@ -1136,7 +1273,9 @@ export function DistribuicaoStep({
                     {index + 1}
                   </span>
                   <div className="min-w-0">
-                    <div className="text-sm font-semibold truncate">Equipe {index + 1}</div>
+                    <div className="text-sm font-semibold truncate">
+                      {infoMoto ? `Equipe ${infoMoto.equipe} · Moto ${infoMoto.moto}` : `Equipe ${index + 1}`}
+                    </div>
                     <div className="text-[11px] text-muted-foreground">
                       {selecionados.size} policial{selecionados.size === 1 ? "" : "is"}
                     </div>
@@ -1146,8 +1285,11 @@ export function DistribuicaoStep({
                   type="button"
                   variant="ghost"
                   size="icon"
-                  onClick={() => fields.length > 1 && remove(index)}
-                  disabled={fields.length === 1}
+                  onClick={() => {
+                    if (infoMoto && infoMoto.total === 1) return;
+                    if (fields.length > 1) { remove(index); setLabelsMap({}); }
+                  }}
+                  disabled={fields.length === 1 || (!!infoMoto && infoMoto.total === 1)}
                   className="text-destructive hover:text-destructive shrink-0"
                   title="Remover esta equipe"
                 >
@@ -1158,7 +1300,7 @@ export function DistribuicaoStep({
               {/* VIATURA + LOCAL */}
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div className="space-y-1.5">
-                  <Label className="text-xs">Viatura</Label>
+                  <Label className="text-xs">{infoMoto ? "Prefixo da moto" : "Viatura"}</Label>
                   <Input
                     list={sugestoesViatura.length > 0 ? VIATURA_DATALIST_ID : undefined}
                     autoComplete="off"
@@ -1190,9 +1332,8 @@ export function DistribuicaoStep({
                         }
                       } else {
                         setOutroLocalIdx((p) => ({ ...p, [index]: false }));
-                        form.setValue(`distribuicao.${index}.local` as const, v, {
-                          shouldDirty: true, shouldValidate: true,
-                        });
+                        const alvos = infoMoto && grupoMoto ? indicesGrupo : [index];
+                        alvos.forEach((alvo) => form.setValue(`distribuicao.${alvo}.local` as const, v, { shouldDirty: true, shouldValidate: true }));
                       }
                     }}
                   >
@@ -1208,13 +1349,14 @@ export function DistribuicaoStep({
                       autoFocus
                       maxLength={DIST_LOCAL_MAX}
                       value={localAtual}
-                      onChange={(e) =>
-                        form.setValue(
-                          `distribuicao.${index}.local` as const,
+                      onChange={(e) => {
+                        const alvos = infoMoto && grupoMoto ? indicesGrupo : [index];
+                        alvos.forEach((alvo) => form.setValue(
+                          `distribuicao.${alvo}.local` as const,
                           e.target.value,
                           { shouldDirty: true, shouldValidate: true },
-                        )
-                      }
+                        ));
+                      }}
                     />
                   )}
                   {rowErr?.local && (
@@ -1226,7 +1368,7 @@ export function DistribuicaoStep({
               {/* POLICIAIS DA EQUIPE */}
               <div className="space-y-2">
                 <div className="flex items-center justify-between gap-2">
-                  <Label className="text-xs">Policiais nesta equipe</Label>
+                  <Label className="text-xs">{infoMoto ? "Policial desta moto" : "Policiais nesta equipe"}</Label>
                   <span className="text-[11px] text-muted-foreground">
                     {nestaEquipe.length === 0 ? "Nenhum ainda" : `${nestaEquipe.length} atribuído${nestaEquipe.length === 1 ? "" : "s"}`}
                   </span>
@@ -1274,7 +1416,7 @@ export function DistribuicaoStep({
                   className="w-full h-11"
                 >
                   <UserPlus className="h-4 w-4 mr-2" />
-                  Adicionar policial
+                  {infoMoto ? "Selecionar policial" : "Adicionar policial"}
                 </Button>
 
                 {opcoesIntegrantes.length === 0 && (
@@ -1287,6 +1429,11 @@ export function DistribuicaoStep({
                   <p className="text-xs text-destructive">{rowErr.equipe.message}</p>
                 )}
               </div>
+              {ultimaMotoGrupo && grupoMoto && (
+                <Button type="button" variant="secondary" className="w-full" onClick={() => adicionarMoto(grupoMoto, index)}>
+                  <Plus className="mr-2 h-4 w-4" /> Adicionar moto nesta equipe
+                </Button>
+              )}
             </div>
           );
         })}
@@ -1295,7 +1442,7 @@ export function DistribuicaoStep({
       <Button
         type="button"
         variant="outline"
-        onClick={() => append({ viatura: "", equipe: "", local: defaultLocalEmprego ?? "" })}
+        onClick={adicionarEquipe}
         className="w-full h-11"
       >
         <Plus className="h-4 w-4 mr-2" /> Adicionar Equipe

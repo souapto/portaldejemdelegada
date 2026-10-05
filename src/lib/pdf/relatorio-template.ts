@@ -52,7 +52,13 @@ export interface RelatorioPdfData {
     assinatura_png?: string | null;
     ausente?: boolean;
   }>;
-  distribuicao: Array<{ viatura: string; equipe: string; local: string }>;
+  distribuicao: Array<{
+    viatura: string;
+    equipe: string;
+    local: string;
+    tipo_equipe?: "VIATURA_4_RODAS" | "MOTOS";
+    grupo_equipe?: string | null;
+  }>;
   qr_png?: Uint8Array | null;
 }
 

@@ -283,23 +283,32 @@ export type Database = {
       distribuicao: {
         Row: {
           equipe: string | null
+          grupo_equipe: string | null
           id: string
           local: string | null
+          ordem: number
           relatorio_id: string
+          tipo_equipe: string
           viatura: string | null
         }
         Insert: {
           equipe?: string | null
+          grupo_equipe?: string | null
           id?: string
           local?: string | null
+          ordem?: number
           relatorio_id: string
+          tipo_equipe?: string
           viatura?: string | null
         }
         Update: {
           equipe?: string | null
+          grupo_equipe?: string | null
           id?: string
           local?: string | null
+          ordem?: number
           relatorio_id?: string
+          tipo_equipe?: string
           viatura?: string | null
         }
         Relationships: [
