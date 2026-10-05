@@ -494,10 +494,15 @@ function canonicalizarPosto(valor: string): string {
     .toUpperCase()
     .replace(/[°.]/g, "º")
     .replace(/\s+/g, " ")
+    // A coluna sequencial da escala pode ficar colada ao posto na extração
+    // (ex.: "001 CABO PM"). Ela não faz parte da graduação.
+    .replace(/^0\d{2,}\s+(?=[A-Z])/, "")
     .trim();
   const postos: Record<string, string> = {
     "SD PM": "Sd PM",
+    "SOLDADO PM": "Soldado PM",
     "CB PM": "Cb PM",
+    "CABO PM": "Cabo PM",
     "3º SGT PM": "3º Sgt PM",
     "2º SGT PM": "2º Sgt PM",
     "1º SGT PM": "1º Sgt PM",
