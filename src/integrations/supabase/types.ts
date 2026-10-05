@@ -286,6 +286,7 @@ export type Database = {
           grupo_equipe: string | null
           id: string
           local: string | null
+          ordem: number
           relatorio_id: string
           tipo_equipe: string
           viatura: string | null
@@ -295,6 +296,7 @@ export type Database = {
           grupo_equipe?: string | null
           id?: string
           local?: string | null
+          ordem?: number
           relatorio_id: string
           tipo_equipe?: string
           viatura?: string | null
@@ -304,6 +306,7 @@ export type Database = {
           grupo_equipe?: string | null
           id?: string
           local?: string | null
+          ordem?: number
           relatorio_id?: string
           tipo_equipe?: string
           viatura?: string | null

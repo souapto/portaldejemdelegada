@@ -22,6 +22,13 @@
       "when": 1791223200549,
       "tag": "0002_add_motorcycle_team_grouping",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1791223367290,
+      "tag": "0003_preserve_distribution_order",
+      "breakpoints": true
     }
   ]
 }
