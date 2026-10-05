@@ -9,47 +9,42 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as BootstrapRouteImport } from './routes/bootstrap'
-import { Route as AuthRouteImport } from './routes/auth'
+import { Route as IndexRouteImport } from './routes/index'
 import { Route as SlugRouteImport } from './routes/$slug'
 import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route'
-import { Route as IndexRouteImport } from './routes/index'
-import { Route as NovoRelatorioIndexRouteImport } from './routes/novo-relatorio/index'
-import { Route as USlugRouteImport } from './routes/u.$slug'
-import { Route as NovoRelatorioSucessoRouteImport } from './routes/novo-relatorio/sucesso'
-import { Route as ConsultaProtocoloRouteImport } from './routes/consulta.$protocolo'
-import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
+import { Route as AuthRouteImport } from './routes/auth'
+import { Route as BootstrapRouteImport } from './routes/bootstrap'
 import { Route as AuthenticatedAdminRouteRouteImport } from './routes/_authenticated/admin/route'
-import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
+import { Route as AuthenticatedAppRouteRouteImport } from './routes/_authenticated/app/route'
+import { Route as ConsultaProtocoloRouteImport } from './routes/consulta.$protocolo'
+import { Route as NovoRelatorioIndexRouteImport } from './routes/novo-relatorio/index'
+import { Route as NovoRelatorioSucessoRouteImport } from './routes/novo-relatorio/sucesso'
+import { Route as USlugRouteImport } from './routes/u.$slug'
 import { Route as AuthenticatedAdminIndexRouteImport } from './routes/_authenticated/admin/index'
-import { Route as AuthenticatedAppMeusRelatoriosRouteImport } from './routes/_authenticated/app/meus-relatorios'
-import { Route as AuthenticatedAppConsultarRouteImport } from './routes/_authenticated/app/consultar'
-import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
-import { Route as AuthenticatedAdminUnidadesRouteImport } from './routes/_authenticated/admin/unidades'
-import { Route as AuthenticatedAdminTutorialRouteImport } from './routes/_authenticated/admin/tutorial'
-import { Route as AuthenticatedAdminParseLogRouteImport } from './routes/_authenticated/admin/parse-log'
-import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
-import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
-import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
-import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
-import { Route as AuthenticatedAdminCppLocaisRouteImport } from './routes/_authenticated/admin/cpp-locais'
-import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
 import { Route as AuthenticatedAdminConfigRouteImport } from './routes/_authenticated/admin/config'
-import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
+import { Route as AuthenticatedAdminConfiguracoesRouteImport } from './routes/_authenticated/admin/configuracoes'
+import { Route as AuthenticatedAdminCppLocaisRouteImport } from './routes/_authenticated/admin/cpp-locais'
+import { Route as AuthenticatedAdminDejemSubtiposRouteImport } from './routes/_authenticated/admin/dejem-subtipos'
+import { Route as AuthenticatedAdminEscalaGruposRouteImport } from './routes/_authenticated/admin/escala-grupos'
+import { Route as AuthenticatedAdminEscalasRouteImport } from './routes/_authenticated/admin/escalas'
+import { Route as AuthenticatedAdminEstatisticasRouteImport } from './routes/_authenticated/admin/estatisticas'
+import { Route as AuthenticatedAdminParseLogRouteImport } from './routes/_authenticated/admin/parse-log'
+import { Route as AuthenticatedAdminTutorialRouteImport } from './routes/_authenticated/admin/tutorial'
+import { Route as AuthenticatedAdminUnidadesRouteImport } from './routes/_authenticated/admin/unidades'
+import { Route as AuthenticatedAdminUsuariosRouteImport } from './routes/_authenticated/admin/usuarios'
+import { Route as AuthenticatedAppIndexRouteImport } from './routes/_authenticated/app/index'
+import { Route as AuthenticatedAppConsultarRouteImport } from './routes/_authenticated/app/consultar'
+import { Route as AuthenticatedAppMeusRelatoriosRouteImport } from './routes/_authenticated/app/meus-relatorios'
 import { Route as AuthenticatedAdminCppIndexRouteImport } from './routes/_authenticated/admin/cpp.index'
-import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
-import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
 import { Route as AuthenticatedAdminCppGrupoRouteImport } from './routes/_authenticated/admin/cpp.$grupo'
+import { Route as AuthenticatedAdminRelatoriosIndexRouteImport } from './routes/_authenticated/admin/relatorios.index'
+import { Route as AuthenticatedAdminRelatoriosIdRouteImport } from './routes/_authenticated/admin/relatorios.$id'
+import { Route as ApiPublicHooksPurgeRelatoriosRouteImport } from './routes/api/public/hooks/purge-relatorios'
 import { Route as AuthenticatedAdminRelatoriosIdImprimirRouteImport } from './routes/_authenticated/admin/relatorios.$id.imprimir'
 
-const BootstrapRoute = BootstrapRouteImport.update({
-  id: '/bootstrap',
-  path: '/bootstrap',
-  getParentRoute: () => rootRouteImport,
-} as any)
-const AuthRoute = AuthRouteImport.update({
-  id: '/auth',
-  path: '/auth',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const SlugRoute = SlugRouteImport.update({
@@ -61,9 +56,29 @@ const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const AuthRoute = AuthRouteImport.update({
+  id: '/auth',
+  path: '/auth',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BootstrapRoute = BootstrapRouteImport.update({
+  id: '/bootstrap',
+  path: '/bootstrap',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
+  id: '/admin',
+  path: '/admin',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
+  id: '/app',
+  path: '/app',
+  getParentRoute: () => AuthenticatedRouteRoute,
+} as any)
+const ConsultaProtocoloRoute = ConsultaProtocoloRouteImport.update({
+  id: '/consulta/$protocolo',
+  path: '/consulta/$protocolo',
   getParentRoute: () => rootRouteImport,
 } as any)
 const NovoRelatorioIndexRoute = NovoRelatorioIndexRouteImport.update({
@@ -71,105 +86,25 @@ const NovoRelatorioIndexRoute = NovoRelatorioIndexRouteImport.update({
   path: '/novo-relatorio/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const USlugRoute = USlugRouteImport.update({
-  id: '/u/$slug',
-  path: '/u/$slug',
-  getParentRoute: () => rootRouteImport,
-} as any)
 const NovoRelatorioSucessoRoute = NovoRelatorioSucessoRouteImport.update({
   id: '/novo-relatorio/sucesso',
   path: '/novo-relatorio/sucesso',
   getParentRoute: () => rootRouteImport,
 } as any)
-const ConsultaProtocoloRoute = ConsultaProtocoloRouteImport.update({
-  id: '/consulta/$protocolo',
-  path: '/consulta/$protocolo',
+const USlugRoute = USlugRouteImport.update({
+  id: '/u/$slug',
+  path: '/u/$slug',
   getParentRoute: () => rootRouteImport,
-} as any)
-const AuthenticatedAppRouteRoute = AuthenticatedAppRouteRouteImport.update({
-  id: '/app',
-  path: '/app',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAdminRouteRoute = AuthenticatedAdminRouteRouteImport.update({
-  id: '/admin',
-  path: '/admin',
-  getParentRoute: () => AuthenticatedRouteRoute,
-} as any)
-const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => AuthenticatedAppRouteRoute,
 } as any)
 const AuthenticatedAdminIndexRoute = AuthenticatedAdminIndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => AuthenticatedAdminRouteRoute,
 } as any)
-const AuthenticatedAppMeusRelatoriosRoute =
-  AuthenticatedAppMeusRelatoriosRouteImport.update({
-    id: '/meus-relatorios',
-    path: '/meus-relatorios',
-    getParentRoute: () => AuthenticatedAppRouteRoute,
-  } as any)
-const AuthenticatedAppConsultarRoute =
-  AuthenticatedAppConsultarRouteImport.update({
-    id: '/consultar',
-    path: '/consultar',
-    getParentRoute: () => AuthenticatedAppRouteRoute,
-  } as any)
-const AuthenticatedAdminUsuariosRoute =
-  AuthenticatedAdminUsuariosRouteImport.update({
-    id: '/usuarios',
-    path: '/usuarios',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminUnidadesRoute =
-  AuthenticatedAdminUnidadesRouteImport.update({
-    id: '/unidades',
-    path: '/unidades',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminTutorialRoute =
-  AuthenticatedAdminTutorialRouteImport.update({
-    id: '/tutorial',
-    path: '/tutorial',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminParseLogRoute =
-  AuthenticatedAdminParseLogRouteImport.update({
-    id: '/parse-log',
-    path: '/parse-log',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminEstatisticasRoute =
-  AuthenticatedAdminEstatisticasRouteImport.update({
-    id: '/estatisticas',
-    path: '/estatisticas',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminEscalasRoute =
-  AuthenticatedAdminEscalasRouteImport.update({
-    id: '/escalas',
-    path: '/escalas',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminEscalaGruposRoute =
-  AuthenticatedAdminEscalaGruposRouteImport.update({
-    id: '/escala-grupos',
-    path: '/escala-grupos',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminDejemSubtiposRoute =
-  AuthenticatedAdminDejemSubtiposRouteImport.update({
-    id: '/dejem-subtipos',
-    path: '/dejem-subtipos',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminCppLocaisRoute =
-  AuthenticatedAdminCppLocaisRouteImport.update({
-    id: '/cpp-locais',
-    path: '/cpp-locais',
+const AuthenticatedAdminConfigRoute =
+  AuthenticatedAdminConfigRouteImport.update({
+    id: '/config',
+    path: '/config',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminConfiguracoesRoute =
@@ -178,10 +113,87 @@ const AuthenticatedAdminConfiguracoesRoute =
     path: '/configuracoes',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
-const AuthenticatedAdminConfigRoute =
-  AuthenticatedAdminConfigRouteImport.update({
-    id: '/config',
-    path: '/config',
+const AuthenticatedAdminCppLocaisRoute =
+  AuthenticatedAdminCppLocaisRouteImport.update({
+    id: '/cpp-locais',
+    path: '/cpp-locais',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminDejemSubtiposRoute =
+  AuthenticatedAdminDejemSubtiposRouteImport.update({
+    id: '/dejem-subtipos',
+    path: '/dejem-subtipos',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminEscalaGruposRoute =
+  AuthenticatedAdminEscalaGruposRouteImport.update({
+    id: '/escala-grupos',
+    path: '/escala-grupos',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminEscalasRoute =
+  AuthenticatedAdminEscalasRouteImport.update({
+    id: '/escalas',
+    path: '/escalas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminEstatisticasRoute =
+  AuthenticatedAdminEstatisticasRouteImport.update({
+    id: '/estatisticas',
+    path: '/estatisticas',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminParseLogRoute =
+  AuthenticatedAdminParseLogRouteImport.update({
+    id: '/parse-log',
+    path: '/parse-log',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminTutorialRoute =
+  AuthenticatedAdminTutorialRouteImport.update({
+    id: '/tutorial',
+    path: '/tutorial',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminUnidadesRoute =
+  AuthenticatedAdminUnidadesRouteImport.update({
+    id: '/unidades',
+    path: '/unidades',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminUsuariosRoute =
+  AuthenticatedAdminUsuariosRouteImport.update({
+    id: '/usuarios',
+    path: '/usuarios',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAppIndexRoute = AuthenticatedAppIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => AuthenticatedAppRouteRoute,
+} as any)
+const AuthenticatedAppConsultarRoute =
+  AuthenticatedAppConsultarRouteImport.update({
+    id: '/consultar',
+    path: '/consultar',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAppMeusRelatoriosRoute =
+  AuthenticatedAppMeusRelatoriosRouteImport.update({
+    id: '/meus-relatorios',
+    path: '/meus-relatorios',
+    getParentRoute: () => AuthenticatedAppRouteRoute,
+  } as any)
+const AuthenticatedAdminCppIndexRoute =
+  AuthenticatedAdminCppIndexRouteImport.update({
+    id: '/cpp/',
+    path: '/cpp/',
+    getParentRoute: () => AuthenticatedAdminRouteRoute,
+  } as any)
+const AuthenticatedAdminCppGrupoRoute =
+  AuthenticatedAdminCppGrupoRouteImport.update({
+    id: '/cpp/$grupo',
+    path: '/cpp/$grupo',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminRelatoriosIndexRoute =
@@ -190,10 +202,10 @@ const AuthenticatedAdminRelatoriosIndexRoute =
     path: '/relatorios/',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
-const AuthenticatedAdminCppIndexRoute =
-  AuthenticatedAdminCppIndexRouteImport.update({
-    id: '/cpp/',
-    path: '/cpp/',
+const AuthenticatedAdminRelatoriosIdRoute =
+  AuthenticatedAdminRelatoriosIdRouteImport.update({
+    id: '/relatorios/$id',
+    path: '/relatorios/$id',
     getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const ApiPublicHooksPurgeRelatoriosRoute =
@@ -201,18 +213,6 @@ const ApiPublicHooksPurgeRelatoriosRoute =
     id: '/api/public/hooks/purge-relatorios',
     path: '/api/public/hooks/purge-relatorios',
     getParentRoute: () => rootRouteImport,
-  } as any)
-const AuthenticatedAdminRelatoriosIdRoute =
-  AuthenticatedAdminRelatoriosIdRouteImport.update({
-    id: '/relatorios/$id',
-    path: '/relatorios/$id',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
-  } as any)
-const AuthenticatedAdminCppGrupoRoute =
-  AuthenticatedAdminCppGrupoRouteImport.update({
-    id: '/cpp/$grupo',
-    path: '/cpp/$grupo',
-    getParentRoute: () => AuthenticatedAdminRouteRoute,
   } as any)
 const AuthenticatedAdminRelatoriosIdImprimirRoute =
   AuthenticatedAdminRelatoriosIdImprimirRouteImport.update({
@@ -436,18 +436,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/bootstrap': {
-      id: '/bootstrap'
-      path: '/bootstrap'
-      fullPath: '/bootstrap'
-      preLoaderRoute: typeof BootstrapRouteImport
-      parentRoute: typeof rootRouteImport
-    }
-    '/auth': {
-      id: '/auth'
-      path: '/auth'
-      fullPath: '/auth'
-      preLoaderRoute: typeof AuthRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/$slug': {
@@ -464,11 +457,39 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/auth': {
+      id: '/auth'
+      path: '/auth'
+      fullPath: '/auth'
+      preLoaderRoute: typeof AuthRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/bootstrap': {
+      id: '/bootstrap'
+      path: '/bootstrap'
+      fullPath: '/bootstrap'
+      preLoaderRoute: typeof BootstrapRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/_authenticated/admin': {
+      id: '/_authenticated/admin'
+      path: '/admin'
+      fullPath: '/admin'
+      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/_authenticated/app': {
+      id: '/_authenticated/app'
+      path: '/app'
+      fullPath: '/app'
+      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
+    }
+    '/consulta/$protocolo': {
+      id: '/consulta/$protocolo'
+      path: '/consulta/$protocolo'
+      fullPath: '/consulta/$protocolo'
+      preLoaderRoute: typeof ConsultaProtocoloRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/novo-relatorio/': {
@@ -478,13 +499,6 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NovoRelatorioIndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/u/$slug': {
-      id: '/u/$slug'
-      path: '/u/$slug'
-      fullPath: '/u/$slug'
-      preLoaderRoute: typeof USlugRouteImport
-      parentRoute: typeof rootRouteImport
-    }
     '/novo-relatorio/sucesso': {
       id: '/novo-relatorio/sucesso'
       path: '/novo-relatorio/sucesso'
@@ -492,123 +506,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof NovoRelatorioSucessoRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/consulta/$protocolo': {
-      id: '/consulta/$protocolo'
-      path: '/consulta/$protocolo'
-      fullPath: '/consulta/$protocolo'
-      preLoaderRoute: typeof ConsultaProtocoloRouteImport
+    '/u/$slug': {
+      id: '/u/$slug'
+      path: '/u/$slug'
+      fullPath: '/u/$slug'
+      preLoaderRoute: typeof USlugRouteImport
       parentRoute: typeof rootRouteImport
-    }
-    '/_authenticated/app': {
-      id: '/_authenticated/app'
-      path: '/app'
-      fullPath: '/app'
-      preLoaderRoute: typeof AuthenticatedAppRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/admin': {
-      id: '/_authenticated/admin'
-      path: '/admin'
-      fullPath: '/admin'
-      preLoaderRoute: typeof AuthenticatedAdminRouteRouteImport
-      parentRoute: typeof AuthenticatedRouteRoute
-    }
-    '/_authenticated/app/': {
-      id: '/_authenticated/app/'
-      path: '/'
-      fullPath: '/app/'
-      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/admin/': {
       id: '/_authenticated/admin/'
       path: '/'
       fullPath: '/admin/'
       preLoaderRoute: typeof AuthenticatedAdminIndexRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/app/meus-relatorios': {
-      id: '/_authenticated/app/meus-relatorios'
-      path: '/meus-relatorios'
-      fullPath: '/app/meus-relatorios'
-      preLoaderRoute: typeof AuthenticatedAppMeusRelatoriosRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
-    }
-    '/_authenticated/app/consultar': {
-      id: '/_authenticated/app/consultar'
-      path: '/consultar'
-      fullPath: '/app/consultar'
-      preLoaderRoute: typeof AuthenticatedAppConsultarRouteImport
-      parentRoute: typeof AuthenticatedAppRouteRoute
-    }
-    '/_authenticated/admin/usuarios': {
-      id: '/_authenticated/admin/usuarios'
-      path: '/usuarios'
-      fullPath: '/admin/usuarios'
-      preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/unidades': {
-      id: '/_authenticated/admin/unidades'
-      path: '/unidades'
-      fullPath: '/admin/unidades'
-      preLoaderRoute: typeof AuthenticatedAdminUnidadesRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/tutorial': {
-      id: '/_authenticated/admin/tutorial'
-      path: '/tutorial'
-      fullPath: '/admin/tutorial'
-      preLoaderRoute: typeof AuthenticatedAdminTutorialRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/parse-log': {
-      id: '/_authenticated/admin/parse-log'
-      path: '/parse-log'
-      fullPath: '/admin/parse-log'
-      preLoaderRoute: typeof AuthenticatedAdminParseLogRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/estatisticas': {
-      id: '/_authenticated/admin/estatisticas'
-      path: '/estatisticas'
-      fullPath: '/admin/estatisticas'
-      preLoaderRoute: typeof AuthenticatedAdminEstatisticasRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/escalas': {
-      id: '/_authenticated/admin/escalas'
-      path: '/escalas'
-      fullPath: '/admin/escalas'
-      preLoaderRoute: typeof AuthenticatedAdminEscalasRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/escala-grupos': {
-      id: '/_authenticated/admin/escala-grupos'
-      path: '/escala-grupos'
-      fullPath: '/admin/escala-grupos'
-      preLoaderRoute: typeof AuthenticatedAdminEscalaGruposRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/dejem-subtipos': {
-      id: '/_authenticated/admin/dejem-subtipos'
-      path: '/dejem-subtipos'
-      fullPath: '/admin/dejem-subtipos'
-      preLoaderRoute: typeof AuthenticatedAdminDejemSubtiposRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/cpp-locais': {
-      id: '/_authenticated/admin/cpp-locais'
-      path: '/cpp-locais'
-      fullPath: '/admin/cpp-locais'
-      preLoaderRoute: typeof AuthenticatedAdminCppLocaisRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
-    }
-    '/_authenticated/admin/configuracoes': {
-      id: '/_authenticated/admin/configuracoes'
-      path: '/configuracoes'
-      fullPath: '/admin/configuracoes'
-      preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/config': {
@@ -618,12 +527,96 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminConfigRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/_authenticated/admin/relatorios/': {
-      id: '/_authenticated/admin/relatorios/'
-      path: '/relatorios'
-      fullPath: '/admin/relatorios/'
-      preLoaderRoute: typeof AuthenticatedAdminRelatoriosIndexRouteImport
+    '/_authenticated/admin/configuracoes': {
+      id: '/_authenticated/admin/configuracoes'
+      path: '/configuracoes'
+      fullPath: '/admin/configuracoes'
+      preLoaderRoute: typeof AuthenticatedAdminConfiguracoesRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/cpp-locais': {
+      id: '/_authenticated/admin/cpp-locais'
+      path: '/cpp-locais'
+      fullPath: '/admin/cpp-locais'
+      preLoaderRoute: typeof AuthenticatedAdminCppLocaisRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/dejem-subtipos': {
+      id: '/_authenticated/admin/dejem-subtipos'
+      path: '/dejem-subtipos'
+      fullPath: '/admin/dejem-subtipos'
+      preLoaderRoute: typeof AuthenticatedAdminDejemSubtiposRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/escala-grupos': {
+      id: '/_authenticated/admin/escala-grupos'
+      path: '/escala-grupos'
+      fullPath: '/admin/escala-grupos'
+      preLoaderRoute: typeof AuthenticatedAdminEscalaGruposRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/escalas': {
+      id: '/_authenticated/admin/escalas'
+      path: '/escalas'
+      fullPath: '/admin/escalas'
+      preLoaderRoute: typeof AuthenticatedAdminEscalasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/estatisticas': {
+      id: '/_authenticated/admin/estatisticas'
+      path: '/estatisticas'
+      fullPath: '/admin/estatisticas'
+      preLoaderRoute: typeof AuthenticatedAdminEstatisticasRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/parse-log': {
+      id: '/_authenticated/admin/parse-log'
+      path: '/parse-log'
+      fullPath: '/admin/parse-log'
+      preLoaderRoute: typeof AuthenticatedAdminParseLogRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/tutorial': {
+      id: '/_authenticated/admin/tutorial'
+      path: '/tutorial'
+      fullPath: '/admin/tutorial'
+      preLoaderRoute: typeof AuthenticatedAdminTutorialRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/unidades': {
+      id: '/_authenticated/admin/unidades'
+      path: '/unidades'
+      fullPath: '/admin/unidades'
+      preLoaderRoute: typeof AuthenticatedAdminUnidadesRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/usuarios': {
+      id: '/_authenticated/admin/usuarios'
+      path: '/usuarios'
+      fullPath: '/admin/usuarios'
+      preLoaderRoute: typeof AuthenticatedAdminUsuariosRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/app/': {
+      id: '/_authenticated/app/'
+      path: '/'
+      fullPath: '/app/'
+      preLoaderRoute: typeof AuthenticatedAppIndexRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/app/consultar': {
+      id: '/_authenticated/app/consultar'
+      path: '/consultar'
+      fullPath: '/app/consultar'
+      preLoaderRoute: typeof AuthenticatedAppConsultarRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
+    }
+    '/_authenticated/app/meus-relatorios': {
+      id: '/_authenticated/app/meus-relatorios'
+      path: '/meus-relatorios'
+      fullPath: '/app/meus-relatorios'
+      preLoaderRoute: typeof AuthenticatedAppMeusRelatoriosRouteImport
+      parentRoute: typeof AuthenticatedAppRouteRoute
     }
     '/_authenticated/admin/cpp/': {
       id: '/_authenticated/admin/cpp/'
@@ -632,12 +625,19 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminCppIndexRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/api/public/hooks/purge-relatorios': {
-      id: '/api/public/hooks/purge-relatorios'
-      path: '/api/public/hooks/purge-relatorios'
-      fullPath: '/api/public/hooks/purge-relatorios'
-      preLoaderRoute: typeof ApiPublicHooksPurgeRelatoriosRouteImport
-      parentRoute: typeof rootRouteImport
+    '/_authenticated/admin/cpp/$grupo': {
+      id: '/_authenticated/admin/cpp/$grupo'
+      path: '/cpp/$grupo'
+      fullPath: '/admin/cpp/$grupo'
+      preLoaderRoute: typeof AuthenticatedAdminCppGrupoRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
+    }
+    '/_authenticated/admin/relatorios/': {
+      id: '/_authenticated/admin/relatorios/'
+      path: '/relatorios'
+      fullPath: '/admin/relatorios/'
+      preLoaderRoute: typeof AuthenticatedAdminRelatoriosIndexRouteImport
+      parentRoute: typeof AuthenticatedAdminRouteRoute
     }
     '/_authenticated/admin/relatorios/$id': {
       id: '/_authenticated/admin/relatorios/$id'
@@ -646,12 +646,12 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthenticatedAdminRelatoriosIdRouteImport
       parentRoute: typeof AuthenticatedAdminRouteRoute
     }
-    '/_authenticated/admin/cpp/$grupo': {
-      id: '/_authenticated/admin/cpp/$grupo'
-      path: '/cpp/$grupo'
-      fullPath: '/admin/cpp/$grupo'
-      preLoaderRoute: typeof AuthenticatedAdminCppGrupoRouteImport
-      parentRoute: typeof AuthenticatedAdminRouteRoute
+    '/api/public/hooks/purge-relatorios': {
+      id: '/api/public/hooks/purge-relatorios'
+      path: '/api/public/hooks/purge-relatorios'
+      fullPath: '/api/public/hooks/purge-relatorios'
+      preLoaderRoute: typeof ApiPublicHooksPurgeRelatoriosRouteImport
+      parentRoute: typeof rootRouteImport
     }
     '/_authenticated/admin/relatorios/$id/imprimir': {
       id: '/_authenticated/admin/relatorios/$id/imprimir'
