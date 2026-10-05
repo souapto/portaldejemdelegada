@@ -21,4 +21,4 @@
 - [x] Reforçar contraste e legibilidade das telas principais
 - [x] Simplificar a identificação de pendências na etapa Equipe
 - [x] Diferenciar com clareza viaturas, motos e grupos RPM
-- [ ] Validar o fluxo revisado no celular e no computador
+- [x] Validar o fluxo revisado no celular e no computador

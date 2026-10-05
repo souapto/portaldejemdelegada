@@ -542,11 +542,11 @@ export function EquipeStep({
 
               {/* QRA (nome de guerra) — sempre visível quando presente. Necessário para a Etapa 6. */}
               {!isAusente && (
-                <div className={`space-y-2 rounded-md border p-2.5 ${qraFaltando ? "border-amber-500/60 bg-amber-500/5" : "bg-card"}`}>
+              <div className={`space-y-2 rounded-md border p-2.5 ${qraFaltando ? "border-warning/60 bg-warning/10" : "bg-card"}`}>
                   <Label className="text-xs flex items-center gap-1">
                     QRA (nome de guerra) <span className="text-destructive">*</span>
                     {qraFaltando && (
-                      <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-amber-500/15 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-amber-700 dark:text-amber-300">
+                    <span className="ml-auto inline-flex items-center gap-1 rounded-full bg-warning/20 px-1.5 py-0.5 text-[10px] font-semibold uppercase tracking-wide text-warning-foreground">
                         <AlertTriangle className="h-3 w-3" /> Obrigatório
                       </span>
                     )}

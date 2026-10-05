@@ -402,7 +402,7 @@ export const relatorioSchema = step1BaseSchema
     (v) => !v.sicoordop_indisponivel || (v.historico ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
     {
       path: ["historico"],
-      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 4 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 3 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
     },
   )
   .refine(
