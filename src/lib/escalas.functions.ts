@@ -405,8 +405,13 @@ async function parsePoliciaisFromPdf(
     const idx = a.index ?? 0;
 
     const before = raw.slice(Math.max(0, idx - 80), idx);
+    // Alguns PDFs do SICOORDOP trazem variações não padronizadas no posto
+    // (numeração, espaços, pontos ou qualificadores). A lista fechada de
+    // abreviações fez a escala 8876285 cair de 4 policiais para zero.
+    // Mantenha a captura limitada ao trecho imediatamente anterior ao RE e
+    // normalize o valor depois, preservando os numerais do posto.
     const postoMatch = before.match(
-      /(SUB\s*TEN\s+PM|ASP\s*OF\s+PM|TEN\s*CEL\s+PM|[123][º°.\s]*SGT\s+PM|[12][º°.\s]*TEN\s+PM|SD\s+PM|CB\s+PM|CAP\s+PM|MAJ\s+PM|CEL\s+PM)\s*$/i,
+      /([0-9A-ZÃÇÕÉÊÁÍÚÀÂÔ][0-9A-ZÃÇÕÉÊÁÍÚÀÂÔ.°º ]{1,30}?\s?PM)\s*$/i,
     );
     if (!postoMatch) continue;
     const posto = canonicalizarPosto(postoMatch[1]);
