@@ -913,10 +913,21 @@ export function DistribuicaoStep({
   useEffect(() => {
     if (sugestaoAplicadaRef.current || !grupoEscala) return;
     sugestaoAplicadaRef.current = true;
-    if (grupoEscala.trim().toUpperCase() === "RPM") trocarModo("MOTOS");
+    const atual = form.getValues("distribuicao") ?? [];
+    const estaVazio = atual.length === 1 && !atual[0]?.viatura && !atual[0]?.equipe && !atual[0]?.local;
+    if (grupoEscala.trim().toUpperCase() === "RPM" && estaVazio) trocarModo("MOTOS");
     // A classificação oficial só sugere o modo uma vez; a escolha posterior é do usuário.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [grupoEscala]);
+
+  useEffect(() => {
+    const motos = (distribuicao ?? []).filter((linha) => linha.tipo_equipe === "MOTOS").length;
+    const viaturas = (distribuicao ?? []).filter(
+      (linha) => linha.tipo_equipe !== "MOTOS" && linhaDistribuicaoPreenchida(linha),
+    ).length;
+    form.setValue("viaturas_2_rodas", motos, { shouldValidate: false });
+    form.setValue("viaturas_4_rodas", viaturas, { shouldValidate: false });
+  }, [distribuicao, form]);
 
   const fetchSugestoes = useServerFn(listarSugestoesViatura);
   const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
@@ -1328,13 +1339,14 @@ export function DistribuicaoStep({
                       autoFocus
                       maxLength={DIST_LOCAL_MAX}
                       value={localAtual}
-                      onChange={(e) =>
-                        form.setValue(
-                          `distribuicao.${index}.local` as const,
+                      onChange={(e) => {
+                        const alvos = infoMoto && grupoMoto ? indicesGrupo : [index];
+                        alvos.forEach((alvo) => form.setValue(
+                          `distribuicao.${alvo}.local` as const,
                           e.target.value,
                           { shouldDirty: true, shouldValidate: true },
-                        )
-                      }
+                        ));
+                      }}
                     />
                   )}
                   {rowErr?.local && (
