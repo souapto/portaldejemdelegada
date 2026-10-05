@@ -152,7 +152,7 @@ function validarDistribuicao(
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["distribuicao", idx, "viatura"],
-          message: `Este prefixo já foi usado na moto ${anterior + 1}.`,
+          message: "Este prefixo já foi usado em outra moto. Informe um prefixo diferente.",
         });
       } else if (prefixo) {
         prefixosMoto.set(prefixo, idx);
@@ -325,7 +325,7 @@ export const stepMapaSchema = z
         ctx.addIssue({
           code: z.ZodIssueCode.custom,
           path: ["historico"],
-          message: `Volte à Etapa 4 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+        message: `Volte à Etapa 3 (Histórico) e descreva o problema do SICOORDOP (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
         });
       }
       return;
@@ -402,7 +402,7 @@ export const relatorioSchema = step1BaseSchema
     (v) => !v.sicoordop_indisponivel || (v.historico ?? "").trim().length >= SICOORDOP_JUSTIFICATIVA_MIN,
     {
       path: ["historico"],
-      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 4 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
+      message: `Como o SICOORDOP está indisponível, descreva o problema na Etapa 3 — Histórico (mínimo ${SICOORDOP_JUSTIFICATIVA_MIN} caracteres).`,
     },
   )
   .refine(

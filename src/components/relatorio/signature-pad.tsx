@@ -23,7 +23,7 @@ export function SignaturePad({ value, onChange, label, helperText }: Props) {
     <div className="space-y-1.5">
       {label && <div className="text-xs font-medium">{label}</div>}
 
-      <div className="rounded-md border bg-white p-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
+      <div className="rounded-md border bg-signature-surface text-signature-ink p-2 flex flex-col sm:flex-row sm:items-center gap-2 sm:gap-3">
         <div className="flex-1 min-w-0 min-h-[72px] flex items-center justify-center">
           {value ? (
             <img
@@ -115,7 +115,7 @@ function SignatureModal({
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.lineCap = "round";
       ctx.lineJoin = "round";
-      ctx.strokeStyle = "#0f172a";
+      ctx.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue("--signature-ink").trim();
       ctx.lineWidth = 3;
       ctx.clearRect(0, 0, rect.width, rect.height);
       hasStroke.current = false;
@@ -218,7 +218,7 @@ function SignatureModal({
         </div>
 
         <div className="p-2 sm:p-4 bg-background flex-1 min-h-0 flex">
-          <div className="relative rounded-md border-2 border-dashed bg-white overflow-hidden touch-none w-full flex-1 min-h-[240px]">
+          <div className="relative rounded-md border-2 border-dashed bg-signature-surface text-signature-ink overflow-hidden touch-none w-full flex-1 min-h-[240px]">
             <canvas
               ref={canvasRef}
               className="block w-full h-full cursor-crosshair"
@@ -229,8 +229,8 @@ function SignatureModal({
               onPointerLeave={onUp}
             />
             {/* Baseline hint */}
-            <div className="pointer-events-none absolute inset-x-6 bottom-10 border-b border-dashed border-slate-300" />
-            <span className="pointer-events-none absolute bottom-11 left-6 text-[10px] uppercase tracking-wide text-slate-400">
+            <div className="pointer-events-none absolute inset-x-6 bottom-10 border-b border-dashed border-signature-guide" />
+            <span className="pointer-events-none absolute bottom-11 left-6 text-[10px] uppercase tracking-wide text-signature-guide">
               assine acima da linha
             </span>
           </div>

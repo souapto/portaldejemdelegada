@@ -14,6 +14,16 @@ import { verificarPrecisaBootstrap } from "@/lib/bootstrap.functions";
 
 export const Route = createFileRoute("/auth")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Acesso administrativo | Portal DEJEM e Delegada" },
+      { name: "description", content: "Entre na área administrativa do Portal DEJEM e Delegada." },
+      { property: "og:title", content: "Acesso administrativo | Portal DEJEM e Delegada" },
+      { property: "og:description", content: "Entre na área administrativa do Portal DEJEM e Delegada." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: AuthPage,
 });
 
@@ -27,6 +37,8 @@ function AuthPage() {
   const [loading, setLoading] = useState(false);
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [checkingAccess, setCheckingAccess] = useState(true);
+  const [accessMessage, setAccessMessage] = useState<string | null>(null);
 
   useEffect(() => {
     checkBootstrap()
@@ -41,7 +53,8 @@ function AuthPage() {
       })
       .catch(() => {
         // Em caso de falha na verificação, segue para o login normalmente.
-      });
+      })
+      .finally(() => setCheckingAccess(false));
   }, [navigate, checkBootstrap]);
 
   async function handleLogin(e: React.FormEvent) {
@@ -60,7 +73,8 @@ function AuthPage() {
         .eq("user_id", data.user.id);
       if (!roles?.some((r) => r.role === "administrador")) {
         await supabase.auth.signOut();
-        toast.error("Acesso restrito a administradores.");
+        setAccessMessage("Esta conta não possui acesso administrativo. Para enviar um relatório, use o botão abaixo.");
+        toast.error("Esta conta não possui acesso administrativo.");
         return;
       }
       toast.success("Bem-vindo!");
@@ -79,12 +93,17 @@ function AuthPage() {
           <p className="text-sm text-muted-foreground mt-1">Acesso administrativo</p>
         </div>
 
-        <Card className="shadow-xl border-border/60">
+        <Card className="border-border/60 shadow-elevated">
           <CardHeader className="pb-2">
             <CardTitle>Entrar</CardTitle>
             <CardDescription>Área restrita a administradores do sistema.</CardDescription>
           </CardHeader>
           <CardContent>
+            {accessMessage && (
+              <div role="alert" className="mb-4 rounded-md border border-warning/50 bg-warning/15 p-3 text-sm font-medium text-warning-foreground">
+                {accessMessage}
+              </div>
+            )}
             <form onSubmit={handleLogin} className="space-y-4">
               <div className="space-y-2">
                 <Label htmlFor="login-email">E-mail</Label>
@@ -106,13 +125,13 @@ function AuthPage() {
                   onChange={(e) => setPassword(e.target.value)}
                 />
               </div>
-              <Button type="submit" className="w-full" disabled={loading}>
-                {loading ? "Entrando..." : "Entrar"}
+              <Button type="submit" className="w-full" disabled={loading || checkingAccess}>
+                {checkingAccess ? "Verificando acesso..." : loading ? "Entrando..." : "Entrar"}
               </Button>
             </form>
             <div className="mt-6 text-center text-sm text-muted-foreground">
               Precisa enviar um relatório?{" "}
-              <Link to="/novo-relatorio" className="text-primary font-medium hover:underline">
+              <Link to="/novo-relatorio" className="inline-flex min-h-10 items-center font-semibold text-primary underline-offset-4 hover:underline">
                 Acessar formulário
               </Link>
             </div>

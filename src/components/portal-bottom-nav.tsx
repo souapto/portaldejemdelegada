@@ -23,11 +23,12 @@ export function PortalBottomNav({ items }: Props) {
           <Link
             key={item.url}
             to={item.url}
+            aria-current={active ? "page" : undefined}
             className={[
-              "relative flex min-h-[62px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-[10px] font-semibold transition-colors",
+              "relative flex min-h-[64px] min-w-0 flex-col items-center justify-center gap-1 px-1 py-2 text-xs transition-colors",
               active
-                ? "text-primary"
-                : "text-muted-foreground hover:text-foreground",
+                ? "bg-primary/10 font-bold text-primary"
+                : "font-semibold text-muted-foreground hover:bg-muted hover:text-foreground",
             ].join(" ")}
           >
             {active ? <span className="absolute inset-x-5 top-0 h-0.5 bg-primary" /> : null}
