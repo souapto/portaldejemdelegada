@@ -107,12 +107,14 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     const escalaInfo = data.numero_escala
       ? await fetchEscalaInfo(data.numero_escala, data.escala_upload_path ?? null)
       : null;
+    const encarregado = data.equipe.find((m) => m.encarregado && !m.ausente);
     console.log("[previewRelatorioPdf] escala bytes=", escalaInfo?.bytes?.length ?? "null");
 
     const merged = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: data.chefe_escala_assinatura || null,
+      chefeRe: encarregado?.re ?? null,
       ausentes: ausentesEquipe.map((m) => ({ re: m.re, nome: m.nome })),
     });
 
@@ -326,10 +328,12 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
 
     const escalaInfo = await fetchEscalaInfo(values.numero_escala, values.escala_upload_path ?? null);
+    const encarregado = values.equipe.find((m) => m.encarregado && !m.ausente);
     const finalPdf = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
       relatorioBytes,
       chefeAssinaturaPng: values.chefe_escala_assinatura || null,
+      chefeRe: encarregado?.re ?? null,
       ausentes: values.equipe
         .filter((m) => m.ausente)
         .map((m) => ({ re: m.re, nome: m.nome })),

@@ -423,6 +423,7 @@ export async function mergeEscalaWithRelatorio(opts: {
   escalaBytes: Uint8Array | null;
   relatorioBytes: Uint8Array;
   chefeAssinaturaPng?: string | null;
+  chefeRe?: string | null;
   ausentes?: { re: string; nome: string }[];
 }): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
   const merged = await PDFDocument.create();
@@ -435,8 +436,23 @@ export async function mergeEscalaWithRelatorio(opts: {
       const escalaSource = Uint8Array.from(opts.escalaBytes);
       const escalaPdf = await PDFDocument.load(Uint8Array.from(escalaSource), { ignoreEncryption: true });
 
-      // Estampa a assinatura do chefe na última página (se coubermos).
-      if (opts.chefeAssinaturaPng) {
+      // Só assina o campo original quando o encarregado selecionado é o mesmo
+      // comandante identificado no PDF. Se houver troca ou qualquer dúvida,
+      // preserva a escala sem colocar uma assinatura no campo de outra pessoa.
+      let podeAssinarCampoOriginal = false;
+      if (opts.chefeAssinaturaPng && opts.chefeRe) {
+        try {
+          const { parsePoliciaisFromPdf } = await import("@/lib/escalas.functions");
+          const { comandante } = await parsePoliciaisFromPdf(Uint8Array.from(escalaSource));
+          const comandanteRe = normalizeRe(comandante?.re ?? "");
+          const chefeRe = normalizeRe(opts.chefeRe);
+          podeAssinarCampoOriginal = comandanteRe.length > 0 && comandanteRe === chefeRe;
+        } catch (e) {
+          console.warn("[mergeEscala] não foi possível confirmar o comandante original", e);
+        }
+      }
+
+      if (opts.chefeAssinaturaPng && podeAssinarCampoOriginal) {
         try {
           const pngBytes = cleanSignaturePngBytes(dataUrlToBytes(opts.chefeAssinaturaPng));
           const png = await escalaPdf.embedPng(pngBytes);

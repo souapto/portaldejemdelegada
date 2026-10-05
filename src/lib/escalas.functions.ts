@@ -346,7 +346,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
 
 // Helper compartilhado: extrai policiais + comandante direto dos bytes do PDF.
 // Usado tanto pela escala oficial (via storage) quanto pelo anexo do usuário.
-async function parsePoliciaisFromPdf(
+export async function parsePoliciaisFromPdf(
   buffer: Uint8Array,
   _opts: { errorLog?: boolean } = {},
 ): Promise<{
