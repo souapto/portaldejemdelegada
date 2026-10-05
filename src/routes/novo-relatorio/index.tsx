@@ -53,6 +53,16 @@ import {
 
 export const Route = createFileRoute("/novo-relatorio/")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Novo Relatório | Portal DEJEM e Delegada" },
+      { name: "description", content: "Preencha o relatório de serviço usando o ID da escala." },
+      { property: "og:title", content: "Novo Relatório | Portal DEJEM e Delegada" },
+      { property: "og:description", content: "Preencha o relatório de serviço usando o ID da escala." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   component: NovoRelatorio,
 });
 
@@ -392,6 +402,10 @@ function NovoRelatorio() {
   const [sugestoesEscala, setSugestoesEscala] = useState<SugestaoPolicial[]>([]);
   // null=desconhecido, true=escala oficial encontrada no servidor, false=não cadastrada
   const [escalaCadastrada, setEscalaCadastrada] = useState<boolean | null>(null);
+  const [classificacaoEscala, setClassificacaoEscala] = useState<{
+    tipo: "DEJEM" | "DELEGADA";
+    grupoNome: string | null;
+  } | null>(null);
   const extrairUploadFn = useServerFn(extrairPoliciaisDeUpload);
   const [confirmCancel, setConfirmCancel] = useState(false);
   const [confirmEnvio, setConfirmEnvio] = useState(false);
@@ -451,6 +465,7 @@ function NovoRelatorio() {
     setMaxReached(0);
     setSugestoesEscala([]);
     setEscalaCadastrada(null);
+    setClassificacaoEscala(null);
     setPosseAviso(null);
     setStarted(false);
     setConfirmCancel(false);
@@ -557,9 +572,29 @@ function NovoRelatorio() {
    * o preenchimento. Se posse foi trocada, injeta o payload já limpo (sem
    * assinaturas) e volta o passo para 0.
    */
+  function aplicarClassificacaoEscala(
+    classificacao: { tipo: "DEJEM" | "DELEGADA"; grupoNome: string | null } | null,
+  ) {
+    setClassificacaoEscala(classificacao);
+    if (!classificacao) return;
+    form.setValue("tipo_servico", classificacao.tipo, { shouldValidate: true });
+    form.setValue(
+      "dejem_subtipo",
+      classificacao.tipo === "DEJEM" ? (classificacao.grupoNome ?? "") : "",
+      { shouldValidate: true },
+    );
+  }
+
   async function carregarSugestoesEscala(codigo: string) {
     try {
-      const extrai = await extrairFn({ data: { codigo } }).catch(() => ({ policiais: [], comandante: null }));
+      const [extrai, escala] = await Promise.all([
+        extrairFn({ data: { codigo } }).catch(() => ({ policiais: [], comandante: null })),
+        buscarEscalaFn({ data: { codigo } }).catch(() => null),
+      ]);
+      if (escala?.encontrada && (escala.tipo === "DEJEM" || escala.tipo === "DELEGADA")) {
+        aplicarClassificacaoEscala({ tipo: escala.tipo, grupoNome: escala.grupo_nome });
+        setEscalaCadastrada(true);
+      }
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -724,6 +759,11 @@ function NovoRelatorio() {
 
         // Só cria ou recupera um rascunho depois de confirmar que a escala existe.
         const seguir = await reivindicarPosse(v, re);
+        aplicarClassificacaoEscala(
+          res.tipo === "DEJEM" || res.tipo === "DELEGADA"
+            ? { tipo: res.tipo, grupoNome: res.grupo_nome }
+            : null,
+        );
         if (!seguir) return;
 
         // Reconhece o batalhão dono da escala e aplica a identidade visual dele.
@@ -735,6 +775,7 @@ function NovoRelatorio() {
         preencherDaEscala(res.nome_arquivo);
       } else {
         setEscalaCadastrada(false);
+        setClassificacaoEscala(null);
         if (resSettled.status === "rejected") {
           throw new Error("Não foi possível consultar a escala agora. Verifique sua conexão e tente novamente.");
         }
@@ -1589,7 +1630,7 @@ function NovoRelatorio() {
 
             <Card>
               <CardContent className="pt-6">
-                {step === 0 && <Step1 form={form} />}
+                {step === 0 && <Step1 form={form} classificacaoEscala={classificacaoEscala} />}
                 {step === 1 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 2 && <Step4 form={form} count={historico.length} />}
                 {step === 3 && <Step5 form={form} />}
@@ -1786,7 +1827,13 @@ function Field({
   );
 }
 
-function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
+function Step1({
+  form,
+  classificacaoEscala,
+}: {
+  form: UseFormReturn<RelatorioFormData>;
+  classificacaoEscala: { tipo: "DEJEM" | "DELEGADA"; grupoNome: string | null } | null;
+}) {
   const e = form.formState.errors;
   const tipo = form.watch("tipo_servico");
   const subtipo = form.watch("dejem_subtipo");
@@ -1806,38 +1853,57 @@ function Step1({ form }: { form: UseFormReturn<RelatorioFormData> }) {
     <div className="space-y-5">
       <div className="space-y-2">
         <Label>Tipo de Serviço <span className="text-destructive">*</span></Label>
-        <RadioGroup
-          value={tipo || ""}
-          onValueChange={(v) => {
-            form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true });
-            if (v !== "DEJEM") form.setValue("dejem_subtipo", "", { shouldValidate: true });
-          }}
-          className="grid grid-cols-2 gap-3"
-        >
-          <label htmlFor="tipo-dejem" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DEJEM" ? "border-primary bg-primary/5" : ""}`}>
-            <RadioGroupItem id="tipo-dejem" value="DEJEM" />
+        {classificacaoEscala ? (
+          <div className="flex items-start gap-3 rounded-lg border border-primary/30 bg-primary/5 p-4">
+            <ShieldCheck className="mt-0.5 h-5 w-5 shrink-0 text-primary" />
             <div>
-              <div className="font-medium text-sm">DEJEM</div>
-              <div className="text-xs text-muted-foreground">Delegação Especial</div>
+              <p className="text-sm font-semibold">
+                Serviço identificado: {classificacaoEscala.tipo === "DEJEM" ? "DEJEM" : "Atividade Delegada"}
+              </p>
+              {classificacaoEscala.tipo === "DEJEM" && classificacaoEscala.grupoNome && (
+                <p className="mt-1 text-sm text-muted-foreground">
+                  Tipo de DEJEM: {classificacaoEscala.grupoNome}
+                </p>
+              )}
+              <p className="mt-1 text-xs text-muted-foreground">Identificado automaticamente pelo ID da escala.</p>
             </div>
-          </label>
-          <label htmlFor="tipo-del" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DELEGADA" ? "border-primary bg-primary/5" : ""}`}>
-            <RadioGroupItem id="tipo-del" value="DELEGADA" />
-            <div>
-              <div className="font-medium text-sm">Delegada</div>
-              <div className="text-xs text-muted-foreground">Atividade Delegada</div>
-            </div>
-          </label>
-        </RadioGroup>
-        {!tipo && (
-          <p className="text-xs text-muted-foreground">Selecione DEJEM ou Delegada para continuar.</p>
+          </div>
+        ) : (
+          <>
+            <RadioGroup
+              value={tipo || ""}
+              onValueChange={(v) => {
+                form.setValue("tipo_servico", v as "DEJEM" | "DELEGADA", { shouldValidate: true });
+                if (v !== "DEJEM") form.setValue("dejem_subtipo", "", { shouldValidate: true });
+              }}
+              className="grid grid-cols-2 gap-3"
+            >
+              <label htmlFor="tipo-dejem" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DEJEM" ? "border-primary bg-primary/5" : ""}`}>
+                <RadioGroupItem id="tipo-dejem" value="DEJEM" />
+                <div>
+                  <div className="font-medium text-sm">DEJEM</div>
+                  <div className="text-xs text-muted-foreground">Delegação Especial</div>
+                </div>
+              </label>
+              <label htmlFor="tipo-del" className={`flex items-center gap-3 rounded-lg border p-3 cursor-pointer ${tipo === "DELEGADA" ? "border-primary bg-primary/5" : ""}`}>
+                <RadioGroupItem id="tipo-del" value="DELEGADA" />
+                <div>
+                  <div className="font-medium text-sm">Delegada</div>
+                  <div className="text-xs text-muted-foreground">Atividade Delegada</div>
+                </div>
+              </label>
+            </RadioGroup>
+            {!tipo && (
+              <p className="text-xs text-muted-foreground">Selecione DEJEM ou Delegada para continuar.</p>
+            )}
+          </>
         )}
         {e.tipo_servico?.message && (
           <p className="text-xs text-destructive">{e.tipo_servico.message}</p>
         )}
       </div>
 
-      {tipo === "DEJEM" && (
+      {tipo === "DEJEM" && !classificacaoEscala?.grupoNome && (
         <Field label="Categoria da escala DEJEM" error={e.dejem_subtipo?.message}>
           <Select value={subtipo || ""} onValueChange={(v) => form.setValue("dejem_subtipo", v, { shouldValidate: true })}>
             <SelectTrigger>

@@ -16,3 +16,4 @@
 - Use `relatorios.baixado_em` como fonte do estado de download; a auditoria permanece apenas como histórico detalhado, evitando varreduras a cada listagem.
 - Sincronize `relatorios.dejem_subtipo` por unidade ao renomear uma categoria DEJEM, preservando filtros e agrupamentos históricos.
 - Na folha de escala, só aplique a assinatura quando o RE selecionado for o comandante identificado no PDF; em troca ou dúvida, preserve o campo original em branco.
+- Use a classificação da versão mais recente da escala como fonte do tipo de serviço e do grupo no relatório; seleção manual existe apenas para escala sem cadastro/classificação.

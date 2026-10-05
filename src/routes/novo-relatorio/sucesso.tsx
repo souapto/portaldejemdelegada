@@ -12,6 +12,16 @@ const searchSchema = z.object({
 
 export const Route = createFileRoute("/novo-relatorio/sucesso")({
   ssr: false,
+  head: () => ({
+    meta: [
+      { title: "Relatório Enviado | Portal DEJEM e Delegada" },
+      { name: "description", content: "Confirmação e protocolo do relatório de serviço enviado." },
+      { property: "og:title", content: "Relatório Enviado | Portal DEJEM e Delegada" },
+      { property: "og:description", content: "Confirmação e protocolo do relatório de serviço enviado." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+    ],
+  }),
   validateSearch: searchSchema,
   component: SucessoPage,
 });
