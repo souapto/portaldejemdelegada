@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { canonicalizarPosto } from "@/lib/posto-graduacao";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
@@ -488,34 +489,4 @@ async function parsePoliciaisFromPdf(
 
   return { policiais, comandante, quantidadeEsperada, textLen: raw.length, data_servico, hora_inicio, hora_termino };
 }
-
-function canonicalizarPosto(valor: string): string {
-  const chave = valor
-    .toUpperCase()
-    .replace(/[°.]/g, "º")
-    .replace(/\s+/g, " ")
-    // A coluna sequencial da escala pode ficar colada ao posto na extração
-    // (ex.: "001 CABO PM"). Ela não faz parte da graduação.
-    .replace(/^0\d{2,}\s+(?=[A-Z])/, "")
-    .trim();
-  const postos: Record<string, string> = {
-    "SD PM": "Sd PM",
-    "SOLDADO PM": "Soldado PM",
-    "CB PM": "Cb PM",
-    "CABO PM": "Cabo PM",
-    "3º SGT PM": "3º Sgt PM",
-    "2º SGT PM": "2º Sgt PM",
-    "1º SGT PM": "1º Sgt PM",
-    "SUB TEN PM": "Sub Ten PM",
-    "ASP OF PM": "Asp Of PM",
-    "2º TEN PM": "2º Ten PM",
-    "1º TEN PM": "1º Ten PM",
-    "CAP PM": "Cap PM",
-    "MAJ PM": "Maj PM",
-    "TEN CEL PM": "Ten Cel PM",
-    "CEL PM": "Cel PM",
-  };
-  return postos[chave] ?? valor.replace(/\s+/g, " ").trim();
-}
-
 
