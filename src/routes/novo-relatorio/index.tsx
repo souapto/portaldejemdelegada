@@ -577,12 +577,16 @@ function NovoRelatorio() {
   ) {
     setClassificacaoEscala(classificacao);
     if (!classificacao) return;
+    const tipoAnterior = form.getValues("tipo_servico");
     form.setValue("tipo_servico", classificacao.tipo, { shouldValidate: true });
-    form.setValue(
-      "dejem_subtipo",
-      classificacao.tipo === "DEJEM" ? (classificacao.grupoNome ?? "") : "",
-      { shouldValidate: true },
-    );
+    // Sem grupo cadastrado, a categoria manual do rascunho continua válida.
+    if (classificacao.tipo !== "DEJEM" || classificacao.grupoNome || tipoAnterior !== "DEJEM") {
+      form.setValue(
+        "dejem_subtipo",
+        classificacao.tipo === "DEJEM" ? (classificacao.grupoNome ?? "") : "",
+        { shouldValidate: true },
+      );
+    }
   }
 
   async function carregarSugestoesEscala(codigo: string) {
