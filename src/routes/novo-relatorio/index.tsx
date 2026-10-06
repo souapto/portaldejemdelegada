@@ -4,6 +4,7 @@ import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { limparGraduacaoRelatorio } from "@/lib/posto-graduacao";
 import { policiaisSemEquipe } from "@/lib/policiais-sem-equipe";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
@@ -337,7 +338,7 @@ function NovoRelatorio() {
               return sig ? { ...m, assinatura_png: sig } : m;
             });
           }
-          form.reset(payload);
+          form.reset(limparGraduacaoRelatorio(payload));
           const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
           setStep(etapa);
           setMaxReached(etapa);
@@ -364,7 +365,7 @@ function NovoRelatorio() {
         if (trocouPosse) {
           try { localStorage.setItem(STORAGE_KEY, JSON.stringify(localAjustado)); } catch { /* ignore */ }
         }
-        form.reset({ ...defaultRelatorio, ...localAjustado, numero_escala: numeroEscala } as RelatorioFormData);
+        form.reset(limparGraduacaoRelatorio({ ...defaultRelatorio, ...localAjustado, numero_escala: numeroEscala } as RelatorioFormData));
         setStep(Math.min(Math.max(0, savedStep), STEP_LABELS.length - 1));
         setMaxReached(Math.min(Math.max(savedMax, savedStep), STEP_LABELS.length - 1));
         setStarted(true);
@@ -502,7 +503,7 @@ function NovoRelatorio() {
 
   function continueDraft() {
     const draft = loadDraft();
-    form.reset(draft);
+    form.reset(limparGraduacaoRelatorio(draft));
     if (draft.numero_escala) setEscalaId(draft.numero_escala);
     try {
       const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
@@ -674,7 +675,7 @@ function NovoRelatorio() {
           }
         } catch { /* ignore */ }
 
-        form.reset(payload);
+        form.reset(limparGraduacaoRelatorio(payload));
         const etapa = Math.min(Math.max(0, resp.rascunho.etapa ?? 0), STEP_LABELS.length - 1);
         setStep(etapa);
         setMaxReached(etapa);
@@ -707,7 +708,7 @@ function NovoRelatorio() {
             localStorage.setItem(STORAGE_KEY, JSON.stringify(local));
           }
         } catch { /* ignore */ }
-        form.reset(payload);
+        form.reset(limparGraduacaoRelatorio(payload));
         setStep(0);
         setMaxReached(0);
         setStarted(true);

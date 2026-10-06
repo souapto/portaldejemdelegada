@@ -1,4 +1,6 @@
 # Tarefas
+- [x] Remover a palavra indevida “Graduação” das importações, rascunhos e registros afetados, preservando equipes
+- [x] Validar normalização e importação das escalas afetada e RPM
 
 - [x] Permitir editar locais de emprego DEJEM e Delegada
 - [x] Permitir editar categorias DEJEM
