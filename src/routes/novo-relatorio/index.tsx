@@ -395,6 +395,7 @@ function NovoRelatorio() {
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [faltantesEquipe, setFaltantesEquipe] = useState<string[]>([]);
+  const avisoEquipeExibido = useRef<string | null>(null);
   const [maxReached, setMaxReached] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -1089,6 +1090,9 @@ function NovoRelatorio() {
   function conferirPoliciaisNasEquipes(): boolean {
     const faltantes = policiaisSemEquipe(form.getValues("equipe") ?? [], form.getValues("distribuicao") ?? []);
     if (faltantes.length === 0) return true;
+    const chaveRelatorio = `${reResponsavel ?? ""}:${form.getValues("numero_escala")}`;
+    if (avisoEquipeExibido.current === chaveRelatorio) return true;
+    avisoEquipeExibido.current = chaveRelatorio;
     setFaltantesEquipe(faltantes.map((p) => `${p.posto_graduacao} ${p.nome}${p.re ? ` — RE ${p.re}` : ""}`));
     return false;
   }
@@ -1366,14 +1370,14 @@ function NovoRelatorio() {
       <Dialog open={faltantesEquipe.length > 0} onOpenChange={(open) => { if (!open) setFaltantesEquipe([]); }}>
         <DialogContent className="max-w-lg">
           <DialogHeader>
-            <DialogTitle className="flex items-center gap-2 text-destructive">
+            <DialogTitle className="flex items-center gap-2 text-warning-foreground">
               <AlertTriangle className="h-5 w-5 shrink-0" /> Policiais sem equipe
             </DialogTitle>
           </DialogHeader>
           <p className="text-sm text-foreground">
-            Adicione {faltantesEquipe.length === 1 ? "o policial abaixo a uma equipe" : "os policiais abaixo às equipes"} antes de continuar. Policiais marcados como ausentes não precisam ser adicionados.
+            {faltantesEquipe.length === 1 ? "O policial abaixo ainda não foi adicionado a uma equipe." : "Os policiais abaixo ainda não foram adicionados às equipes."} Volte para completar a distribuição. Se preferir manter assim, tente avançar novamente: a próxima tentativa será liberada. Policiais ausentes não entram neste aviso.
           </p>
-          <ul className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
+          <ul className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-warning/30 bg-warning/10 p-3 text-sm text-foreground">
             {faltantesEquipe.map((nome, index) => <li key={index} className="break-words font-medium">{nome}</li>)}
           </ul>
           <DialogFooter>

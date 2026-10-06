@@ -19,4 +19,4 @@
 - Use a classificação da versão mais recente da escala como fonte do tipo de serviço e do grupo no relatório; seleção manual existe apenas para escala sem cadastro/classificação.
 - Modele equipes RPM como linhas de uma moto e um policial, unidas por `grupo_equipe`, para preservar uma linha por moto no PDF e manter compatibilidade com viaturas.
 - Apresente equipes RPM como blocos salvos: duas motos iniciais, local compartilhado, resumo recolhido e criação sequencial da próxima equipe, reduzindo ambiguidades no preenchimento.
-- Use the shared assignment checker before leaving distribution and generating a preview; match saved rank/QRA labels once per present officer to prevent incomplete teams.
+- Use the shared assignment checker before leaving distribution and generating a preview; warn once per officer/report in the current session, then allow subsequent attempts without requiring complete assignment.
