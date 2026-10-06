@@ -4,6 +4,7 @@ import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
+import { policiaisSemEquipe } from "@/lib/policiais-sem-equipe";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
 import { Button } from "@/components/ui/button";
@@ -393,6 +394,7 @@ function NovoRelatorio() {
   const [ultimaEscalaInexistente, setUltimaEscalaInexistente] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
+  const [faltantesEquipe, setFaltantesEquipe] = useState<string[]>([]);
   const [maxReached, setMaxReached] = useState(0);
   const [submitting, setSubmitting] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
@@ -1084,7 +1086,15 @@ function NovoRelatorio() {
   }
 
 
+  function conferirPoliciaisNasEquipes(): boolean {
+    const faltantes = policiaisSemEquipe(form.getValues("equipe") ?? [], form.getValues("distribuicao") ?? []);
+    if (faltantes.length === 0) return true;
+    setFaltantesEquipe(faltantes.map((p) => `${p.posto_graduacao} ${p.nome}${p.re ? ` — RE ${p.re}` : ""}`));
+    return false;
+  }
+
   async function goNext() {
+    if (step === 4 && !conferirPoliciaisNasEquipes()) return;
     obterValoresComChefeSincronizado();
     if (step < STEP_SCHEMAS.length) {
       const fields = STEP_FIELDS[step];
@@ -1133,6 +1143,7 @@ function NovoRelatorio() {
   }
 
   async function handlePreview() {
+    if (!conferirPoliciaisNasEquipes()) return;
     const parsed = relatorioSchema.safeParse(obterValoresComChefeSincronizado());
     if (!parsed.success) {
       reportarErros(parsed.error.issues);
@@ -1351,6 +1362,25 @@ function NovoRelatorio() {
 
 
 
+
+      <Dialog open={faltantesEquipe.length > 0} onOpenChange={(open) => { if (!open) setFaltantesEquipe([]); }}>
+        <DialogContent className="max-w-lg">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2 text-destructive">
+              <AlertTriangle className="h-5 w-5 shrink-0" /> Policiais sem equipe
+            </DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-foreground">
+            Adicione {faltantesEquipe.length === 1 ? "o policial abaixo a uma equipe" : "os policiais abaixo às equipes"} antes de continuar. Policiais marcados como ausentes não precisam ser adicionados.
+          </p>
+          <ul className="max-h-64 space-y-2 overflow-y-auto rounded-md border border-destructive/30 bg-destructive/5 p-3 text-sm text-foreground">
+            {faltantesEquipe.map((nome, index) => <li key={index} className="break-words font-medium">{nome}</li>)}
+          </ul>
+          <DialogFooter>
+            <Button type="button" onClick={() => { setFaltantesEquipe([]); setStep(4); }}>Voltar às equipes</Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
 
       <Dialog open={!!errosEnvio} onOpenChange={(o) => { if (!o) setErrosEnvio(null); }}>
         <DialogContent className="max-w-lg">
@@ -1637,7 +1667,7 @@ function NovoRelatorio() {
                 steps={STEP_LABELS}
                 current={step}
                 maxReached={maxReached}
-                onSelect={(i) => setStep(i)}
+                onSelect={(i) => { if (i > 4 && !conferirPoliciaisNasEquipes()) return; setStep(i); }}
               />
             </div>
 
