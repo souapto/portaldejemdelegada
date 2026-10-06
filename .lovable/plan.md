@@ -1,5 +1,10 @@
 # Corrigir “Graduação” antes do nome dos policiais
 
+## Resultado esperado
+Remover somente a palavra literal “Graduação” que aparece indevidamente antes do nome. O posto correto e o nome do policial continuam aparecendo normalmente.
+
+Exemplo: `Graduação CABO PM João` passa a aparecer como `Cabo PM João`.
+
 ## Diagnóstico confirmado
 - Cinco registros de policiais em relatórios contêm a palavra literal “Graduação” junto ao posto, como `Graduação CABO PM` e `Graduação 2. SARGENTO PM`.
 - A leitura da escala aceita esse texto antes do RE, e a normalização atual não remove a palavra. A reprodução com os três formatos encontrados confirmou a captura indevida.
