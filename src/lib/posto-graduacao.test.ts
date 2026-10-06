@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, test } from "node:test";
+import { deepStrictEqual, strictEqual } from "node:assert";
 import { canonicalizarPosto, limparGraduacaoRelatorio } from "./posto-graduacao";
 
 describe("Cabeçalho de graduação", () => {
-  test.each([
+  const casos = [
     ["Graduação CABO PM", "Cabo PM"],
     ["Graduação SOLDADO PM", "Soldado PM"],
     ["Graduação 2. SARGENTO PM", "2. SARGENTO PM"],
@@ -11,9 +12,10 @@ describe("Cabeçalho de graduação", () => {
     ["3º SGT PM", "3º Sgt PM"],
     ["ASP OF PM", "Asp Of PM"],
     ["POSTO ESPECIAL PM", "POSTO ESPECIAL PM"],
-  ])("normaliza %s", (entrada, esperado) => {
-    expect(canonicalizarPosto(entrada)).toBe(esperado);
-  });
+  ];
+  for (const [entrada, esperado] of casos) {
+    test(`normaliza ${entrada}`, () => strictEqual(canonicalizarPosto(entrada), esperado));
+  }
 
   test("retoma rascunho mantendo policial, assinatura e equipe atribuída", () => {
     const original = {
@@ -22,15 +24,15 @@ describe("Cabeçalho de graduação", () => {
       chefe_escala_posto: "Graduação CABO PM",
     };
     const limpo = limparGraduacaoRelatorio(original);
-    expect(limpo.equipe[0]).toEqual({ ...original.equipe[0], posto_graduacao: "Cabo PM" });
-    expect(limpo.distribuicao[0]).toEqual({ ...original.distribuicao[0], equipe: "Cabo PM DA SILVA; Soldado PM JOÃO" });
-    expect(limpo.chefe_escala_posto).toBe("Cabo PM");
-    expect(original.equipe[0].posto_graduacao).toBe("Graduação CABO PM");
-    expect(limparGraduacaoRelatorio(limpo)).toEqual(limpo);
+    deepStrictEqual(limpo.equipe[0], { ...original.equipe[0], posto_graduacao: "Cabo PM" });
+    deepStrictEqual(limpo.distribuicao[0], { ...original.distribuicao[0], equipe: "Cabo PM DA SILVA; Soldado PM JOÃO" });
+    strictEqual(limpo.chefe_escala_posto, "Cabo PM");
+    strictEqual(original.equipe[0].posto_graduacao, "Graduação CABO PM");
+    deepStrictEqual(limparGraduacaoRelatorio(limpo), limpo);
   });
 
   test("não altera postos válidos nem referências sem correspondência", () => {
     const original = { equipe: [{ posto_graduacao: "CABO PM", qra: "SILVA" }], distribuicao: [{ equipe: "CABO PM SILVA" }] };
-    expect(limparGraduacaoRelatorio(original)).toEqual(original);
+    deepStrictEqual(limparGraduacaoRelatorio(original), original);
   });
 });
