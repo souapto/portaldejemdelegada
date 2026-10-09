@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Retirar exclusão da lista de relatórios e validar confirmação e cancelamento nos detalhes com dados simulados no celular e computador
 - [x] Adicionar filtros rápidos combináveis e categoria em destaque; ocultar indicação de ausência zero; validar combinações, retomada e limpeza com dados simulados no celular e computador, e conferir aplicação dos filtros na exportação
 - [x] Destacar quantidade de policiais ausentes na lista de relatórios; validar zero, um, vários e falha de consulta com dados simulados no celular e computador
 - [x] Destacar novas escalas e categorias antes de abrir o PDF

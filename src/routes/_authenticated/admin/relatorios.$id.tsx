@@ -43,6 +43,14 @@ import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
+  head: () => ({ meta: [
+    { title: "Detalhes do Relatório | Portal DEJEM e Delegada" },
+    { name: "description", content: "Confira a escala, equipes, anexos e dados do relatório recebido." },
+    { property: "og:title", content: "Detalhes do Relatório | Portal DEJEM e Delegada" },
+    { property: "og:description", content: "Confira a escala, equipes, anexos e dados do relatório recebido." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   component: RelatorioDetalhePage,
 });
 
@@ -233,6 +241,7 @@ function RelatorioDetalhePage() {
                 <AlertDialogCancel>Cancelar</AlertDialogCancel>
                 <AlertDialogAction
                   onClick={() => excluir.mutate()}
+                  disabled={excluir.isPending}
                   className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
                 >
                   Excluir definitivamente
