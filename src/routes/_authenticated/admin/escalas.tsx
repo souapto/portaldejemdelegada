@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Clock, Download, Eye, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -16,6 +16,10 @@ import {
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/admin/empty-state";
+import { Checkbox } from "@/components/ui/checkbox";
+import { Progress } from "@/components/ui/progress";
+import { escalaRecente } from "@/lib/escala-versoes";
+import { baixarArquivosEscala, salvarPdfSeparado, type ArquivoEscala } from "@/lib/escala-download";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Badge } from "@/components/ui/badge";
@@ -43,6 +47,13 @@ export const Route = createFileRoute("/_authenticated/admin/escalas")({
       staleTime: 60_000,
     });
   },
+  head: () => ({ meta: [
+    { title: "Escalas disponíveis — Portal DEJEM e Delegada" },
+    { name: "description", content: "Consulte novas escalas, categorias DEJEM e versões atualizadas; baixe PDFs individuais." },
+    { property: "og:title", content: "Escalas — Portal DEJEM e Delegada" },
+    { property: "og:description", content: "Escalas disponíveis, histórico de atualizações e download de PDFs separados." },
+    { property: "og:type", content: "website" }, { name: "twitter:card", content: "summary" },
+  ] }),
   component: AdminEscalasPage,
 });
 
@@ -56,7 +67,7 @@ function fmtBytes(n?: number | null) {
 }
 function fmtDate(v?: string | null) {
   if (!v) return "—";
-  try { return new Date(v).toLocaleString("pt-BR"); } catch { return v; }
+  try { return new Date(v).toLocaleString("pt-BR", { timeZone: "America/Sao_Paulo" }); } catch { return v; }
 }
 
 function AdminEscalasPage() {
@@ -66,18 +77,25 @@ function AdminEscalasPage() {
   const excluirFn = useServerFn(excluirEscalaAdmin);
   const listarGruposFn = useServerFn(listarEscalaGruposAtivos);
   const [search, setSearch] = useState("");
+  const [page, setPage] = useState(1);
+  const [agora, setAgora] = useState(0);
+  useEffect(() => {
+    setAgora(Date.now());
+    const timer = setInterval(() => setAgora(Date.now()), 60_000);
+    return () => clearInterval(timer);
+  }, []);
   const [filtro, setFiltro] = useState<"TODOS" | Tipo>("TODOS");
   const [grupoFiltro, setGrupoFiltro] = useState<string>("TODOS");
   const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
-  const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("enviar");
+  const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("disponiveis");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>("");
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["admin-escalas", search],
-    queryFn: () => listFn({ data: { search, page: 1, pageSize: 200 } }),
+    queryKey: ["admin-escalas", search, page],
+    queryFn: () => listFn({ data: { search, page, pageSize: 200 } }),
     staleTime: 15_000,
   });
 
@@ -116,6 +134,7 @@ function AdminEscalasPage() {
 
     let ok = 0;
     let fail = 0;
+    const resumo = { nova: 0, atualizada: 0, anterior: 0 };
     for (const file of fileArr) {
       try {
         const codigo = parseCodigoDoNomeArquivo(file.name);
@@ -134,7 +153,7 @@ function AdminEscalasPage() {
           });
         if (upErr) throw upErr;
 
-        await registrarFn({
+        const resultado = await registrarFn({
           data: {
             nome_arquivo: file.name,
             storage_path: storagePath,
@@ -144,6 +163,9 @@ function AdminEscalasPage() {
           },
         });
         ok++;
+        resumo[resultado.situacao]++;
+        if (resultado.situacao === "atualizada") toast.success(`Escala ${codigo} atualizada: esta versão substituiu a anterior.`, { duration: 8000 });
+        if (resultado.situacao === "anterior") toast.info(`Escala ${codigo} arquivada como versão anterior; a versão atual foi mantida.`, { duration: 8000 });
       } catch (err) {
         fail++;
         toast.error(`Falha em ${file.name}: ${(err as Error).message}`);
@@ -152,7 +174,7 @@ function AdminEscalasPage() {
     setUploading((u) => ({ ...u, [tipo]: Math.max(0, u[tipo] - 1) }));
     if (ok > 0) {
       const sufixo = tipo === "DEJEM" && grupoNome ? ` — ${grupoNome}` : "";
-      toast.success(`${ok} escala(s) de ${tipo}${sufixo} enviada(s)`);
+      toast.success(`${tipo}${sufixo}: ${resumo.nova} nova(s), ${resumo.atualizada} atualização(ões), ${resumo.anterior} anterior(es), ${fail} falha(s).`, { duration: 8000 });
     }
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
   }
@@ -160,12 +182,28 @@ function AdminEscalasPage() {
   const [viewer, setViewer] = useState<{ url: string; nome: string } | null>(null);
   const [viewerLoading, setViewerLoading] = useState(false);
 
-  async function baixar(path: string, nome: string) {
-    const { data, error } = await supabase.storage
-      .from("escalas")
-      .createSignedUrl(path, 120, { download: nome });
-    if (error) return toast.error(error.message);
-    window.open(data.signedUrl, "_blank");
+  const [selecionadas, setSelecionadas] = useState<Set<string>>(new Set());
+  const [download, setDownload] = useState<{ total: number; concluidos: number } | null>(null);
+  const [falhasDownload, setFalhasDownload] = useState<ArquivoEscala[]>([]);
+  const downloadLock = useRef(false);
+  async function baixar(arquivos: ArquivoEscala[]) {
+    if (downloadLock.current || !arquivos.length) return;
+    downloadLock.current = true;
+    setFalhasDownload([]);
+    setDownload({ total: arquivos.length, concluidos: 0 });
+    try {
+      const falhas = await baixarArquivosEscala(arquivos, async (arquivo) => {
+        const { data: pdf, error } = await supabase.storage.from("escalas").download(arquivo.storage_path);
+        if (error || !pdf) throw new Error("Não foi possível baixar o PDF.");
+        return pdf;
+      }, salvarPdfSeparado, (concluidos) => setDownload({ total: arquivos.length, concluidos }));
+      setFalhasDownload(falhas);
+      if (falhas.length) toast.error(`${falhas.length} arquivo(s) não puderam ser baixados. Tente novamente.`);
+      else toast.success(`${arquivos.length} PDF(s) enviado(s) para download.`);
+    } finally {
+      setDownload(null);
+      downloadLock.current = false;
+    }
   }
 
   async function visualizar(path: string, nome: string) {
@@ -184,30 +222,36 @@ function AdminEscalasPage() {
   }
 
   const escalas = data?.escalas ?? [];
-  // Mapa: codigo -> id da versão mais recente. Como a lista vem ordenada
-  // por enviado_em DESC, o primeiro id encontrado para cada código é o atual.
-  const latestIdByCodigo = useMemo(() => {
-    const m = new Map<string, string>();
-    for (const e of escalas) {
-      if (!m.has(e.codigo)) m.set(e.codigo, e.id);
-    }
-    return m;
-  }, [escalas]);
-
   const escalasFiltradas = useMemo(() => {
     return escalas.filter((e) => {
       if (filtro !== "TODOS" && e.tipo !== filtro) return false;
       if (grupoFiltro !== "TODOS" && e.grupo_id !== grupoFiltro) return false;
-      const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
+      const isLatest = e.atual;
       if (visao === "atuais" && !isLatest) return false;
       if (visao === "anteriores" && isLatest) return false;
       return true;
     });
-  }, [escalas, filtro, grupoFiltro, visao, latestIdByCodigo]);
-  const totAtuais = latestIdByCodigo.size;
+  }, [escalas, filtro, grupoFiltro, visao]);
+  const totAtuais = escalas.filter((e) => e.atual).length;
   const totAnteriores = escalas.length - totAtuais;
   const totDejem = useMemo(() => escalas.filter((e) => e.tipo === "DEJEM").length, [escalas]);
   const totDelegada = useMemo(() => escalas.filter((e) => e.tipo === "DELEGADA").length, [escalas]);
+
+  useEffect(() => {
+    const visiveis = new Set(escalasFiltradas.map((e) => e.id));
+    setSelecionadas((antes) => {
+      const depois = new Set([...antes].filter((id) => visiveis.has(id)));
+      return depois.size === antes.size ? antes : depois;
+    });
+  }, [escalasFiltradas]);
+  const recentes = escalasFiltradas.filter((e) => e.atual && escalaRecente(e.enviado_em, agora)).length;
+  function selecionar(id: string, marcado: boolean) {
+    setSelecionadas((antes) => {
+      const proximo = new Set(antes);
+      if (marcado) proximo.add(id); else proximo.delete(id);
+      return proximo;
+    });
+  }
 
   const ultimoPorGrupo = useMemo(() => {
     const map = new Map<string, { nome: string; tipo: string; enviado_em: string; total: number }>();
@@ -251,8 +295,8 @@ function AdminEscalasPage() {
             disponibiliza sempre a versão mais recente aos usuários.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="shrink-0 rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
             {data?.total ?? 0} arquivo(s)
           </span>
           <Button asChild variant="ghost" size="sm">
@@ -364,7 +408,7 @@ function AdminEscalasPage() {
                       className="rounded-lg border border-border/60 bg-muted/40 p-3 flex items-center justify-between"
                     >
                       <div className="min-w-0">
-                        <div className="text-sm font-medium truncate">{item.nome}</div>
+                        <div className="text-sm font-semibold break-words">{item.tipo === "DEJEM" ? `DEJEM · ${item.nome}` : "DELEGADA"}</div>
                         <div className="text-xs text-muted-foreground">{item.total} arquivo(s)</div>
                       </div>
                       <div className="text-right shrink-0">
@@ -402,7 +446,7 @@ function AdminEscalasPage() {
                   <Search className="absolute left-2 top-2.5 h-4 w-4 text-muted-foreground" />
                   <Input
                     value={search}
-                    onChange={(e) => setSearch(e.target.value)}
+                    onChange={(e) => { setSearch(e.target.value); setPage(1); }}
                     placeholder="Buscar por ID ou nome do arquivo"
                     className="pl-8"
                   />
@@ -426,10 +470,53 @@ function AdminEscalasPage() {
                   </TabsList>
                 </Tabs>
               </div>
-              <div className="rounded-md border border-border/60 overflow-x-auto">
+              <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+                <div className="flex flex-wrap items-center gap-2">
+                  <Badge className="bg-success text-success-foreground border-success px-3 py-1">{recentes} nova(s) / atualizada(s) · últimas 24h</Badge>
+                  <span className="text-sm text-muted-foreground">{selecionadas.size} selecionada(s)</span>
+                </div>
+                <Button disabled={!!download || !selecionadas.size} onClick={() => baixar(escalasFiltradas.filter((e) => selecionadas.has(e.id)))}>
+                  {download ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : <Download className="mr-2 h-4 w-4" />}
+                  Baixar selecionadas ({selecionadas.size})
+                </Button>
+              </div>
+              {download && <div className="mb-4 space-y-2" role="status"><p className="text-sm">Preparando PDFs: {download.concluidos} de {download.total}</p><Progress value={download.concluidos / download.total * 100} /></div>}
+              {falhasDownload.length > 0 && <div className="mb-4 flex flex-wrap items-center gap-2 text-sm text-destructive" role="alert">
+                <span>Falharam: {falhasDownload.map((e) => e.nome_arquivo).join(", ")}</span>
+                <Button variant="outline" disabled={!!download} onClick={() => baixar(falhasDownload)}>Tentar novamente ({falhasDownload.length})</Button>
+              </div>}
+              <p className="mb-3 text-xs text-muted-foreground">PDFs separados. Se o navegador pedir, permita vários downloads para esta página.</p>
+              <div className="space-y-3 sm:hidden">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Checkbox aria-label="Selecionar todas no celular" disabled={!!download || !escalasFiltradas.length} checked={escalasFiltradas.length > 0 && selecionadas.size === escalasFiltradas.length ? true : selecionadas.size ? "indeterminate" : false} onCheckedChange={(v) => setSelecionadas(v === true ? new Set(escalasFiltradas.map((e) => e.id)) : new Set())} />
+                  Selecionar todas nesta página
+                </label>
+                {isLoading ? <p className="py-4 text-muted-foreground">Carregando…</p> : escalasFiltradas.length === 0 ? <p className="py-4 text-muted-foreground">Nenhuma escala nesta categoria.</p> : escalasFiltradas.map((e) => {
+                  const recente = e.atual && escalaRecente(e.enviado_em, agora);
+                  const categoria = e.tipo === "DEJEM" ? `DEJEM · ${e.grupo?.nome || "Sem grupo"}` : e.tipo || "Sem classificação";
+                  return <article key={e.id} className={`rounded-lg border p-3 ${recente ? "border-success bg-success/10" : "border-border bg-card"}`}>
+                    <div className="flex items-start gap-3">
+                      <Checkbox className="mt-1 shrink-0" aria-label={`Selecionar PDF ${e.codigo}`} disabled={!!download} checked={selecionadas.has(e.id)} onCheckedChange={(v) => selecionar(e.id, v === true)} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2"><span className="font-mono font-semibold">{e.codigo}</span>{recente && <Badge className="bg-success text-success-foreground border-success">{e.tem_anterior ? "Atualizada" : "Nova"}</Badge>}</div>
+                        <p className="mt-1 text-sm font-semibold break-words">{categoria}</p>
+                        <p className="mt-1 break-all text-xs text-muted-foreground">{e.nome_arquivo}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">{fmtDate(e.enviado_em)} · {e.atual ? "Versão atual" : "Versão anterior"}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-end gap-2">
+                      <Button size="sm" variant="outline" title="Visualizar PDF" disabled={viewerLoading} onClick={() => visualizar(e.storage_path, e.nome_arquivo)}><Eye className="h-4 w-4" /></Button>
+                      <Button size="sm" disabled={!!download} onClick={() => baixar([e])}><Download className="mr-2 h-4 w-4" />Baixar PDF</Button>
+                      <Button size="sm" variant="ghost" title="Excluir escala" className="text-destructive" disabled={excluirMut.isPending || !!download} onClick={() => { if (confirm(`Excluir a escala "${e.nome_arquivo}"?`)) excluirMut.mutate(e.id); }}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </article>;
+                })}
+              </div>
+              <div className="hidden sm:block rounded-md border border-border/60 overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
+                      <TableHead className="w-10"><Checkbox aria-label="Selecionar todas as escalas visíveis" disabled={!!download || !escalasFiltradas.length} checked={escalasFiltradas.length > 0 && selecionadas.size === escalasFiltradas.length ? true : selecionadas.size ? "indeterminate" : false} onCheckedChange={(v) => setSelecionadas(v === true ? new Set(escalasFiltradas.map((e) => e.id)) : new Set())} /></TableHead>
                       <TableHead>ID</TableHead>
                       <TableHead>Arquivo</TableHead>
                       <TableHead>Tipo</TableHead>
@@ -441,9 +528,9 @@ function AdminEscalasPage() {
                   </TableHeader>
                   <TableBody>
                     {isLoading ? (
-                      <TableRow><TableCell colSpan={7} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
+                      <TableRow><TableCell colSpan={8} className="py-8 text-center text-muted-foreground">Carregando…</TableCell></TableRow>
                     ) : escalasFiltradas.length === 0 ? (
-                      <TableRow><TableCell colSpan={7} className="py-10">
+                      <TableRow><TableCell colSpan={8} className="py-10">
                         <EmptyState
                           icone={FileText}
                           titulo="Nenhuma escala nesta categoria"
@@ -453,15 +540,17 @@ function AdminEscalasPage() {
                     ) : (
                       escalasFiltradas.map((e) => {
                         const grupoNome = (e as { grupo?: { nome?: string } | null }).grupo?.nome ?? null;
-                        const isLatest = latestIdByCodigo.get(e.codigo) === e.id;
+                        const isLatest = e.atual;
                         return (
-                        <TableRow key={e.id} className={isLatest ? "bg-primary/5" : undefined}>
+                        <TableRow key={e.id} className={isLatest && escalaRecente(e.enviado_em, agora) ? "bg-success/10 border-l-4 border-l-success" : undefined}>
+                          <TableCell><Checkbox aria-label={`Selecionar escala ${e.codigo} ${e.nome_arquivo}`} disabled={!!download} checked={selecionadas.has(e.id)} onCheckedChange={(v) => selecionar(e.id, v === true)} /></TableCell>
                           <TableCell className="font-mono">{e.codigo}</TableCell>
-                          <TableCell className="max-w-[380px] truncate">
-                            <span className="inline-flex items-center gap-2">
-                              <FileText className="h-4 w-4 text-muted-foreground" />
-                              {e.nome_arquivo}
-                            </span>
+                          <TableCell className="min-w-56 max-w-[380px] whitespace-normal">
+                            <div className="flex flex-wrap items-center gap-2 mb-1">
+                              <span className="font-semibold">{e.tipo === "DEJEM" ? `DEJEM · ${grupoNome || "Sem grupo"}` : e.tipo === "DELEGADA" ? "DELEGADA" : "Sem classificação"}</span>
+                              {isLatest && escalaRecente(e.enviado_em, agora) && <Badge className="bg-success text-success-foreground border-success">{e.tem_anterior ? "Atualizada" : "Nova"}</Badge>}
+                            </div>
+                            <span className="text-xs text-muted-foreground break-words">{e.nome_arquivo}</span>
                           </TableCell>
                           <TableCell>
                             {e.tipo === "DELEGADA" ? (
@@ -484,11 +573,11 @@ function AdminEscalasPage() {
                           <TableCell>
                             <span className={isLatest ? "inline-flex items-center gap-2 text-primary font-medium" : undefined}>
                               {fmtDate(e.enviado_em)}
-                              {isLatest && (
+                              {isLatest ? (
                                 <Badge className="bg-primary/15 text-primary hover:bg-primary/20 border-primary/30 font-normal" variant="outline">
-                                  última versão
+                                  versão atual
                                 </Badge>
-                              )}
+                              ) : <Badge variant="outline">Versão anterior</Badge>}
                             </span>
                           </TableCell>
                           <TableCell className="text-right">
@@ -496,7 +585,7 @@ function AdminEscalasPage() {
                               <Button size="sm" variant="ghost" title="Visualizar" onClick={() => visualizar(e.storage_path, e.nome_arquivo)} disabled={viewerLoading}>
                                 <Eye className="h-4 w-4" />
                               </Button>
-                              <Button size="sm" variant="ghost" title="Baixar" onClick={() => baixar(e.storage_path, e.nome_arquivo)}>
+                              <Button size="sm" variant="ghost" title="Baixar" disabled={!!download} onClick={() => baixar([e])}>
                                 <Download className="h-4 w-4" />
                               </Button>
                               <Button
@@ -518,6 +607,10 @@ function AdminEscalasPage() {
                     )}
                   </TableBody>
                 </Table>
+              </div>
+              <div className="mt-4 flex items-center justify-between gap-2">
+                <span className="text-sm text-muted-foreground">Página {page} de {Math.max(1, Math.ceil((data?.total ?? 0) / 200))}</span>
+                <div className="flex gap-2"><Button variant="outline" disabled={page === 1 || !!download} onClick={() => setPage((p) => p - 1)}>Anterior</Button><Button variant="outline" disabled={page * 200 >= (data?.total ?? 0) || !!download} onClick={() => setPage((p) => p + 1)}>Próxima</Button></div>
               </div>
             </CardContent>
           </Card>

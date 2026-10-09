@@ -1,5 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { pickEscalaMaisRecente, situacaoEnvio } from "@/lib/escala-versoes";
+export { pickEscalaMaisRecente, versaoDoNomeArquivo } from "@/lib/escala-versoes";
 import { canonicalizarPosto } from "@/lib/posto-graduacao";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
@@ -25,40 +27,6 @@ export function parseCodigoDoNomeArquivo(nome: string): string | null {
   return m2 ? m2[1] : null;
 }
 
-/**
- * Extrai a "versão" de uma escala pelo sufixo numérico do nome do arquivo.
- * Sem número no final → 0. Ex.: "…ÀS 01H00 2.pdf" → 2.
- */
-export function versaoDoNomeArquivo(nome: string | null | undefined): number {
-  if (!nome) return 0;
-  const base = nome.replace(/\.(pdf|PDF)$/, "");
-  const m = base.match(/[\s_\-](\d+)\s*$/);
-  return m ? parseInt(m[1], 10) : 0;
-}
-
-/**
- * Escolhe a escala "vigente" entre várias com o mesmo código:
- * maior versão pelo nome do arquivo; empate → enviado_em mais recente.
- */
-export function pickEscalaMaisRecente<T extends { nome_arquivo?: string | null; enviado_em?: string | null }>(
-  rows: T[] | null | undefined,
-): T | null {
-  if (!rows || rows.length === 0) return null;
-  const sorted = [...rows].sort((a, b) => {
-    const vb = versaoDoNomeArquivo(b.nome_arquivo);
-    const va = versaoDoNomeArquivo(a.nome_arquivo);
-    if (vb !== va) return vb - va;
-    const tb = b.enviado_em ? Date.parse(b.enviado_em) : 0;
-    const ta = a.enviado_em ? Date.parse(a.enviado_em) : 0;
-    return tb - ta;
-  });
-  return sorted[0];
-}
-
-
-
-
-
 // ============ ADMIN: listar escalas ============
 export const listEscalasAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
@@ -74,25 +42,41 @@ export const listEscalasAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    let q = comUnidade(
-      supabaseAdmin
-        .from("escalas")
-        .select(
-          "id, codigo, tipo, grupo_id, nome_arquivo, storage_path, tamanho_bytes, enviado_em, grupo:escala_grupos(id, nome)",
-          { count: "exact" },
-        ),
-      escopo,
-    )
-      .order("enviado_em", { ascending: false });
-    if (data.search) {
-      const s = data.search.replace(/[%,()]/g, " ").trim();
-      if (s) q = q.or(`codigo.ilike.%${s}%,nome_arquivo.ilike.%${s}%`);
+    const lerPagina = (inicio: number) => comUnidade(
+      supabaseAdmin.from("escalas").select(
+        "id, codigo, unidade_id, tipo, grupo_id, nome_arquivo, storage_path, tamanho_bytes, enviado_em, grupo:escala_grupos(id, nome)",
+      ), escopo,
+    ).order("enviado_em", { ascending: false }).order("id").range(inicio, inicio + 999);
+    const primeira = await lerPagina(0);
+    if (primeira.error) throw new Error(primeira.error.message);
+    const rows = [...(primeira.data ?? [])];
+    let tamanho = rows.length;
+    for (let inicio = 1000; tamanho === 1000; inicio += 1000) {
+      const pagina = await lerPagina(inicio);
+      if (pagina.error) throw new Error(pagina.error.message);
+      const itens = pagina.data ?? [];
+      rows.push(...itens);
+      tamanho = itens.length;
     }
+    const grupos = new Map<string, typeof rows>();
+    for (const row of rows) {
+      const chave = `${row.unidade_id}:${row.codigo}`;
+      const grupo = grupos.get(chave) ?? [];
+      grupo.push(row);
+      grupos.set(chave, grupo);
+    }
+    const vigentes = new Map([...grupos].map(([chave, grupo]) => [chave, pickEscalaMaisRecente(grupo)?.id]));
+    const busca = data.search.toLocaleLowerCase("pt-BR");
+    const filtradas = rows.filter((row) => !busca || row.codigo.toLowerCase().includes(busca) || row.nome_arquivo.toLocaleLowerCase("pt-BR").includes(busca));
     const from = (data.page - 1) * data.pageSize;
-    q = q.range(from, from + data.pageSize - 1);
-    const { data: rows, error, count } = await q;
-    if (error) throw new Error(error.message);
-    return { escalas: rows ?? [], total: count ?? 0, page: data.page, pageSize: data.pageSize };
+    return {
+      escalas: filtradas.slice(from, from + data.pageSize).map((row) => ({
+        ...row,
+        atual: vigentes.get(`${row.unidade_id}:${row.codigo}`) === row.id,
+        tem_anterior: (grupos.get(`${row.unidade_id}:${row.codigo}`)?.length ?? 0) > 1,
+      })),
+      total: filtradas.length, page: data.page, pageSize: data.pageSize,
+    };
   });
 
 // ============ ADMIN: registrar upload (metadados) ============
@@ -134,7 +118,11 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
       .select("id, codigo, nome_arquivo, storage_path, enviado_em")
       .maybeSingle();
     if (error) throw new Error(error.message);
-    return { escala: row };
+    if (!row) throw new Error("Não foi possível registrar a escala.");
+    const { data: versoes, error: versoesError } = await supabaseAdmin.from("escalas")
+      .select("id, nome_arquivo, enviado_em").eq("codigo", codigo).eq("unidade_id", escopo.unidadeId);
+    if (versoesError) throw new Error(versoesError.message);
+    return { escala: row, ...situacaoEnvio(versoes ?? [], row.id) };
   });
 
 // ============ ADMIN: excluir escala ============

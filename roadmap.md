@@ -1,4 +1,8 @@
 # Tarefas
+- [x] Destacar novas escalas e categorias antes de abrir o PDF
+- [x] Unificar versões vigentes e avisar substituição após envio
+- [x] Baixar escalas selecionadas como PDFs separados e validar com dados simulados no celular e computador
+- [ ] Conferir envio e downloads com conta administrativa real — bloqueado: usuário solicitante sem conta correspondente e preview desconectada
 - [x] Remover a palavra indevida “Graduação” das importações, rascunhos e registros afetados, preservando equipes
 - [x] Validar normalização e importação das escalas afetada e RPM
 
