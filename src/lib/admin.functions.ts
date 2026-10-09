@@ -3,6 +3,7 @@ import { z } from "zod";
 import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdminUnidade, comUnidade, type EscopoUnidade } from "@/lib/unidade-escopo";
+import { contarPoliciaisAusentes } from "@/lib/relatorio-ausencias";
 
 type AdminAcao =
   | "visualizar_lista"
@@ -157,7 +158,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(count), filtro_ausentes:equipe()",
+          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(ausente), filtro_ausentes:equipe()",
           { count: "exact" },
         ),
       escopo,
@@ -246,7 +247,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const relatorios = (rows ?? []).map(({ equipe, ...r }) => ({
       ...r,
       baixado: Boolean(r.baixado_em),
-      quantidade_ausentes: equipe[0]?.count ?? 0,
+      quantidade_ausentes: contarPoliciaisAusentes(equipe),
     }));
 
     // Total global de relatórios ainda não baixados
