@@ -925,7 +925,7 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
 
     // Busca metadados para remover arquivos do storage
     const { data: rel, error: relErr } = await comUnidade(
-      supabaseAdmin.from("relatorios").select("id, codigo_relatorio, protocolo"),
+      supabaseAdmin.from("relatorios").select("id, codigo_relatorio, protocolo, pdf_atual_path"),
       escopo,
     )
       .eq("id", data.id)
@@ -933,12 +933,23 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
     if (relErr) throw new Error(relErr.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
+    const { data: privateMeta } = await supabaseAdmin.from("relatorio_composicao").select("relatorio_base_path,assinatura_path").eq("relatorio_id", rel.id).maybeSingle();
+    if (privateMeta) {
+      await supabaseAdmin.storage.from("relatorio-composicao").remove([privateMeta.relatorio_base_path, ...(privateMeta.assinatura_path ? [privateMeta.assinatura_path] : [])]);
+    }
+    const { data: versoesPdf } = await supabaseAdmin.storage.from("relatorios_pdf").list(`versoes/${rel.id}`, { limit: 1000 });
+    const paths = (versoesPdf ?? []).map((v) => `versoes/${rel.id}/${v.name}`);
+    if (paths.length) {
+      await supabaseAdmin.storage.from("relatorios_pdf").remove(paths);
+      await supabaseAdmin.storage.from("escalas_assinadas").remove(paths);
+    }
     // Remove PDF do storage (best-effort)
     if (rel.codigo_relatorio) {
       try {
         await supabaseAdmin.storage
           .from("relatorios_pdf")
-          .remove([`${rel.codigo_relatorio}.pdf`]);
+          .remove([...new Set([`${rel.codigo_relatorio}.pdf`, ...(rel.pdf_atual_path ? [rel.pdf_atual_path] : [])])]);
+        await supabaseAdmin.storage.from("escalas_assinadas").remove([`${rel.codigo_relatorio}.pdf`]);
       } catch {
         // segue mesmo se o arquivo não existir
       }
