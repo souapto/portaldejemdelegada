@@ -384,6 +384,19 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
     if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
+    if (finalPdf.escalaIncluded && escalaInfo) {
+      const { PDFDocument } = await import("pdf-lib");
+      const escalaDoc = await PDFDocument.load(Uint8Array.from(escalaInfo.bytes));
+      const completoDoc = await PDFDocument.load(Uint8Array.from(finalPdf.bytes));
+      const folhaDoc = await PDFDocument.create();
+      const folhas = await folhaDoc.copyPages(completoDoc, Array.from({ length: escalaDoc.getPageCount() }, (_, i) => i));
+      folhas.forEach((p) => folhaDoc.addPage(p));
+      const { error: folhaError } = await supabaseAdmin.storage.from("escalas_assinadas").upload(path, await folhaDoc.save(), { contentType: "application/pdf", upsert: true });
+      if (folhaError) throw new Error("Não foi possível salvar a folha da escala incluída.");
+      const { error: folhaAnexoError } = await supabaseAdmin.from("anexos").insert({ relatorio_id: relatorioId, tipo_arquivo: "escala_assinada", caminho_storage: path });
+      if (folhaAnexoError) throw new Error("Não foi possível registrar a escala incluída.");
+    }
+
     // 8. Persist original filename da escala + hash SHA-256 do PDF final (item 9)
     const pdfSha256 = await sha256Hex(finalPdf.bytes);
     const { error: pdfMetadataError } = await supabaseAdmin

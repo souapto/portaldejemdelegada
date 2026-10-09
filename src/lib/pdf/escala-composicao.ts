@@ -1,8 +1,11 @@
 import { PDFDocument } from "pdf-lib";
 
-export function idEscalaNoTexto(texto: string): string | null {
+export function idsEscalaNoTexto(texto: string): string[] {
   const ids = [...texto.matchAll(/(?:ID(?:\s+(?:da\s+)?escala)?|n[uú]mero\s+(?:da\s+)?escala|escala\s*(?:n[ºo°.]|número))\s*[:#-]?\s*(\d{6,8})(?!\d)/gi)].map((m) => m[1]);
-  const unicos = [...new Set(ids)];
+  return [...new Set(ids)];
+}
+export function idEscalaNoTexto(texto: string): string | null {
+  const unicos = idsEscalaNoTexto(texto);
   return unicos.length === 1 ? unicos[0] : null;
 }
 

@@ -1,5 +1,5 @@
 import { supabaseAdmin } from "@/integrations/supabase/client.server";
-import { validarPdfEscala, estadoEscalaPorPaginas, idEscalaNoTexto } from "@/lib/pdf/escala-composicao";
+import { validarPdfEscala, estadoEscalaPorPaginas, idsEscalaNoTexto } from "@/lib/pdf/escala-composicao";
 import { mergeEscalaWithRelatorio } from "@/lib/pdf/merge-with-escala.server";
 import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
 import { PDFDocument } from "pdf-lib";
@@ -22,7 +22,9 @@ export async function textosPdf(bytes: Uint8Array): Promise<string[]> {
 export async function conferirIdEscala(bytes: Uint8Array, nome: string, esperado: string) {
   await validarPdfEscala(bytes);
   const nomeId = parseCodigoDoNomeArquivo(nome);
-  const textoId = idEscalaNoTexto((await textosPdf(bytes)).join(" "));
+  const textoIds = idsEscalaNoTexto((await textosPdf(bytes)).join(" "));
+  if (textoIds.length > 1) throw new Error("O PDF contém IDs de escalas diferentes. Envie apenas a escala correspondente ao relatório.");
+  const textoId = textoIds[0] ?? null;
   if ((nomeId && nomeId !== esperado) || (textoId && textoId !== esperado)) throw new Error(`Esta escala não corresponde ao ID ${esperado}.`);
   if (!nomeId && !textoId) throw new Error(`Não foi possível identificar o ID ${esperado}. Envie a escala com o ID no nome do arquivo ou no conteúdo.`);
 }
