@@ -46,6 +46,10 @@
   --color-destructive-foreground: var(--destructive-foreground);
   --color-success: var(--success);
   --color-success-foreground: var(--success-foreground);
+  --color-report-new: var(--report-new);
+  --color-report-new-hover: var(--report-new-hover);
+  --color-report-downloaded: var(--report-downloaded);
+  --color-report-downloaded-hover: var(--report-downloaded-hover);
   --color-warning: var(--warning);
   --color-warning-foreground: var(--warning-foreground);
   --color-info: var(--info);
@@ -113,6 +117,10 @@
   /* Status */
   --success: oklch(0.523 0.107 158);
   --success-foreground: oklch(0.99 0.005 158);
+  --report-new: oklch(0.92 0.07 155);
+  --report-new-hover: oklch(0.89 0.085 155);
+  --report-downloaded: oklch(0.93 0 0);
+  --report-downloaded-hover: oklch(0.9 0 0);
   --warning: oklch(0.755 0.112 85);
   --warning-foreground: oklch(0.2 0.05 75);
   --destructive: oklch(0.52 0.22 27);
@@ -187,6 +195,10 @@
 
   --success: oklch(0.72 0.16 158);
   --success-foreground: oklch(0.14 0.03 158);
+  --report-new: oklch(0.3 0.06 155);
+  --report-new-hover: oklch(0.35 0.075 155);
+  --report-downloaded: oklch(0.25 0 0);
+  --report-downloaded-hover: oklch(0.3 0 0);
   --warning: oklch(0.82 0.17 75);
   --warning-foreground: oklch(0.18 0.05 75);
   --destructive: oklch(0.7 0.2 22);
