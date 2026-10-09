@@ -1049,7 +1049,7 @@ function RelatoriosPage() {
                     <TableRow
                       key={r.id}
                       className={[
-                        "group border-b border-border/40 transition-colors",
+                        "group border-b-4 border-background transition-colors",
                         r.baixado ? "bg-report-downloaded hover:bg-report-downloaded-hover" : "bg-report-new hover:bg-report-new-hover",
                         isSel ? "ring-1 ring-inset ring-primary/50" : "",
                       ].join(" ")}
