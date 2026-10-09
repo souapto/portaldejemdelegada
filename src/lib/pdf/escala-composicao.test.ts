@@ -20,6 +20,7 @@ test("comandante ausente ou ambíguo nunca usa o primeiro policial", () => {
 test("PDF antigo só indica falta confirmada", () => {
   strictEqual(estadoEscalaPorPaginas(["RELATÓRIO", "RELATÓRIO — CONTINUAÇÃO"]), false);
   strictEqual(estadoEscalaPorPaginas(["ESCALA COMANDANTE", "RELATÓRIO"]), true);
+  strictEqual(estadoEscalaPorPaginas(["ESCALA COMANDANTE — anexar relatório", "RELATÓRIO"]), true);
   strictEqual(estadoEscalaPorPaginas([""]), null);
   strictEqual(estadoEscalaPorPaginas(["RELATÓRIO", "página não identificada"]), null);
 });

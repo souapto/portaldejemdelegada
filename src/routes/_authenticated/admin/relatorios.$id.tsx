@@ -42,6 +42,7 @@ import {
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { CompletarEscalaDialog } from "@/components/admin/completar-escala-dialog";
+import { completarComEscalaCadastrada } from "@/lib/relatorio-composicao.functions";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
   head: () => ({ meta: [
@@ -73,6 +74,7 @@ function RelatorioDetalhePage() {
   const getFn = useServerFn(getRelatorioAdmin);
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const escalaFn = useServerFn(getEscalaPdfAdmin);
+  const completarFn = useServerFn(completarComEscalaCadastrada);
   
   const excluirFn = useServerFn(excluirRelatorioAdmin);
   const navigate = useNavigate();
@@ -95,6 +97,20 @@ function RelatorioDetalhePage() {
   const [relatorioUrl, setRelatorioUrl] = useState<string | null>(null);
   const [escalaUrl, setEscalaUrl] = useState<string | null>(null);
   const [loadingPreview, setLoadingPreview] = useState<"relatorio" | "escala" | null>(null);
+  const completar = useMutation({
+    mutationFn: async () => {
+      const escala = query.data?.escalaCadastrada;
+      if (!escala) throw new Error("Escala não encontrada.");
+      return completarFn({ data: { relatorioId: id, escalaId: escala.id } });
+    },
+    onSuccess: () => {
+      setRelatorioUrl(null); setEscalaUrl(null);
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorio", id] });
+      void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+      toast.success("PDF completado com a escala cadastrada.");
+    },
+    onError: (e: Error) => toast.error(e.message),
+  });
 
   const escalaAnexo = query.data?.anexos.find((a) => a.tipo_arquivo === "escala_assinada");
 
@@ -253,7 +269,19 @@ function RelatorioDetalhePage() {
         </div>
       </div>
 
-      {query.data.escalaIncluida === false && (
+      {query.data.escalaIncluida === false && query.data.escalaCadastrada && (
+        <section role="status" className="space-y-3 border-l-4 border-info bg-info/10 p-4">
+          <div><h3 className="font-semibold">Escala já cadastrada no sistema</h3><p className="mt-1 text-sm text-muted-foreground">A escala {relatorio.numero_escala} está disponível. Falta apenas incluí-la no PDF recebido, preservando o relatório assinado.</p></div>
+          <AlertDialog>
+            <AlertDialogTrigger asChild><Button disabled={completar.isPending}>{completar.isPending && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Completar PDF com escala cadastrada</Button></AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader><AlertDialogTitle>Incluir a escala no PDF?</AlertDialogTitle><AlertDialogDescription>Escala {relatorio.numero_escala}: {query.data.escalaCadastrada.nome}. A escala ficará antes do relatório, mantendo as páginas assinadas.</AlertDialogDescription></AlertDialogHeader>
+              <AlertDialogFooter><AlertDialogCancel>Cancelar</AlertDialogCancel><AlertDialogAction onClick={() => completar.mutate()} disabled={completar.isPending}>Confirmar inclusão</AlertDialogAction></AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        </section>
+      )}
+      {query.data.escalaIncluida === false && !query.data.escalaCadastrada && query.data.cadastroEscalaVerificado && (
         <section role="status" className="space-y-3 border-l-4 border-warning bg-warning/10 p-4">
           <div><h3 className="font-semibold">Falta anexar a escala</h3><p className="mt-1 text-sm text-muted-foreground">ID da escala: {relatorio.numero_escala}. O PDF recebido contém apenas o relatório.</p></div>
           <CompletarEscalaDialog relatorioId={id} codigo={relatorio.numero_escala ?? ""} onCompleted={() => {

@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Distinguir escala já cadastrada de escala faltante e oferecer inclusão confirmada sem novo envio
 - [x] Permitir anexar escala no preenchimento e completar o PDF recebido com confirmação e ID correspondente
 - [x] Preservar páginas assinadas, versões e acesso por unidade em todos os downloads
 - [x] Identificar relatórios pendentes após envio administrativo de escala e validar composição e telas com dados simulados

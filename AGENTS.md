@@ -27,3 +27,4 @@
 - Use the shared bounded PDF download queue for individual and bulk schedule downloads, so each file retains its name and partial failures can be retried independently.
 - Keep report composition metadata in service-only private storage and publish immutable PDF paths atomically; this preserves signed pages and prevents partial updates or signature disclosure.
 - All report viewers, printing and downloads must resolve the persisted current PDF path; this prevents serving obsolete signed documents after schedule completion.
+- Distinguish a schedule available in the report's unit from one included in its PDF; offer confirmed completion with the current registered version instead of requesting another upload.

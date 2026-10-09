@@ -36,7 +36,7 @@ export async function baixarPdfPrivado(bucket: "relatorios_pdf" | "relatorio-com
 }
 
 export async function situacaoEscalaRelatorio(rel: { escala_incluida: boolean | null; pdf_atual_path: string | null; codigo_relatorio: string }): Promise<boolean | null> {
-  if (rel.escala_incluida !== null) return rel.escala_incluida;
+  if (rel.escala_incluida === true) return true;
   try {
     return estadoEscalaPorPaginas(await textosPdf(await baixarPdfPrivado("relatorios_pdf", rel.pdf_atual_path ?? `${rel.codigo_relatorio}.pdf`)));
   } catch { return null; }

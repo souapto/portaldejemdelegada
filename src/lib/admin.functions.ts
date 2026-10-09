@@ -333,8 +333,17 @@ export const getRelatorioAdmin = createServerFn({ method: "POST" })
       relatorioId: data.relatorioId,
     });
 
+    const { data: versoesEscala, error: escalaError } = await supabaseAdmin.from("escalas")
+      .select("id,nome_arquivo,enviado_em")
+      .eq("unidade_id", rel.data.unidade_id)
+      .eq("codigo", rel.data.numero_escala ?? "");
+    const { pickEscalaMaisRecente } = await import("@/lib/escala-versoes");
+    const escalaCadastrada = escalaError ? null : pickEscalaMaisRecente(versoesEscala);
+
     return {
       relatorio: rel.data,
+      escalaCadastrada: escalaCadastrada ? { id: escalaCadastrada.id, nome: escalaCadastrada.nome_arquivo } : null,
+      cadastroEscalaVerificado: !escalaError,
       escalaIncluida: await (await import("@/lib/relatorio-composicao.server")).situacaoEscalaRelatorio(rel.data),
       equipe: eq.data ?? [],
       distribuicao: dist.data ?? [],
