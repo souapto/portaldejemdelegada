@@ -22,20 +22,8 @@ import {
   Loader2,
   RefreshCw,
   Search as SearchIcon,
-  Trash2,
   X,
 } from "lucide-react";
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogDescription,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogTitle,
-  AlertDialogTrigger,
-} from "@/components/ui/alert-dialog";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -62,7 +50,6 @@ import {
   getRelatorioPdfAdmin,
   exportRelatoriosAdmin,
   zipRelatoriosAdmin,
-  excluirRelatorioAdmin,
 } from "@/lib/admin.functions";
 import { useUnidade } from "@/hooks/use-unidade";
 import { listarDejemSubtiposAdmin } from "@/lib/dejem-subtipos.functions";
@@ -295,7 +282,6 @@ function RelatoriosPage() {
   const pdfFn = useServerFn(getRelatorioPdfAdmin);
   const exportFn = useServerFn(exportRelatoriosAdmin);
   const zipFn = useServerFn(zipRelatoriosAdmin);
-  const excluirFn = useServerFn(excluirRelatorioAdmin);
   const queryClient = useQueryClient();
 
   const rawSearch = Route.useSearch();
@@ -471,25 +457,6 @@ function RelatoriosPage() {
       void queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
     },
     onError: (e: Error) => toast.error(e.message || "Falha ao gerar ZIP"),
-  });
-
-  const excluirMut = useMutation({
-    mutationFn: (relatorioId: string) => excluirFn({ data: { id: relatorioId } }),
-    onSuccess: (res) => {
-      toast.success(
-        res?.codigo_relatorio
-          ? `Relatório ${res.codigo_relatorio} excluído.`
-          : "Relatório excluído.",
-      );
-      setSelected((prev) => {
-        const next = new Set(prev);
-        // não sabemos o id aqui — invalidamos abaixo; seleção obsoleta some no useEffect
-        return next;
-      });
-      queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
-      queryClient.invalidateQueries({ queryKey: ["admin-stats"] });
-    },
-    onError: (e: Error) => toast.error(e.message || "Falha ao excluir relatório"),
   });
 
   const rows = query.data?.relatorios ?? [];
@@ -1018,12 +985,6 @@ function RelatoriosPage() {
                         )}
                         <span className="ml-1">PDF</span>
                       </Button>
-                      <ExcluirRelatorioButton
-                        codigo={r.codigo_relatorio}
-                        pending={excluirMut.isPending && excluirMut.variables === r.id}
-                        onConfirm={() => excluirMut.mutate(r.id)}
-                        size="sm"
-                      />
                     </div>
                   </div>
                 </div>
@@ -1167,11 +1128,6 @@ function RelatoriosPage() {
                             )}
                             <span className="ml-1 hidden lg:inline">PDF</span>
                           </Button>
-                          <ExcluirRelatorioButton
-                            codigo={r.codigo_relatorio}
-                            pending={excluirMut.isPending && excluirMut.variables === r.id}
-                            onConfirm={() => excluirMut.mutate(r.id)}
-                          />
                         </div>
                       </TableCell>
                     </TableRow>
@@ -1315,65 +1271,4 @@ function downloadBlob(blob: Blob, filename: string) {
   a.click();
   a.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
-}
-
-function ExcluirRelatorioButton({
-  codigo,
-  pending,
-  onConfirm,
-  size = "sm",
-}: {
-  codigo: string | null;
-  pending: boolean;
-  onConfirm: () => void;
-  size?: "sm" | "default";
-}) {
-  return (
-    <AlertDialog>
-      <AlertDialogTrigger asChild>
-        <Button
-          size={size}
-          variant="outline"
-          className="h-8 px-2 text-destructive hover:bg-destructive/10 hover:text-destructive border-destructive/30"
-          disabled={pending}
-          title="Excluir relatório"
-        >
-          {pending ? (
-            <Loader2 className="h-4 w-4 animate-spin" />
-          ) : (
-            <Trash2 className="h-4 w-4" />
-          )}
-          <span className="ml-1 hidden lg:inline">Excluir</span>
-        </Button>
-      </AlertDialogTrigger>
-      <AlertDialogContent>
-        <AlertDialogHeader>
-          <AlertDialogTitle>Excluir relatório?</AlertDialogTitle>
-          <AlertDialogDescription>
-            {codigo ? (
-              <>
-                O relatório <span className="font-semibold">{codigo}</span> e todos os
-                dados vinculados (equipe, distribuição, anexos e PDF) serão removidos
-                permanentemente. Esta ação não pode ser desfeita.
-              </>
-            ) : (
-              <>
-                O relatório e todos os dados vinculados serão removidos
-                permanentemente. Esta ação não pode ser desfeita.
-              </>
-            )}
-          </AlertDialogDescription>
-        </AlertDialogHeader>
-        <AlertDialogFooter>
-          <AlertDialogCancel>Cancelar</AlertDialogCancel>
-          <AlertDialogAction
-            onClick={onConfirm}
-            className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-          >
-            Excluir definitivamente
-          </AlertDialogAction>
-        </AlertDialogFooter>
-      </AlertDialogContent>
-    </AlertDialog>
-  );
 }
