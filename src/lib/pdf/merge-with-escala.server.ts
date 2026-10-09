@@ -1,5 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { cleanSignaturePngBytes } from "../signature-png";
+import { comandanteReNoTexto } from "./escala-composicao";
 
 type TextItem = { str: string; x: number; y: number; w: number; h: number };
 
@@ -84,10 +85,7 @@ async function loadPageItems(
 async function detectComandanteRe(escalaBytes: Uint8Array): Promise<string | null> {
   const pagesItems = await loadPageItems(escalaBytes);
   const text = pagesItems.flat().map((item) => item.str).join(" ").replace(/\s+/g, " ");
-  const bloco = text.match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i);
-  const reNoBloco = bloco?.[1]?.match(/(\d{5,7}-[A-Z0-9])/i)?.[1];
-  if (reNoBloco) return reNoBloco;
-  return text.match(/(\d{5,7}-[A-Z0-9])/i)?.[1] ?? null;
+  return comandanteReNoTexto(text);
 }
 
 /**
@@ -447,9 +445,10 @@ export async function mergeEscalaWithRelatorio(opts: {
   chefeAssinaturaPng?: string | null;
   chefeRe?: string | null;
   ausentes?: { re: string; nome: string }[];
-}): Promise<{ bytes: Uint8Array; escalaIncluded: boolean }> {
+}): Promise<{ bytes: Uint8Array; escalaIncluded: boolean; assinaturaAplicada: boolean }> {
   const merged = await PDFDocument.create();
   let escalaIncluded = false;
+  let assinaturaAplicada = false;
 
   if (opts.escalaBytes && opts.escalaBytes.length > 0) {
     try {
@@ -499,6 +498,7 @@ export async function mergeEscalaWithRelatorio(opts: {
               width: scaled.width,
               height: scaled.height,
             });
+            assinaturaAplicada = true;
           }
         } catch (e) {
           console.warn("[mergeEscala] falha ao estampar assinatura", e);
@@ -526,6 +526,6 @@ export async function mergeEscalaWithRelatorio(opts: {
   relCopied.forEach((p) => merged.addPage(p));
 
   const bytes = await merged.save();
-  return { bytes, escalaIncluded };
+  return { bytes, escalaIncluded, assinaturaAplicada };
 }
 
