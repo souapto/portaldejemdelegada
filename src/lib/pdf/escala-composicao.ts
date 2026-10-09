@@ -1,0 +1,31 @@
+import { PDFDocument } from "pdf-lib";
+
+export function idEscalaNoTexto(texto: string): string | null {
+  const ids = [...texto.matchAll(/(?:ID(?:\s+(?:da\s+)?escala)?|n[uú]mero\s+(?:da\s+)?escala|escala\s*(?:n[ºo°.]|número))\s*[:#-]?\s*(\d{6,8})(?!\d)/gi)].map((m) => m[1]);
+  const unicos = [...new Set(ids)];
+  return unicos.length === 1 ? unicos[0] : null;
+}
+
+export function comandanteReNoTexto(texto: string): string | null {
+  const bloco = texto.replace(/\s+/g, " ").match(/Comandante(?:\s+da\s+Escala)?\s*[:\s]([\s\S]{0,200})/i)?.[1];
+  const res = [...(bloco ?? "").matchAll(/\b(\d{5,7}-[A-Z0-9])\b/gi)].map((m) => m[1].toUpperCase());
+  const unicos = [...new Set(res)];
+  return unicos.length === 1 ? unicos[0] : null;
+}
+
+export function estadoEscalaPorPaginas(paginas: string[]): boolean | null {
+  const normalizadas = paginas.map((p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase());
+  const primeiraRelatorio = normalizadas.findIndex((p) => /\bRELATORIO\b/.test(p));
+  if (primeiraRelatorio === 0 && normalizadas.every((p) => /\bRELATORIO\b/.test(p))) return false;
+  if (primeiraRelatorio > 0 && normalizadas.slice(0, primeiraRelatorio).some((p) => /COMANDANTE|ESCALA/.test(p))) return true;
+  return null;
+}
+
+export async function validarPdfEscala(bytes: Uint8Array): Promise<void> {
+  if (bytes.length > 10 * 1024 * 1024) throw new Error("PDF acima de 10MB.");
+  if (String.fromCharCode(...bytes.subarray(0, 5)) !== "%PDF-") throw new Error("Envie um PDF válido.");
+  try {
+    const pdf = await PDFDocument.load(Uint8Array.from(bytes));
+    if (!pdf.getPageCount()) throw new Error("vazio");
+  } catch { throw new Error("PDF ilegível ou protegido. Envie um PDF que possa ser aberto."); }
+}
