@@ -23,4 +23,5 @@
 - Use the shared rank normalizer for PDF extraction and contaminated draft restoration; update matching assignment labels together to preserve officer assignments.
 - Keep schedule version ranking in the shared browser-safe version module and calculate admin status before filtering/pagination, so admin history and officer downloads agree.
 - Compute received-report absence counts from the filtered embedded team aggregate in the existing scoped list query, so pagination and zero-absence reports are preserved without per-report requests.
+- Apply the absence quick filter through an embedded team existence filter before pagination in both listing and exports; keep quick-filter state in search parameters so combinations survive navigation.
 - Use the shared bounded PDF download queue for individual and bulk schedule downloads, so each file retains its name and partial failures can be retried independently.
