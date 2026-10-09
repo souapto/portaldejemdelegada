@@ -925,7 +925,8 @@ function RelatoriosPage() {
                 <div
                   key={r.id}
                   className={[
-                    "relative overflow-hidden rounded-xl border bg-card p-4 shadow-admin-card transition-all hover:shadow-admin-hover",
+                    "relative overflow-hidden rounded-xl border p-4 shadow-admin-card transition-all hover:shadow-admin-hover",
+                    r.baixado ? "bg-report-downloaded hover:bg-report-downloaded-hover" : "bg-report-new hover:bg-report-new-hover",
                     isSel ? "border-primary/50 ring-1 ring-primary/30" : "border-border/60",
                   ].join(" ")}
                 >
@@ -1049,7 +1050,8 @@ function RelatoriosPage() {
                       key={r.id}
                       className={[
                         "group border-b border-border/40 transition-colors",
-                        isSel ? "bg-primary/5 hover:bg-primary/10" : "hover:bg-muted/50",
+                        r.baixado ? "bg-report-downloaded hover:bg-report-downloaded-hover" : "bg-report-new hover:bg-report-new-hover",
+                        isSel ? "ring-1 ring-inset ring-primary/50" : "",
                       ].join(" ")}
                     >
                       <TableCell>
