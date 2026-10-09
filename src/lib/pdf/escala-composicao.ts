@@ -19,6 +19,8 @@ export function comandanteReNoTexto(texto: string): string | null {
 export function estadoEscalaPorPaginas(paginas: string[]): boolean | null {
   const normalizadas = paginas.map((p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase());
   const primeiraRelatorio = normalizadas.findIndex((p) => /\bRELATORIO\b/.test(p));
+  // A schedule may mention “relatório” in its footer; that alone is not a report page.
+  if (normalizadas.length > 1 && /\bCOMANDANTE\b/.test(normalizadas[0]) && normalizadas.slice(1).some((p) => /\bRELATORIO\b/.test(p))) return true;
   if (primeiraRelatorio === 0 && normalizadas.every((p) => /\bRELATORIO\b/.test(p))) return false;
   if (primeiraRelatorio > 0 && normalizadas.slice(0, primeiraRelatorio).some((p) => /COMANDANTE|ESCALA/.test(p))) return true;
   return null;
