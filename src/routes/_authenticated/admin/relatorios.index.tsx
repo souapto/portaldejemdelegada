@@ -1021,7 +1021,7 @@ function RelatoriosPage() {
                       aria-label="Selecionar todos da página"
                     />
                   </TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ausências</TableHead>
+                  <TableHead className="min-w-[190px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ausências</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tipo</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Data</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OPM</TableHead>
