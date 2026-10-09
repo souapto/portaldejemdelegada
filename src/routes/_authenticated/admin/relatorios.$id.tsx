@@ -11,6 +11,7 @@ import {
   Eye,
   FileText,
   Loader2,
+  MoreHorizontal,
   Paperclip,
   Printer,
   Trash2,
@@ -18,6 +19,7 @@ import {
 
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from "@/components/ui/dropdown-menu";
 import { Badge } from "@/components/ui/badge";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
@@ -210,22 +212,31 @@ function RelatorioDetalhePage() {
           </div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => baixarPdf.mutate()} disabled={baixarPdf.isPending}>
+          <Button size="sm" onClick={() => baixarPdf.mutate()} disabled={baixarPdf.isPending}>
             {baixarPdf.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Download className="h-4 w-4" />}
             <span className="ml-1">Baixar Relatório</span>
           </Button>
-          {escalaAnexo ? (
-            <Button variant="outline" size="sm" onClick={() => baixarEscala.mutate(escalaAnexo.caminho_storage)} disabled={baixarEscala.isPending}>
-              {baixarEscala.isPending ? <Loader2 className="h-4 w-4 animate-spin" /> : <Paperclip className="h-4 w-4" />}
-              <span className="ml-1">Baixar Escala</span>
-            </Button>
-          ) : null}
-          <Button asChild variant="outline" size="sm">
-            <Link to="/admin/relatorios/$id/imprimir" params={{ id }} target="_blank">
-              <Printer className="h-4 w-4" />
-              <span className="ml-1">Imprimir</span>
-            </Link>
-          </Button>
+          <DropdownMenu>
+            <DropdownMenuTrigger asChild>
+              <Button variant="outline" size="icon" className="h-9 w-9" aria-label="Mais opções" title="Mais opções">
+                <MoreHorizontal className="h-4 w-4" />
+              </Button>
+            </DropdownMenuTrigger>
+            <DropdownMenuContent align="end">
+              {escalaAnexo ? (
+                <DropdownMenuItem onSelect={() => baixarEscala.mutate(escalaAnexo.caminho_storage)} disabled={baixarEscala.isPending}>
+                  {baixarEscala.isPending ? <Loader2 className="animate-spin" /> : <Paperclip />}
+                  Baixar Escala
+                </DropdownMenuItem>
+              ) : null}
+              <DropdownMenuItem asChild>
+                <Link to="/admin/relatorios/$id/imprimir" params={{ id }} target="_blank" rel="noopener noreferrer">
+                  <Printer />
+                  Imprimir
+                </Link>
+              </DropdownMenuItem>
+            </DropdownMenuContent>
+          </DropdownMenu>
           {/* Botão "Regerar PDF" removido: a regeração não preserva assinaturas
               (que só existem no dispositivo do responsável) e produziria um
               PDF sem valor legal. */}
