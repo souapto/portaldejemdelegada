@@ -55,7 +55,7 @@ export function CompletarEscalaDialog({ relatorioId, codigo, onCompleted }: { re
       <DialogContent className="max-h-[90dvh] overflow-y-auto sm:max-w-3xl">
         <DialogHeader><DialogTitle>Confirmar escala do relatório</DialogTitle><DialogDescription>ID esperado: {codigo}. As páginas assinadas do relatório serão preservadas.</DialogDescription></DialogHeader>
         <p className="break-all text-sm font-medium">{anexo?.nome}</p>
-        {anexo && <PdfInlineViewer url={anexo.url} className="h-[45dvh] min-h-64" />}
+        {anexo && <div className="max-h-[45dvh] overflow-y-auto"><PdfInlineViewer url={anexo.url} /></div>}
         {erro && <p role="alert" className="text-sm text-destructive">{erro}</p>}
         <DialogFooter><Button variant="outline" onClick={() => setAnexo(null)} disabled={busy}>Cancelar</Button><Button onClick={completar} disabled={busy}>{busy && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar e completar PDF</Button></DialogFooter>
       </DialogContent>

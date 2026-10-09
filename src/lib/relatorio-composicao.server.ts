@@ -2,12 +2,10 @@ import { supabaseAdmin } from "@/integrations/supabase/client.server";
 import { validarPdfEscala, estadoEscalaPorPaginas, idEscalaNoTexto } from "@/lib/pdf/escala-composicao";
 import { mergeEscalaWithRelatorio } from "@/lib/pdf/merge-with-escala.server";
 import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
+import { PDFDocument } from "pdf-lib";
+import { pickEscalaMaisRecente } from "@/lib/escala-versoes";
 
 export async function textosPdf(bytes: Uint8Array): Promise<string[]> {
-  if (typeof (globalThis as { DOMMatrix?: unknown }).DOMMatrix === "undefined") {
-    const mod = await import("dommatrix");
-    Object.assign(globalThis, { DOMMatrix: mod.default });
-  }
   const { getDocumentProxy } = await import("unpdf");
   const pdf = await getDocumentProxy(Uint8Array.from(bytes));
   try {
@@ -47,6 +45,8 @@ export async function completarRelatorioComEscala(relatorioId: string, escalaId:
   if (error || !rel || (!superAdmin && rel.unidade_id !== unidadePermitida)) throw new Error("Relatório não encontrado ou acesso negado.");
   const { data: escala } = await supabaseAdmin.from("escalas").select("*").eq("id", escalaId).eq("unidade_id", rel.unidade_id).eq("codigo", rel.numero_escala ?? "").single();
   if (!escala) throw new Error("A escala deve ter o mesmo ID e unidade do relatório.");
+  const { data: versoes, error: versoesError } = await supabaseAdmin.from("escalas").select("id,nome_arquivo,enviado_em").eq("unidade_id", rel.unidade_id).eq("codigo", escala.codigo);
+  if (versoesError || pickEscalaMaisRecente(versoes)?.id !== escala.id) throw new Error("Use a versão vigente da escala para completar o relatório.");
   const situacao = await situacaoEscalaRelatorio(rel);
   if (situacao === true) return { jaCompleto: true, assinaturaDisponivel: true };
   if (situacao === null) throw new Error("Não foi possível confirmar se o PDF já contém a escala. Nenhuma alteração foi feita.");
@@ -70,10 +70,21 @@ export async function completarRelatorioComEscala(relatorioId: string, escalaId:
   const path = `versoes/${rel.id}/${crypto.randomUUID()}.pdf`;
   const { error: upError } = await supabaseAdmin.storage.from("relatorios_pdf").upload(path, merged.bytes, { contentType: "application/pdf" });
   if (upError) throw new Error("Falha ao salvar o PDF completo. O PDF anterior foi preservado.");
+  const originalEscala = await PDFDocument.load(Uint8Array.from(escalaBytes));
+  const completo = await PDFDocument.load(Uint8Array.from(merged.bytes));
+  const folha = await PDFDocument.create();
+  const paginas = await folha.copyPages(completo, Array.from({ length: originalEscala.getPageCount() }, (_, i) => i));
+  paginas.forEach((p) => folha.addPage(p));
+  const { error: folhaError } = await supabaseAdmin.storage.from("escalas_assinadas").upload(path, await folha.save(), { contentType: "application/pdf" });
+  if (folhaError) {
+    await supabaseAdmin.storage.from("relatorios_pdf").remove([path]);
+    throw new Error("Falha ao salvar a folha da escala. O PDF anterior foi preservado.");
+  }
   const hash = Array.from(new Uint8Array(await crypto.subtle.digest("SHA-256", merged.bytes as BufferSource))).map((b) => b.toString(16).padStart(2, "0")).join("");
   const { data: publicado, error: pubError } = await supabaseAdmin.rpc("publicar_composicao_relatorio", { _id: rel.id, _versao: rel.pdf_versao, _path: path, _escala_path: escala.storage_path, _nome: escala.nome_arquivo, _hash: hash, _admin: adminId });
   if (pubError || !publicado) {
     await supabaseAdmin.storage.from("relatorios_pdf").remove([path]);
+    await supabaseAdmin.storage.from("escalas_assinadas").remove([path]);
     throw new Error("O relatório foi atualizado em outra tentativa ou não pôde ser salvo. Atualize a tela antes de tentar novamente.");
   }
   await supabaseAdmin.from("admin_auditoria").insert({ admin_id: adminId, acao: "anexar_escala", relatorio_id: rel.id, unidade_id: rel.unidade_id, metadata: { escala_id: escala.id, pdf_versao: rel.pdf_versao + 1, pdf_sha256: hash, assinatura_disponivel: !!assinatura } });
