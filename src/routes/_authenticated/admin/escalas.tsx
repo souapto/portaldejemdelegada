@@ -295,8 +295,8 @@ function AdminEscalasPage() {
             disponibiliza sempre a versão mais recente aos usuários.
           </p>
         </div>
-        <div className="flex items-center gap-2">
-          <span className="rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="shrink-0 rounded-full border border-border/60 bg-muted/40 px-3 py-1.5 text-sm font-medium tabular-nums text-foreground">
             {data?.total ?? 0} arquivo(s)
           </span>
           <Button asChild variant="ghost" size="sm">
@@ -471,7 +471,7 @@ function AdminEscalasPage() {
                 </Tabs>
               </div>
               <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
-                <div className="flex items-center gap-2">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge className="bg-success text-success-foreground border-success px-3 py-1">{recentes} nova(s) / atualizada(s) · últimas 24h</Badge>
                   <span className="text-sm text-muted-foreground">{selecionadas.size} selecionada(s)</span>
                 </div>
@@ -486,7 +486,33 @@ function AdminEscalasPage() {
                 <Button variant="outline" disabled={!!download} onClick={() => baixar(falhasDownload)}>Tentar novamente ({falhasDownload.length})</Button>
               </div>}
               <p className="mb-3 text-xs text-muted-foreground">PDFs separados. Se o navegador pedir, permita vários downloads para esta página.</p>
-              <div className="rounded-md border border-border/60 overflow-x-auto">
+              <div className="space-y-3 sm:hidden">
+                <label className="flex items-center gap-2 text-sm font-medium">
+                  <Checkbox aria-label="Selecionar todas no celular" disabled={!!download || !escalasFiltradas.length} checked={escalasFiltradas.length > 0 && selecionadas.size === escalasFiltradas.length ? true : selecionadas.size ? "indeterminate" : false} onCheckedChange={(v) => setSelecionadas(v === true ? new Set(escalasFiltradas.map((e) => e.id)) : new Set())} />
+                  Selecionar todas nesta página
+                </label>
+                {isLoading ? <p className="py-4 text-muted-foreground">Carregando…</p> : escalasFiltradas.length === 0 ? <p className="py-4 text-muted-foreground">Nenhuma escala nesta categoria.</p> : escalasFiltradas.map((e) => {
+                  const recente = e.atual && escalaRecente(e.enviado_em, agora);
+                  const categoria = e.tipo === "DEJEM" ? `DEJEM · ${e.grupo?.nome || "Sem grupo"}` : e.tipo || "Sem classificação";
+                  return <article key={e.id} className={`rounded-lg border p-3 ${recente ? "border-success bg-success/10" : "border-border bg-card"}`}>
+                    <div className="flex items-start gap-3">
+                      <Checkbox className="mt-1 shrink-0" aria-label={`Selecionar PDF ${e.codigo}`} disabled={!!download} checked={selecionadas.has(e.id)} onCheckedChange={(v) => selecionar(e.id, v === true)} />
+                      <div className="min-w-0 flex-1">
+                        <div className="flex flex-wrap items-center gap-2"><span className="font-mono font-semibold">{e.codigo}</span>{recente && <Badge className="bg-success text-success-foreground border-success">{e.tem_anterior ? "Atualizada" : "Nova"}</Badge>}</div>
+                        <p className="mt-1 text-sm font-semibold break-words">{categoria}</p>
+                        <p className="mt-1 break-all text-xs text-muted-foreground">{e.nome_arquivo}</p>
+                        <p className="mt-2 text-xs text-muted-foreground">{fmtDate(e.enviado_em)} · {e.atual ? "Versão atual" : "Versão anterior"}</p>
+                      </div>
+                    </div>
+                    <div className="mt-3 flex justify-end gap-2">
+                      <Button size="sm" variant="outline" title="Visualizar PDF" disabled={viewerLoading} onClick={() => visualizar(e.storage_path, e.nome_arquivo)}><Eye className="h-4 w-4" /></Button>
+                      <Button size="sm" disabled={!!download} onClick={() => baixar([e])}><Download className="mr-2 h-4 w-4" />Baixar PDF</Button>
+                      <Button size="sm" variant="ghost" title="Excluir escala" className="text-destructive" disabled={excluirMut.isPending || !!download} onClick={() => { if (confirm(`Excluir a escala "${e.nome_arquivo}"?`)) excluirMut.mutate(e.id); }}><Trash2 className="h-4 w-4" /></Button>
+                    </div>
+                  </article>;
+                })}
+              </div>
+              <div className="hidden sm:block rounded-md border border-border/60 overflow-x-auto">
                 <Table>
                   <TableHeader>
                     <TableRow>
