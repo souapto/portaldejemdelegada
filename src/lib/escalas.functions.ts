@@ -245,6 +245,8 @@ export const uploadEscalaUsuario = createServerFn({ method: "POST" })
     // Confere assinatura PDF
     const header = String.fromCharCode(...bytes.subarray(0, 5));
     if (header !== "%PDF-") throw new Error("O arquivo enviado não é um PDF válido.");
+    const { conferirIdEscala } = await import("@/lib/relatorio-composicao.server");
+    await conferirIdEscala(bytes, data.nome_arquivo, codigo);
 
     const safe = data.nome_arquivo.replace(/[^\w\-.]+/g, "_").slice(-120);
     const stamp = Date.now();

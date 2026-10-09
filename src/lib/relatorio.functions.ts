@@ -251,7 +251,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         data_suspeita: dataSuspeita,
         escala_upload_path: values.escala_upload_path ?? null,
       })
-      .select("protocolo")
+      .select("protocolo,unidade_id")
       .single();
     if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
     const protocolo = insertedRel?.protocolo ?? null;
@@ -354,6 +354,21 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
     const arquivoNome = escalaInfo?.nomeArquivo ?? null;
 
+    // Preserve the already signed report separately; never reconstruct signatures.
+    if (!finalPdf.escalaIncluded) {
+      const basePath = `${relatorioId}/relatorio-assinado.pdf`;
+      const sigPath = values.chefe_escala_assinatura && encarregado?.re ? `${relatorioId}/assinatura.txt` : null;
+      const { error: baseError } = await supabaseAdmin.storage.from("relatorio-composicao").upload(basePath, relatorioBytes, { contentType: "application/pdf" });
+      if (baseError) throw new Error("Não foi possível preservar o relatório assinado. Tente novamente.");
+      if (sigPath) {
+        const { error: sigError } = await supabaseAdmin.storage.from("relatorio-composicao").upload(sigPath, values.chefe_escala_assinatura, { contentType: "text/plain" });
+        if (sigError) throw new Error("Não foi possível preservar a assinatura. Tente novamente.");
+      }
+      if (!insertedRel) throw new Error("Relatório não encontrado após o envio.");
+      const { error: compError } = await supabaseAdmin.from("relatorio_composicao").insert({ relatorio_id: relatorioId, unidade_id: insertedRel.unidade_id, relatorio_base_path: basePath, assinatura_path: sigPath, encarregado_re: encarregado?.re ?? null });
+      if (compError) throw new Error("Não foi possível registrar a composição do relatório.");
+    }
+
     // 6. Save final PDF as the relatorio artifact
     const path = `${codigo}.pdf`;
     const { error: upErr } = await supabaseAdmin.storage
@@ -369,16 +384,33 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     });
     if (anErr) throw new Error(`Falha ao registrar anexo: ${anErr.message}`);
 
+    if (finalPdf.escalaIncluded && escalaInfo) {
+      const { PDFDocument } = await import("pdf-lib");
+      const escalaDoc = await PDFDocument.load(Uint8Array.from(escalaInfo.bytes));
+      const completoDoc = await PDFDocument.load(Uint8Array.from(finalPdf.bytes));
+      const folhaDoc = await PDFDocument.create();
+      const folhas = await folhaDoc.copyPages(completoDoc, Array.from({ length: escalaDoc.getPageCount() }, (_, i) => i));
+      folhas.forEach((p) => folhaDoc.addPage(p));
+      const { error: folhaError } = await supabaseAdmin.storage.from("escalas_assinadas").upload(path, await folhaDoc.save(), { contentType: "application/pdf", upsert: true });
+      if (folhaError) throw new Error("Não foi possível salvar a folha da escala incluída.");
+      const { error: folhaAnexoError } = await supabaseAdmin.from("anexos").insert({ relatorio_id: relatorioId, tipo_arquivo: "escala_assinada", caminho_storage: path });
+      if (folhaAnexoError) throw new Error("Não foi possível registrar a escala incluída.");
+    }
+
     // 8. Persist original filename da escala + hash SHA-256 do PDF final (item 9)
     const pdfSha256 = await sha256Hex(finalPdf.bytes);
-    await supabaseAdmin
+    const { error: pdfMetadataError } = await supabaseAdmin
       .from("relatorios")
       .update({
         ...(arquivoNome ? { arquivo_nome: arquivoNome } : {}),
         pdf_sha256: pdfSha256,
         pdf_versao: 1,
+        escala_incluida: finalPdf.escalaIncluded,
+        pdf_atual_path: path,
       })
       .eq("id", relatorioId);
+
+    if (pdfMetadataError) throw new Error("Não foi possível concluir o registro do PDF. Tente novamente.");
 
     return { codigo, protocolo, enviado_em: enviadoEm };
   });
@@ -413,7 +445,8 @@ export const getRelatorioPdfSignedUrl = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => signedSchema.parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const path = `${data.codigo}.pdf`;
+    const { data: rel } = await supabaseAdmin.from("relatorios").select("pdf_atual_path").eq("codigo_relatorio", data.codigo).maybeSingle();
+    const path = rel?.pdf_atual_path ?? `${data.codigo}.pdf`;
     const { data: signed, error } = await supabaseAdmin.storage
       .from("relatorios_pdf")
       .createSignedUrl(path, 300);

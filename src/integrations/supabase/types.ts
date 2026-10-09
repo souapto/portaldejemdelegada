@@ -618,6 +618,48 @@ export type Database = {
           },
         ]
       }
+      relatorio_composicao: {
+        Row: {
+          assinatura_path: string | null
+          criado_em: string
+          encarregado_re: string | null
+          relatorio_base_path: string
+          relatorio_id: string
+          unidade_id: number
+        }
+        Insert: {
+          assinatura_path?: string | null
+          criado_em?: string
+          encarregado_re?: string | null
+          relatorio_base_path: string
+          relatorio_id: string
+          unidade_id: number
+        }
+        Update: {
+          assinatura_path?: string | null
+          criado_em?: string
+          encarregado_re?: string | null
+          relatorio_base_path?: string
+          relatorio_id?: string
+          unidade_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "relatorio_composicao_relatorio_id_fkey"
+            columns: ["relatorio_id"]
+            isOneToOne: true
+            referencedRelation: "relatorios"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "relatorio_composicao_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       relatorio_rascunhos: {
         Row: {
           atualizado_em: string
@@ -686,6 +728,7 @@ export type Database = {
           dejem_subtipo: string | null
           device_id: string | null
           enviado_em: string
+          escala_incluida: boolean | null
           escala_upload_path: string | null
           historico: string | null
           historico_posses: Json
@@ -699,6 +742,7 @@ export type Database = {
           observacoes: string | null
           oficiais: number | null
           opm: string | null
+          pdf_atual_path: string | null
           pdf_regerado_em: string | null
           pdf_regerado_por: string | null
           pdf_sha256: string | null
@@ -731,6 +775,7 @@ export type Database = {
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
+          escala_incluida?: boolean | null
           escala_upload_path?: string | null
           historico?: string | null
           historico_posses?: Json
@@ -744,6 +789,7 @@ export type Database = {
           observacoes?: string | null
           oficiais?: number | null
           opm?: string | null
+          pdf_atual_path?: string | null
           pdf_regerado_em?: string | null
           pdf_regerado_por?: string | null
           pdf_sha256?: string | null
@@ -776,6 +822,7 @@ export type Database = {
           dejem_subtipo?: string | null
           device_id?: string | null
           enviado_em?: string
+          escala_incluida?: boolean | null
           escala_upload_path?: string | null
           historico?: string | null
           historico_posses?: Json
@@ -789,6 +836,7 @@ export type Database = {
           observacoes?: string | null
           oficiais?: number | null
           opm?: string | null
+          pdf_atual_path?: string | null
           pdf_regerado_em?: string | null
           pdf_regerado_por?: string | null
           pdf_sha256?: string | null
@@ -1024,6 +1072,18 @@ export type Database = {
       }
       is_super_admin: { Args: { _user_id: string }; Returns: boolean }
       pode_unidade: { Args: { _unidade_id: number }; Returns: boolean }
+      publicar_composicao_relatorio: {
+        Args: {
+          _admin: string
+          _escala_path: string
+          _hash: string
+          _id: string
+          _nome: string
+          _path: string
+          _versao: number
+        }
+        Returns: boolean
+      }
       show_limit: { Args: never; Returns: number }
       show_trgm: { Args: { "": string }; Returns: string[] }
       unidade_do_usuario: { Args: { _user_id: string }; Returns: number }

@@ -25,3 +25,5 @@
 - Compute received-report absence counts with the shared strict-boolean counter over embedded `equipe(ausente)` in the existing scoped list query; avoid legacy `equipe(count)` because its total can mislabel present officers, and preserve pagination without per-report requests.
 - Apply the absence quick filter through an embedded team existence filter before pagination in both listing and exports; keep quick-filter state in search parameters so combinations survive navigation.
 - Use the shared bounded PDF download queue for individual and bulk schedule downloads, so each file retains its name and partial failures can be retried independently.
+- Keep report composition metadata in service-only private storage and publish immutable PDF paths atomically; this preserves signed pages and prevents partial updates or signature disclosure.
+- All report viewers, printing and downloads must resolve the persisted current PDF path; this prevents serving obsolete signed documents after schedule completion.

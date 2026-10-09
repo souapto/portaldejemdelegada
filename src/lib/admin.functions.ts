@@ -335,6 +335,7 @@ export const getRelatorioAdmin = createServerFn({ method: "POST" })
 
     return {
       relatorio: rel.data,
+      escalaIncluida: await (await import("@/lib/relatorio-composicao.server")).situacaoEscalaRelatorio(rel.data),
       equipe: eq.data ?? [],
       distribuicao: dist.data ?? [],
       anexos: anx.data ?? [],
@@ -357,7 +358,7 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     const { data: rel, error } = await comUnidade(
       supabaseAdmin
         .from("relatorios")
-        .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino"),
+        .select("codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, data_servico, hora_inicio, hora_termino, pdf_atual_path"),
       escopo,
     )
       .eq("id", data.relatorioId)
@@ -365,7 +366,7 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     if (error) throw new Error(error.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
-    const path = `${rel.codigo_relatorio}.pdf`;
+    const path = rel.pdf_atual_path ?? `${rel.codigo_relatorio}.pdf`;
     // Prioriza o nome original da escala; se ausente (usuário não anexou e não
     // havia oficial cadastrada), monta no mesmo padrão com os dados que ele
     // preencheu, incluindo o tipo de serviço:
@@ -374,14 +375,8 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
       rel.arquivo_nome || buildEscalaFilename(rel) || `${rel.codigo_relatorio}.pdf`,
     );
 
-    const { data: exists } = await supabaseAdmin.storage
-      .from("relatorios_pdf")
-      .list("", { search: path });
-
-    if (!exists || !exists.some((f) => f.name === path)) {
-      const { gerarRelatorioPdfById } = await import("@/lib/relatorio-pdf.server");
-      await gerarRelatorioPdfById(data.relatorioId);
-    }
+    const { data: arquivo, error: arquivoError } = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
+    if (arquivoError || !arquivo) throw new Error("O PDF original não está disponível. Nenhuma assinatura foi substituída.");
 
     // Sempre re-assina com Content-Disposition apontando para o nome original
     // da escala — o atributo `a.download` do navegador é ignorado quando o
@@ -466,6 +461,11 @@ export const getEscalaPdfAdmin = createServerFn({ method: "POST" })
   .handler(async ({ data, context }) => {
     const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!data.relatorioId) throw new Error("Informe o relatório vinculado à escala.");
+    const { data: rel } = await comUnidade(supabaseAdmin.from("relatorios").select("id"), escopo).eq("id", data.relatorioId).maybeSingle();
+    if (!rel) throw new Error("Relatório não encontrado ou acesso negado.");
+    const { data: anexo } = await supabaseAdmin.from("anexos").select("id").eq("relatorio_id", rel.id).eq("tipo_arquivo", "escala_assinada").eq("caminho_storage", data.path).maybeSingle();
+    if (!anexo) throw new Error("Esta escala não pertence ao relatório.");
     const { data: signed, error } = await supabaseAdmin.storage
       .from("escalas_assinadas")
       .createSignedUrl(data.path, 300);
@@ -815,7 +815,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rels, error } = await comUnidade(
       supabaseAdmin
         .from("relatorios")
-        .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, dejem_subtipo, data_servico, hora_inicio, hora_termino"),
+        .select("id, codigo_relatorio, arquivo_nome, numero_escala, tipo_servico, dejem_subtipo, data_servico, hora_inicio, hora_termino, pdf_atual_path"),
       escopo,
     ).in("id", data.ids);
     if (error) throw new Error(error.message);
@@ -828,22 +828,13 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
 
 
     for (const r of rels) {
-      const path = `${r.codigo_relatorio}.pdf`;
+      const path = r.pdf_atual_path ?? `${r.codigo_relatorio}.pdf`;
       let bytes: Uint8Array | null = null;
 
       // 1) Tenta baixar do storage
       const dl = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
       if (dl.data) {
         bytes = new Uint8Array(await dl.data.arrayBuffer());
-      } else {
-        // 2) Regenerar sob demanda se não existir
-        try {
-          await gerarRelatorioPdfById(r.id);
-          const retry = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
-          if (retry.data) bytes = new Uint8Array(await retry.data.arrayBuffer());
-        } catch {
-          // ignora — vai para skipped
-        }
       }
       if (!bytes) {
         skipped.push(r.codigo_relatorio);
@@ -934,7 +925,7 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
 
     // Busca metadados para remover arquivos do storage
     const { data: rel, error: relErr } = await comUnidade(
-      supabaseAdmin.from("relatorios").select("id, codigo_relatorio, protocolo"),
+      supabaseAdmin.from("relatorios").select("id, codigo_relatorio, protocolo, pdf_atual_path"),
       escopo,
     )
       .eq("id", data.id)
@@ -942,12 +933,23 @@ export const excluirRelatorioAdmin = createServerFn({ method: "POST" })
     if (relErr) throw new Error(relErr.message);
     if (!rel) throw new Error("Relatório não encontrado");
 
+    const { data: privateMeta } = await supabaseAdmin.from("relatorio_composicao").select("relatorio_base_path,assinatura_path").eq("relatorio_id", rel.id).maybeSingle();
+    if (privateMeta) {
+      await supabaseAdmin.storage.from("relatorio-composicao").remove([privateMeta.relatorio_base_path, ...(privateMeta.assinatura_path ? [privateMeta.assinatura_path] : [])]);
+    }
+    const { data: versoesPdf } = await supabaseAdmin.storage.from("relatorios_pdf").list(`versoes/${rel.id}`, { limit: 1000 });
+    const paths = (versoesPdf ?? []).map((v) => `versoes/${rel.id}/${v.name}`);
+    if (paths.length) {
+      await supabaseAdmin.storage.from("relatorios_pdf").remove(paths);
+      await supabaseAdmin.storage.from("escalas_assinadas").remove(paths);
+    }
     // Remove PDF do storage (best-effort)
     if (rel.codigo_relatorio) {
       try {
         await supabaseAdmin.storage
           .from("relatorios_pdf")
-          .remove([`${rel.codigo_relatorio}.pdf`]);
+          .remove([...new Set([`${rel.codigo_relatorio}.pdf`, ...(rel.pdf_atual_path ? [rel.pdf_atual_path] : [])])]);
+        await supabaseAdmin.storage.from("escalas_assinadas").remove([`${rel.codigo_relatorio}.pdf`]);
       } catch {
         // segue mesmo se o arquivo não existir
       }

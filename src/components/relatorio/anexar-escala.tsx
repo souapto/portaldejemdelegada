@@ -122,7 +122,7 @@ export function AnexarEscalaOpcional(props: {
             </>
           ) : (
             <>
-              <div className="font-medium">Escala não encontrada no sistema</div>
+              <div className="font-medium">Escala não disponível — anexe o PDF da escala</div>
               <p className="mt-1 text-xs sm:text-sm text-muted-foreground leading-relaxed">
                 {props.descricao ??
                   "Se você tiver o PDF da escala, pode anexá-lo aqui (opcional). Isso permite auto-preencher a equipe e incluir a escala no PDF final."}

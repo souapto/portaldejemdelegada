@@ -41,6 +41,7 @@ import {
 } from "@/lib/admin.functions";
 import { RELATORIOS_SEARCH_DEFAULTS } from "./relatorios.index";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+import { CompletarEscalaDialog } from "@/components/admin/completar-escala-dialog";
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/$id")({
   head: () => ({ meta: [
@@ -252,6 +253,19 @@ function RelatorioDetalhePage() {
         </div>
       </div>
 
+      {query.data.escalaIncluida === false && (
+        <section role="status" className="space-y-3 border-l-4 border-warning bg-warning/10 p-4">
+          <div><h3 className="font-semibold">Falta anexar a escala</h3><p className="mt-1 text-sm text-muted-foreground">ID da escala: {relatorio.numero_escala}. O PDF recebido contém apenas o relatório.</p></div>
+          <CompletarEscalaDialog relatorioId={id} codigo={relatorio.numero_escala ?? ""} onCompleted={() => {
+            setRelatorioUrl(null); setEscalaUrl(null);
+            void queryClient.invalidateQueries({ queryKey: ["admin-relatorio", id] });
+            void queryClient.invalidateQueries({ queryKey: ["admin-relatorios"] });
+            void queryClient.invalidateQueries({ queryKey: ["admin-escalas"] });
+          }} />
+        </section>
+      )}
+      {query.data.escalaIncluida === null && <p className="text-sm text-muted-foreground">Não foi possível confirmar a presença da escala no PDF recebido.</p>}
+
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         <div className="lg:col-span-2 space-y-4">
           <Section title="Identificação">
@@ -396,7 +410,7 @@ function RelatorioDetalhePage() {
                     <FileText className="h-4 w-4 mr-1" /> Relatório
                   </TabsTrigger>
                   <TabsTrigger value="escala" className="flex-1" disabled={!escalaAnexo}>
-                    <Paperclip className="h-4 w-4 mr-1" /> Escala assinada
+                    <Paperclip className="h-4 w-4 mr-1" /> Escala incluída
                   </TabsTrigger>
                 </TabsList>
                 <TabsContent value="relatorio" className="mt-3">

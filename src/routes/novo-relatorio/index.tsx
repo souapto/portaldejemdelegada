@@ -21,6 +21,7 @@ import { StepIndicator } from "@/components/relatorio/step-indicator";
 import { DistribuicaoStep, EquipeStep } from "@/components/relatorio/dynamic-tables";
 import { SignaturePad } from "@/components/relatorio/signature-pad";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
+import { AnexarEscalaOpcional } from "@/components/relatorio/anexar-escala";
 import { supabase } from "@/integrations/supabase/client";
 import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { CppPickerButton } from "@/components/relatorio/cpp-picker";
@@ -1678,6 +1679,11 @@ function NovoRelatorio() {
 
             <Card>
               <CardContent className="pt-6">
+                {(step === 0 || step === 6) && (escalaCadastrada === false || watched.escala_upload_path) && (
+                  <div className="mb-4 space-y-3">
+                    <AnexarEscalaOpcional codigo={watched.numero_escala} currentPath={watched.escala_upload_path} onUploaded={handleAnexoEscala} onRemove={removerAnexoEscala} descricao="Sem a escala anexada, o envio conterá apenas o relatório; a escala ficará pendente para o administrador." />
+                  </div>
+                )}
                 {step === 0 && <Step1 form={form} classificacaoEscala={classificacaoEscala} />}
                 {step === 1 && <EquipeStep form={form} sugestoes={sugestoesEscala} escalaBaixada={sugestoesEscala.length > 0 || !!form.getValues("numero_escala")} />}
                 {step === 2 && <Step4 form={form} count={historico.length} />}
@@ -1818,6 +1824,7 @@ function NovoRelatorio() {
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-3 text-sm">
+                  {!mergedWithEscala && <p role="alert" className="rounded-md border border-warning/50 bg-warning/15 p-3 text-warning-foreground">A escala não foi incluída na prévia. O envio conterá apenas o relatório e ficará pendente para o administrador anexar a escala.</p>}
                   <div className="rounded-md border border-warning/50 bg-warning/15 p-3 text-warning-foreground">
                     <p className="font-semibold">Ao enviar, não será possível editar o relatório.</p>
                     <p className="mt-1 leading-snug">

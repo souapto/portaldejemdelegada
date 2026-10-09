@@ -14,6 +14,7 @@ import {
   parseCodigoDoNomeArquivo,
 } from "@/lib/escalas.functions";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
+import { listarPendentesDaEscala, completarComEscalaCadastrada } from "@/lib/relatorio-composicao.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { EmptyState } from "@/components/admin/empty-state";
 import { Checkbox } from "@/components/ui/checkbox";
@@ -74,6 +75,10 @@ function AdminEscalasPage() {
   const qc = useQueryClient();
   const listFn = useServerFn(listEscalasAdmin);
   const registrarFn = useServerFn(registrarEscalaUpload);
+  const pendentesFn = useServerFn(listarPendentesDaEscala);
+  const completarFn = useServerFn(completarComEscalaCadastrada);
+  const [pendentes, setPendentes] = useState<{ id: string; codigo_relatorio: string; escalaId: string; codigo: string }[]>([]);
+  const [completando, setCompletando] = useState(false);
   const excluirFn = useServerFn(excluirEscalaAdmin);
   const listarGruposFn = useServerFn(listarEscalaGruposAtivos);
   const [search, setSearch] = useState("");
@@ -166,6 +171,12 @@ function AdminEscalasPage() {
         resumo[resultado.situacao]++;
         if (resultado.situacao === "atualizada") toast.success(`Escala ${codigo} atualizada: esta versão substituiu a anterior.`, { duration: 8000 });
         if (resultado.situacao === "anterior") toast.info(`Escala ${codigo} arquivada como versão anterior; a versão atual foi mantida.`, { duration: 8000 });
+        if (resultado.situacao !== "anterior") {
+          try {
+            const encontrados = await pendentesFn({ data: { escalaId: resultado.escala.id } });
+            setPendentes((atuais) => [...atuais.filter((p) => p.codigo !== codigo), ...encontrados.pendentes.map((p) => ({ ...p, codigo, escalaId: resultado.escala.id }))]);
+          } catch { toast.info(`Escala ${codigo} cadastrada; não foi possível conferir os relatórios pendentes agora.`); }
+        }
       } catch (err) {
         fail++;
         toast.error(`Falha em ${file.name}: ${(err as Error).message}`);
@@ -177,6 +188,21 @@ function AdminEscalasPage() {
       toast.success(`${tipo}${sufixo}: ${resumo.nova} nova(s), ${resumo.atualizada} atualização(ões), ${resumo.anterior} anterior(es), ${fail} falha(s).`, { duration: 8000 });
     }
     qc.invalidateQueries({ queryKey: ["admin-escalas"] });
+  }
+
+  async function completarPendentes() {
+    if (completando) return;
+    setCompletando(true);
+    const falhas: typeof pendentes = [];
+    for (const p of pendentes) {
+      try {
+        await completarFn({ data: { relatorioId: p.id, escalaId: p.escalaId } });
+        toast.success(`Relatório ${p.codigo_relatorio} completado.`);
+      } catch (e) { falhas.push(p); toast.error(e instanceof Error ? e.message : "Não foi possível completar o relatório."); }
+    }
+    setPendentes(falhas); setCompletando(false);
+    void qc.invalidateQueries({ queryKey: ["admin-relatorios"] });
+    void qc.invalidateQueries({ queryKey: ["admin-relatorio"] });
   }
 
   const [viewer, setViewer] = useState<{ url: string; nome: string } | null>(null);
@@ -281,6 +307,11 @@ function AdminEscalasPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
+      {pendentes.length > 0 && <section className="space-y-3 border-l-4 border-warning bg-warning/10 p-4">
+        <h2 className="font-semibold">{pendentes.length} relatório(s) aguardando esta escala</h2>
+        <p className="text-sm text-muted-foreground">Escalas: {[...new Set(pendentes.map((p) => p.codigo))].join(", ")}. As páginas assinadas serão preservadas.</p>
+        <Button disabled={completando} onClick={completarPendentes}>{completando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar e completar relatórios</Button>
+      </section>}
       {/* Page header */}
       <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>
