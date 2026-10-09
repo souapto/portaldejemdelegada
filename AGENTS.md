@@ -21,3 +21,5 @@
 - Apresente equipes RPM como blocos salvos: duas motos iniciais, local compartilhado, resumo recolhido e criação sequencial da próxima equipe, reduzindo ambiguidades no preenchimento.
 - Use the shared assignment checker before leaving distribution and generating a preview; warn once per officer/report in the current session, then allow subsequent attempts without requiring complete assignment.
 - Use the shared rank normalizer for PDF extraction and contaminated draft restoration; update matching assignment labels together to preserve officer assignments.
+- Keep schedule version ranking in the shared browser-safe version module and calculate admin status before filtering/pagination, so admin history and officer downloads agree.
+- Use the shared bounded PDF download queue for individual and bulk schedule downloads, so each file retains its name and partial failures can be retried independently.

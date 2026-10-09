@@ -1,4 +1,7 @@
 # Tarefas
+- [ ] Destacar novas escalas e categorias antes de abrir o PDF
+- [ ] Unificar versões vigentes e avisar substituição após envio
+- [ ] Baixar escalas selecionadas como PDFs separados e validar o fluxo
 - [x] Remover a palavra indevida “Graduação” das importações, rascunhos e registros afetados, preservando equipes
 - [x] Validar normalização e importação das escalas afetada e RPM
 
