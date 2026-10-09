@@ -139,6 +139,7 @@ const filtrosSchema = z.object({
   sort: z.enum(["recentes", "antigos", "escala", "responsavel", "data"]).optional().default("recentes"),
   statusDownload: z.enum(["todos", "novos", "baixados"]).optional().default("todos"),
   dataSuspeita: z.boolean().optional().default(false),
+  comAusentes: z.boolean().optional().default(false),
   // Categorias DEJEM (subtipos). Vazio = todas.
   subtipos: z.array(z.string().trim().max(80)).optional().default([]),
   page: z.number().int().min(1).optional().default(1),
@@ -156,11 +157,13 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(count)",
+          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(count), filtro_ausentes:equipe()",
           { count: "exact" },
         ),
       escopo,
-    ).eq("equipe.ausente", true);
+    ).eq("equipe.ausente", true).eq("filtro_ausentes.ausente", true);
+
+    if (data.comAusentes) q = q.not("filtro_ausentes", "is", null);
 
     if (data.statusDownload === "baixados") {
       q = q.not("baixado_em", "is", null);
@@ -274,6 +277,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         sort: data.sort,
         statusDownload: data.statusDownload,
         dataSuspeita: data.dataSuspeita,
+        comAusentes: data.comAusentes,
         page: data.page,
         pageSize: data.pageSize,
         resultCount: rows?.length ?? 0,
@@ -523,10 +527,15 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em",
+          "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em, filtro_ausentes:equipe()",
         ),
       escopo,
-    ).limit(5000);
+    ).eq("filtro_ausentes.ausente", true).limit(5000);
+
+    if (data.comAusentes) q = q.not("filtro_ausentes", "is", null);
+    if (data.dataSuspeita) q = q.eq("data_suspeita", true);
+    if (data.statusDownload === "novos") q = q.is("baixado_em", null);
+    if (data.statusDownload === "baixados") q = q.not("baixado_em", "is", null);
 
     if (data.tipo !== "TODOS") q = q.eq("tipo_servico", data.tipo);
     if (data.subtipos.length > 0) q = q.in("dejem_subtipo", data.subtipos);

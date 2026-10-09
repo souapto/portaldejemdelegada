@@ -6,6 +6,9 @@ import { toast } from "sonner";
 import { abrirUrlDownload } from "@/lib/download-url";
 import {
   ArrowDownUp,
+  AlertTriangle,
+  Inbox,
+  Clock,
   UserRoundX,
   ChevronLeft,
   ChevronRight,
@@ -77,6 +80,7 @@ type RelatoriosSearch = {
   sort: string;
   dl: string;
   suspeita: boolean;
+  ausentes: boolean;
   page: number;
   ps: number;
 };
@@ -99,6 +103,7 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
     sort: str(raw.sort, "recentes"),
     dl: str(raw.dl, "todos"),
     suspeita: raw.suspeita === true || raw.suspeita === "true",
+    ausentes: raw.ausentes === true || raw.ausentes === "true",
     page: int(raw.page, 1),
     ps: int(raw.ps, 20),
   };
@@ -131,6 +136,7 @@ export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
       sort: search.sort as any,
       statusDownload: search.dl as any,
       dataSuspeita: search.suspeita,
+      comAusentes: search.ausentes,
     };
     void queryClient.prefetchQuery({
       queryKey: ["admin-relatorios", filtros, search.page, search.ps],
@@ -214,12 +220,20 @@ function DownloadStatusBadge({
 
 function AusenciasBadge({ quantidade }: { quantidade: number }) {
   if (quantidade === 0) {
-    return <span className="text-xs text-muted-foreground">Sem policiais ausentes</span>;
+    return null;
   }
   return (
     <Badge variant="outline" className="h-auto gap-1.5 border-warning/40 bg-warning/15 py-1 text-warning-foreground whitespace-normal">
       <UserRoundX className="h-4 w-4 shrink-0" aria-hidden="true" />
       {quantidade} {quantidade === 1 ? "policial ausente" : "policiais ausentes"}
+    </Badge>
+  );
+}
+
+function CategoriaBadge({ tipo, categoria }: { tipo: string | null; categoria?: string | null }) {
+  return (
+    <Badge variant={tipo === "DEJEM" ? "default" : "secondary"} className="h-auto whitespace-normal break-words py-1">
+      {tipo === "DEJEM" ? `DEJEM${categoria?.trim() ? ` · ${categoria.trim()}` : ""}` : "Delegada"}
     </Badge>
   );
 }
@@ -305,6 +319,7 @@ function RelatoriosPage() {
     ? (rawSearch.dl as "todos" | "novos" | "baixados")
     : "todos";
   const dataSuspeita = rawSearch.suspeita;
+  const comAusentes = rawSearch.ausentes;
   const page = Math.max(1, rawSearch.page);
   const pageSize = Math.max(10, Math.min(500, rawSearch.ps));
 
@@ -338,7 +353,7 @@ function RelatoriosPage() {
       return;
     }
     if (p === "HOJE") {
-      const t = toISO(now);
+      const t = new Intl.DateTimeFormat("en-CA", { timeZone: "America/Sao_Paulo", year: "numeric", month: "2-digit", day: "2-digit" }).format(now);
       navigate({ search: (prev: RelatoriosSearch) => ({ ...prev, periodo: p, di: t, df: t, ano: "", mes: "", page: 1 }), replace: true });
     } else if (p === "7D") {
       const from = new Date(now); from.setDate(now.getDate() - 6);
@@ -360,8 +375,8 @@ function RelatoriosPage() {
   const campoData: "servico" | "envio" = periodo !== "TODOS" ? "envio" : "servico";
 
   const filtros = useMemo(
-    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita }),
-    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita],
+    () => ({ search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita, comAusentes }),
+    [search, tipo, subtipos, dataInicio, dataFim, campoData, ano, mes, sort, statusDownload, dataSuspeita, comAusentes],
   );
 
   // Categorias DEJEM cadastradas (para o filtro por grupo)
@@ -413,6 +428,7 @@ function RelatoriosPage() {
       await gerarPDF(rows, {
         ...filtros,
         dataSuspeita: filtros.dataSuspeita ? "sim" : "não",
+        comAusentes: filtros.comAusentes ? "sim" : "não",
         subtipos: filtros.subtipos.join(", "),
       }, portalTitle);
       toast.success(`Exportado (${rows.length} registros)`);
@@ -508,7 +524,7 @@ function RelatoriosPage() {
     navigate({
       search: () => ({
         q: "", tipo: "TODOS", sub: "", di: "", df: "", periodo: "TODOS", ano: "", mes: "",
-        sort: "recentes", dl: "todos", suspeita: false, page: 1, ps: pageSize,
+        sort: "recentes", dl: "todos", suspeita: false, ausentes: false, page: 1, ps: pageSize,
 
       }),
       replace: true,
@@ -517,7 +533,7 @@ function RelatoriosPage() {
   }
 
   const hasFiltros =
-    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS" || statusDownload !== "todos" || dataSuspeita;
+    !!search || tipo !== "TODOS" || subtipos.length > 0 || !!dataInicio || !!dataFim || !!ano || !!mes || periodo !== "TODOS" || statusDownload !== "todos" || dataSuspeita || comAusentes;
 
   const periodChips: Array<{ id: Periodo; label: string }> = [
     { id: "HOJE", label: "Hoje" },
@@ -527,13 +543,13 @@ function RelatoriosPage() {
   ];
 
   const activeChips: Array<{ key: string; label: string; onRemove: () => void }> = [];
-  const destaqueFiltro = dataSuspeita
-    ? "Relatórios com data suspeita"
-    : statusDownload === "novos"
-      ? "Relatórios ainda não baixados"
-      : periodo === "HOJE"
-        ? "Relatórios recebidos hoje"
-        : null;
+  const destaqueFiltro = [
+    statusDownload === "novos" ? "Não baixados" : null,
+    comAusentes ? "Com ausentes" : null,
+    periodo === "HOJE" ? "Recebidos hoje" : null,
+    dataSuspeita ? "Data suspeita" : null,
+  ].filter(Boolean).join(" · ");
+  if (comAusentes) activeChips.push({ key: "ausentes", label: "Com policiais ausentes", onRemove: () => setField("ausentes", false) });
   if (tipo !== "TODOS") activeChips.push({ key: "tipo", label: `Tipo: ${tipo}`, onRemove: () => setField("tipo", "TODOS") });
   for (const s of subtipos) {
     activeChips.push({
@@ -685,6 +701,19 @@ function RelatoriosPage() {
             </div>
           )}
 
+          <div role="group" aria-label="Filtros rápidos" className="flex flex-wrap gap-2">
+            {[
+              { label: "Não baixados", icon: Inbox, active: statusDownload === "novos", toggle: () => setField("dl", statusDownload === "novos" ? "todos" : "novos") },
+              { label: "Com ausentes", icon: UserRoundX, active: comAusentes, toggle: () => setField("ausentes", !comAusentes) },
+              { label: "Recebidos hoje", icon: Clock, active: periodo === "HOJE", toggle: () => aplicarPeriodo(periodo === "HOJE" ? "TODOS" : "HOJE") },
+              { label: "Data suspeita", icon: AlertTriangle, active: dataSuspeita, toggle: () => setField("suspeita", !dataSuspeita) },
+            ].map(({ label, icon: Icon, active, toggle }) => (
+              <Button key={label} variant={active ? "default" : "outline"} size="sm" aria-pressed={active} onClick={toggle} className="gap-2">
+                <Icon className="h-4 w-4" />{label}
+              </Button>
+            ))}
+          </div>
+
           {/* Barra de filtros em linha única */}
           <div className="flex flex-wrap items-center gap-2">
             <div className="relative min-w-[220px] flex-1">
@@ -823,14 +852,15 @@ function RelatoriosPage() {
           {activeChips.length > 0 && (
             <div className="flex flex-wrap items-center gap-2">
               {activeChips.map((c) => (
-                <button
+                <Button
+                  variant="ghost" size="sm"
                   key={c.key}
                   onClick={c.onRemove}
                   className="group inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-xs font-medium text-primary transition-colors hover:bg-primary/15"
                 >
                   {c.label}
                   <X className="h-3 w-3 opacity-60 group-hover:opacity-100" />
-                </button>
+                </Button>
               ))}
               <button
                 onClick={limparFiltros}
@@ -945,18 +975,11 @@ function RelatoriosPage() {
                       params={{ id: r.id }}
                       className="min-w-0 block"
                     >
-                      <div className="mb-2">
+                      <div className="mb-2 flex flex-wrap items-center gap-2">
+                        <CategoriaBadge tipo={r.tipo_servico} categoria={r.dejem_subtipo} />
                         <AusenciasBadge quantidade={r.quantidade_ausentes} />
                       </div>
-                      <div className="flex items-center gap-2 flex-wrap">
-                        <Badge
-                          variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
-                          className="shrink-0"
-                        >
-                          {r.tipo_servico}
-                        </Badge>
-                        <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
-                      </div>
+                      <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                       <p className="mt-1 truncate text-sm font-semibold">
                         {r.opm}
                       </p>
@@ -1021,8 +1044,8 @@ function RelatoriosPage() {
                       aria-label="Selecionar todos da página"
                     />
                   </TableHead>
-                  <TableHead className="min-w-[190px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ausências</TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tipo</TableHead>
+                  <TableHead className="min-w-[190px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Serviço / Ausências</TableHead>
+                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Download</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Data</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OPM</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Responsável</TableHead>
@@ -1083,8 +1106,8 @@ function RelatoriosPage() {
                           className="block leading-tight"
                         >
                           <div className="flex flex-wrap items-center gap-1.5">
+                            <CategoriaBadge tipo={r.tipo_servico} categoria={r.dejem_subtipo} />
                             <AusenciasBadge quantidade={r.quantidade_ausentes} />
-                            <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                           </div>
                           {r.numero_escala ? (
                             <div className="mt-0.5 text-[10px] text-muted-foreground">
@@ -1094,16 +1117,7 @@ function RelatoriosPage() {
                         </Link>
                       </TableCell>
                       <TableCell>
-                        <Badge
-                          variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
-                          className={
-                            r.tipo_servico === "DEJEM"
-                              ? ""
-                              : "border-warning/30 bg-warning/15 text-warning-foreground"
-                          }
-                        >
-                          {r.tipo_servico}
-                        </Badge>
+                        <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
                       </TableCell>
                       <TableCell className="tabular-nums">{fmtDateOnly(r.data_servico)}</TableCell>
                       <TableCell className="max-w-[220px] truncate font-medium">{r.opm}</TableCell>
