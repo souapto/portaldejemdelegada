@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { abrirUrlDownload } from "@/lib/download-url";
 import {
   ArrowDownUp,
+  UserRoundX,
   ChevronLeft,
   ChevronRight,
   CheckCircle2,
@@ -107,6 +108,14 @@ function parseSearch(raw: Record<string, unknown>): RelatoriosSearch {
 export const RELATORIOS_SEARCH_DEFAULTS: RelatoriosSearch = parseSearch({});
 
 export const Route = createFileRoute("/_authenticated/admin/relatorios/")({
+  head: () => ({ meta: [
+    { title: "Relatórios Recebidos | Portal DEJEM e Delegada" },
+    { name: "description", content: "Confira relatórios recebidos, policiais ausentes e downloads da sua unidade." },
+    { property: "og:title", content: "Relatórios Recebidos | Portal DEJEM e Delegada" },
+    { property: "og:description", content: "Confira relatórios recebidos, policiais ausentes e downloads da sua unidade." },
+    { property: "og:type", content: "website" },
+    { name: "twitter:card", content: "summary_large_image" },
+  ] }),
   validateSearch: (raw: Record<string, unknown>) => parseSearch(raw),
   loaderDeps: ({ search }) => search,
   loader: async ({ deps: search, context: { queryClient } }) => {
@@ -200,6 +209,18 @@ function DownloadStatusBadge({
       <span className="h-1.5 w-1.5 rounded-full bg-success animate-pulse" />
       Novo
     </span>
+  );
+}
+
+function AusenciasBadge({ quantidade }: { quantidade: number }) {
+  if (quantidade === 0) {
+    return <span className="text-xs text-muted-foreground">Sem policiais ausentes</span>;
+  }
+  return (
+    <Badge variant="outline" className="h-auto gap-1.5 border-warning/40 bg-warning/15 py-1 text-warning-foreground whitespace-normal">
+      <UserRoundX className="h-4 w-4 shrink-0" aria-hidden="true" />
+      {quantidade} {quantidade === 1 ? "policial ausente" : "policiais ausentes"}
+    </Badge>
   );
 }
 
@@ -875,6 +896,15 @@ function RelatoriosPage() {
 
 
           {/* Mobile: card list */}
+          {query.isError ? (
+            <div role="alert" className="flex flex-wrap items-center gap-3 border border-destructive/30 bg-destructive/5 p-4 text-sm text-destructive">
+              Não foi possível carregar os relatórios e suas ausências.
+              <Button variant="outline" size="sm" onClick={() => void query.refetch()}>
+                <RefreshCw className="mr-2 h-4 w-4" /> Tentar novamente
+              </Button>
+            </div>
+          ) : null}
+          {!query.isError ? <>
           <div className="space-y-2 md:hidden">
             {query.isLoading ? (
               Array.from({ length: 4 }).map((_, i) => (
@@ -915,6 +945,9 @@ function RelatoriosPage() {
                       params={{ id: r.id }}
                       className="min-w-0 block"
                     >
+                      <div className="mb-2">
+                        <AusenciasBadge quantidade={r.quantidade_ausentes} />
+                      </div>
                       <div className="flex items-center gap-2 flex-wrap">
                         <Badge
                           variant={r.tipo_servico === "DEJEM" ? "default" : "secondary"}
@@ -923,15 +956,7 @@ function RelatoriosPage() {
                           {r.tipo_servico}
                         </Badge>
                         <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
-                        {r.protocolo ? (
-                          <span className="font-mono text-xs text-primary font-semibold">
-                            {r.protocolo}
-                          </span>
-                        ) : null}
                       </div>
-                      <p className="mt-1 font-mono text-[10px] text-muted-foreground truncate">
-                        {r.codigo_relatorio}
-                      </p>
                       <p className="mt-1 truncate text-sm font-semibold">
                         {r.opm}
                       </p>
@@ -996,7 +1021,7 @@ function RelatoriosPage() {
                       aria-label="Selecionar todos da página"
                     />
                   </TableHead>
-                  <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Protocolo</TableHead>
+                  <TableHead className="min-w-[190px] text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Ausências</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Tipo</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">Data</TableHead>
                   <TableHead className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">OPM</TableHead>
@@ -1057,14 +1082,9 @@ function RelatoriosPage() {
                           params={{ id: r.id }}
                           className="block leading-tight"
                         >
-                          <div className="flex items-center gap-1.5">
-                            <span className="font-mono text-xs font-semibold text-primary">
-                              {r.protocolo ?? "—"}
-                            </span>
+                          <div className="flex flex-wrap items-center gap-1.5">
+                            <AusenciasBadge quantidade={r.quantidade_ausentes} />
                             <DownloadStatusBadge baixado={r.baixado} baixadoEm={r.baixado_em} />
-                          </div>
-                          <div className="font-mono text-[10px] text-muted-foreground/80">
-                            {r.codigo_relatorio}
                           </div>
                           {r.numero_escala ? (
                             <div className="mt-0.5 text-[10px] text-muted-foreground">
@@ -1182,6 +1202,7 @@ function RelatoriosPage() {
               </Button>
             </div>
           </div>
+          </> : null}
         </CardContent>
       </Card>
 
