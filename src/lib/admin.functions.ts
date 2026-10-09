@@ -156,11 +156,11 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em",
+          "id, codigo_relatorio, protocolo, tipo_servico, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(count)",
           { count: "exact" },
         ),
       escopo,
-    );
+    ).eq("equipe.ausente", true);
 
     if (data.statusDownload === "baixados") {
       q = q.not("baixado_em", "is", null);
@@ -240,7 +240,11 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
-    const relatorios = (rows ?? []).map((r) => ({ ...r, baixado: Boolean(r.baixado_em) }));
+    const relatorios = (rows ?? []).map(({ equipe, ...r }) => ({
+      ...r,
+      baixado: Boolean(r.baixado_em),
+      quantidade_ausentes: equipe[0]?.count ?? 0,
+    }));
 
     // Total global de relatórios ainda não baixados
     const { count: totalGeral } = await comUnidade(

@@ -1,4 +1,5 @@
 # Tarefas
+- [ ] Destacar quantidade de policiais ausentes na lista de relatórios e validar zero, um e vários ausentes
 - [x] Destacar novas escalas e categorias antes de abrir o PDF
 - [x] Unificar versões vigentes e avisar substituição após envio
 - [x] Baixar escalas selecionadas como PDFs separados e validar com dados simulados no celular e computador
