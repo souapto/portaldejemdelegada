@@ -1824,6 +1824,7 @@ function NovoRelatorio() {
                   </DialogTitle>
                 </DialogHeader>
                 <div className="space-y-3 text-sm">
+                  {!mergedWithEscala && <p role="alert" className="rounded-md border border-warning/50 bg-warning/15 p-3 text-warning-foreground">A escala não foi incluída na prévia. O envio conterá apenas o relatório e ficará pendente para o administrador anexar a escala.</p>}
                   <div className="rounded-md border border-warning/50 bg-warning/15 p-3 text-warning-foreground">
                     <p className="font-semibold">Ao enviar, não será possível editar o relatório.</p>
                     <p className="mt-1 leading-snug">

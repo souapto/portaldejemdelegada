@@ -307,6 +307,11 @@ function AdminEscalasPage() {
 
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6">
+      {pendentes.length > 0 && <section className="space-y-3 border-l-4 border-warning bg-warning/10 p-4">
+        <h2 className="font-semibold">{pendentes.length} relatório(s) aguardando esta escala</h2>
+        <p className="text-sm text-muted-foreground">Escalas: {[...new Set(pendentes.map((p) => p.codigo))].join(", ")}. As páginas assinadas serão preservadas.</p>
+        <Button disabled={completando} onClick={completarPendentes}>{completando && <Loader2 className="mr-2 h-4 w-4 animate-spin" />}Confirmar e completar relatórios</Button>
+      </section>}
       {/* Page header */}
       <div className="flex flex-col gap-4 border-b border-border/60 pb-5 sm:flex-row sm:items-end sm:justify-between">
         <div>

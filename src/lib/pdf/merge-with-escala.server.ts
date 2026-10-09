@@ -39,10 +39,8 @@ function calcHorasNegativas(cell: string): string {
 }
 
 async function ensureDOMMatrix() {
-  if (typeof (globalThis as any).DOMMatrix === "undefined") {
-    const DOMMatrixMod = await import("dommatrix");
-    (globalThis as any).DOMMatrix = (DOMMatrixMod as any).default ?? DOMMatrixMod;
-  }
+  // unpdf installs the complete serverless PDF.js polyfills itself.
+  await import("unpdf");
 }
 
 async function loadPageItems(
