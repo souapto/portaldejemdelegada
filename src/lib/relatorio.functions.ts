@@ -251,7 +251,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         data_suspeita: dataSuspeita,
         escala_upload_path: values.escala_upload_path ?? null,
       })
-      .select("protocolo")
+      .select("protocolo,unidade_id")
       .single();
     if (relErr) throw new Error(`Falha ao salvar relatório: ${relErr.message}`);
     const protocolo = insertedRel?.protocolo ?? null;
@@ -364,7 +364,8 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         const { error: sigError } = await supabaseAdmin.storage.from("relatorio-composicao").upload(sigPath, values.chefe_escala_assinatura, { contentType: "text/plain" });
         if (sigError) throw new Error("Não foi possível preservar a assinatura. Tente novamente.");
       }
-      const { error: compError } = await supabaseAdmin.from("relatorio_composicao").insert({ relatorio_id: relatorioId, unidade_id: insertedRel ? await unidadeDaEscala(values.numero_escala) : 1, relatorio_base_path: basePath, assinatura_path: sigPath, encarregado_re: encarregado?.re ?? null });
+      if (!insertedRel) throw new Error("Relatório não encontrado após o envio.");
+      const { error: compError } = await supabaseAdmin.from("relatorio_composicao").insert({ relatorio_id: relatorioId, unidade_id: insertedRel.unidade_id, relatorio_base_path: basePath, assinatura_path: sigPath, encarregado_re: encarregado?.re ?? null });
       if (compError) throw new Error("Não foi possível registrar a composição do relatório.");
     }
 
@@ -385,7 +386,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
 
     // 8. Persist original filename da escala + hash SHA-256 do PDF final (item 9)
     const pdfSha256 = await sha256Hex(finalPdf.bytes);
-    await supabaseAdmin
+    const { error: pdfMetadataError } = await supabaseAdmin
       .from("relatorios")
       .update({
         ...(arquivoNome ? { arquivo_nome: arquivoNome } : {}),
@@ -395,6 +396,8 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         pdf_atual_path: path,
       })
       .eq("id", relatorioId);
+
+    if (pdfMetadataError) throw new Error("Não foi possível concluir o registro do PDF. Tente novamente.");
 
     return { codigo, protocolo, enviado_em: enviadoEm };
   });

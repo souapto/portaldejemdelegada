@@ -1,4 +1,7 @@
 # Tarefas
+- [ ] Permitir anexar escala no preenchimento e completar o PDF recebido com confirmação e ID correspondente
+- [ ] Preservar páginas assinadas, versões e acesso por unidade em todos os downloads
+- [ ] Identificar relatórios pendentes após envio administrativo de escala e validar composição e telas
 - [x] Corrigir aviso indevido de policiais ausentes usando apenas marcações explícitas; conferir registros reais e validar testes e lista com dados simulados
 - [x] Retirar exclusão da lista de relatórios e validar confirmação e cancelamento nos detalhes com dados simulados no celular e computador
 - [x] Adicionar filtros rápidos combináveis e categoria em destaque; ocultar indicação de ausência zero; validar combinações, retomada e limpeza com dados simulados no celular e computador, e conferir aplicação dos filtros na exportação
