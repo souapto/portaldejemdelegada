@@ -26,7 +26,9 @@ export function comandanteRePorPosicao(paginas: { str: string; x: number; y: num
       const bloco = items.filter((item) => item.y < titulo.y - 2 && item.y >= titulo.y - 100);
       const colunaRe = bloco.find((item) => /^RE\s*:?$/i.test(item.str.trim()));
       if (!colunaRe) return null;
-      const valores = bloco.filter((item) => item.y < colunaRe.y - 2 && Math.abs(item.x - colunaRe.x) <= 12);
+      const colunaNome = bloco.find((item) => /^Nome\s*:?$/i.test(item.str.trim()) && item.x > colunaRe.x);
+      const limiteRe = colunaNome?.x ?? colunaRe.x + 60;
+      const valores = bloco.filter((item) => item.y < colunaRe.y - 2 && item.x >= colunaRe.x - 3 && item.x < limiteRe);
       const linhas = new Map<number, typeof valores>();
       for (const item of valores) {
         const y = [...linhas.keys()].find((linha) => Math.abs(linha - item.y) < 4) ?? item.y;
