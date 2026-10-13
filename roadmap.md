@@ -1,4 +1,5 @@
 # Tarefas
+- [ ] Corrigir a regressão da assinatura na escala e validar o PDF resultante sem assinar pelo policial errado
 - [x] Distinguir escala já cadastrada de escala faltante e oferecer inclusão confirmada sem novo envio
 - [x] Permitir anexar escala no preenchimento e completar o PDF recebido com confirmação e ID correspondente
 - [x] Preservar páginas assinadas, versões e acesso por unidade em todos os downloads
