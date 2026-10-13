@@ -16,6 +16,35 @@ export function comandanteReNoTexto(texto: string): string | null {
   return unicos.length === 1 ? unicos[0] : null;
 }
 
+/** Read the labelled commander section by position, not PDF object order. */
+export function comandanteRePorPosicao(paginas: { str: string; x: number; y: number }[][]): string | null {
+  const identificados = new Set<string>();
+  for (const items of paginas) {
+    const titulos = items.filter((item) => /^Comandante(?:\s+da\s+Escala)?\s*:?$/i.test(item.str.trim()));
+    for (const titulo of titulos) {
+      // Only the rows inside this labelled section; never the officers above it.
+      const bloco = items.filter((item) => item.y < titulo.y - 2 && item.y >= titulo.y - 100);
+      const colunaRe = bloco.find((item) => /^RE\s*:?$/i.test(item.str.trim()));
+      if (!colunaRe) return null;
+      const valores = bloco.filter((item) => item.y < colunaRe.y - 2 && Math.abs(item.x - colunaRe.x) <= 12);
+      const linhas = new Map<number, typeof valores>();
+      for (const item of valores) {
+        const y = [...linhas.keys()].find((linha) => Math.abs(linha - item.y) < 4) ?? item.y;
+        const linha = linhas.get(y) ?? [];
+        linha.push(item);
+        linhas.set(y, linha);
+      }
+      const res = [...linhas.values()].flatMap((linha) => {
+        const texto = linha.sort((a, b) => a.x - b.x).map((item) => item.str).join("");
+        return [...texto.matchAll(/\b(\d{5,7})\s*-\s*([A-Z0-9])\b/gi)].map((m) => `${m[1]}-${m[2].toUpperCase()}`);
+      });
+      if (new Set(res).size !== 1) return null;
+      res.forEach((re) => identificados.add(re));
+    }
+  }
+  return identificados.size === 1 ? [...identificados][0] : null;
+}
+
 export function estadoEscalaPorPaginas(paginas: string[]): boolean | null {
   const normalizadas = paginas.map((p) => p.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase());
   const primeiraRelatorio = normalizadas.findIndex((p) => /\bRELATORIO\b/.test(p));
