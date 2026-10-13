@@ -20,7 +20,8 @@ export function comandanteReNoTexto(texto: string): string | null {
 export function comandanteRePorPosicao(paginas: { str: string; x: number; y: number }[][]): string | null {
   const identificados = new Set<string>();
   for (const items of paginas) {
-    const titulos = items.filter((item) => /^Comandante(?:\s+da\s+Escala)?\s*:?$/i.test(item.str.trim()));
+    // Official exports can clip the last two letters of “Escala”.
+    const titulos = items.filter((item) => /^Comandante(?:\s+da\s+Esca(?:la)?)?\s*:?$/i.test(item.str.trim()));
     for (const titulo of titulos) {
       // Only the rows inside this labelled section; never the officers above it.
       const bloco = items.filter((item) => item.y < titulo.y - 2 && item.y >= titulo.y - 100);

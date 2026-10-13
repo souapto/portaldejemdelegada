@@ -41,6 +41,7 @@ test("comandante é identificado pela posição mesmo com título armazenado ap�
     { str: "Comandante da Escala", x: 29, y: 219 },
   ];
   strictEqual(comandanteRePorPosicao([items]), "149645-0");
+  strictEqual(comandanteRePorPosicao([items.map((item) => ({ ...item, str: item.str.replace("Comandante da Escala", "Comandante da Esca") }))]), "149645-0");
   strictEqual(comandanteRePorPosicao([items.filter((item) => item.str !== "Comandante da Escala")]), null);
   strictEqual(comandanteRePorPosicao([[...items, { str: "234567-1", x: 165, y: 178 }]]), null);
 });
