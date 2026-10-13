@@ -1,7 +1,7 @@
 import { test } from "node:test";
 import { strictEqual, rejects, ok } from "node:assert";
 import { PDFDocument, StandardFonts } from "pdf-lib";
-import { idEscalaNoTexto, comandanteReNoTexto, estadoEscalaPorPaginas, validarPdfEscala } from "./escala-composicao";
+import { idEscalaNoTexto, comandanteReNoTexto, comandanteRePorPosicao, estadoEscalaPorPaginas, validarPdfEscala } from "./escala-composicao";
 import { mergeEscalaWithRelatorio, deveAssinarCampoOriginal } from "./merge-with-escala.server";
 
 test("ID inequívoco e conflito de IDs", () => {
@@ -30,6 +30,42 @@ async function pdfComTexto(texto: string) {
   doc.addPage([862.45, 616.45]).drawText(texto, { x: 40, y: 560, size: 14, font });
   return doc.save();
 }
+test("comandante é identificado pela posição mesmo com título armazenado após o RE", () => {
+  const items = [
+    { str: "211583-2", x: 165, y: 260 },
+    { str: "149645", x: 165, y: 191 },
+    { str: "-", x: 201, y: 191 },
+    { str: "0", x: 205, y: 191 },
+    { str: "RE", x: 165, y: 204 },
+    { str: "Nome", x: 226, y: 204 },
+    { str: "Comandante da Escala", x: 29, y: 219 },
+  ];
+  strictEqual(comandanteRePorPosicao([items]), "149645-0");
+  strictEqual(comandanteRePorPosicao([items.map((item) => ({ ...item, str: item.str.replace("Comandante da Escala", "Comandante da Esca") }))]), "149645-0");
+  strictEqual(comandanteRePorPosicao([items.filter((item) => item.str !== "Comandante da Escala")]), null);
+  strictEqual(comandanteRePorPosicao([[...items, { str: "234567-1", x: 165, y: 178 }]]), null);
+});
+test("assinatura aparece no PDF com RE correspondente e nunca com substituto", async () => {
+  const escala = await PDFDocument.create();
+  const font = await escala.embedFont(StandardFonts.Helvetica);
+  const page = escala.addPage([862.45, 616.45]);
+  // Match the official export's object order, which differs from visual order.
+  page.drawText("149645-0", { x: 165, y: 191, font, size: 10 });
+  page.drawText("RE", { x: 165, y: 204, font, size: 10 });
+  page.drawText("Nome", { x: 226, y: 204, font, size: 10 });
+  page.drawText("Assinatura", { x: 625, y: 204, font, size: 10 });
+  page.drawText("Comandante da Escala", { x: 29, y: 219, font, size: 10 });
+  const { createCanvas } = await import("@napi-rs/canvas");
+  const canvas = createCanvas(400, 100);
+  const ctx = canvas.getContext("2d");
+  ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(10, 80); ctx.lineTo(100, 20); ctx.lineTo(200, 75); ctx.lineTo(390, 30); ctx.stroke();
+  const opts = { escalaBytes: await escala.save(), relatorioBytes: await pdfComTexto("RELATORIO ASSINADO ORIGINAL"), chefeAssinaturaPng: canvas.toDataURL("image/png") };
+  const correto = await mergeEscalaWithRelatorio({ ...opts, chefeRe: "149645-0" });
+  strictEqual(correto.assinaturaAplicada, true);
+  strictEqual((await PDFDocument.load(correto.bytes)).getPageCount(), 2);
+  strictEqual((await mergeEscalaWithRelatorio({ ...opts, chefeRe: "211583-2" })).assinaturaAplicada, false);
+});
 test("rejeita arquivo inválido, ilegível e acima do limite", async () => {
   await rejects(() => validarPdfEscala(new TextEncoder().encode("não é PDF")));
   await rejects(() => validarPdfEscala(new TextEncoder().encode("%PDF- corrompido")));

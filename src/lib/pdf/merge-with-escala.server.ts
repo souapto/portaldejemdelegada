@@ -1,6 +1,6 @@
 import { PDFDocument, StandardFonts, rgb } from "pdf-lib";
 import { cleanSignaturePngBytes } from "../signature-png";
-import { comandanteReNoTexto } from "./escala-composicao";
+import { comandanteRePorPosicao } from "./escala-composicao";
 
 type TextItem = { str: string; x: number; y: number; w: number; h: number };
 
@@ -82,8 +82,7 @@ async function loadPageItems(
 
 async function detectComandanteRe(escalaBytes: Uint8Array): Promise<string | null> {
   const pagesItems = await loadPageItems(escalaBytes);
-  const text = pagesItems.flat().map((item) => item.str).join(" ").replace(/\s+/g, " ");
-  return comandanteReNoTexto(text);
+  return comandanteRePorPosicao(pagesItems);
 }
 
 /**
