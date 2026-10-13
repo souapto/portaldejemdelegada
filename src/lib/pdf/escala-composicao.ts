@@ -44,7 +44,7 @@ export function comandanteRePorPosicao(paginas: { str: string; x: number; y: num
       res.forEach((re) => identificados.add(re));
     }
   }
-  return identificados.size === 1 ? [...identificados][0] : null;
+  return identificados.size === 1 ? [...identificados][0] ?? null : null;
 }
 
 export function estadoEscalaPorPaginas(paginas: string[]): boolean | null {
