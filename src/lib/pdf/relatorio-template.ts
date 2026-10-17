@@ -9,6 +9,7 @@ import {
 } from "pdf-lib";
 import { cleanSignaturePngBytes } from "../signature-png";
 import { BRASAO_PMESP_BASE64 } from "./assets/brasao-pmesp";
+import { normalizarTextoPdf } from "./texto-pdf";
 
 function base64ToBytes(b64: string): Uint8Array {
   const clean = b64.replace(/^data:image\/(png|jpeg|jpg);base64,/, "");
@@ -128,10 +129,9 @@ function fmtDateTime(iso: string) {
   return `${get("day")}/${get("month")}/${get("year")} ${get("hour")}:${get("minute")}`;
 }
 
-// Convert unicode to Latin1-safe (pdf-lib StandardFonts only support WinAnsi)
+// Normalize before both measuring and drawing with WinAnsi fonts.
 function safe(s: string | null | undefined): string {
-  if (!s) return "";
-  return s.normalize("NFC").toUpperCase();
+  return normalizarTextoPdf(s);
 }
 
 function textWidth(font: PDFFont, s: string, size: number) {
