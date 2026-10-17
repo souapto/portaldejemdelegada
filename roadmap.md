@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Corrigir caracteres incompatíveis com a fonte do PDF e validar zero sobrescrito, acentos e geração do documento
 - [ ] Corrigir a regressão da assinatura na escala e validar o PDF resultante sem assinar pelo policial errado
 - [x] Distinguir escala já cadastrada de escala faltante e oferecer inclusão confirmada sem novo envio
 - [x] Permitir anexar escala no preenchimento e completar o PDF recebido com confirmação e ID correspondente
