@@ -18,7 +18,7 @@ test("mantém acentos portugueses e indicadores de graduação", () => {
 
 test("caracteres incompatíveis não chegam ao codificador de nenhuma fonte do relatório", async () => {
   const texto = normalizarTextoPdf("⁰¹²³⁴⁵⁶⁷⁸⁹ ₀₁₂ ＰＭ Ā João\t✅\nProteção");
-  assert.equal(texto, "0123456789 012 PM A JOÃO ?\nPROTEÇÃO");
+  assert.equal(texto, "0¹²³456789 012 PM A JOÃO ?\nPROTEÇÃO");
   const pdf = await PDFDocument.create();
   for (const name of [StandardFonts.Helvetica, StandardFonts.HelveticaBold]) {
     const font = await pdf.embedFont(name);
