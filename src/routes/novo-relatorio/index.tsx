@@ -9,6 +9,7 @@ import { policiaisSemEquipe } from "@/lib/policiais-sem-equipe";
 import logo7bc from "@/assets/logo-7bc.png.asset.json";
 
 import { Button } from "@/components/ui/button";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger } from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
@@ -2111,21 +2112,31 @@ function StepMapa({ form }: { form: UseFormReturn<RelatorioFormData> }) {
         </Field>
       </div>
 
-      <div className="rounded-lg border border-dashed p-3 space-y-2">
-        <button
-          type="button"
-          onClick={toggleIndisponivel}
-          className={
-            "w-full rounded-md px-3 py-2 text-sm font-medium border transition-colors " +
-            (indisponivel
-              ? "bg-destructive text-destructive-foreground border-destructive"
-              : "bg-background hover:bg-accent hover:text-accent-foreground border-input")
-          }
-        >
-          {indisponivel
-            ? "✓ SICOORDOP marcado como INDISPONÍVEL — clique para reativar os campos"
-            : "SICOORDOP indisponível? Clique aqui"}
-        </button>
+      <div className="rounded-lg border p-3 space-y-3">
+        {indisponivel ? (
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-md border border-destructive bg-destructive/10 p-3">
+            <p className="text-sm font-semibold text-destructive">SICOORDOP marcado como INDISPONÍVEL</p>
+            <Button type="button" variant="outline" size="sm" onClick={toggleIndisponivel}>Reativar campos</Button>
+          </div>
+        ) : (
+          <AlertDialog>
+            <AlertDialogTrigger asChild>
+              <Button type="button" variant="outline" className="h-auto min-h-10 whitespace-normal text-left">
+                <AlertTriangle className="text-warning" /> Marcar SICOORDOP como indisponível
+              </Button>
+            </AlertDialogTrigger>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Marcar SICOORDOP como indisponível?</AlertDialogTitle>
+                <AlertDialogDescription>Os campos MAPA FORÇA e PROTOCOLO serão bloqueados e você precisará descrever o motivo.</AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                <AlertDialogAction onClick={toggleIndisponivel}>Marcar como indisponível</AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
+        )}
         {indisponivel && (
           <div className="text-xs space-y-2">
             <p className="text-destructive font-medium">

@@ -162,7 +162,7 @@ export function ScreenMapa() {
       <div className="space-y-3">
         <h3 className="font-semibold">Etapa 6 — Mapa Força</h3>
         <div className="grid grid-cols-2 gap-3"><Field label="MAPA FORÇA SICOORDOP" value="123456" /><Field label="PROTOCOLO DE RESULTADO" value="7890123" /></div>
-        <div className="rounded-md border border-dashed p-3 text-xs"><b>SICOORDOP indisponível?</b><div className="mt-1 text-muted-foreground">Marque a opção e descreva o motivo. A justificativa entra no histórico.</div></div>
+        <div className="rounded-md border border-dashed p-3 text-xs"><b>Marcar SICOORDOP como indisponível</b><div className="mt-1 text-muted-foreground">Marque a opção e descreva o motivo. A justificativa entra no histórico.</div></div>
       </div>
     </Frame>
   );
