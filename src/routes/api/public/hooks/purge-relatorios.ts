@@ -1,4 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { dataCorteRetencao } from "@/lib/retencao";
+
+const json = (body: unknown, status = 200) =>
+  new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
 
 export const Route = createFileRoute("/api/public/hooks/purge-relatorios")({
   server: {
@@ -6,73 +10,62 @@ export const Route = createFileRoute("/api/public/hooks/purge-relatorios")({
       POST: async ({ request }) => {
         const apiKey = request.headers.get("apikey");
         const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!expected || apiKey !== expected) {
-          return new Response(
-            JSON.stringify({ error: "Unauthorized" }),
-            { status: 401, headers: { "Content-Type": "application/json" } },
-          );
-        }
+        if (!expected || apiKey !== expected) return json({ error: "Unauthorized" }, 401);
 
-        const { supabaseAdmin } = await import(
-          "@/integrations/supabase/client.server"
-        );
+        const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+        const corteIso = dataCorteRetencao().toISOString();
+        const remover = async (bucket: string, paths: string[]) => {
+          const unicos = [...new Set(paths.filter(Boolean))];
+          for (let i = 0; i < unicos.length; i += 100) {
+            try { await supabaseAdmin.storage.from(bucket).remove(unicos.slice(i, i + 100)); } catch { /* best-effort */ }
+          }
+        };
 
-        const corte = new Date();
-        corte.setFullYear(corte.getFullYear() - 1);
-        const corteIso = corte.toISOString();
-
-        // Busca relatórios com mais de 1 ano (baseado em enviado_em; fallback criado_em)
+        // Relatórios
         const { data: expirados, error: selErr } = await supabaseAdmin
           .from("relatorios")
-          .select("id, codigo_relatorio, enviado_em, criado_em")
+          .select("id, codigo_relatorio, pdf_atual_path")
           .or(`enviado_em.lt.${corteIso},and(enviado_em.is.null,criado_em.lt.${corteIso})`)
           .limit(500);
-
-        if (selErr) {
-          return new Response(
-            JSON.stringify({ error: selErr.message }),
-            { status: 500, headers: { "Content-Type": "application/json" } },
-          );
-        }
-
+        if (selErr) return json({ error: selErr.message }, 500);
         const lista = expirados ?? [];
-        if (lista.length === 0) {
-          return new Response(
-            JSON.stringify({ ok: true, removidos: 0 }),
-            { headers: { "Content-Type": "application/json" } },
-          );
-        }
-
-        // Remove PDFs do storage (best-effort, em lote)
-        const arquivos = lista
-          .map((r) => (r.codigo_relatorio ? `${r.codigo_relatorio}.pdf` : null))
-          .filter((v): v is string => !!v);
-        if (arquivos.length > 0) {
-          try {
-            await supabaseAdmin.storage.from("relatorios_pdf").remove(arquivos);
-          } catch {
-            // segue mesmo se algum arquivo não existir
+        let relatoriosRemovidos = 0;
+        if (lista.length > 0) {
+          const ids = lista.map((r) => r.id);
+          const { data: comp } = await supabaseAdmin
+            .from("relatorio_composicao")
+            .select("relatorio_base_path, assinatura_path")
+            .in("relatorio_id", ids);
+          await remover("relatorio-composicao", (comp ?? []).flatMap((c) => [c.relatorio_base_path, c.assinatura_path ?? ""]));
+          const versoes: string[] = [];
+          for (const id of ids) {
+            const { data: v } = await supabaseAdmin.storage.from("relatorios_pdf").list(`versoes/${id}`, { limit: 1000 });
+            versoes.push(...(v ?? []).map((f) => `versoes/${id}/${f.name}`));
           }
+          const codigos = lista.map((r) => (r.codigo_relatorio ? `${r.codigo_relatorio}.pdf` : ""));
+          await remover("relatorios_pdf", [...versoes, ...codigos, ...lista.map((r) => r.pdf_atual_path ?? "")]);
+          await remover("escalas_assinadas", [...versoes, ...codigos]);
+          const { error: delErr } = await supabaseAdmin.from("relatorios").delete().in("id", ids);
+          if (delErr) return json({ error: delErr.message }, 500);
+          relatoriosRemovidos = ids.length;
         }
 
-        // Exclui relatórios (cascata cuida de equipe/distribuicao/anexos)
-        const ids = lista.map((r) => r.id);
-        const { error: delErr } = await supabaseAdmin
-          .from("relatorios")
-          .delete()
-          .in("id", ids);
-
-        if (delErr) {
-          return new Response(
-            JSON.stringify({ error: delErr.message }),
-            { status: 500, headers: { "Content-Type": "application/json" } },
-          );
+        // Escalas
+        const { data: escalas, error: escErr } = await supabaseAdmin
+          .from("escalas")
+          .select("id, storage_path")
+          .lt("criado_em", corteIso)
+          .limit(500);
+        if (escErr) return json({ error: escErr.message }, 500);
+        let escalasRemovidas = 0;
+        if ((escalas ?? []).length > 0) {
+          await remover("escalas", escalas!.map((e) => e.storage_path ?? ""));
+          const { error: delEsc } = await supabaseAdmin.from("escalas").delete().in("id", escalas!.map((e) => e.id));
+          if (delEsc) return json({ error: delEsc.message }, 500);
+          escalasRemovidas = escalas!.length;
         }
 
-        return new Response(
-          JSON.stringify({ ok: true, removidos: ids.length, ids }),
-          { headers: { "Content-Type": "application/json" } },
-        );
+        return json({ ok: true, relatoriosRemovidos, escalasRemovidas });
       },
     },
   },

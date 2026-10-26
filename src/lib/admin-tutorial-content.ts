@@ -235,9 +235,9 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
     id: "expurgo",
     icon: Trash2,
-    title: "Expurgo automático (1 ano)",
+    title: "Expurgo automático (90 dias)",
     summary:
-      "O sistema apaga automaticamente relatórios com mais de 1 ano, cumprindo a política de retenção.",
+      "O sistema apaga automaticamente relatórios e escalas com mais de 90 dias, cumprindo a política de retenção.",
     steps: [
       "Nenhuma ação é necessária — a limpeza roda diariamente de forma automática.",
       "Se precisar manter um relatório por mais tempo, baixe-o antes do vencimento.",
