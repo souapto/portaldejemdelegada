@@ -852,6 +852,7 @@ function NovoRelatorio() {
     setEscalaCadastrada(false); // upload = supre a ausência oficial
     try {
       const extrai = await extrairUploadFn({ data: { unidade_slug: getUnidadeSlug(), storage_path: info.storage_path } });
+      if ("opm" in extrai && extrai.opm) form.setValue("opm", extrai.opm, { shouldValidate: true });
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
