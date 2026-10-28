@@ -35,6 +35,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+const SEM_GRUPO = "__sem_grupo__";
+
 export const Route = createFileRoute("/_authenticated/admin/escalas")({
   loader: async ({ context: { queryClient } }) => {
     void queryClient.prefetchQuery({
