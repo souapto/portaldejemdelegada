@@ -603,6 +603,9 @@ function NovoRelatorio() {
       }
       const opmPdf = "opm" in extrai ? extrai.opm : null;
       if (opmPdf) form.setValue("opm", opmPdf, { shouldValidate: true });
+      // A data de início escrita na escala prevalece sobre o nome do arquivo.
+      const dataPdf = "data_servico" in extrai ? extrai.data_servico : null;
+      if (dataPdf) form.setValue("data_servico", dataPdf, { shouldValidate: true });
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -853,6 +856,7 @@ function NovoRelatorio() {
     try {
       const extrai = await extrairUploadFn({ data: { unidade_slug: getUnidadeSlug(), storage_path: info.storage_path } });
       if ("opm" in extrai && extrai.opm) form.setValue("opm", extrai.opm, { shouldValidate: true });
+      if ("data_servico" in extrai && extrai.data_servico) form.setValue("data_servico", extrai.data_servico, { shouldValidate: true });
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({

@@ -317,7 +317,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     }
     const buffer = new Uint8Array(await fileData.arrayBuffer());
 
-    const { policiais, comandante, quantidadeEsperada, textLen, erroLeitura, opm: opmEscala } =
+    const { policiais, comandante, quantidadeEsperada, textLen, erroLeitura, opm: opmEscala, data_servico: dataServicoPdf } =
       await parsePoliciaisFromPdf(buffer, { errorLog: true });
 
     console.log(
@@ -351,7 +351,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       console.warn("[extrairPoliciaisDaEscala] falha ao gravar log", logErr);
     }
 
-    return { policiais, comandante, opm: opmEscala };
+    return { policiais, comandante, opm: opmEscala, data_servico: dataServicoPdf ?? null };
   });
 
 // Helper compartilhado: extrai policiais + comandante direto dos bytes do PDF.
