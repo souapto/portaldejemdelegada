@@ -334,7 +334,7 @@ export async function fetchEscalaInfo(
   if (uploadPath) {
     if (!uploadPath.startsWith(`uploads-usuario/${unidadeId}/${numeroEscala}/`)) {
       const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-      const { data: legado } = await supabaseAdmin.from("relatorio_rascunhos").select("numero_escala").eq("unidade_id", unidadeId).eq("numero_escala", numeroEscala).eq("payload->>escala_upload_path", uploadPath).maybeSingle();
+      const { data: legado } = await supabaseAdmin.from("escala_uploads_unidade").select("numero_escala").eq("unidade_id", unidadeId).eq("numero_escala", numeroEscala).eq("storage_path", uploadPath).maybeSingle();
       if (!legado) throw new Error("Anexo não pertence à unidade e escala.");
     }
     const bytes = await downloadFromStorage(uploadPath);

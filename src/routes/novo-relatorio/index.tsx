@@ -990,7 +990,7 @@ function NovoRelatorio() {
           setPosseTomada({ re: null, em: new Date().toISOString() });
           return;
         }
-        if (resp.device_id && resp.device_id !== deviceId) {
+        if (resp.posse_perdida) {
           setPosseTomada({
             re: resp.re_responsavel ?? null,
             em: resp.ultima_troca?.em ?? null,

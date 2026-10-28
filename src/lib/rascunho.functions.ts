@@ -177,7 +177,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
 
     // Rascunhos anteriores podem não ter iniciado_em → volta para o instante
     // atual só para não ter null; a coluna já tem default.
-    const { error: upErr } = await supabaseAdmin
+    let trocaQuery = supabaseAdmin
       .from("relatorio_rascunhos")
       .update({
         payload: payloadLimpo as never,
@@ -186,8 +186,11 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         historico_posses: novoHistorico as never,
         atualizado_em: agora,
       })
-      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", atual.device_id ?? "");
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId);
+    trocaQuery = atual.device_id === null ? trocaQuery.is("device_id", null) : trocaQuery.eq("device_id", atual.device_id);
+    const { data: trocado, error: upErr } = await trocaQuery.select("numero_escala").maybeSingle();
     if (upErr) throw new Error(upErr.message);
+    if (!trocado) throw new Error("A posse mudou durante a retomada. Tente novamente.");
 
     return {
       status: "posse_trocada" as const,
@@ -293,7 +296,7 @@ export const lerPosseRascunho = createServerFn({ method: "POST" })
 const verificarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
   unidade_slug: z.string().optional(),
-  device_id: z.string().min(8).max(128).optional(),
+  device_id: z.string().min(8).max(128),
 });
 
 export const verificarPosse = createServerFn({ method: "POST" })
@@ -309,7 +312,7 @@ export const verificarPosse = createServerFn({ method: "POST" })
       .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     if (enviado) {
-      return { enviado: true as const, device_id: null, re_responsavel: null, ultima_troca: null };
+      return { enviado: true as const, posse_perdida: false, re_responsavel: null, ultima_troca: null };
     }
 
     const { data: row } = await supabaseAdmin
@@ -319,7 +322,7 @@ export const verificarPosse = createServerFn({ method: "POST" })
       .maybeSingle();
 
     if (!row) {
-      return { enviado: false as const, device_id: null, re_responsavel: null, ultima_troca: null };
+      return { enviado: false as const, posse_perdida: false, re_responsavel: null, ultima_troca: null };
     }
 
     const hist = Array.isArray(row.historico_posses)
@@ -329,9 +332,9 @@ export const verificarPosse = createServerFn({ method: "POST" })
 
     return {
       enviado: false as const,
-      device_id: row.device_id ?? null,
+      posse_perdida: !!row.device_id && row.device_id !== data.device_id,
       re_responsavel: row.re_responsavel ?? null,
-      ultima_troca: ultimaTroca,
+      ultima_troca: ultimaTroca ? { em: ultimaTroca.em } : null,
     };
   });
 

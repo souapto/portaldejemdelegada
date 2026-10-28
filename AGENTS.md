@@ -33,3 +33,4 @@
 - Resolve public form data with the active unit link and scope draft keys by unit plus schedule code; identical codes must not mix battalions.
 - Generate the static administrative tutorial PDF from shared tutorial content and serve it same-origin; screen and download should remain consistent.
 - Preserve unit slugs in redirect search parameters so SSR redirects cannot lose the selected battalion.
+- Authorize legacy uploaded schedule paths using service-only upload bindings, never editable draft payloads; polling must not expose device ownership identifiers.
