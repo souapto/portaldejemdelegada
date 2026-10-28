@@ -145,7 +145,7 @@ function AdminEscalasPage() {
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot}/` : "";
+        const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot || "sem-grupo"}/` : "";
         const { data: usuario } = await supabase.auth.getUser();
         if (!usuario.user) throw new Error("Entre novamente no painel.");
         const storagePath = `${usuario.user.id}/${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
@@ -164,7 +164,7 @@ function AdminEscalasPage() {
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
-            grupo_id: tipo === "DEJEM" ? grupoIdSnapshot : null,
+            grupo_id: grupoIdSnapshot || null,
           },
         });
         ok++;
@@ -375,15 +375,10 @@ function AdminEscalasPage() {
                   <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {grupos.length === 0 ? (
-                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                      Nenhum grupo cadastrado — crie um em Grupos de Escalas.
-                    </div>
-                  ) : (
-                    grupos.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
-                    ))
-                  )}
+                  <SelectItem value={SEM_GRUPO}>Sem grupo</SelectItem>
+                  {grupos.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </CardContent>
