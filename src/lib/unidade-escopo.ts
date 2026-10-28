@@ -28,9 +28,10 @@ export async function assertAdminUnidade(userId: string): Promise<EscopoUnidade>
   if (error) throw new Error(`Falha ao verificar permissão: ${error.message}`);
   const superAdmin = !!superRow;
   if (!role && !superAdmin) throw new Error("Acesso negado");
+  if (!perfil?.unidade_id) throw new Error("Administrador sem unidade vinculada.");
 
   return {
-    unidadeId: (perfil as { unidade_id?: number } | null)?.unidade_id ?? 1,
+    unidadeId: perfil.unidade_id,
     superAdmin,
   };
 }

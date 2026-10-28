@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
+import { resumoPosse } from "@/lib/unidade-isolamento";
 
 const chaveSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
@@ -226,35 +227,19 @@ export const salvarRascunho = createServerFn({ method: "POST" })
     const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
-    // Se veio device_id, só grava se bater com o registrado (proteção contra
-    // sobreposição por outro aparelho que ainda não pediu posse).
-    if (data.device_id) {
-      const { data: cur } = await supabaseAdmin
-        .from("relatorio_rascunhos")
-        .select("device_id")
-        .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
-        .maybeSingle();
-      if (cur && cur.device_id && cur.device_id !== data.device_id) {
-        // Não é este aparelho; ignora silenciosamente para não sobrescrever.
-        return { ok: false, ignorado: true as const };
-      }
-    }
-
-    const { error } = await supabaseAdmin
+    const { data: salvo, error } = await supabaseAdmin
       .from("relatorio_rascunhos")
-      .upsert(
+      .update(
         {
-          numero_escala: data.numero_escala,
-          unidade_id: unidadeId,
           payload: data.payload as never,
           etapa: data.etapa,
-          ...(data.device_id ? { device_id: data.device_id } : {}),
           ...(data.re ? { re_responsavel: data.re } : {}),
           atualizado_em: new Date().toISOString(),
         },
-        { onConflict: "unidade_id,numero_escala" },
-      );
+      ).eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", data.device_id)
+      .select("numero_escala").maybeSingle();
     if (error) throw new Error(error.message);
+    if (!salvo) return { ok: false, ignorado: true as const };
     return { ok: true };
   });
 
@@ -291,7 +276,7 @@ export const lerPosseRascunho = createServerFn({ method: "POST" })
 
 /**
  * Poll leve para o cliente detectar perda de posse.
- * Devolve o device_id atual + último evento de troca (se houver).
+ * Devolve apenas o estado da posse, sem identificadores dos aparelhos.
  */
 const verificarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
@@ -330,11 +315,6 @@ export const verificarPosse = createServerFn({ method: "POST" })
       : [];
     const ultimaTroca = [...hist].reverse().find((e) => e.tipo === "posse_trocada") ?? null;
 
-    return {
-      enviado: false as const,
-      posse_perdida: !!row.device_id && row.device_id !== data.device_id,
-      re_responsavel: row.re_responsavel ?? null,
-      ultima_troca: ultimaTroca ? { em: ultimaTroca.em } : null,
-    };
+    return resumoPosse(row.device_id, data.device_id, row.re_responsavel, ultimaTroca?.em ?? null);
   });
 
