@@ -468,7 +468,9 @@ async function parsePoliciaisFromPdf(
     JAN: "01", FEV: "02", MAR: "03", ABR: "04", MAI: "05", JUN: "06",
     JUL: "07", AGO: "08", SET: "09", OUT: "10", NOV: "11", DEZ: "12",
   };
-  const mDataNum = raw.match(/(\b\d{2})[\/\-\.](\d{2})[\/\-\.](\d{2,4}\b)/);
+  // Dia do serviço: prioriza a data junto de um horário HH:MM (Data Início),
+  // ignorando a data de impressão do relatório (seguida de HH:MM:SS).
+  const mDataNum = dataServicoDoTexto(raw);
   const mDataAbrev = raw.match(/\b(\d{2})[\s\-]?([A-Z]{3})[\s\-]?(\d{2,4})\b/i);
   if (mDataNum) {
     const ano = mDataNum[3].length === 2 ? `20${mDataNum[3]}` : mDataNum[3];
@@ -501,4 +503,12 @@ function extrairOpmEscala(raw: string): string | null {
     raw.match(/\b\d{6,9}\s*-\s*(\d{1,3})\s*[.º°]?\s*BPM\s*\/\s*([A-Z]{1,2})\b/i) ??
     raw.match(/\b(\d{1,3})\s*[º°.]\s*BPM\s*\/\s*([A-Z]{1,2})\b/i);
   return m ? `${m[1]}º BPM/${m[2].toUpperCase()}` : null;
+}
+
+function dataServicoDoTexto(raw: string): RegExpMatchArray | null {
+  const comHora = raw.match(/\b\d{2}:\d{2}(?!:\d)\s*(\d{2})\/(\d{2})\/(\d{4})\b/)
+    ?? raw.match(/\b(\d{2})\/(\d{2})\/(\d{4})\s*\d{2}:\d{2}(?!:\d)/);
+  if (comHora) return comHora;
+  const datas = [...raw.matchAll(/\b(\d{2})[\/\-.](\d{2})[\/\-.](\d{2,4})\b(?!\s*\d{2}:\d{2}:\d{2})/g)];
+  return datas[0] ?? null;
 }
