@@ -1,3 +1,4 @@
+import { getUnidadeSlug } from "@/lib/unidade-slug";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 
@@ -1027,7 +1028,7 @@ export function DistribuicaoStep({
   const [sugestoesViatura, setSugestoesViatura] = useState<string[]>([]);
   useEffect(() => {
     let ativo = true;
-    fetchSugestoes()
+    fetchSugestoes({ data: { unidade_slug: getUnidadeSlug() } })
       .then((r) => { if (ativo) setSugestoesViatura(r?.sugestoes ?? []); })
       .catch(() => { /* silencioso */ });
     return () => { ativo = false; };

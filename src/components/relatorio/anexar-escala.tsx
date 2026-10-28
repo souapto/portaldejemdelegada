@@ -1,3 +1,4 @@
+import { getUnidadeSlug } from "@/lib/unidade-slug";
 import { useRef, useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { toast } from "sonner";
@@ -49,6 +50,7 @@ export function AnexarEscalaOpcional(props: {
       const res = await upload({
         data: {
           codigo: props.codigo,
+          unidade_slug: getUnidadeSlug(),
           nome_arquivo: file.name,
           pdf_base64: bytesToBase64(buf),
         },

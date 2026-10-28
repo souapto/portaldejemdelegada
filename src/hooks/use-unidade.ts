@@ -30,6 +30,11 @@ export function useUnidade() {
   return useQuery({
     queryKey: [...UNIDADE_QUERY_KEY, slug ?? "auto"],
     queryFn: async () => {
+      if (slug && !window.location.pathname.startsWith("/admin")) {
+        const data = await getConfiguracaoUnidade({ data: { slug } });
+        if (!data) throw new Error("Unidade não encontrada ou inativa.");
+        return { ...defaultUnidade, ...data };
+      }
       // 1) Usuário logado (admin): a identidade SEMPRE vem da unidade do perfil.
       //    Isso evita que um slug guardado no navegador (visita anterior a /55i,
       //    ?u=..., etc.) misture a identidade de outra unidade no painel.
@@ -43,17 +48,20 @@ export function useUnidade() {
         const unidadeId = (perfil as { unidade_id?: number } | null)?.unidade_id;
         if (unidadeId) {
           const data = await getConfiguracaoUnidade({ data: { id: unidadeId } });
-          return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+          if (!data) throw new Error("Unidade não encontrada ou inativa.");
+          return { ...defaultUnidade, ...data };
         }
       }
       // 2) Visitante: slug no link (?u= ou /slug)
       if (slug) {
         const data = await getConfiguracaoUnidade({ data: { slug } });
-        return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+        if (!data) throw new Error("Unidade não encontrada ou inativa.");
+          return { ...defaultUnidade, ...data };
       }
       // 3) unidade padrão
       const data = await getConfiguracaoUnidade({});
-      return data ? { ...defaultUnidade, ...data } : defaultUnidade;
+      if (!data) throw new Error("Unidade não encontrada ou inativa.");
+          return { ...defaultUnidade, ...data };
     },
     staleTime: 5 * 60 * 1000,
   });

@@ -143,7 +143,8 @@ export const criarUnidade = createServerFn({ method: "POST" })
           .trim()
           .min(2)
           .max(40)
-          .regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen"),
+          .regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen")
+          .refine(slugUnidadeValido, "Identificador reservado para uma página do site"),
       })
       .parse(input),
   )
