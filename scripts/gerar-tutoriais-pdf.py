@@ -49,10 +49,8 @@ PASSOS=[
 ]
 f=[Paragraph('Portal DEJEM e Delegada',st['Title']),Paragraph('Tutorial 1 — Como preencher e enviar o relatório',st['Heading1']),Paragraph('Atualizado em '+date+'. Imagens da versão atual do sistema; nomes, RE e telefones foram substituídos por dados fictícios.',st['Normal']),Spacer(1,6)]
 for i,(t,n,tips) in enumerate(PASSOS):
-    if i and i%2==0: f.append(PageBreak())
-    elif i: f.append(Spacer(1,14))
-    f.append(Paragraph(escape(t),st['Heading1']))
-    f.append(side(img(U/f'{n}.png',200,340 if i else 300),[Paragraph(f'{j}. '+escape(x),st['Normal']) for j,x in enumerate(tips,1)]))
+    if i: f.append(PageBreak())
+    f.append(KeepTogether([Paragraph(f'Passo {i+1} — '+escape(t),st['Heading1']),Spacer(1,4),side(img(U/f'{n}.png',230,560 if i else 500),[Paragraph(f'{j}. '+escape(x),st['Normal']) for j,x in enumerate(tips,1)])]))
 build(root/'public/downloads/tutorial-usuario.pdf','Tutorial do usuário — Portal DEJEM e Delegada',f)
 # ---------- Tutorial 2: administrador ----------
 blocks=re.split(r'\n  \{\n    id:',admin_src)[1:]
