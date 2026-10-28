@@ -48,14 +48,26 @@ export function comUnidade<T>(query: T, escopo: EscopoUnidade, coluna = "unidade
  * Resolve a unidade a partir do ID (número) da escala.
  * A unidade nunca vem do cliente — é sempre derivada da escala cadastrada.
  */
-export async function unidadeDaEscala(numeroEscala: string): Promise<number> {
+export async function resolverUnidadePublica(slug?: string): Promise<number> {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { data } = await supabaseAdmin
+  let q = supabaseAdmin.from("configuracao_unidade").select("id").eq("ativo", true);
+  q = slug ? q.eq("slug", slug) : q.eq("id", 1);
+  const { data, error } = await q.maybeSingle();
+  if (error || !data) throw new Error("Unidade não encontrada ou inativa. Abra o link correto do seu batalhão.");
+  return data.id;
+}
+
+export async function unidadeDaEscala(numeroEscala: string, slug?: string): Promise<number> {
+  if (slug) return resolverUnidadePublica(slug);
+  const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+  const { data, error } = await supabaseAdmin
     .from("escalas")
     .select("unidade_id")
-    .eq("codigo", numeroEscala)
-    .order("enviado_em", { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  return (data as { unidade_id?: number } | null)?.unidade_id ?? 1;
+    .eq("codigo", numeroEscala);
+  if (error) throw new Error(error.message);
+  const ids = [...new Set((data ?? []).map((e) => e.unidade_id))];
+  if (ids.length !== 1) throw new Error("Abra o link do seu batalhão para identificar esta escala.");
+  const id = ids[0];
+  if (id === undefined) throw new Error("Unidade não identificada.");
+  return id;
 }
