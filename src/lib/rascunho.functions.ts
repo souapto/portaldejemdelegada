@@ -186,7 +186,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         historico_posses: novoHistorico as never,
         atualizado_em: agora,
       })
-      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", data.device_id ?? "");
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", atual.device_id ?? "");
     if (upErr) throw new Error(upErr.message);
 
     return {
@@ -280,6 +280,7 @@ export const lerPosseRascunho = createServerFn({ method: "POST" })
     const { data: row } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("device_id, re_responsavel, nome_responsavel, historico_posses, iniciado_em")
+      .eq("device_id", data.device_id ?? "")
       .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     return { posse: row ?? null };
