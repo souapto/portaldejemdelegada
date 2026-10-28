@@ -64,6 +64,7 @@ export function useUnidade() {
           return { ...defaultUnidade, ...data };
     },
     staleTime: 5 * 60 * 1000,
+    retry: false,
   });
 }
 

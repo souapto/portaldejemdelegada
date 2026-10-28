@@ -12,7 +12,7 @@ export const Route = createFileRoute("/$slug")({
       throw redirect({ to: "/" });
     }
     setUnidadeSlug(params.slug);
-    throw redirect({ to: "/novo-relatorio" });
+    throw redirect({ to: "/novo-relatorio", search: { u: params.slug } });
   },
   component: () => null,
 });
