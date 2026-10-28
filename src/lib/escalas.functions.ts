@@ -103,6 +103,11 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
       );
     }
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    if (!data.storage_path.startsWith(`${context.userId}/`)) throw new Error("Caminho de arquivo não autorizado.");
+    if (data.grupo_id) {
+      const { data: grupo } = await supabaseAdmin.from("escala_grupos").select("id").eq("id", data.grupo_id).eq("unidade_id", escopo.unidadeId).maybeSingle();
+      if (!grupo) throw new Error("Grupo de outra unidade.");
+    }
     const { data: row, error } = await supabaseAdmin
       .from("escalas")
       .insert({
@@ -154,7 +159,7 @@ export const excluirEscalaAdmin = createServerFn({ method: "POST" })
 // Sem middleware de auth — usado no formulário público de novo relatório.
 export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ codigo: z.string().trim().min(1).max(50) }).parse(input),
+    z.object({ codigo: z.string().trim().min(1).max(50), unidade_slug: z.string().optional() }).parse(input),
   )
   .handler(async ({ data }) => {
     // sanitiza — deixa só dígitos e letras
@@ -165,7 +170,7 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em, unidade_id, tipo, grupo:escala_grupos(nome)")
-      .eq("codigo", codigo);
+      .eq("codigo", codigo).eq("unidade_id", await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug));
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
     if (!row) {
@@ -199,7 +204,7 @@ export const buscarEscalaPorCodigo = createServerFn({ method: "POST" })
 // oferecer o anexo opcional quando a escala oficial ainda não existe.
 export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ codigo: z.string().trim().min(1).max(50) }).parse(input),
+    z.object({ codigo: z.string().trim().min(1).max(50), unidade_slug: z.string().optional() }).parse(input),
   )
   .handler(async ({ data }) => {
     const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
@@ -208,7 +213,7 @@ export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
     const { data: rows } = await supabaseAdmin
       .from("escalas")
       .select("nome_arquivo, storage_path, enviado_em")
-      .eq("codigo", codigo);
+      .eq("codigo", codigo).eq("unidade_id", await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug));
     const row = pickEscalaMaisRecente(rows);
     if (!row) return { encontrada: false as const };
     const { data: signed } = await supabaseAdmin.storage
@@ -228,6 +233,7 @@ export const uploadEscalaUsuario = createServerFn({ method: "POST" })
     z
       .object({
         codigo: z.string().trim().min(1).max(50),
+        unidade_slug: z.string().optional(),
         nome_arquivo: z.string().trim().min(1).max(200),
         // ~12MB de base64 ≈ 9MB de PDF
         pdf_base64: z.string().min(50).max(16_000_000),
@@ -251,7 +257,8 @@ export const uploadEscalaUsuario = createServerFn({ method: "POST" })
     const safe = data.nome_arquivo.replace(/[^\w\-.]+/g, "_").slice(-120);
     const stamp = Date.now();
     const rand = Math.random().toString(36).slice(2, 8);
-    const storagePath = `uploads-usuario/${codigo}/${stamp}-${rand}-${safe}`;
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    const storagePath = `uploads-usuario/${unidadeId}/${codigo}/${stamp}-${rand}-${safe}`;
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error: upErr } = await supabaseAdmin.storage
       .from("escalas")
@@ -263,10 +270,12 @@ export const uploadEscalaUsuario = createServerFn({ method: "POST" })
 // ============ PÚBLICO: extrai policiais de um PDF anexado pelo usuário ============
 export const extrairPoliciaisDeUpload = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ storage_path: z.string().trim().min(3).max(400) }).parse(input),
+    z.object({ storage_path: z.string().trim().min(3).max(400), unidade_slug: z.string().optional() }).parse(input),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    if (!data.storage_path.startsWith(`uploads-usuario/${unidadeId}/`)) throw new Error("Anexo não pertence à unidade.");
     const { data: file, error } = await supabaseAdmin.storage
       .from("escalas")
       .download(data.storage_path);
@@ -279,7 +288,7 @@ export const extrairPoliciaisDeUpload = createServerFn({ method: "POST" })
 // ============ PÚBLICO: extrair policiais da escala (PDF) ============
 export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
-    z.object({ codigo: z.string().trim().min(1).max(50) }).parse(input),
+    z.object({ codigo: z.string().trim().min(1).max(50), unidade_slug: z.string().optional() }).parse(input),
   )
   .handler(async ({ data }) => {
     const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
@@ -289,7 +298,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     const { data: rows, error } = await supabaseAdmin
       .from("escalas")
       .select("id, storage_path, nome_arquivo, enviado_em, unidade_id")
-      .eq("codigo", codigo);
+      .eq("codigo", codigo).eq("unidade_id", await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug));
     if (error) throw new Error(error.message);
     const row = pickEscalaMaisRecente(rows);
     if (!row) {

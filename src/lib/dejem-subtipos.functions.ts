@@ -7,14 +7,13 @@ import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 export const listarDejemSubtiposAtivos = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z
-      .object({ numero_escala: z.string().trim().max(60).optional() })
-      .catch({})
+      .object({ numero_escala: z.string().trim().max(60).optional(), unidade_slug: z.string().optional() })
       .parse(input ?? {}),
   )
   .handler(async ({ data }) => {
   const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-  const { unidadeDaEscala } = await import("@/lib/unidade-escopo");
-  const unidadeId = data.numero_escala ? await unidadeDaEscala(data.numero_escala) : 1;
+  const { resolverUnidadePublica } = await import("@/lib/unidade-escopo");
+  const unidadeId = await resolverUnidadePublica(data.unidade_slug);
   const { data: rows, error } = await supabaseAdmin
     .from("dejem_subtipos")
     .select("id, nome, ordem")

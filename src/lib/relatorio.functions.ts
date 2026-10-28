@@ -7,6 +7,8 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
 const submitSchema = z.object({
+  unidade_slug: z.string().optional(),
+  device_id: z.string().min(8).max(128),
   relatorio: relatorioSchema,
 });
 
@@ -22,6 +24,7 @@ const integranteInputSchema = z.object({
 
 
 const previewSchema = z.object({
+  unidade_slug: z.string().optional(),
   tipo_servico: z.enum(["DEJEM", "DELEGADA"]),
   dejem_subtipo: z.string().optional().default(""),
   numero_escala: z.string(),
@@ -72,6 +75,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
       "@/lib/pdf/merge-with-escala.server"
     );
 
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const ausentesEquipe = data.equipe.filter((m) => !!m.ausente);
 
 
@@ -111,7 +115,7 @@ export const previewRelatorioPdf = createServerFn({ method: "POST" })
     });
 
     const escalaInfo = data.numero_escala
-      ? await fetchEscalaInfo(data.numero_escala, data.escala_upload_path ?? null)
+      ? await fetchEscalaInfo(data.numero_escala, data.escala_upload_path ?? null, unidadeId)
       : null;
     const encarregado = data.equipe.find((m) => m.encarregado && !m.ausente);
     console.log("[previewRelatorioPdf] escala bytes=", escalaInfo?.bytes?.length ?? "null");
@@ -151,7 +155,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const QRCode = (await import("qrcode")).default;
     const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
-    const { unidadeDaEscala } = await import("@/lib/unidade-escopo");
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
       throw new Error("Selecione o tipo de serviço (DEJEM ou DELEGADA) antes de enviar.");
@@ -198,7 +202,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const { data: posseRow } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("re_responsavel, nome_responsavel, device_id, historico_posses")
-      .eq("numero_escala", values.numero_escala)
+      .eq("numero_escala", values.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     const posse = posseRow as {
       re_responsavel?: string | null;
@@ -206,6 +210,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       device_id?: string | null;
       historico_posses?: unknown;
     } | null;
+    if (!posse?.device_id || posse.device_id !== data.device_id) throw new Error("Posse do rascunho inválida. Retome o preenchimento.");
     const historicoArr = Array.isArray(posse?.historico_posses)
       ? (posse?.historico_posses as unknown[])
       : [];
@@ -218,7 +223,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       .from("relatorios")
       .insert({
         id: relatorioId,
-        unidade_id: await unidadeDaEscala(values.numero_escala),
+        unidade_id: unidadeId,
         codigo_relatorio: codigo,
         tipo_servico: tipoServico,
         dejem_subtipo:
@@ -341,7 +346,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       qr_png: qrPng,
     });
 
-    const escalaInfo = await fetchEscalaInfo(values.numero_escala, values.escala_upload_path ?? null);
+    const escalaInfo = await fetchEscalaInfo(values.numero_escala, values.escala_upload_path ?? null, unidadeId);
     const encarregado = values.equipe.find((m) => m.encarregado && !m.ausente);
     const finalPdf = await mergeEscalaWithRelatorio({
       escalaBytes: escalaInfo?.bytes ?? null,
@@ -475,12 +480,13 @@ export const listarMeusRelatorios = createServerFn({ method: "GET" })
  * Endpoint público (sem PII) — retorna apenas o texto da viatura,
  * ordenado por frequência de uso.
  */
-export const listarSugestoesViatura = createServerFn({ method: "GET" }).handler(
-  async () => {
+export const listarSugestoesViatura = createServerFn({ method: "POST" }).inputValidator((input: unknown) => z.object({ unidade_slug: z.string().optional() }).parse(input ?? {})).handler(
+  async ({ data: input }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data, error } = await supabaseAdmin
       .from("distribuicao")
-      .select("viatura")
+      .select("viatura, relatorios!inner(unidade_id)")
+      .eq("relatorios.unidade_id", await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(input.unidade_slug))
       .not("viatura", "is", null)
       .limit(2000);
     if (error) throw new Error(error.message);
