@@ -43,7 +43,7 @@ export const ADMIN_CADASTROS: NavItem[] = [
 export const ADMIN_SISTEMA: NavItem[] = [
   { title: "Administradores", url: "/admin/usuarios", icon: Users, description: "Crie e gerencie acessos administrativos." },
   { title: "Identidade da Unidade", url: "/admin/configuracoes", icon: Settings2, description: "Altere nome, cores, logo e rodapé." },
-  { title: "Tutorial do Painel", url: "/admin/tutorial", icon: BookOpen, description: "Consulte o guia de cada função." },
+  { title: "Tutoriais", url: "/admin/tutorial", icon: BookOpen, description: "Baixe os tutoriais em PDF do policial e do administrador." },
 ];
 
 export const ADMIN_UNIDADES: NavItem = {
