@@ -23,7 +23,7 @@ st.add(ParagraphStyle('Warn',parent=st['Normal'],backColor=colors.HexColor('#fbf
 admin_src=(root/'src/lib/admin-tutorial-content.ts').read_text()
 date=re.search(r'TUTORIAL_LAST_UPDATED = "([^"]+)"',admin_src).group(1)
 def footer(c,d):
-    c.setFont('Guide',8);c.setFillColor(colors.HexColor('#535b55'));c.drawString(42,25,'Portal DEJEM e Delegada • '+date+' • dados ilustrativos fictícios');c.drawRightString(A4[0]-42,25,str(d.page))
+    c.setFont('Guide',8);c.setFillColor(colors.HexColor('#535b55'));c.drawString(42,25,'Portal DEJEM e Delegada • '+date+' • dados pessoais fictícios');c.drawRightString(A4[0]-42,25,str(d.page))
 def img(path,maxw,maxh):
     w,h=Image.open(path).size; s=min(maxw/w,maxh/h); return RLImage(str(path),w*s,h*s)
 def side(image,texts):
@@ -32,15 +32,25 @@ def build(out,title,flow):
     SimpleDocTemplate(str(out),pagesize=A4,rightMargin=42,leftMargin=42,topMargin=42,bottomMargin=46,title=title,author='Portal DEJEM e Delegada').build(flow,onFirstPage=footer,onLaterPages=footer)
     print(out.name,out.stat().st_size)
 # ---------- Tutorial 1: usuário ----------
-ms=(root/'src/components/tutorial/mock-screens.tsx').read_text()
-steps=[(json.loads(m.group(1)),[json.loads(x) for x in re.findall(r'"(?:[^"\\]|\\.)*"',m.group(2))]) for m in re.finditer(r'\{ title: ("(?:[^"\\]|\\.)*"), screen: <\w+ />, tips: \[(.*?)\] \}',ms)]
-f=[Paragraph('Portal DEJEM e Delegada',st['Title']),Paragraph('Tutorial 1 — Como preencher e enviar o relatório',st['Heading1']),Paragraph('Atualizado em '+date+'. Todas as imagens usam dados fictícios (nomes, RE e IDs inventados).',st['Normal']),Spacer(1,8),
-   Paragraph('Acesso',st['Heading1'])]
-f.append(side(img(shots/'inicio.png',220,470),[Paragraph(escape(x),st['Normal']) for x in ['1. Abra o link do seu batalhão enviado pela administração (ex.: portaldejemdelegada.lovable.app/sigla-da-unidade).','2. Informe seu RE e o ID da escala do SICOORDOP.','3. Toque em "Baixar escala e continuar". Os policiais são importados automaticamente.','4. Preencha durante o serviço e envie apenas ao final — depois de enviado não é possível editar.','Dica: o botão "Tutorial guiado" mostra este passo a passo dentro do próprio formulário.']]))
-for i,(t,tips) in enumerate(steps,1):
-    f.append(PageBreak() if i%2==1 else Spacer(1,16))
-    f.append(Paragraph(escape(t),st['Heading1']))
-    f.append(side(img(shots/f'passo{i:02d}.png',220,320),[Paragraph('• '+escape(x),st['Normal']) for x in tips]))
+U=shots/'usuario'
+PASSOS=[
+ ('Acesso ao formulário','00',['Abra o link do seu batalhão enviado pela administração.','Informe seu RE e o ID da escala do SICOORDOP.','Toque em "Baixar escala e continuar". Os policiais da escala são importados automaticamente.','Preencha durante o serviço e envie apenas ao final: depois de enviado não é possível editar.']),
+ ('Etapa 1 — Identificação','01',['O tipo de serviço é identificado automaticamente pela escala.','Confira número da escala, OPM, data e horários antes de tocar em Próximo.']),
+ ('Etapa 2 — Equipe','02',['Marque o Encarregado / Chefe de Escala.','Para cada policial presente, toque no nome de guerra (QRA), informe o telefone com DDD e colete a assinatura em "Assinar".','Quem não compareceu deve ser marcado como Ausente; telefone e assinatura ficam dispensados.']),
+ ('Etapa 3 — Histórico','03',['Descreva as atividades e ocorrências do serviço.','Havendo falta ou atraso, informe o número do Processo SEI da parte confeccionada.']),
+ ('Etapa 4 — Observações','04',['Registre remanejamentos ou alterações das equipes durante o turno.','Se não houve alteração, o campo pode ficar em branco.']),
+ ('Etapa 5 — Distribuição: tipo de equipe','05',['Escolha "Viatura 4 rodas" (vários policiais por viatura) ou "Motos" (um policial por moto).']),
+ ('Etapa 5 — Selecionar os policiais','05add',['Toque em "Adicionar policial" e marque os integrantes da equipe.','Toque em Concluir para voltar.']),
+ ('Etapa 5 — Equipe montada','05b',['Informe o prefixo da viatura e o Local de Emprego (CPP).','Use "Criar outra equipe" quando houver mais viaturas. O contador mostra quantos policiais já foram atribuídos.']),
+ ('Etapa 6 — Mapa Força e Protocolo','06',['Informe os números do MAPA FORÇA e do PROTOCOLO DE RESULTADO do SICOORDOP.','Se o SICOORDOP estiver fora do ar, use "Marcar SICOORDOP como indisponível" e escreva a justificativa.']),
+ ('Etapa 7 — Revisão final','07',['Leia o aviso de envio final e confira os blocos.','Use "Editar" em qualquer bloco para voltar à etapa correspondente.']),
+ ('Etapa 7 — Conferência dos dados','07_700',['Confira equipe, assinaturas, histórico, observações e distribuição.']),
+ ('Etapa 7 — Pré-visualizar e enviar','07_1400',['Toque em "Pré-visualizar PDF" para gerar o documento com a escala e o relatório.','Confira o PDF e confirme o envio. Depois, baixe o PDF final.']),
+]
+f=[Paragraph('Portal DEJEM e Delegada',st['Title']),Paragraph('Tutorial 1 — Como preencher e enviar o relatório',st['Heading1']),Paragraph('Atualizado em '+date+'. Imagens da versão atual do sistema; nomes, RE e telefones foram substituídos por dados fictícios.',st['Normal']),Spacer(1,6)]
+for i,(t,n,tips) in enumerate(PASSOS):
+    if i: f.append(PageBreak())
+    f.append(KeepTogether([Paragraph(f'Passo {i+1} — '+escape(t),st['Heading1']),Spacer(1,4),side(img(U/f'{n}.png',230,560 if i else 500),[Paragraph(f'{j}. '+escape(x),st['Normal']) for j,x in enumerate(tips,1)])]))
 build(root/'public/downloads/tutorial-usuario.pdf','Tutorial do usuário — Portal DEJEM e Delegada',f)
 # ---------- Tutorial 2: administrador ----------
 blocks=re.split(r'\n  \{\n    id:',admin_src)[1:]
@@ -78,11 +88,17 @@ def mock(i,title):
         d.rounded_rectangle([830,y+28,980,y+66],18,outline=col,width=2); d.text((850,y+36),row[2],font=F('Guide',16),fill=col)
         d.rounded_rectangle([1000,y+26,1150,y+68],8,fill='#1b3a5c'); d.text((1030,y+36),'Abrir',font=F('GuideBold',17),fill='white')
     p=Path('/tmp')/f'admin-mock-{i}.png'; im.save(p); return p
-f=[Paragraph('Portal DEJEM e Delegada',st['Title']),Paragraph('Tutorial 2 — Como usar o painel do administrador',st['Heading1']),Paragraph('Atualizado em '+date+'. As telas ilustradas usam dados fictícios.',st['Normal']),Spacer(1,8),Paragraph('Sumário',st['Heading1'])]
+A=shots/'admin'
+TELAS={'Visão geral':'visao','Escalas Importadas':'escalas','Grupos':'grupos','Relatórios Recebidos':'relatorios','Completar':'relatorios','Dashboard':'estatisticas','Tipos de Serviço':'subtipos','Locais':'cpplocais','Documentos CPP':'cpp','Administradores':'usuarios','Unidades':'config','Identidade':'identidade','Navegação':'config','Expurgo':'visao','Segurança':'visao','Dicas':'tutorial','Log':'parselog'}
+def tela(t):
+    for k,v in TELAS.items():
+        if t.startswith(k): return A/f'{v}.png'
+    return A/'visao.png'
+f=[Paragraph('Portal DEJEM e Delegada',st['Title']),Paragraph('Tutorial 2 — Como usar o painel do administrador',st['Heading1']),Paragraph('Atualizado em '+date+'. Imagens da versão atual do painel (conta do 55º BPM/I); e-mails, nomes e RE foram mascarados.',st['Normal']),Spacer(1,8),Paragraph('Sumário',st['Heading1'])]
 for i,(t,*_) in enumerate(secs,1): f.append(Paragraph(f'{i}. {escape(t)}',st['Normal']))
 for i,(t,summ,stp,warn) in enumerate(secs,1):
     f.append(PageBreak())
-    f.append(KeepTogether([Paragraph(f'{i}. {escape(t)}',st['Heading1']),Paragraph(escape(summ),st['Normal']),img(mock(i,t),510,265),Spacer(1,8)]))
+    f.append(KeepTogether([Paragraph(f'{i}. {escape(t)}',st['Heading1']),Paragraph(escape(summ),st['Normal']),img(tela(t),510,320),Spacer(1,8)]))
     for j,x in enumerate(stp,1): f.append(Paragraph(f'<b>{j}.</b> {escape(x)}',st['Normal']))
     for w in warn: f.append(Paragraph('<b>Atenção:</b> '+escape(w),st['Warn']))
 build(root/'public/downloads/tutorial-administrador.pdf','Tutorial do administrador — Portal DEJEM e Delegada',f)
