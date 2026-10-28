@@ -18,7 +18,7 @@ import {
 export const Route = createFileRoute("/_authenticated/admin/tutorial")({
   head: () => ({
     meta: [
-      { title: "Tutorial do Painel" },
+      { title: "Tutorial do Painel | Portal DEJEM e Delegada" },
       { name: "description", content: "Guia rápido de todas as funções do painel administrativo." },
       { property: "og:title", content: "Tutorial do Painel | Portal DEJEM e Delegada" },
       { property: "og:description", content: "Guia atualizado das funções do painel administrativo." },

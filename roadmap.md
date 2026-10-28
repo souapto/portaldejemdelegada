@@ -1,9 +1,9 @@
 # Tarefas
-- [ ] Corrigir isolamento entre batalhões nos formulários, rascunhos, cadastros, permissões e arquivos — aguardando aprovação do plano
-- [ ] Mostrar e permitir copiar/abrir o link de cada unidade na gestão de batalhões — aguardando aprovação do plano
-- [ ] Disponibilizar o tutorial administrativo atualizado em PDF para download — aguardando aprovação do plano
+- [x] Corrigir isolamento entre batalhões nos formulários, rascunhos, cadastros, permissões e arquivos; validar links públicos e regras de isolamento
+- [x] Mostrar e permitir copiar/abrir o link de cada unidade na gestão de batalhões
+- [x] Disponibilizar o tutorial administrativo atualizado em PDF para download; validar arquivo de oito páginas
 - [x] Corrigir caracteres incompatíveis com a fonte do PDF e validar zero sobrescrito, acentos e geração do documento
-- [ ] Corrigir a regressão da assinatura na escala e validar o PDF resultante sem assinar pelo policial errado
+- [x] Corrigir a regressão da assinatura na escala e validar o PDF resultante sem assinar pelo policial errado
 - [x] Distinguir escala já cadastrada de escala faltante e oferecer inclusão confirmada sem novo envio
 - [x] Permitir anexar escala no preenchimento e completar o PDF recebido com confirmação e ID correspondente
 - [x] Preservar páginas assinadas, versões e acesso por unidade em todos os downloads
