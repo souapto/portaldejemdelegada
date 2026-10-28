@@ -594,13 +594,15 @@ function NovoRelatorio() {
   async function carregarSugestoesEscala(codigo: string) {
     try {
       const [extrai, escala] = await Promise.all([
-        extrairFn({ data: { unidade_slug: getUnidadeSlug(), codigo } }).catch(() => ({ policiais: [], comandante: null })),
+        extrairFn({ data: { unidade_slug: getUnidadeSlug(), codigo } }).catch(() => ({ policiais: [], comandante: null, opm: null })),
         buscarEscalaFn({ data: { unidade_slug: getUnidadeSlug(), codigo } }).catch(() => null),
       ]);
       if (escala?.encontrada && (escala.tipo === "DEJEM" || escala.tipo === "DELEGADA")) {
         aplicarClassificacaoEscala({ tipo: escala.tipo, grupoNome: escala.grupo_nome });
         setEscalaCadastrada(true);
       }
+      const opmPdf = "opm" in extrai ? extrai.opm : null;
+      if (opmPdf) form.setValue("opm", opmPdf, { shouldValidate: true });
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -1901,6 +1903,13 @@ function Step1({
     enabled: tipo === "DEJEM",
   });
   const subtipos = subtiposData?.subtipos ?? [];
+  const semCategorias = !!subtiposData && subtipos.length === 0;
+  // Sem categoria cadastrada na unidade, o campo não é exigido: usa "DEJEM".
+  useEffect(() => {
+    if (tipo === "DEJEM" && semCategorias && !subtipo) {
+      form.setValue("dejem_subtipo", "DEJEM", { shouldValidate: true });
+    }
+  }, [tipo, semCategorias, subtipo, form]);
   return (
     <div className="space-y-5">
       <div className="space-y-2">
@@ -1955,7 +1964,7 @@ function Step1({
         )}
       </div>
 
-      {tipo === "DEJEM" && !classificacaoEscala?.grupoNome && (
+      {tipo === "DEJEM" && !classificacaoEscala?.grupoNome && !semCategorias && (
         <Field label="Categoria da escala DEJEM" error={e.dejem_subtipo?.message}>
           <Select value={subtipo || ""} onValueChange={(v) => form.setValue("dejem_subtipo", v, { shouldValidate: true })}>
             <SelectTrigger>
