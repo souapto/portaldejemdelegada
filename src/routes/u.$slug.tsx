@@ -6,8 +6,7 @@ export const Route = createFileRoute("/u/$slug")({
   ssr: false,
   beforeLoad: async ({ params }) => {
     const unidade = await getConfiguracaoUnidade({ data: { slug: params.slug } });
-    if (!unidade) throw redirect({ to: "/" });
-    setUnidadeSlug(params.slug);
+    if (unidade) setUnidadeSlug(params.slug);
     throw redirect({ to: "/novo-relatorio", search: { u: params.slug } });
   },
   component: () => null,

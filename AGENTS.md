@@ -30,3 +30,6 @@
 - Distinguish a schedule available in the report's unit from one included in its PDF; offer confirmed completion with the current registered version instead of requesting another upload.
 - Identify the schedule commander by the labelled section's page coordinates and RE column, never PDF object order; exported PDFs may store the section title after its values.
 - Normalize report text through the shared WinAnsi-safe PDF helper before measuring or drawing; unsupported input must not prevent PDF generation or modify stored data.
+- Resolve public form data with the active unit link and scope draft keys by unit plus schedule code; identical codes must not mix battalions.
+- Generate the static administrative tutorial PDF from shared tutorial content and serve it same-origin; screen and download should remain consistent.
+- Preserve unit slugs in redirect search parameters so SSR redirects cannot lose the selected battalion.

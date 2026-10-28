@@ -1241,9 +1241,7 @@ function NovoRelatorio() {
     // Erros que NÃO devem ser retentados (falhas de regra de negócio/validação).
     const naoRetentar = (msg: string) => {
       const m = msg.toLowerCase();
-      if (unidadeError) return <div className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Unidade indisponível</h1><p className="mt-3 text-muted-foreground">Abra o link de um batalhão ativo para continuar.</p></div>;
-
-  return (
+      return (
         m.includes("já enviad") ||
         m.includes("ja enviad") ||
         m.includes("duplicad") ||
@@ -1318,6 +1316,8 @@ function NovoRelatorio() {
     setSubmitting(false);
   }
 
+  if (unidadeError) return <div className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Unidade indisponível</h1><p className="mt-3 text-muted-foreground">Abra o link de um batalhão ativo para continuar.</p></div>;
+  if (!unidade) return <div className="mx-auto max-w-lg p-6" role="status">Carregando unidade…</div>;
 
   return (
     <div className="min-h-screen bg-muted/30 overflow-x-hidden">
