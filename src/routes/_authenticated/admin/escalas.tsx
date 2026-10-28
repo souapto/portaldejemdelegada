@@ -124,11 +124,7 @@ function AdminEscalasPage() {
     if (!files || files.length === 0) return;
     // Snapshot do grupo NO MOMENTO do clique — assim o admin pode trocar a pasta
     // e disparar o próximo upload sem esperar o anterior terminar.
-    const grupoIdSnapshot = tipo === "DEJEM" ? grupoDejem : "";
-    if (tipo === "DEJEM" && !grupoIdSnapshot) {
-      toast.error("Selecione o grupo (pasta) antes de enviar as escalas DEJEM.");
-      return;
-    }
+    const grupoIdSnapshot = tipo === "DEJEM" && grupoDejem !== SEM_GRUPO ? grupoDejem : "";
     const grupoNome = tipo === "DEJEM"
       ? (grupos.find((g) => g.id === grupoIdSnapshot)?.nome ?? "")
       : "";
