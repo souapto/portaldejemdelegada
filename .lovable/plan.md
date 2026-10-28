@@ -19,6 +19,7 @@ Na tela **Configurações → Unidades (Batalhões)**:
 - Oferecer ações **Copiar link** e **Abrir portal**, com confirmação visual ao copiar.
 - Mostrar uma prévia do endereço durante a criação e o link definitivo após concluir o cadastro.
 - Usar o endereço publicado `https://portaldejemdelegada.lovable.app` com o identificador próprio de cada unidade, respeitando as rotas já existentes.
+- Quando não houver identificador cadastrado, mostrar **Sem link configurado**, sem inventar um endereço. Impedir identificadores que conflitem com páginas existentes do site.
 - Manter a indicação de unidade inativa; o endereço continua visível, mas abrir seu portal não deverá permitir utilizar uma unidade desativada.
 - Manter criação e gestão de batalhões restritas ao superadministrador.
 
@@ -40,6 +41,7 @@ Na tela **Configurações → Unidades (Batalhões)**:
 
 ## Detalhes técnicos
 - Centralizar resolução e validação da unidade no servidor; propagar o contexto do portal para os fluxos públicos e rejeitar divergências em vez de aplicar fallback para unidade 1.
+- Validar as duas entradas existentes, `/<slug>` e `/u/<slug>`, incluindo unidade inativa, inexistente e a unidade padrão, sem redirecionamento silencioso para outro batalhão.
 - Migrar a chave dos rascunhos para `(unidade_id, numero_escala)` e as restrições de nomes para incluir `unidade_id`; atualizar consultas, gravações, exclusões e restauração local/cache que compartilhem a chave antiga.
 - Reforçar políticas, concessões e validações de vínculo de `profiles`, `user_roles`, rascunhos e arquivos. Conservar edição dos campos pessoais permitidos, bloqueando mudança de unidade pelo próprio usuário.
 - Para arquivos existentes, autorizar pelo vínculo comprovado com relatório, escala ou CPP; não confiar exclusivamente em prefixos de caminhos antigos. Verificar também logo e ícone da unidade. Registros técnicos globais não devem expor dados de outros batalhões nem permitir limpeza global por administrador comum.
