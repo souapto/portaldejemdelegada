@@ -397,6 +397,35 @@ export type Database = {
           },
         ]
       }
+      escala_uploads_unidade: {
+        Row: {
+          criado_em: string
+          numero_escala: string
+          storage_path: string
+          unidade_id: number
+        }
+        Insert: {
+          criado_em?: string
+          numero_escala: string
+          storage_path: string
+          unidade_id: number
+        }
+        Update: {
+          criado_em?: string
+          numero_escala?: string
+          storage_path?: string
+          unidade_id?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "escala_uploads_unidade_unidade_id_fkey"
+            columns: ["unidade_id"]
+            isOneToOne: false
+            referencedRelation: "configuracao_unidade"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       escalas: {
         Row: {
           codigo: string
