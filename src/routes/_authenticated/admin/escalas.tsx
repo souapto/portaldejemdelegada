@@ -94,7 +94,7 @@ function AdminEscalasPage() {
   const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
   const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("disponiveis");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
-  const [grupoDejem, setGrupoDejem] = useState<string>("");
+  const [grupoDejem, setGrupoDejem] = useState<string>(SEM_GRUPO);
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
@@ -395,7 +395,7 @@ function AdminEscalasPage() {
               accent="border-primary/30 bg-primary/5"
               inputRef={dejemRef}
               uploadingCount={uploading.DEJEM}
-              disabled={!grupoDejem}
+              disabled={false}
               disabledHint="Selecione o grupo (pasta) acima antes de enviar."
               onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
             />
