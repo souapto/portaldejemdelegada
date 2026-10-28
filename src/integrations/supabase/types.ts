@@ -942,6 +942,10 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      admin_arquivo_da_unidade: {
+        Args: { _bucket: string; _path: string }
+        Returns: boolean
+      }
       admin_contagem_relatorios_por_usuario: {
         Args: never
         Returns: {
