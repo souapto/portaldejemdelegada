@@ -591,6 +591,13 @@ function NovoRelatorio() {
     }
   }
 
+  // OPM e data de início lidas do PDF prevalecem sobre o padrão e o nome do arquivo.
+  function aplicarDadosDoPdf(extrai: object) {
+    const d = extrai as { opm?: string | null; data_servico?: string | null };
+    if (d.opm) form.setValue("opm", d.opm, { shouldValidate: true });
+    if (d.data_servico) form.setValue("data_servico", d.data_servico, { shouldValidate: true });
+  }
+
   async function carregarSugestoesEscala(codigo: string) {
     try {
       const [extrai, escala] = await Promise.all([
@@ -601,11 +608,7 @@ function NovoRelatorio() {
         aplicarClassificacaoEscala({ tipo: escala.tipo, grupoNome: escala.grupo_nome });
         setEscalaCadastrada(true);
       }
-      const opmPdf = "opm" in extrai ? extrai.opm : null;
-      if (opmPdf) form.setValue("opm", opmPdf, { shouldValidate: true });
-      // A data de início escrita na escala prevalece sobre o nome do arquivo.
-      const dataPdf = "data_servico" in extrai ? extrai.data_servico : null;
-      if (dataPdf) form.setValue("data_servico", dataPdf, { shouldValidate: true });
+      aplicarDadosDoPdf(extrai);
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -780,6 +783,7 @@ function NovoRelatorio() {
 
         window.open(res.signed_url, "_blank");
         preencherDaEscala(res.nome_arquivo);
+        aplicarDadosDoPdf(extrai);
       } else {
         setEscalaCadastrada(false);
         setClassificacaoEscala(null);
