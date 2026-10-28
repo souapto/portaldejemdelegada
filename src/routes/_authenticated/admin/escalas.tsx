@@ -35,6 +35,8 @@ import {
   TableRow,
 } from "@/components/ui/table";
 
+const SEM_GRUPO = "__sem_grupo__";
+
 export const Route = createFileRoute("/_authenticated/admin/escalas")({
   loader: async ({ context: { queryClient } }) => {
     void queryClient.prefetchQuery({
@@ -94,7 +96,7 @@ function AdminEscalasPage() {
   const [visao, setVisao] = useState<"atuais" | "anteriores">("atuais");
   const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("disponiveis");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
-  const [grupoDejem, setGrupoDejem] = useState<string>("");
+  const [grupoDejem, setGrupoDejem] = useState<string>(SEM_GRUPO);
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
@@ -124,11 +126,7 @@ function AdminEscalasPage() {
     if (!files || files.length === 0) return;
     // Snapshot do grupo NO MOMENTO do clique — assim o admin pode trocar a pasta
     // e disparar o próximo upload sem esperar o anterior terminar.
-    const grupoIdSnapshot = tipo === "DEJEM" ? grupoDejem : "";
-    if (tipo === "DEJEM" && !grupoIdSnapshot) {
-      toast.error("Selecione o grupo (pasta) antes de enviar as escalas DEJEM.");
-      return;
-    }
+    const grupoIdSnapshot = tipo === "DEJEM" && grupoDejem !== SEM_GRUPO ? grupoDejem : "";
     const grupoNome = tipo === "DEJEM"
       ? (grupos.find((g) => g.id === grupoIdSnapshot)?.nome ?? "")
       : "";
@@ -147,7 +145,7 @@ function AdminEscalasPage() {
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
-        const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot}/` : "";
+        const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot || "sem-grupo"}/` : "";
         const { data: usuario } = await supabase.auth.getUser();
         if (!usuario.user) throw new Error("Entre novamente no painel.");
         const storagePath = `${usuario.user.id}/${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
@@ -166,7 +164,7 @@ function AdminEscalasPage() {
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
-            grupo_id: tipo === "DEJEM" ? grupoIdSnapshot : null,
+            grupo_id: grupoIdSnapshot || null,
           },
         });
         ok++;
@@ -377,15 +375,10 @@ function AdminEscalasPage() {
                   <SelectValue placeholder="Selecione o grupo (pasta) das escalas DEJEM…" />
                 </SelectTrigger>
                 <SelectContent>
-                  {grupos.length === 0 ? (
-                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                      Nenhum grupo cadastrado — crie um em Grupos de Escalas.
-                    </div>
-                  ) : (
-                    grupos.map((g) => (
-                      <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
-                    ))
-                  )}
+                  <SelectItem value={SEM_GRUPO}>Sem grupo</SelectItem>
+                  {grupos.map((g) => (
+                    <SelectItem key={g.id} value={g.id}>{g.nome}</SelectItem>
+                  ))}
                 </SelectContent>
               </Select>
             </CardContent>
@@ -399,7 +392,7 @@ function AdminEscalasPage() {
               accent="border-primary/30 bg-primary/5"
               inputRef={dejemRef}
               uploadingCount={uploading.DEJEM}
-              disabled={!grupoDejem}
+              disabled={false}
               disabledHint="Selecione o grupo (pasta) acima antes de enviar."
               onChange={(fs) => handleFiles("DEJEM", fs, dejemRef)}
             />
