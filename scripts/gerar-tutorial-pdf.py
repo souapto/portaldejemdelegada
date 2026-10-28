@@ -34,6 +34,7 @@ flow=[Paragraph('Portal DEJEM e Delegada',styles['Title']),Spacer(1,12),Paragrap
 for i,(t,*_) in enumerate(sections,1): flow.append(Paragraph(f'{i}. {escape(t)}',styles['Normal']))
 flow.append(PageBreak())
 for i,(title,summary,steps,warnings) in enumerate(sections,1):
+    if i in (4,5,6,9,12,16): flow.append(PageBreak())
     flow.append(KeepTogether([Paragraph(f'{i}. {escape(title)}',styles['Heading1']),Paragraph(escape(summary),styles['Normal'])]))
     for j,step in enumerate(steps,1):flow.append(Paragraph(f'<b>{j}.</b> {escape(step)}',styles['Normal']))
     for w in warnings:flow.append(Paragraph('<b>Atenção:</b> '+escape(w),styles['WarningGuide']))

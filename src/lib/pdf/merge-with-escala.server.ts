@@ -332,7 +332,11 @@ export async function fetchEscalaInfo(
 ): Promise<{ bytes: Uint8Array; nomeArquivo: string | null } | null> {
   // 1. Prioridade: PDF enviado pelo usuário para este relatório.
   if (uploadPath) {
-    if (!uploadPath.startsWith(`uploads-usuario/${unidadeId}/${numeroEscala}/`)) throw new Error("Anexo não pertence à unidade e escala.");
+    if (!uploadPath.startsWith(`uploads-usuario/${unidadeId}/${numeroEscala}/`)) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: legado } = await supabaseAdmin.from("relatorio_rascunhos").select("numero_escala").eq("unidade_id", unidadeId).eq("numero_escala", numeroEscala).eq("payload->>escala_upload_path", uploadPath).maybeSingle();
+      if (!legado) throw new Error("Anexo não pertence à unidade e escala.");
+    }
     const bytes = await downloadFromStorage(uploadPath);
     if (bytes && bytes.length > 0) {
       const nome = uploadPath.split("/").pop() ?? null;

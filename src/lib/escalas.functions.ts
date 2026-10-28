@@ -275,7 +275,10 @@ export const extrairPoliciaisDeUpload = createServerFn({ method: "POST" })
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
-    if (!data.storage_path.startsWith(`uploads-usuario/${unidadeId}/`)) throw new Error("Anexo não pertence à unidade.");
+    if (!data.storage_path.startsWith(`uploads-usuario/${unidadeId}/`)) {
+      const { data: legado } = await supabaseAdmin.from("relatorio_rascunhos").select("numero_escala").eq("unidade_id", unidadeId).eq("payload->>escala_upload_path", data.storage_path).limit(1).maybeSingle();
+      if (!legado) throw new Error("Anexo não pertence à unidade.");
+    }
     const { data: file, error } = await supabaseAdmin.storage
       .from("escalas")
       .download(data.storage_path);

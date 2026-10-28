@@ -278,7 +278,7 @@ function loadDraft(): RelatorioFormData {
 function NovoRelatorio() {
   const STORAGE_KEY = chaveRascunhoLocal();
   const navigate = useNavigate();
-  const { data: unidade } = useUnidade();
+  const { data: unidade, error: unidadeError } = useUnidade();
   const queryClient = useQueryClient();
 
   const logoUrl = unidade?.logo_url || logo7bc.url;
@@ -291,8 +291,8 @@ function NovoRelatorio() {
   const [escalaHistorico, setEscalaHistorico] = useState<string[]>([]);
   useEffect(() => {
     try {
-      setReHistorico(JSON.parse(localStorage.getItem("hist_re") || "[]"));
-      setEscalaHistorico(JSON.parse(localStorage.getItem("hist_escala") || "[]"));
+      setReHistorico(JSON.parse(localStorage.getItem(`${BASE_STORAGE_KEY}:${getUnidadeSlug() ?? "padrao"}:hist_re`) || "[]"));
+      setEscalaHistorico(JSON.parse(localStorage.getItem(`${BASE_STORAGE_KEY}:${getUnidadeSlug() ?? "padrao"}:hist_escala`) || "[]"));
     } catch { /* ignore */ }
   }, []);
 
@@ -389,8 +389,8 @@ function NovoRelatorio() {
     try {
       const nre = [re, ...reHistorico.filter((x) => x !== re)].slice(0, 5);
       const nesc = [escala, ...escalaHistorico.filter((x) => x !== escala)].slice(0, 8);
-      localStorage.setItem("hist_re", JSON.stringify(nre));
-      localStorage.setItem("hist_escala", JSON.stringify(nesc));
+      localStorage.setItem(`${STORAGE_KEY}:hist_re`, JSON.stringify(nre));
+      localStorage.setItem(`${STORAGE_KEY}:hist_escala`, JSON.stringify(nesc));
       setReHistorico(nre);
       setEscalaHistorico(nesc);
     } catch { /* ignore */ }
@@ -1241,7 +1241,9 @@ function NovoRelatorio() {
     // Erros que NÃO devem ser retentados (falhas de regra de negócio/validação).
     const naoRetentar = (msg: string) => {
       const m = msg.toLowerCase();
-      return (
+      if (unidadeError) return <div className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Unidade indisponível</h1><p className="mt-3 text-muted-foreground">Abra o link de um batalhão ativo para continuar.</p></div>;
+
+  return (
         m.includes("já enviad") ||
         m.includes("ja enviad") ||
         m.includes("duplicad") ||
