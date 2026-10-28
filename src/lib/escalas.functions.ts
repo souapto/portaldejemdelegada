@@ -317,7 +317,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
     }
     const buffer = new Uint8Array(await fileData.arrayBuffer());
 
-    const { policiais, comandante, quantidadeEsperada, textLen, erroLeitura } =
+    const { policiais, comandante, quantidadeEsperada, textLen, erroLeitura, opm: opmEscala } =
       await parsePoliciaisFromPdf(buffer, { errorLog: true });
 
     console.log(
@@ -351,7 +351,7 @@ export const extrairPoliciaisDaEscala = createServerFn({ method: "POST" })
       console.warn("[extrairPoliciaisDaEscala] falha ao gravar log", logErr);
     }
 
-    return { policiais, comandante };
+    return { policiais, comandante, opm: opmEscala };
   });
 
 // Helper compartilhado: extrai policiais + comandante direto dos bytes do PDF.
@@ -368,6 +368,7 @@ async function parsePoliciaisFromPdf(
   hora_inicio?: string | null;
   hora_termino?: string | null;
   erroLeitura?: string | null;
+  opm?: string | null;
 }> {
   let text = "";
   try {
@@ -490,6 +491,14 @@ async function parsePoliciaisFromPdf(
     hora_termino = `${mHora[3].padStart(2, "0")}:${mHora[4]}`;
   }
 
-  return { policiais, comandante, quantidadeEsperada, textLen: raw.length, data_servico, hora_inicio, hora_termino };
+  return { policiais, comandante, quantidadeEsperada, textLen: raw.length, data_servico, hora_inicio, hora_termino, opm: extrairOpmEscala(raw) };
 }
 
+
+/** Batalhão da escala: prioriza "OPM Responsável" (ex.: "607559000 - 55.BPM/I EM"), depois AISP ("55º BPM/I"). */
+function extrairOpmEscala(raw: string): string | null {
+  const m =
+    raw.match(/\b\d{6,9}\s*-\s*(\d{1,3})\s*[.º°]?\s*BPM\s*\/\s*([A-Z]{1,2})\b/i) ??
+    raw.match(/\b(\d{1,3})\s*[º°.]\s*BPM\s*\/\s*([A-Z]{1,2})\b/i);
+  return m ? `${m[1]}º BPM/${m[2].toUpperCase()}` : null;
+}
