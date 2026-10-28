@@ -368,6 +368,7 @@ async function parsePoliciaisFromPdf(
   hora_inicio?: string | null;
   hora_termino?: string | null;
   erroLeitura?: string | null;
+  opm?: string | null;
 }> {
   let text = "";
   try {
@@ -495,7 +496,7 @@ async function parsePoliciaisFromPdf(
 
 
 /** Batalhão da escala: prioriza "OPM Responsável" (ex.: "607559000 - 55.BPM/I EM"), depois AISP ("55º BPM/I"). */
-export function extrairOpmEscala(raw: string): string | null {
+function extrairOpmEscala(raw: string): string | null {
   const m =
     raw.match(/\b\d{6,9}\s*-\s*(\d{1,3})\s*[.º°]?\s*BPM\s*\/\s*([A-Z]{1,2})\b/i) ??
     raw.match(/\b(\d{1,3})\s*[º°.]\s*BPM\s*\/\s*([A-Z]{1,2})\b/i);
