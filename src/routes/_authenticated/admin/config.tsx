@@ -57,7 +57,7 @@ function AdminConfigHub() {
         descricao="Escolha o que deseja alterar. Cada opção explica onde a mudança aparecerá para o administrador ou para o policial."
       />
 
-      <Button asChild variant="outline"><a href="/downloads/tutorial-administrativo.pdf" download="Tutorial-Painel-Administrativo.pdf"><Download className="size-4" />Baixar tutorial em PDF</a></Button>
+      <Button asChild variant="outline"><Link to="/admin/tutorial"><Download className="size-4" />Tutoriais em PDF</Link></Button>
 
       {grupos.map((grupo) => (
         <AdminQuickNav

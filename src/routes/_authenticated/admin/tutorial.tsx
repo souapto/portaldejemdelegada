@@ -18,9 +18,9 @@ import {
 export const Route = createFileRoute("/_authenticated/admin/tutorial")({
   head: () => ({
     meta: [
-      { title: "Tutorial do Painel | Portal DEJEM e Delegada" },
+      { title: "Tutoriais | Portal DEJEM e Delegada" },
       { name: "description", content: "Guia rápido de todas as funções do painel administrativo." },
-      { property: "og:title", content: "Tutorial do Painel | Portal DEJEM e Delegada" },
+      { property: "og:title", content: "Tutoriais | Portal DEJEM e Delegada" },
       { property: "og:description", content: "Guia atualizado das funções do painel administrativo." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -71,7 +71,22 @@ function AdminTutorialPage() {
           ao painel. Última atualização: <strong>{TUTORIAL_LAST_UPDATED}</strong>.
         </AlertDescription>
       </Alert>
-      <Button asChild><a href="/downloads/tutorial-administrativo.pdf" download="Tutorial-Painel-Administrativo.pdf"><Download className="size-4" />Baixar tutorial em PDF</a></Button>
+      <div className="grid gap-4 sm:grid-cols-2">
+        {[
+          { t: "Tutorial 1 — Uso do sistema pelo policial", d: "Passo a passo com imagens das telas do formulário, do acesso ao envio do relatório. Dados fictícios.", href: "/downloads/tutorial-usuario.pdf", nome: "Tutorial-1-Usuario.pdf" },
+          { t: "Tutorial 2 — Opções do painel do administrador", d: "Como usar cada opção do painel: relatórios, escalas, unidades, cadastros e administradores.", href: "/downloads/tutorial-administrador.pdf", nome: "Tutorial-2-Administrador.pdf" },
+        ].map((x) => (
+          <Card key={x.href} className="admin-card shadow-admin-card">
+            <CardHeader>
+              <CardTitle className="font-admin-display text-base">{x.t}</CardTitle>
+              <CardDescription>{x.d}</CardDescription>
+            </CardHeader>
+            <CardContent>
+              <Button asChild className="w-full"><a href={x.href} download={x.nome}><Download className="size-4" />Baixar PDF</a></Button>
+            </CardContent>
+          </Card>
+        ))}
+      </div>
 
       {/* Seções do tutorial */}
       <Card className="admin-card shadow-admin-card">
