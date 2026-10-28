@@ -881,6 +881,7 @@ function NovoRelatorio() {
       }
       // Auto-preenche data/hora a partir do nome do arquivo, como no fluxo oficial.
       preencherDaEscala(info.nome_arquivo);
+      aplicarDadosDoPdf(extrai);
       // Fallback: se o nome não trouxer, usa o que o parser achou no conteúdo.
       const cur = form.getValues();
       const e = extrai as unknown as { data_servico?: string | null; hora_inicio?: string | null; hora_termino?: string | null };
