@@ -1,7 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { useQuery } from "@tanstack/react-query";
 import { useServerFn } from "@tanstack/react-start";
-import { SlidersHorizontal } from "lucide-react";
+import { Download, SlidersHorizontal } from "lucide-react";
+import { Button } from "@/components/ui/button";
 import { AdminPageHeader } from "@/components/admin/admin-page-header";
 import { AdminQuickNav, type QuickNavItem } from "@/components/admin/admin-quick-nav";
 import { adminNavGroupsCompletos, ADMIN_NAV_DESCRICOES } from "@/lib/admin-nav";
@@ -55,6 +56,8 @@ function AdminConfigHub() {
         titulo="Configurações"
         descricao="Escolha o que deseja alterar. Cada opção explica onde a mudança aparecerá para o administrador ou para o policial."
       />
+
+      <Button asChild variant="outline"><a href="/downloads/tutorial-administrativo.pdf" download="Tutorial-Painel-Administrativo.pdf"><Download className="size-4" />Baixar tutorial em PDF</a></Button>
 
       {grupos.map((grupo) => (
         <AdminQuickNav

@@ -1,3 +1,4 @@
+import { getUnidadeSlug } from "@/lib/unidade-slug";
 import { useState } from "react";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
@@ -66,10 +67,11 @@ export function CppPickerButton({
   const urlFn = useServerFn(obterCppPdfUrlPublico);
 
   const { data, isLoading } = useQuery({
-    queryKey: ["cpp-publico", grupo, numeroEscala ?? ""],
+    queryKey: ["cpp-publico", getUnidadeSlug(), grupo, numeroEscala ?? ""],
     queryFn: () =>
       listFn({
         data: {
+          unidade_slug: getUnidadeSlug(),
           grupo: grupo as "DEJEM" | "DELEGADA",
           ...(numeroEscala ? { numero_escala: numeroEscala } : {}),
         },
@@ -95,7 +97,7 @@ export function CppPickerButton({
     const novaAba = window.open("", "_blank");
     setCarregando(true);
     try {
-      const { url } = await urlFn({ data: { id: itemSel.id } });
+      const { url } = await urlFn({ data: { id: itemSel.id, unidade_slug: getUnidadeSlug() } });
       if (novaAba && !novaAba.closed) {
         novaAba.location.href = url;
       } else {

@@ -148,7 +148,9 @@ function AdminEscalasPage() {
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
         const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot}/` : "";
-        const storagePath = `${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
+        const { data: usuario } = await supabase.auth.getUser();
+        if (!usuario.user) throw new Error("Entre novamente no painel.");
+        const storagePath = `${usuario.user.id}/${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
           .from("escalas")

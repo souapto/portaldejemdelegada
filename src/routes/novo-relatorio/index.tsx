@@ -30,6 +30,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
+import { listarCppLocaisPublico } from "@/lib/cpp-locais.functions";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
 import { salvarRascunho, descartarRascunho, iniciarOuAssumirRascunho, verificarPosse } from "@/lib/rascunho.functions";
 import { getDeviceId } from "@/lib/device-id";
@@ -47,7 +48,7 @@ import {
   step5Schema,
   step6Schema,
   stepMapaSchema,
-  STORAGE_KEY,
+  STORAGE_KEY as BASE_STORAGE_KEY,
   HISTORICO_MAX,
   OBSERVACOES_MAX,
   PROCESSO_SEI_MAX,
@@ -260,10 +261,12 @@ function ResponsavelBanner({
 }
 
 
+function chaveRascunhoLocal() { return `${BASE_STORAGE_KEY}:${getUnidadeSlug() ?? "padrao"}`; }
+
 function loadDraft(): RelatorioFormData {
   if (typeof window === "undefined") return defaultRelatorio;
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(chaveRascunhoLocal());
     if (!raw) return defaultRelatorio;
     const parsed = JSON.parse(raw);
     return { ...defaultRelatorio, ...parsed };
@@ -273,8 +276,9 @@ function loadDraft(): RelatorioFormData {
 }
 
 function NovoRelatorio() {
+  const STORAGE_KEY = chaveRascunhoLocal();
   const navigate = useNavigate();
-  const { data: unidade } = useUnidade();
+  const { data: unidade, error: unidadeError } = useUnidade();
   const queryClient = useQueryClient();
 
   const logoUrl = unidade?.logo_url || logo7bc.url;
@@ -287,8 +291,8 @@ function NovoRelatorio() {
   const [escalaHistorico, setEscalaHistorico] = useState<string[]>([]);
   useEffect(() => {
     try {
-      setReHistorico(JSON.parse(localStorage.getItem("hist_re") || "[]"));
-      setEscalaHistorico(JSON.parse(localStorage.getItem("hist_escala") || "[]"));
+      setReHistorico(JSON.parse(localStorage.getItem(`${BASE_STORAGE_KEY}:${getUnidadeSlug() ?? "padrao"}:hist_re`) || "[]"));
+      setEscalaHistorico(JSON.parse(localStorage.getItem(`${BASE_STORAGE_KEY}:${getUnidadeSlug() ?? "padrao"}:hist_escala`) || "[]"));
     } catch { /* ignore */ }
   }, []);
 
@@ -303,7 +307,7 @@ function NovoRelatorio() {
     try {
       const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
       const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
-      const raw = localStorage.getItem(STORAGE_KEY);
+      const raw = localStorage.getItem(chaveRascunhoLocal());
       if (!savedDevice || savedDevice !== deviceId || !savedRe || !raw) return;
       const local = JSON.parse(raw) as Partial<RelatorioFormData>;
       const numeroEscala = (local.numero_escala || "").trim();
@@ -313,7 +317,7 @@ function NovoRelatorio() {
       form.setValue("numero_escala", numeroEscala, { shouldValidate: false });
       void (async () => {
         const resp = await iniciarPosseFn({
-          data: { numero_escala: numeroEscala, re: savedRe, device_id: deviceId },
+          data: { unidade_slug: getUnidadeSlug(), numero_escala: numeroEscala, re: savedRe, device_id: deviceId },
         }).catch(() => null);
         if (!resp) return;
         if (resp.status === "enviado" || resp.status === "bloqueado") return;
@@ -385,8 +389,8 @@ function NovoRelatorio() {
     try {
       const nre = [re, ...reHistorico.filter((x) => x !== re)].slice(0, 5);
       const nesc = [escala, ...escalaHistorico.filter((x) => x !== escala)].slice(0, 8);
-      localStorage.setItem("hist_re", JSON.stringify(nre));
-      localStorage.setItem("hist_escala", JSON.stringify(nesc));
+      localStorage.setItem(`${STORAGE_KEY}:hist_re`, JSON.stringify(nre));
+      localStorage.setItem(`${STORAGE_KEY}:hist_escala`, JSON.stringify(nesc));
       setReHistorico(nre);
       setEscalaHistorico(nesc);
     } catch { /* ignore */ }
@@ -440,17 +444,9 @@ function NovoRelatorio() {
       setOpcoesLocalCpp([]);
       return;
     }
-    supabase
-      .from("cpp_locais")
-      .select("nome, ordem")
-      .eq("grupo", tipoServicoAtual)
-      .eq("ativo", true)
-      .order("ordem", { ascending: true })
-      .order("nome", { ascending: true })
-      .then(({ data }) => {
-        if (!ativo) return;
-        setOpcoesLocalCpp((data ?? []).map((r) => r.nome));
-      });
+    listarCppLocaisPublico({ data: { grupo: tipoServicoAtual, unidade_slug: getUnidadeSlug() } })
+      .then(({ itens }) => { if (ativo) setOpcoesLocalCpp(itens.map((r) => r.nome)); })
+      .catch(() => { if (ativo) setOpcoesLocalCpp([]); });
     return () => {
       ativo = false;
     };
@@ -460,7 +456,7 @@ function NovoRelatorio() {
     const escalaAtual = form.getValues("numero_escala") || escalaId;
     try { localStorage.removeItem(STORAGE_KEY); localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`); } catch { /* ignore */ }
     if (escalaAtual) {
-      descartarRascunhoFn({ data: { numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
+      descartarRascunhoFn({ data: { unidade_slug: getUnidadeSlug(), device_id: deviceId, numero_escala: escalaAtual } }).catch(() => { /* ignore */ });
     }
     form.reset(defaultRelatorio);
     setEscalaId("");
@@ -598,8 +594,8 @@ function NovoRelatorio() {
   async function carregarSugestoesEscala(codigo: string) {
     try {
       const [extrai, escala] = await Promise.all([
-        extrairFn({ data: { codigo } }).catch(() => ({ policiais: [], comandante: null })),
-        buscarEscalaFn({ data: { codigo } }).catch(() => null),
+        extrairFn({ data: { unidade_slug: getUnidadeSlug(), codigo } }).catch(() => ({ policiais: [], comandante: null })),
+        buscarEscalaFn({ data: { unidade_slug: getUnidadeSlug(), codigo } }).catch(() => null),
       ]);
       if (escala?.encontrada && (escala.tipo === "DEJEM" || escala.tipo === "DELEGADA")) {
         aplicarClassificacaoEscala({ tipo: escala.tipo, grupoNome: escala.grupo_nome });
@@ -629,7 +625,7 @@ function NovoRelatorio() {
     try {
       setRestaurandoNuvem(true);
       const resp = await iniciarPosseFn({
-        data: { numero_escala: numeroEscala, re, device_id: deviceId },
+        data: { unidade_slug: getUnidadeSlug(), numero_escala: numeroEscala, re, device_id: deviceId },
       });
       if (resp.status === "enviado" || resp.status === "bloqueado") {
         const msg = (resp as { mensagem?: string }).mensagem
@@ -652,7 +648,7 @@ function NovoRelatorio() {
         let assinaturasPreservadas = false;
         try {
           const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(chaveRascunhoLocal());
           if (savedDevice === deviceId && raw) {
             const local = JSON.parse(raw) as Partial<RelatorioFormData>;
             if (local.numero_escala === numeroEscala) {
@@ -702,7 +698,7 @@ function NovoRelatorio() {
         payload.chefe_escala_assinatura = "";
         payload.equipe = (payload.equipe ?? []).map((m) => ({ ...m, assinatura_png: "" }));
         try {
-          const raw = localStorage.getItem(STORAGE_KEY);
+          const raw = localStorage.getItem(chaveRascunhoLocal());
           if (raw) {
             const local = JSON.parse(raw) as Partial<RelatorioFormData>;
             local.chefe_escala_assinatura = "";
@@ -752,8 +748,8 @@ function NovoRelatorio() {
     setBaixandoEscala(true);
     try {
       const [resSettled, extraiSettled] = await Promise.allSettled([
-        buscarEscalaFn({ data: { codigo: v } }),
-        extrairFn({ data: { codigo: v } }),
+        buscarEscalaFn({ data: { unidade_slug: getUnidadeSlug(), codigo: v } }),
+        extrairFn({ data: { unidade_slug: getUnidadeSlug(), codigo: v } }),
       ]);
       const resultadoBusca = resSettled.status === "fulfilled" ? resSettled.value : null;
       const res = resultadoBusca?.encontrada ? resultadoBusca : null;
@@ -777,11 +773,6 @@ function NovoRelatorio() {
         );
         if (!seguir) return;
 
-        // Reconhece o batalhão dono da escala e aplica a identidade visual dele.
-        if (res.unidade_slug && res.unidade_slug !== getUnidadeSlug()) {
-          setUnidadeSlug(res.unidade_slug);
-          queryClient.invalidateQueries({ queryKey: UNIDADE_QUERY_KEY });
-        }
         window.open(res.signed_url, "_blank");
         preencherDaEscala(res.nome_arquivo);
       } else {
@@ -858,7 +849,7 @@ function NovoRelatorio() {
     form.setValue("escala_upload_path", info.storage_path, { shouldValidate: false });
     setEscalaCadastrada(false); // upload = supre a ausência oficial
     try {
-      const extrai = await extrairUploadFn({ data: { storage_path: info.storage_path } });
+      const extrai = await extrairUploadFn({ data: { unidade_slug: getUnidadeSlug(), storage_path: info.storage_path } });
       const lista: SugestaoPolicial[] = [];
       if (extrai.comandante) {
         lista.push({
@@ -924,7 +915,8 @@ function NovoRelatorio() {
       if (started && numeroEscala) {
         salvarRascunhoFn({
           data: {
-            numero_escala: numeroEscala,
+            unidade_slug: getUnidadeSlug(),
+          numero_escala: numeroEscala,
             payload: stripped as unknown as Record<string, unknown>,
             etapa: step,
             device_id: deviceId,
@@ -955,6 +947,7 @@ function NovoRelatorio() {
       };
       salvarRascunhoFn({
         data: {
+          unidade_slug: getUnidadeSlug(),
           numero_escala: numeroEscala,
           payload: stripped as unknown as Record<string, unknown>,
           etapa: step,
@@ -991,13 +984,13 @@ function NovoRelatorio() {
       if (inFlight) return;
       inFlight = true;
       try {
-        const resp = await verificarPosseFn({ data: { numero_escala: numeroEscala } });
+        const resp = await verificarPosseFn({ data: { unidade_slug: getUnidadeSlug(), device_id: deviceId, numero_escala: numeroEscala } });
         if (cancelled) return;
         if (resp.enviado) {
           setPosseTomada({ re: null, em: new Date().toISOString() });
           return;
         }
-        if (resp.device_id && resp.device_id !== deviceId) {
+        if (resp.posse_perdida) {
           setPosseTomada({
             re: resp.re_responsavel ?? null,
             em: resp.ultima_troca?.em ?? null,
@@ -1167,6 +1160,7 @@ function NovoRelatorio() {
         data: {
           tipo_servico: v.tipo_servico,
           dejem_subtipo: v.dejem_subtipo || "",
+          unidade_slug: getUnidadeSlug(),
           numero_escala: v.numero_escala,
           opm: v.opm,
           data_servico: v.data_servico,
@@ -1282,12 +1276,12 @@ function NovoRelatorio() {
       );
       try {
         const { codigo, enviado_em: enviadoEm, protocolo } = await submitRelatorio({
-          data: { relatorio: values },
+          data: { relatorio: values, unidade_slug: getUnidadeSlug(), device_id: deviceId },
         });
         toast.success("Relatório enviado com sucesso.", { id: toastId });
         localStorage.removeItem(STORAGE_KEY);
         localStorage.removeItem(`${STORAGE_KEY}:progress`); localStorage.removeItem(`${STORAGE_KEY}:re`);
-        descartarRascunhoFn({ data: { numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
+        descartarRascunhoFn({ data: { unidade_slug: getUnidadeSlug(), device_id: deviceId, numero_escala: values.numero_escala } }).catch(() => { /* ignore */ });
         setSubmitting(false);
         navigate({
           to: "/novo-relatorio/sucesso",
@@ -1322,6 +1316,8 @@ function NovoRelatorio() {
     setSubmitting(false);
   }
 
+  if (unidadeError) return <div className="mx-auto max-w-lg p-6"><h1 className="text-xl font-semibold">Unidade indisponível</h1><p className="mt-3 text-muted-foreground">Abra o link de um batalhão ativo para continuar.</p></div>;
+  if (!unidade) return <div className="mx-auto max-w-lg p-6" role="status">Carregando unidade…</div>;
 
   return (
     <div className="min-h-screen bg-muted/30 overflow-x-hidden">
@@ -1896,10 +1892,10 @@ function Step1({
   const listarSubtiposFn = useServerFn(listarDejemSubtiposAtivos);
   const numeroEscalaAtual = form.watch("numero_escala");
   const { data: subtiposData } = useQuery({
-    queryKey: ["dejem-subtipos-ativos", numeroEscalaAtual ?? ""],
+    queryKey: ["dejem-subtipos-ativos", getUnidadeSlug(), numeroEscalaAtual ?? ""],
     queryFn: () =>
       listarSubtiposFn({
-        data: numeroEscalaAtual ? { numero_escala: numeroEscalaAtual } : {},
+        data: { unidade_slug: getUnidadeSlug(), numero_escala: numeroEscalaAtual || undefined },
       }),
     staleTime: 60_000,
     enabled: tipo === "DEJEM",

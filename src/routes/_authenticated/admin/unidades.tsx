@@ -10,6 +10,8 @@ import {
   listarUnidades,
 } from "@/lib/unidade.functions";
 import { criarUsuarioAdmin } from "@/lib/admin.functions";
+import { UnidadeLink } from "@/components/admin/unidade-link";
+import { linkUnidade } from "@/lib/unidade-links";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -183,6 +185,7 @@ function AdminUnidadesPage() {
               onChange={(e) => setSlug(e.target.value)}
               placeholder="14-bpm-m"
             />
+            {linkUnidade(slug.trim().toLowerCase()) && <p className="break-all text-xs text-muted-foreground">{linkUnidade(slug.trim().toLowerCase())}</p>}
           </div>
           <div className="sm:col-span-3">
             <Button
@@ -207,7 +210,14 @@ function AdminUnidadesPage() {
           <CardTitle className="font-admin-display text-base">Unidades cadastradas</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="overflow-x-auto rounded-xl border border-border/60 bg-card">
+          <div className="space-y-3 md:hidden">
+            {rows.map((u) => <div key={u.id} className="space-y-3 rounded-lg border border-border p-4">
+              <div className="flex items-start justify-between gap-3"><div><h2 className="font-semibold">{u.nome_unidade_curto}</h2><p className="text-xs text-muted-foreground">{u.nome_unidade_longo}</p></div><Badge variant={u.ativo ? "default" : "secondary"}>{u.ativo ? "Ativa" : "Inativa"}</Badge></div>
+              <UnidadeLink slug={u.slug} ativo={u.ativo} />
+              <div className="flex items-center justify-between gap-2"><Switch aria-label={`Ativar ${u.nome_unidade_curto}`} checked={u.ativo} onCheckedChange={(ativo) => alternarMut.mutate({ id: u.id, ativo })} /><Button variant="outline" size="sm" onClick={() => setAdminDialog(u)}><UserPlus className="size-4" />Criar administrador</Button></div>
+            </div>)}
+          </div>
+          <div className="hidden overflow-x-auto rounded-xl border border-border/60 bg-card md:block">
             <Table>
               <TableHeader className="bg-muted/40">
                 <TableRow className="border-b border-border/60 hover:bg-transparent">
@@ -240,9 +250,12 @@ function AdminUnidadesPage() {
                       <Badge variant="secondary" className="font-mono text-[11px]">
                         {u.slug ?? `unidade-${u.id}`}
                       </Badge>
+                      <div className="mt-2"><UnidadeLink slug={u.slug} ativo={u.ativo} /></div>
                     </TableCell>
                     <TableCell>
+                      <p className="mb-2 text-xs text-muted-foreground">{u.ativo ? "Ativa" : "Inativa"}</p>
                       <Switch
+                        aria-label={`Ativar ${u.nome_unidade_curto}`}
                         checked={u.ativo}
                         onCheckedChange={(v) => alternarMut.mutate({ id: u.id, ativo: v })}
                       />

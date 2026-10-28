@@ -246,12 +246,12 @@ export const obterCppPdfUrl = createServerFn({ method: "POST" })
 export const listarCppsPublico = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) =>
     z
-      .object({ grupo: grupoEnum, numero_escala: z.string().trim().max(60).optional() })
+      .object({ grupo: grupoEnum, numero_escala: z.string().trim().max(60).optional(), unidade_slug: z.string().optional() })
       .parse(input),
   )
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-    const unidadeId = data.numero_escala ? await unidadeDaEscala(data.numero_escala) : 1;
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { data: rows, error } = await supabaseAdmin
       .from("cpp_itens")
       .select("id, nome, hora_inicio, hora_fim, tamanho_bytes")
@@ -264,13 +264,13 @@ export const listarCppsPublico = createServerFn({ method: "POST" })
   });
 
 export const obterCppPdfUrlPublico = createServerFn({ method: "POST" })
-  .inputValidator((input: unknown) => z.object({ id: z.string().uuid() }).parse(input))
+  .inputValidator((input: unknown) => z.object({ id: z.string().uuid(), unidade_slug: z.string().optional() }).parse(input))
   .handler(async ({ data }) => {
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("cpp_itens")
       .select("pdf_path, pdf_nome")
-      .eq("id", data.id)
+      .eq("id", data.id).eq("unidade_id", await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug))
       .maybeSingle();
     if (error) throw new Error(error.message);
     if (!row) throw new Error("Item não encontrado");

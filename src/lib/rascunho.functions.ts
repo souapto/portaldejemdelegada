@@ -3,19 +3,23 @@ import { z } from "zod";
 
 const chaveSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
+  unidade_slug: z.string().optional(),
+  device_id: z.string().min(8).max(128).optional(),
 });
 
 const iniciarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
+  unidade_slug: z.string().optional(),
   re: z.string().trim().min(1).max(30),
   device_id: z.string().trim().min(8).max(128),
 });
 
 const salvarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
+  unidade_slug: z.string().optional(),
   payload: z.record(z.string(), z.unknown()),
   etapa: z.number().int().min(0).max(20),
-  device_id: z.string().trim().min(8).max(128).optional(),
+  device_id: z.string().trim().min(8).max(128),
   re: z.string().trim().min(1).max(30).optional(),
 });
 
@@ -42,13 +46,14 @@ type PosseEvento = {
 export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => iniciarSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // 1. Verifica se já existe relatório enviado para esta escala.
     const { data: enviado } = await supabaseAdmin
       .from("relatorios")
       .select("codigo_relatorio, enviado_em, chefe_escala_nome, re_responsavel")
-      .eq("numero_escala", data.numero_escala)
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
 
     if (enviado) {
@@ -72,7 +77,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
     const { data: atual, error: selErr } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("payload, etapa, atualizado_em, device_id, re_responsavel, nome_responsavel, historico_posses, iniciado_em")
-      .eq("numero_escala", data.numero_escala)
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     if (selErr) throw new Error(selErr.message);
 
@@ -90,9 +95,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         .from("relatorio_rascunhos")
         .insert({
           numero_escala: data.numero_escala,
-          unidade_id: await (await import("@/lib/unidade-escopo")).unidadeDaEscala(
-            data.numero_escala,
-          ),
+          unidade_id: unidadeId,
           payload: { numero_escala: data.numero_escala } as never,
           etapa: 0,
           device_id: data.device_id,
@@ -117,7 +120,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         await supabaseAdmin
           .from("relatorio_rascunhos")
           .update({ re_responsavel: data.re })
-          .eq("numero_escala", data.numero_escala);
+          .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", data.device_id ?? "");
       }
       return {
         status: "retomado" as const,
@@ -174,7 +177,7 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
 
     // Rascunhos anteriores podem não ter iniciado_em → volta para o instante
     // atual só para não ter null; a coluna já tem default.
-    const { error: upErr } = await supabaseAdmin
+    let trocaQuery = supabaseAdmin
       .from("relatorio_rascunhos")
       .update({
         payload: payloadLimpo as never,
@@ -183,8 +186,11 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
         historico_posses: novoHistorico as never,
         atualizado_em: agora,
       })
-      .eq("numero_escala", data.numero_escala);
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId);
+    trocaQuery = atual.device_id === null ? trocaQuery.is("device_id", null) : trocaQuery.eq("device_id", atual.device_id);
+    const { data: trocado, error: upErr } = await trocaQuery.select("numero_escala").maybeSingle();
     if (upErr) throw new Error(upErr.message);
+    if (!trocado) throw new Error("A posse mudou durante a retomada. Tente novamente.");
 
     return {
       status: "posse_trocada" as const,
@@ -202,11 +208,13 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
 export const carregarRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chaveSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row, error } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("payload, etapa, atualizado_em, device_id, re_responsavel")
-      .eq("numero_escala", data.numero_escala)
+      .eq("device_id", data.device_id ?? "")
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     if (error) throw new Error(error.message);
     return { rascunho: row ?? null };
@@ -215,6 +223,7 @@ export const carregarRascunho = createServerFn({ method: "POST" })
 export const salvarRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => salvarSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Se veio device_id, só grava se bater com o registrado (proteção contra
@@ -223,7 +232,7 @@ export const salvarRascunho = createServerFn({ method: "POST" })
       const { data: cur } = await supabaseAdmin
         .from("relatorio_rascunhos")
         .select("device_id")
-        .eq("numero_escala", data.numero_escala)
+        .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
         .maybeSingle();
       if (cur && cur.device_id && cur.device_id !== data.device_id) {
         // Não é este aparelho; ignora silenciosamente para não sobrescrever.
@@ -236,13 +245,14 @@ export const salvarRascunho = createServerFn({ method: "POST" })
       .upsert(
         {
           numero_escala: data.numero_escala,
+          unidade_id: unidadeId,
           payload: data.payload as never,
           etapa: data.etapa,
           ...(data.device_id ? { device_id: data.device_id } : {}),
           ...(data.re ? { re_responsavel: data.re } : {}),
           atualizado_em: new Date().toISOString(),
         },
-        { onConflict: "numero_escala" },
+        { onConflict: "unidade_id,numero_escala" },
       );
     if (error) throw new Error(error.message);
     return { ok: true };
@@ -251,11 +261,12 @@ export const salvarRascunho = createServerFn({ method: "POST" })
 export const descartarRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chaveSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { error } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .delete()
-      .eq("numero_escala", data.numero_escala);
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId).eq("device_id", data.device_id ?? "");
     if (error) throw new Error(error.message);
     return { ok: true };
   });
@@ -267,11 +278,13 @@ export const descartarRascunho = createServerFn({ method: "POST" })
 export const lerPosseRascunho = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => chaveSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
     const { data: row } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("device_id, re_responsavel, nome_responsavel, historico_posses, iniciado_em")
-      .eq("numero_escala", data.numero_escala)
+      .eq("device_id", data.device_id ?? "")
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     return { posse: row ?? null };
   });
@@ -282,31 +295,34 @@ export const lerPosseRascunho = createServerFn({ method: "POST" })
  */
 const verificarSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
+  unidade_slug: z.string().optional(),
+  device_id: z.string().min(8).max(128),
 });
 
 export const verificarPosse = createServerFn({ method: "POST" })
   .inputValidator((input: unknown) => verificarSchema.parse(input))
   .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
     // Se já foi enviada, sinaliza.
     const { data: enviado } = await supabaseAdmin
       .from("relatorios")
       .select("codigo_relatorio")
-      .eq("numero_escala", data.numero_escala)
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
     if (enviado) {
-      return { enviado: true as const, device_id: null, re_responsavel: null, ultima_troca: null };
+      return { enviado: true as const, posse_perdida: false, re_responsavel: null, ultima_troca: null };
     }
 
     const { data: row } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("device_id, re_responsavel, historico_posses")
-      .eq("numero_escala", data.numero_escala)
+      .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId)
       .maybeSingle();
 
     if (!row) {
-      return { enviado: false as const, device_id: null, re_responsavel: null, ultima_troca: null };
+      return { enviado: false as const, posse_perdida: false, re_responsavel: null, ultima_troca: null };
     }
 
     const hist = Array.isArray(row.historico_posses)
@@ -316,9 +332,9 @@ export const verificarPosse = createServerFn({ method: "POST" })
 
     return {
       enviado: false as const,
-      device_id: row.device_id ?? null,
+      posse_perdida: !!row.device_id && row.device_id !== data.device_id,
       re_responsavel: row.re_responsavel ?? null,
-      ultima_troca: ultimaTroca,
+      ultima_troca: ultimaTroca ? { em: ultimaTroca.em } : null,
     };
   });
 

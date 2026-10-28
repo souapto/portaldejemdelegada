@@ -5,6 +5,16 @@ import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
 
 const grupoEnum = z.enum(["DEJEM", "DELEGADA"]);
 
+export const listarCppLocaisPublico = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) => z.object({ grupo: grupoEnum, unidade_slug: z.string().optional() }).parse(input))
+  .handler(async ({ data }) => {
+    const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: itens, error } = await supabaseAdmin.from("cpp_locais").select("nome, ordem").eq("unidade_id", unidadeId).eq("grupo", data.grupo).eq("ativo", true).order("ordem").order("nome");
+    if (error) throw new Error(error.message);
+    return { itens: itens ?? [] };
+  });
+
 export const adminListarCppLocais = createServerFn({ method: "GET" })
   .middleware([requireSupabaseAuth])
   .handler(async ({ context }) => {

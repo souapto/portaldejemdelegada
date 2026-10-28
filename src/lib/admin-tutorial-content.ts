@@ -43,7 +43,7 @@ export type TutorialSection = {
   relatedRoute?: string;
 };
 
-export const TUTORIAL_LAST_UPDATED = "05/10/2026";
+export const TUTORIAL_LAST_UPDATED = "28/10/2026";
 
 export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
@@ -56,7 +56,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "O administrador envia o PDF da escala oficial no menu 'Escalas Importadas'.",
       "O policial acessa o portal, informa o RE e o ID da escala e o sistema preenche automaticamente os dados a partir do PDF enviado.",
       "O policial confere o serviço identificado, escolhe o encarregado, completa assinaturas, histórico, equipes e protocolos. Em RPM, organiza uma moto e um policial por linha.",
-      "O relatório fica disponível em 'Relatórios Recebidos' por 1 ano. Depois desse prazo é excluído automaticamente pelo sistema.",
+      "Relatórios e escalas ficam armazenados por 90 dias. Depois desse prazo são excluídos automaticamente pelo sistema.",
     ],
   },
   {
@@ -69,7 +69,8 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Clique em 'Nova escala' para enviar um ou vários PDFs de uma vez.",
       "O sistema identifica o ID da escala pelo nome do arquivo (ex: 17JUL26_8634251_DAS 17H00 ÀS 01H00.pdf).",
       "Se enviar uma versão atualizada da mesma escala, acrescente ' 1', ' 2', ' 3'... no final do nome. O número maior sempre é a versão mais recente.",
-      "Para substituir uma escala, basta enviar outro arquivo com o mesmo ID e um sufixo numérico maior.",
+      "Ao importar uma atualização vigente, o sistema avisa que ela substituiu a versão anterior, que permanece no histórico até o prazo de retenção.",
+      "Confira a categoria e os destaques Nova ou Atualizada antes de abrir a escala. O download em lote baixa PDFs separados, sem unir os documentos.",
     ],
     warnings: [
       "O nome do arquivo que você enviar aqui será o mesmo nome do PDF final baixado do relatório. Mantenha o padrão correto.",
@@ -84,8 +85,8 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Agrupe escalas relacionadas (por operação, data ou batalhão) para facilitar publicação em lote.",
     steps: [
       "Crie um grupo com um nome descritivo (ex: 'Operação Pancadão - 17JUL').",
-      "Adicione as escalas do grupo pelo botão 'Adicionar escala'.",
-      "Use o grupo para baixar ou publicar várias escalas de uma só vez.",
+      "Escolha o grupo ao importar escalas DEJEM em Escalas Importadas.",
+      "O grupo pertence ao seu batalhão. Outra unidade pode ter um grupo com o mesmo nome.",
     ],
     relatedRoute: "/admin/escala-grupos",
   },
@@ -102,7 +103,10 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "Clique em um relatório para ver detalhes, visualizar o PDF final e conferir as assinaturas. O botão 'Voltar' retorna para a lista exatamente como você deixou (filtros e página preservados).",
       "Use 'Baixar ZIP (filtro atual)' para gerar um ZIP com vários relatórios de uma vez (limite: 5000 relatórios por download). Os PDFs vêm separados em pastas por categoria (ex.: FORUM/, MERCADAO/, SEM_CATEGORIA/).",
       "Exportações em CSV e PDF da lista seguem exatamente os mesmos filtros que estiverem aplicados.",
-      "Se um relatório precisar ser removido, use o botão de excluir (ação irreversível).",
+      "Para excluir, abra os detalhes do relatório e confirme a exclusão definitiva; não existe exclusão na lista.",
+      "Os filtros rápidos Não baixados, Com ausentes, Recebidos hoje e Data suspeita podem ser combinados. A categoria DEJEM ou Delegada aparece no resumo; ausências só aparecem quando existem policiais marcados como ausentes.",
+      "A linha inteira fica verde enquanto o relatório é novo e cinza depois do download.",
+      "Nos detalhes, Baixar Relatório baixa o PDF final. Baixar Escala e Imprimir ficam no menu Mais opções.",
       "O painel mostra o filtro ativo e a quantidade encontrada. Use 'Limpar filtro' para voltar à lista completa.",
     ],
     warnings: [
@@ -110,6 +114,19 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "O selo 'NOVO' indica que nenhum administrador baixou aquele PDF ainda. Após baixar (individual ou por ZIP), o selo muda para 'Baixado' com a data do último download.",
       "O nome do PDF baixado segue o nome do arquivo da escala enviada pelo administrador. Se o relatório não tiver escala vinculada, o nome é montado com os dados preenchidos pelo policial.",
     ],
+    relatedRoute: "/admin/relatorios",
+  },
+  {
+    id: "completar-escala",
+    icon: FileStack,
+    title: "Completar relatório com a escala",
+    summary: "Inclua a escala faltante sem refazer as páginas assinadas do relatório recebido.",
+    steps: [
+      "Abra os detalhes do relatório. Se a escala já estiver cadastrada, use Completar PDF com escala cadastrada e confirme.",
+      "Se faltar a escala, use Anexar escala e completar PDF. O PDF deve corresponder ao ID e ao batalhão do relatório.",
+      "O PDF final fica com a escala primeiro e o relatório assinado em seguida. Baixar Relatório, visualização e impressão usam o documento atualizado.",
+    ],
+    warnings: ["A assinatura na folha da escala só é aplicada quando o RE corresponde ao comandante identificado. Em dúvida, o campo permanece em branco. Equipes, ausências, datas e páginas já assinadas são preservadas."],
     relatedRoute: "/admin/relatorios",
   },
   {
@@ -193,7 +210,9 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
     summary:
       "Crie e organize as unidades atendidas, cada uma com dados, administradores e identidade próprios.",
     steps: [
-      "Cadastre uma unidade e escolha um link curto e fácil de divulgar, como /55i.",
+      "A gestão de Unidades (Batalhões) é exclusiva do superadministrador. Cadastre o batalhão e escolha um identificador livre.",
+      "A lista mostra o endereço completo de cada unidade. Use Copiar link para divulgar ou Abrir portal para conferir. Exemplo fictício: https://portaldejemdelegada.lovable.app/batalhao-exemplo.",
+      "O endereço aparece durante a criação e após o cadastro. Unidade sem identificador mostra Sem link configurado; unidades inativas não permitem iniciar preenchimentos.",
       "O policial usa esse link para abrir a identidade correta sem precisar escolher a unidade.",
       "Vincule os administradores à unidade correspondente para manter relatórios, escalas e configurações separados.",
       "Use o link atual enquanto prepara uma nova identidade; a configuração visual não altera o endereço já divulgado.",
@@ -268,7 +287,9 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "O serviço, o grupo e os policiais vêm da versão mais recente da escala. A seleção manual só aparece quando não há classificação.",
       "Na etapa Equipe, o QRA pode ter mais de um nome: basta tocar em vários pedaços do nome (inclusive DA, DE, DOS) — tocar de novo remove.",
       "O telefone informado pelo encarregado fica salvo no navegador do aparelho e é preenchido automaticamente nas próximas vezes.",
-      "As escalas são sempre as oficiais já cadastradas pelo administrador — o anexo manual de escala foi desativado.",
+      "Se a escala não estiver cadastrada, o policial pode anexar o PDF durante o preenchimento. Sem anexo, o relatório pode ser enviado com pendência.",
+      "SICOORDOP indisponível exige confirmação antes de bloquear os campos; Reativar campos desfaz essa marcação.",
+      "Na primeira tentativa de avançar com policiais presentes sem equipe, aparece um alerta. A partir da segunda, é permitido continuar; ausentes não precisam ser distribuídos.",
       "Em RPM, cada equipe começa com duas motos. O policial informa um policial e um prefixo em cada linha, escolhe o local compartilhado, salva e então cria a próxima equipe.",
       "Antes de enviar aparece uma confirmação: o envio é definitivo e deve ser feito somente ao final do serviço.",
       "No topo da tela inicial existe o botão 'Tutorial', com este fluxo ilustrado e atualizado.",

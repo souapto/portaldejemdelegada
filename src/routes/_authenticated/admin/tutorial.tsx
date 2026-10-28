@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { ArrowLeft, BookOpen, ExternalLink, Info, AlertTriangle } from "lucide-react";
+import { ArrowLeft, BookOpen, Download, ExternalLink, Info, AlertTriangle } from "lucide-react";
 import { motion } from "framer-motion";
 import {
   Accordion,
@@ -71,6 +71,7 @@ function AdminTutorialPage() {
           ao painel. Última atualização: <strong>{TUTORIAL_LAST_UPDATED}</strong>.
         </AlertDescription>
       </Alert>
+      <Button asChild><a href="/downloads/tutorial-administrativo.pdf" download="Tutorial-Painel-Administrativo.pdf"><Download className="size-4" />Baixar tutorial em PDF</a></Button>
 
       {/* Seções do tutorial */}
       <Card className="admin-card shadow-admin-card">

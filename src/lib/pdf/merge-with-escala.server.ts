@@ -290,8 +290,8 @@ async function stampAusentes(
  * Fetches the most recent escala PDF for a given code from the "escalas" bucket.
  * Returns null if none is found or download fails.
  */
-export async function fetchEscalaBytes(numeroEscala: string): Promise<Uint8Array | null> {
-  const info = await fetchEscalaInfo(numeroEscala);
+export async function fetchEscalaBytes(numeroEscala: string, unidadeId: number): Promise<Uint8Array | null> {
+  const info = await fetchEscalaInfo(numeroEscala, null, unidadeId);
   return info?.bytes ?? null;
 }
 
@@ -327,10 +327,16 @@ async function downloadFromStorage(
 
 export async function fetchEscalaInfo(
   numeroEscala: string,
-  uploadPath?: string | null,
+  uploadPath: string | null,
+  unidadeId: number,
 ): Promise<{ bytes: Uint8Array; nomeArquivo: string | null } | null> {
   // 1. Prioridade: PDF enviado pelo usuário para este relatório.
   if (uploadPath) {
+    if (!uploadPath.startsWith(`uploads-usuario/${unidadeId}/${numeroEscala}/`)) {
+      const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+      const { data: legado } = await supabaseAdmin.from("escala_uploads_unidade").select("numero_escala").eq("unidade_id", unidadeId).eq("numero_escala", numeroEscala).eq("storage_path", uploadPath).maybeSingle();
+      if (!legado) throw new Error("Anexo não pertence à unidade e escala.");
+    }
     const bytes = await downloadFromStorage(uploadPath);
     if (bytes && bytes.length > 0) {
       const nome = uploadPath.split("/").pop() ?? null;
@@ -346,7 +352,7 @@ export async function fetchEscalaInfo(
   const { data: rows, error } = await supabaseAdmin
     .from("escalas")
     .select("storage_path, nome_arquivo, enviado_em")
-    .eq("codigo", codigo);
+    .eq("codigo", codigo).eq("unidade_id", unidadeId);
   if (error) {
     console.error("[fetchEscalaInfo] db error", codigo, error);
     return null;

@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
+import { slugUnidadeValido } from "@/lib/unidade-links";
 
 const configuracaoSchema = z.object({
   nome_portal: z.string().trim().min(1).max(120),
@@ -84,15 +85,15 @@ export const getConfiguracaoUnidade = createServerFn({ method: "GET" })
     // 1) slug informado
     if (data?.slug) {
       const { data: porSlug } = await base().eq("slug", data.slug).eq("ativo", true).maybeSingle();
-      if (porSlug) return porSlug;
+      return porSlug;
     }
     // 2) id informado
     if (data?.id) {
       const { data: porId } = await base().eq("id", data.id).eq("ativo", true).maybeSingle();
-      if (porId) return porId;
+      return porId;
     }
     // 3) padrão
-    const { data: padrao, error } = await base().eq("id", 1).maybeSingle();
+    const { data: padrao, error } = await base().eq("id", 1).eq("ativo", true).maybeSingle();
     if (error) throw new Error(error.message);
     return padrao;
   });
@@ -142,7 +143,8 @@ export const criarUnidade = createServerFn({ method: "POST" })
           .trim()
           .min(2)
           .max(40)
-          .regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen"),
+          .regex(/^[a-z0-9-]+$/, "Use apenas letras minúsculas, números e hífen")
+          .refine(slugUnidadeValido, "Identificador reservado para uma página do site"),
       })
       .parse(input),
   )
