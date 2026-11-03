@@ -219,7 +219,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         em: enviadoEm,
         device_anterior: posse?.device_id ?? null,
         device_novo: data.device_id,
-        re_novo: posse?.re_responsavel ?? values.chefe_escala_re ?? null,
+        re_novo: posse?.re_responsavel ?? null,
       });
     }
     const trocouDeDispositivo = !posseConfere || historicoArr.some(
@@ -268,7 +268,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         enviado_em: enviadoEm,
         re_responsavel: posse?.re_responsavel ?? null,
         nome_responsavel: posse?.nome_responsavel ?? null,
-        device_id: posse?.device_id ?? null,
+        device_id: data.device_id,
         historico_posses: historicoArr as never,
         trocou_de_dispositivo: trocouDeDispositivo,
         data_suspeita: dataSuspeita,
