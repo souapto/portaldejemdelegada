@@ -38,7 +38,13 @@ export const listarDejemSubtiposAdmin = createServerFn({ method: "POST" })
       .order("ordem", { ascending: true })
       .order("nome", { ascending: true });
     if (error) throw new Error(error.message);
-    return { subtipos: data ?? [] };
+    const { data: grav } = await comUnidade(
+      supabaseAdmin.from("relatorios").select("dejem_subtipo").eq("tipo_servico", "DEJEM").not("dejem_subtipo", "is", null).limit(5000),
+      escopo,
+    );
+    const { categoriasAntigas } = await import("./categorias-filtro");
+    const antigas = categoriasAntigas((data ?? []).map((d) => d.nome), (grav ?? []).map((g) => g.dejem_subtipo));
+    return { subtipos: data ?? [], antigas };
   });
 
 // ADMIN — criar
