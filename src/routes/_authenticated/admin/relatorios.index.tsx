@@ -373,6 +373,7 @@ function RelatoriosPage() {
     staleTime: 5 * 60_000,
   });
   const subtiposDisponiveis = subtiposQuery.data?.subtipos ?? [];
+  const subtiposAntigos = subtiposQuery.data?.antigas ?? [];
 
   function toggleSubtipo(nome: string) {
     const atual = new Set(subtipos);
@@ -762,6 +763,17 @@ function RelatoriosPage() {
                         <span className="truncate">{s.nome}</span>
                       </label>
                     ))
+                  )}
+                  {subtiposAntigos.length > 0 && (
+                    <>
+                      <div className="px-2 pt-2 text-xs font-medium text-muted-foreground">Categorias antigas</div>
+                      {subtiposAntigos.map((nome) => (
+                        <label key={nome} className="flex cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-sm hover:bg-muted">
+                          <Checkbox checked={subtipos.includes(nome)} onCheckedChange={() => toggleSubtipo(nome)} />
+                          <span className="truncate">{nome}</span>
+                        </label>
+                      ))}
+                    </>
                   )}
                 </div>
                 {subtipos.length > 0 && (
