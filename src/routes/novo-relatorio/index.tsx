@@ -1332,6 +1332,7 @@ function NovoRelatorio() {
       { id: toastId, duration: 10000 },
     );
     mostrarErroSuporte(msgFinal);
+    enviandoRef.current = false;
     setSubmitting(false);
   }
 
