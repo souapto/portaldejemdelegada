@@ -158,10 +158,10 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
     const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    // Página antiga (aberta antes de uma atualização) pode não mandar a
+    // identificação do aparelho: aceita o envio e registra como aparelho diferente.
     if (!data.device_id || data.device_id.length < 8) {
-      throw new Error(
-        "Esta página está com uma versão antiga do sistema. Recarregue a página (seu preenchimento fica salvo) e toque em \"Confirmar e enviar\" novamente.",
-      );
+      data = { ...data, device_id: `sem-id-${crypto.randomUUID()}` };
     }
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
@@ -195,17 +195,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     }
 
 
-    // 1. Reserve código
-    const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
-      "gerar_codigo_relatorio",
-      { _tipo: values.tipo_servico },
-    );
-    if (codigoErr || !codigoData) {
-      throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
-    }
-    const codigo = codigoData as string;
-
-    // 2. Carrega dados de posse do rascunho (RE responsável, device, histórico de trocas).
+    // 1. Carrega dados de posse do rascunho (RE responsável, device, histórico de trocas).
     const { data: posseRow } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("re_responsavel, nome_responsavel, device_id, historico_posses")
@@ -217,13 +207,34 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       device_id?: string | null;
       historico_posses?: unknown;
     } | null;
-    if (!posse?.device_id || posse.device_id !== data.device_id) throw new Error("Posse do rascunho inválida. Retome o preenchimento.");
-    const historicoArr = Array.isArray(posse?.historico_posses)
-      ? (posse?.historico_posses as unknown[])
+    const historicoArr: unknown[] = Array.isArray(posse?.historico_posses)
+      ? [...(posse?.historico_posses as unknown[])]
       : [];
-    const trocouDeDispositivo = historicoArr.some(
+    // Não bloqueia o envio quando a posse não confere (página antiga,
+    // atualização no meio, rascunho apagado): registra para o administrador.
+    const posseConfere = !!posse?.device_id && posse.device_id === data.device_id;
+    if (!posseConfere) {
+      historicoArr.push({
+        tipo: "envio_outro_aparelho",
+        em: enviadoEm,
+        device_anterior: posse?.device_id ?? null,
+        device_novo: data.device_id,
+        re_novo: posse?.re_responsavel ?? null,
+      });
+    }
+    const trocouDeDispositivo = !posseConfere || historicoArr.some(
       (e) => typeof e === "object" && e !== null && (e as { tipo?: string }).tipo === "posse_trocada",
     );
+
+    // 2. Reserva código (somente após as verificações)
+    const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
+      "gerar_codigo_relatorio",
+      { _tipo: values.tipo_servico },
+    );
+    if (codigoErr || !codigoData) {
+      throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
+    }
+    const codigo = codigoData as string;
 
     // 3. Insert relatorio row
     const { data: insertedRel, error: relErr } = await supabaseAdmin
@@ -257,7 +268,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         enviado_em: enviadoEm,
         re_responsavel: posse?.re_responsavel ?? null,
         nome_responsavel: posse?.nome_responsavel ?? null,
-        device_id: posse?.device_id ?? null,
+        device_id: data.device_id,
         historico_posses: historicoArr as never,
         trocou_de_dispositivo: trocouDeDispositivo,
         data_suspeita: dataSuspeita,

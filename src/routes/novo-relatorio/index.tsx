@@ -406,6 +406,9 @@ function NovoRelatorio() {
   const avisoEquipeExibido = useRef<string | null>(null);
   const [maxReached, setMaxReached] = useState(0);
   const [submitting, setSubmitting] = useState(false);
+  // Enquanto envia (ou depois de enviado), a conferência de posse não deve
+  // abrir o aviso de "perdeu a posse".
+  const enviandoRef = useRef(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
   const [previewLoading, setPreviewLoading] = useState(false);
@@ -994,11 +997,11 @@ function NovoRelatorio() {
     let cancelled = false;
     let inFlight = false;
     const check = async () => {
-      if (inFlight) return;
+      if (inFlight || enviandoRef.current) return;
       inFlight = true;
       try {
         const resp = await verificarPosseFn({ data: { unidade_slug: getUnidadeSlug(), device_id: deviceId, numero_escala: numeroEscala } });
-        if (cancelled) return;
+        if (cancelled || enviandoRef.current) return;
         if (resp.enviado) {
           setPosseTomada({ re: null, em: new Date().toISOString() });
           return;
@@ -1248,6 +1251,7 @@ function NovoRelatorio() {
     }
 
     setSubmitting(true);
+    enviandoRef.current = true;
     const values = parsed.data;
     const { submitRelatorio } = await import("@/lib/relatorio.functions");
 
@@ -1258,7 +1262,6 @@ function NovoRelatorio() {
         m.includes("já enviad") ||
         m.includes("ja enviad") ||
         m.includes("duplicad") ||
-        m.includes("posse") ||
         m.includes("não autorizado") ||
         m.includes("nao autorizado") ||
         m.includes("unauthorized") ||
@@ -1307,6 +1310,7 @@ function NovoRelatorio() {
         if (naoRetentar(msg)) {
           toast.error(msg, { id: toastId });
           mostrarErroSuporte(msg);
+          enviandoRef.current = false;
           setSubmitting(false);
           return;
         }
@@ -1328,6 +1332,7 @@ function NovoRelatorio() {
       { id: toastId, duration: 10000 },
     );
     mostrarErroSuporte(msgFinal);
+    enviandoRef.current = false;
     setSubmitting(false);
   }
 
