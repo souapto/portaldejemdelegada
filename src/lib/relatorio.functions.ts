@@ -158,10 +158,10 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
     const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    // Página antiga (aberta antes de uma atualização) pode não mandar a
+    // identificação do aparelho: aceita o envio e registra como aparelho diferente.
     if (!data.device_id || data.device_id.length < 8) {
-      throw new Error(
-        "Esta página está com uma versão antiga do sistema. Recarregue a página (seu preenchimento fica salvo) e toque em \"Confirmar e enviar\" novamente.",
-      );
+      data = { ...data, device_id: `sem-id-${crypto.randomUUID()}` };
     }
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
