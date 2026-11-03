@@ -8,7 +8,9 @@ const gerarSchema = z.object({ relatorioId: z.string().uuid() });
 const signedSchema = z.object({ codigo: z.string().min(3).max(50) });
 const submitSchema = z.object({
   unidade_slug: z.string().optional(),
-  device_id: z.string().min(8).max(128),
+  // Opcional no schema para que páginas abertas com versão antiga recebam
+  // uma mensagem clara (recarregar) em vez de um erro técnico de validação.
+  device_id: z.string().max(128).optional(),
   relatorio: relatorioSchema,
 });
 
@@ -156,6 +158,11 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     const { avaliarDataServico } = await import("@/lib/relatorio-schema");
 
     const unidadeId = await (await import("@/lib/unidade-escopo")).resolverUnidadePublica(data.unidade_slug);
+    if (!data.device_id || data.device_id.length < 8) {
+      throw new Error(
+        "Esta página está com uma versão antiga do sistema. Recarregue a página (seu preenchimento fica salvo) e toque em \"Confirmar e enviar\" novamente.",
+      );
+    }
     const values = data.relatorio;
     if (values.tipo_servico !== "DEJEM" && values.tipo_servico !== "DELEGADA") {
       throw new Error("Selecione o tipo de serviço (DEJEM ou DELEGADA) antes de enviar.");
