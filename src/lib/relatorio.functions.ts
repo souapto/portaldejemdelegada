@@ -195,17 +195,7 @@ export const submitRelatorio = createServerFn({ method: "POST" })
     }
 
 
-    // 1. Reserve código
-    const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
-      "gerar_codigo_relatorio",
-      { _tipo: values.tipo_servico },
-    );
-    if (codigoErr || !codigoData) {
-      throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
-    }
-    const codigo = codigoData as string;
-
-    // 2. Carrega dados de posse do rascunho (RE responsável, device, histórico de trocas).
+    // 1. Carrega dados de posse do rascunho (RE responsável, device, histórico de trocas).
     const { data: posseRow } = await supabaseAdmin
       .from("relatorio_rascunhos")
       .select("re_responsavel, nome_responsavel, device_id, historico_posses")
@@ -217,13 +207,34 @@ export const submitRelatorio = createServerFn({ method: "POST" })
       device_id?: string | null;
       historico_posses?: unknown;
     } | null;
-    if (!posse?.device_id || posse.device_id !== data.device_id) throw new Error("Posse do rascunho inválida. Retome o preenchimento.");
-    const historicoArr = Array.isArray(posse?.historico_posses)
-      ? (posse?.historico_posses as unknown[])
+    const historicoArr: unknown[] = Array.isArray(posse?.historico_posses)
+      ? [...(posse?.historico_posses as unknown[])]
       : [];
-    const trocouDeDispositivo = historicoArr.some(
+    // Não bloqueia o envio quando a posse não confere (página antiga,
+    // atualização no meio, rascunho apagado): registra para o administrador.
+    const posseConfere = !!posse?.device_id && posse.device_id === data.device_id;
+    if (!posseConfere) {
+      historicoArr.push({
+        tipo: "envio_outro_aparelho",
+        em: enviadoEm,
+        device_anterior: posse?.device_id ?? null,
+        device_novo: data.device_id,
+        re_novo: posse?.re_responsavel ?? values.chefe_escala_re ?? null,
+      });
+    }
+    const trocouDeDispositivo = !posseConfere || historicoArr.some(
       (e) => typeof e === "object" && e !== null && (e as { tipo?: string }).tipo === "posse_trocada",
     );
+
+    // 2. Reserva código (somente após as verificações)
+    const { data: codigoData, error: codigoErr } = await supabaseAdmin.rpc(
+      "gerar_codigo_relatorio",
+      { _tipo: values.tipo_servico },
+    );
+    if (codigoErr || !codigoData) {
+      throw new Error(`Falha ao gerar código: ${codigoErr?.message ?? "sem retorno"}`);
+    }
+    const codigo = codigoData as string;
 
     // 3. Insert relatorio row
     const { data: insertedRel, error: relErr } = await supabaseAdmin
