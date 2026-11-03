@@ -14,6 +14,7 @@ import appCss from "../styles.css?url";
 import { reportLovableError } from "../lib/lovable-error-reporting";
 import { supabase } from "@/integrations/supabase/client";
 import { Toaster } from "@/components/ui/sonner";
+import { RodapeSuporte, DialogoErroSuporte } from "@/components/suporte-erro";
 import { CommandPalette } from "@/components/command-palette";
 import { getConfiguracaoUnidade } from "@/lib/unidade.functions";
 import { defaultUnidade } from "@/hooks/use-unidade";
@@ -183,7 +184,8 @@ function RootComponent() {
 
   return (
     <QueryClientProvider client={queryClient}>
-      <Outlet />
+      <div className="flex min-h-screen flex-col"><div className="flex-1"><Outlet /></div><RodapeSuporte /></div>
+      <DialogoErroSuporte />
       <CommandPalette />
       <Toaster richColors position="top-right" />
     </QueryClientProvider>

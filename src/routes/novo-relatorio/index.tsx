@@ -1,3 +1,4 @@
+import { mostrarErroSuporte } from "@/components/suporte-erro";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
@@ -1305,6 +1306,7 @@ function NovoRelatorio() {
         const msg = err instanceof Error ? err.message : String(err);
         if (naoRetentar(msg)) {
           toast.error(msg, { id: toastId });
+          mostrarErroSuporte(msg);
           setSubmitting(false);
           return;
         }
@@ -1325,6 +1327,7 @@ function NovoRelatorio() {
       `Não foi possível enviar após várias tentativas. Seus dados estão salvos — tente novamente em instantes. Detalhe: ${msgFinal}`,
       { id: toastId, duration: 10000 },
     );
+    mostrarErroSuporte(msgFinal);
     setSubmitting(false);
   }
 
