@@ -505,10 +505,20 @@ function extrairOpmEscala(raw: string): string | null {
   return m ? `${m[1]}º BPM/${m[2].toUpperCase()}` : null;
 }
 
-function dataServicoDoTexto(raw: string): RegExpMatchArray | null {
-  const comHora = raw.match(/\b\d{2}:\d{2}(?!:\d)\s*(\d{2})\/(\d{2})\/(\d{4})\b/)
-    ?? raw.match(/\b(\d{2})\/(\d{2})\/(\d{4})\s*\d{2}:\d{2}(?!:\d)/);
-  if (comHora) return comHora;
+export function dataServicoDoTexto(raw: string): RegExpMatchArray | null {
+  // 1) Data junto do rótulo "Data Início".
+  const rot = raw.match(/Data\s*In[ií]cio[^0-9]{0,40}(\d{2})\/(\d{2})\/(\d{4})/i);
+  if (rot) return rot;
+  // 2) Todos os pares data + HH:MM (sem segundos): escolhe o mais antigo,
+  //    que é o início mesmo quando a escala passa da meia-noite.
+  const pares: { m: RegExpMatchArray; chave: string }[] = [];
+  for (const m of raw.matchAll(/\b(\d{2})\/(\d{2})\/(\d{4})\s*(\d{2}):(\d{2})(?!:\d)/g)) {
+    pares.push({ m: [m[0], m[1], m[2], m[3]] as unknown as RegExpMatchArray, chave: `${m[3]}${m[2]}${m[1]}${m[4]}${m[5]}` });
+  }
+  for (const m of raw.matchAll(/(?<![:\d])(\d{2}):(\d{2})(?!:\d)\s*(\d{2})\/(\d{2})\/(\d{4})\b/g)) {
+    pares.push({ m: [m[0], m[3], m[4], m[5]] as unknown as RegExpMatchArray, chave: `${m[5]}${m[4]}${m[3]}${m[1]}${m[2]}` });
+  }
+  if (pares.length) return pares.sort((a, b) => a.chave.localeCompare(b.chave))[0].m;
   const datas = [...raw.matchAll(/\b(\d{2})[\/\-.](\d{2})[\/\-.](\d{2,4})\b(?!\s*\d{2}:\d{2}:\d{2})/g)];
   return datas[0] ?? null;
 }
