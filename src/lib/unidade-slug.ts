@@ -15,7 +15,10 @@ export function getUnidadeSlug(): string | undefined {
         return limpo;
       }
     }
-    return window.localStorage.getItem(KEY) || undefined;
+    // Link padrão (sem ?u=) sempre abre a unidade padrão; não reaproveita
+    // um batalhão lembrado de um acesso anterior.
+    window.localStorage.removeItem(KEY);
+    return undefined;
   } catch {
     return undefined;
   }
