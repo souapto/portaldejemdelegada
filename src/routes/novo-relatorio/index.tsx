@@ -420,10 +420,7 @@ function NovoRelatorio() {
       const p = new URLSearchParams(window.location.search);
       const codigo = (p.get("escala") ?? "").replace(/[^A-Za-z0-9]/g, "");
       const re = (p.get("re") ?? "").trim();
-      if (codigo) {
-        setEscalaId(codigo);
-        form.setValue("numero_escala", codigo, { shouldValidate: false });
-      }
+      if (codigo) setEscalaId(codigo);
       if (re) setReResponsavel(re);
       if (codigo && p.get("trocou")) {
         setAvisoUnidade(
@@ -431,7 +428,7 @@ function NovoRelatorio() {
         );
       }
     } catch { /* ignore */ }
-  }, [form]);
+  }, []);
   const [step, setStep] = useState(0);
   const [faltantesEquipe, setFaltantesEquipe] = useState<string[]>([]);
   const avisoEquipeExibido = useRef<string | null>(null);
@@ -829,9 +826,11 @@ function NovoRelatorio() {
 
         // O ID pode existir em outro batalhão: em vez de dizer "não encontrado",
         // avisamos e oferecemos abrir o link certo com o que já foi digitado.
-        const outra = await localizarOutraFn({
+        const outra = (await localizarOutraFn({
           data: { unidade_slug: getUnidadeSlug(), codigo: v },
-        }).catch(() => null);
+        }).catch(() => null)) as
+          | { encontrada: boolean; slug?: string; nome_unidade?: string | null }
+          | null;
         if (outra?.encontrada && outra.slug) {
           setEscalaError(null);
           setUnidadeSugerida({
