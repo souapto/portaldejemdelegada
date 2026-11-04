@@ -29,7 +29,7 @@ import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { CppPickerButton } from "@/components/relatorio/cpp-picker";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload } from "@/lib/escalas.functions";
+import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload, localizarEscalaEmOutraUnidade } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarCppLocaisPublico } from "@/lib/cpp-locais.functions";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
@@ -305,6 +305,11 @@ function NovoRelatorio() {
     if (autoResumeTentadoRef.current) return;
     if (started) return;
     autoResumeTentadoRef.current = true;
+    // O sistema acabou de encaminhar o policial para o batalhão dono da escala:
+    // o ID vem da URL e não deve ser trocado por um rascunho de outra escala.
+    try {
+      if (new URLSearchParams(window.location.search).get("escala")) return;
+    } catch { /* ignore */ }
     try {
       const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
       const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
@@ -400,6 +405,11 @@ function NovoRelatorio() {
   const [tentativasEscalaInexistente, setTentativasEscalaInexistente] = useState(0);
   const [escalaLiberadaSemCadastro, setEscalaLiberadaSemCadastro] = useState<string | null>(null);
   const [ultimaEscalaInexistente, setUltimaEscalaInexistente] = useState<string | null>(null);
+  // A escala digitada pertence a outro batalhão: avisamos e oferecemos o link certo.
+  const [unidadeSugerida, setUnidadeSugerida] = useState<
+    { codigo: string; re: string; slug: string; nome: string } | null
+  >(null);
+  const [avisoUnidade, setAvisoUnidade] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
   const [step, setStep] = useState(0);
   const [faltantesEquipe, setFaltantesEquipe] = useState<string[]>([]);
@@ -532,6 +542,7 @@ function NovoRelatorio() {
   const [baixandoEscala, setBaixandoEscala] = useState(false);
   const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
   const extrairFn = useServerFn(extrairPoliciaisDaEscala);
+  const localizarOutraFn = useServerFn(localizarEscalaEmOutraUnidade);
 
   function preencherDaEscala(nomeArquivo: string) {
     const meses: Record<string, string> = {
