@@ -29,7 +29,7 @@ import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { CppPickerButton } from "@/components/relatorio/cpp-picker";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
-import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload } from "@/lib/escalas.functions";
+import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload, localizarEscalaEmOutraUnidade } from "@/lib/escalas.functions";
 import type { SugestaoPolicial } from "@/components/relatorio/dynamic-tables";
 import { listarCppLocaisPublico } from "@/lib/cpp-locais.functions";
 import { listarDejemSubtiposAtivos } from "@/lib/dejem-subtipos.functions";
@@ -305,6 +305,11 @@ function NovoRelatorio() {
     if (autoResumeTentadoRef.current) return;
     if (started) return;
     autoResumeTentadoRef.current = true;
+    // O sistema acabou de encaminhar o policial para o batalhão dono da escala:
+    // o ID vem da URL e não deve ser trocado por um rascunho de outra escala.
+    try {
+      if (new URLSearchParams(window.location.search).get("escala")) return;
+    } catch { /* ignore */ }
     try {
       const savedDevice = localStorage.getItem(`${STORAGE_KEY}:device`);
       const savedRe = localStorage.getItem(`${STORAGE_KEY}:re`);
@@ -400,7 +405,30 @@ function NovoRelatorio() {
   const [tentativasEscalaInexistente, setTentativasEscalaInexistente] = useState(0);
   const [escalaLiberadaSemCadastro, setEscalaLiberadaSemCadastro] = useState<string | null>(null);
   const [ultimaEscalaInexistente, setUltimaEscalaInexistente] = useState<string | null>(null);
+  // A escala digitada pertence a outro batalhão: avisamos e oferecemos o link certo.
+  const [unidadeSugerida, setUnidadeSugerida] = useState<
+    { codigo: string; re: string; slug: string; nome: string } | null
+  >(null);
+  const [avisoUnidade, setAvisoUnidade] = useState<string | null>(null);
   const [reError, setReError] = useState<string | null>(null);
+  // Quando o policial chega encaminhado de outro batalhão, o ID e o RE vêm pela URL.
+  const entradaDaUrlRef = useRef(false);
+  useEffect(() => {
+    if (entradaDaUrlRef.current) return;
+    entradaDaUrlRef.current = true;
+    try {
+      const p = new URLSearchParams(window.location.search);
+      const codigo = (p.get("escala") ?? "").replace(/[^A-Za-z0-9]/g, "");
+      const re = (p.get("re") ?? "").trim();
+      if (codigo) setEscalaId(codigo);
+      if (re) setReResponsavel(re);
+      if (codigo && p.get("trocou")) {
+        setAvisoUnidade(
+          `A escala ${codigo} pertence a este batalhão, por isso o preenchimento foi aberto aqui. Confirme o seu RE e toque em "Baixar escala e continuar".`,
+        );
+      }
+    } catch { /* ignore */ }
+  }, []);
   const [step, setStep] = useState(0);
   const [faltantesEquipe, setFaltantesEquipe] = useState<string[]>([]);
   const avisoEquipeExibido = useRef<string | null>(null);
@@ -532,6 +560,7 @@ function NovoRelatorio() {
   const [baixandoEscala, setBaixandoEscala] = useState(false);
   const buscarEscalaFn = useServerFn(buscarEscalaPorCodigo);
   const extrairFn = useServerFn(extrairPoliciaisDaEscala);
+  const localizarOutraFn = useServerFn(localizarEscalaEmOutraUnidade);
 
   function preencherDaEscala(nomeArquivo: string) {
     const meses: Record<string, string> = {
@@ -795,6 +824,24 @@ function NovoRelatorio() {
           throw new Error("Não foi possível consultar a escala agora. Verifique sua conexão e tente novamente.");
         }
 
+        // O ID pode existir em outro batalhão: em vez de dizer "não encontrado",
+        // avisamos e oferecemos abrir o link certo com o que já foi digitado.
+        const outra = (await localizarOutraFn({
+          data: { unidade_slug: getUnidadeSlug(), codigo: v },
+        }).catch(() => null)) as
+          | { encontrada: boolean; slug?: string; nome_unidade?: string | null }
+          | null;
+        if (outra?.encontrada && outra.slug) {
+          setEscalaError(null);
+          setUnidadeSugerida({
+            codigo: v,
+            re,
+            slug: outra.slug,
+            nome: (outra.nome_unidade ?? outra.slug).trim() || outra.slug,
+          });
+          return;
+        }
+
         const novaTentativa = ultimaEscalaInexistente === v ? tentativasEscalaInexistente + 1 : 1;
         setUltimaEscalaInexistente(v);
         setTentativasEscalaInexistente(novaTentativa);
@@ -839,6 +886,17 @@ function NovoRelatorio() {
     } finally {
       setBaixandoEscala(false);
     }
+  }
+
+  // Abre o preenchimento no batalhão dono da escala, com ID e RE já preenchidos.
+  function irParaUnidadeDaEscala() {
+    const alvo = unidadeSugerida;
+    if (!alvo) return;
+    setUnidadeSlug(alvo.slug);
+    try {
+      const q = new URLSearchParams({ u: alvo.slug, escala: alvo.codigo, re: alvo.re, trocou: "1" });
+      window.location.assign(`/novo-relatorio?${q.toString()}`);
+    } catch { /* ignore */ }
   }
 
   async function pularDownload() {
@@ -1495,6 +1553,39 @@ function NovoRelatorio() {
       </Dialog>
 
 
+      <Dialog open={!!unidadeSugerida} onOpenChange={(o) => { if (!o) setUnidadeSugerida(null); }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle className="flex items-center gap-2">
+              <ShieldCheck className="h-5 w-5 shrink-0 text-primary" />
+              Esta escala é de outro batalhão
+            </DialogTitle>
+          </DialogHeader>
+          {unidadeSugerida && (
+            <div className="space-y-3 text-sm">
+              <p>
+                A escala <span className="font-semibold">{unidadeSugerida.codigo}</span> pertence ao{" "}
+                <span className="font-semibold">{unidadeSugerida.nome}</span>. Este formulário está
+                aberto para {unitShort}.
+              </p>
+              <p className="text-xs text-muted-foreground leading-snug">
+                Toque em <span className="font-semibold">Abrir no {unidadeSugerida.nome}</span> para
+                continuar lá. O ID da escala e o seu RE já vão preenchidos.
+              </p>
+            </div>
+          )}
+          <DialogFooter className="gap-2 sm:gap-2">
+            <Button variant="outline" onClick={() => setUnidadeSugerida(null)}>
+              Continuar aqui
+            </Button>
+            <Button onClick={irParaUnidadeDaEscala} disabled={!unidadeSugerida}>
+              Abrir no {unidadeSugerida?.nome}
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
+
+
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
         {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
@@ -1538,6 +1629,11 @@ function NovoRelatorio() {
                     Você pode iniciar agora e continuar depois neste mesmo aparelho. Envie o relatório somente após concluir o serviço — <b>depois de enviado, não é possível editar</b>.
                   </p>
                 </div>
+                {avisoUnidade && (
+                  <div className="mb-4 rounded-md border border-primary/40 bg-primary/10 p-3 text-xs text-primary sm:text-sm">
+                    <p className="font-semibold leading-snug">{avisoUnidade}</p>
+                  </div>
+                )}
                 <form onSubmit={handleStart} className="space-y-4">
                   <div className="space-y-1.5">
                     <Label htmlFor="re-responsavel" className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">

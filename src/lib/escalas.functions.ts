@@ -4,7 +4,7 @@ import { pickEscalaMaisRecente, situacaoEnvio } from "@/lib/escala-versoes";
 export { pickEscalaMaisRecente, versaoDoNomeArquivo } from "@/lib/escala-versoes";
 import { canonicalizarPosto } from "@/lib/posto-graduacao";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
-import { assertAdminUnidade, comUnidade } from "@/lib/unidade-escopo";
+import { assertAdminUnidade, comUnidade, resolverUnidadePublica } from "@/lib/unidade-escopo";
 
 /**
  * Extrai o "código" da escala a partir do nome do arquivo.
@@ -224,6 +224,56 @@ export const buscarEscalaSeExistir = createServerFn({ method: "POST" })
       nome_arquivo: row.nome_arquivo,
       enviado_em: row.enviado_em,
       signed_url: signed?.signedUrl ?? null,
+    };
+  });
+
+// ============ PÚBLICO: descobrir de qual batalhão é um ID de escala ============
+// Usado quando o policial abre o link de um batalhão, mas a escala digitada é
+// de outro. Só respondemos quando o ID existe em UM único batalhão ativo fora
+// do atual — assim o sistema nunca adivinha para onde mandar o usuário.
+export const localizarEscalaEmOutraUnidade = createServerFn({ method: "POST" })
+  .inputValidator((input: unknown) =>
+    z.object({ codigo: z.string().trim().min(1).max(50), unidade_slug: z.string().optional() }).parse(input),
+  )
+  .handler(async ({ data }) => {
+    const codigo = data.codigo.replace(/[^A-Za-z0-9]/g, "");
+    if (!codigo) return { encontrada: false as const };
+
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    let unidadeAtual: number | null = null;
+    try {
+      unidadeAtual = await resolverUnidadePublica(data.unidade_slug);
+    } catch {
+      unidadeAtual = null;
+    }
+
+    const { data: rows, error } = await supabaseAdmin
+      .from("escalas")
+      .select("unidade_id")
+      .eq("codigo", codigo);
+    if (error || !rows || rows.length === 0) return { encontrada: false as const };
+
+    const ids = [
+      ...new Set(
+        rows
+          .map((r) => (r as { unidade_id?: number }).unidade_id)
+          .filter((id): id is number => typeof id === "number"),
+      ),
+    ].filter((id) => id !== unidadeAtual);
+    if (ids.length !== 1) return { encontrada: false as const };
+
+    const { data: uni } = await supabaseAdmin
+      .from("configuracao_unidade")
+      .select("slug, nome_unidade_curto")
+      .eq("id", ids[0])
+      .eq("ativo", true)
+      .maybeSingle();
+    if (!uni?.slug) return { encontrada: false as const };
+
+    return {
+      encontrada: true as const,
+      slug: uni.slug,
+      nome_unidade: uni.nome_unidade_curto ?? null,
     };
   });
 
