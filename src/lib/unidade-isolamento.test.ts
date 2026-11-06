@@ -17,6 +17,12 @@ test("administrador comum recebe filtro do próprio batalhão", () => {
   comUnidade(query, { unidadeId: 2, superAdmin: false });
   assert.deepEqual(filtros, [["unidade_id", 2]]);
 });
+test("super administrador também vê só o próprio batalhão no painel", () => {
+  const filtros: unknown[][] = [];
+  const query = { eq: (col: string, val: unknown) => { filtros.push([col, val]); return query; } };
+  comUnidade(query, { unidadeId: 1, superAdmin: true });
+  assert.deepEqual(filtros, [["unidade_id", 1]]);
+});
 test("consulta de posse avisa troca sem divulgar identificadores dos aparelhos", () => {
   const resumo = resumoPosse("aparelho-original", "aparelho-novo", "123456", "2026-10-28T00:00:00Z");
   assert.equal(resumo.posse_perdida, true);

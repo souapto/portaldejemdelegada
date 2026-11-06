@@ -36,9 +36,11 @@ export async function assertAdminUnidade(userId: string): Promise<EscopoUnidade>
   };
 }
 
-/** Aplica o filtro de unidade a uma query, exceto para super administradores. */
+/**
+ * Aplica o filtro de unidade a uma query. Vale também para super administradores:
+ * o painel sempre mostra apenas o batalhão da conta, para não misturar unidades.
+ */
 export function comUnidade<T>(query: T, escopo: EscopoUnidade, coluna = "unidade_id"): T {
-  if (escopo.superAdmin) return query;
   return (query as unknown as { eq: (col: string, val: unknown) => T }).eq(
     coluna,
     escopo.unidadeId,
