@@ -2,6 +2,7 @@ import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
 import { relatorioSchema } from "@/lib/relatorio-schema";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import { buildEscalaFilename } from "@/lib/relatorio-nome-pdf";
 
 
 const gerarSchema = z.object({ relatorioId: z.string().uuid() });
@@ -375,7 +376,9 @@ export const submitRelatorio = createServerFn({ method: "POST" })
         .filter((m) => m.ausente)
         .map((m) => ({ re: m.re, nome: m.nome })),
     });
-    const arquivoNome = escalaInfo?.nomeArquivo ?? null;
+    const arquivoNome = values.escala_upload_path
+      ? buildEscalaFilename(values)
+      : escalaInfo?.nomeArquivo ?? null;
 
     // Preserve the already signed report separately; never reconstruct signatures.
     if (!finalPdf.escalaIncluded) {
