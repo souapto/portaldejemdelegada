@@ -31,6 +31,7 @@ import { NotificationBell } from "@/components/admin/notification-bell";
 import { PortalBottomNav } from "@/components/portal-bottom-nav";
 import { ThemeToggle } from "@/components/theme-toggle";
 import { Breadcrumbs } from "@/components/breadcrumbs";
+import { BotaoFiscalizacao } from "@/components/botao-fiscalizacao";
 
 export type NavItem = { title: string; url: string; icon: LucideIcon; description?: string };
 export type NavGroup = { label: string; items: NavItem[] };
@@ -212,6 +213,7 @@ export function PortalShell({
                 rootLabel={data?.isAdmin ? "Administração" : "Portal"}
               />
             </div>
+            <BotaoFiscalizacao />
             {headerExtra}
             {data?.isAdmin ? <NotificationBell /> : null}
             <ThemeToggle />

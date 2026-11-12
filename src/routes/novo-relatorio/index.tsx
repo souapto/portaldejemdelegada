@@ -27,6 +27,7 @@ import { AnexarEscalaOpcional } from "@/components/relatorio/anexar-escala";
 import { supabase } from "@/integrations/supabase/client";
 import { TutorialButton } from "@/components/tutorial/tutorial-dialog";
 import { CppPickerButton } from "@/components/relatorio/cpp-picker";
+import { BotaoFiscalizacao } from "@/components/botao-fiscalizacao";
 import { useServerFn } from "@tanstack/react-start";
 import { useQuery } from "@tanstack/react-query";
 import { buscarEscalaPorCodigo, extrairPoliciaisDaEscala, extrairPoliciaisDeUpload, localizarEscalaEmOutraUnidade } from "@/lib/escalas.functions";
@@ -1384,6 +1385,7 @@ function NovoRelatorio() {
             </Link>
           )}
           <div className="flex items-center gap-2 shrink-0">
+            <BotaoFiscalizacao />
             {started && (
               <span className={`hidden sm:inline text-[11px] sm:text-xs ${erroSalvamento ? "text-destructive" : "text-muted-foreground"}`}>
                 {erroSalvamento
