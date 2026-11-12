@@ -3,7 +3,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useForm, type UseFormReturn } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
-import { ArrowLeft, ArrowRight, BookOpen, FileText, Loader2, Send } from "lucide-react";
+import { ArrowLeft, ArrowRight, FileText, Loader2, Send } from "lucide-react";
 import { toast } from "sonner";
 import { limparGraduacaoRelatorio } from "@/lib/posto-graduacao";
 import { policiaisSemEquipe } from "@/lib/policiais-sem-equipe";
@@ -152,39 +152,6 @@ function etapaDoCampo(campo: string): number {
 }
 
 
-
-const TUTORIAL_STEPS = [
-  { number: 1, text: "Digite seu RE e o ID. O serviço e os policiais serão identificados automaticamente." },
-  { number: 2, text: "Confira a equipe, escolha o encarregado e colete as assinaturas no mesmo aparelho." },
-  { number: 3, text: "Monte as equipes. Em RPM, salve cada grupo de motos antes de criar o próximo." },
-  { number: 4, text: "Revise o PDF unificado e envie somente após o encerramento do serviço." },
-];
-
-
-function TutorialBanner() {
-  return (
-    <div className="mb-6 rounded-xl border border-border bg-card p-4 sm:p-5 shadow-sm">
-      <div className="flex items-start gap-3">
-        <div className="mt-0.5 rounded-lg bg-primary grid h-8 w-8 place-items-center shrink-0 text-primary-foreground">
-          <BookOpen className="h-4 w-4" />
-        </div>
-        <div className="flex-1">
-          <h2 className="text-sm sm:text-base font-semibold text-foreground">Como enviar seu relatório</h2>
-          <ol className="mt-3 grid gap-2 text-sm text-foreground">
-            {TUTORIAL_STEPS.map((item) => (
-              <li key={item.number} className="flex gap-2">
-                <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full bg-primary text-xs font-medium text-primary-foreground">
-                  {item.number}
-                </span>
-                <span className="leading-relaxed">{item.text}</span>
-              </li>
-            ))}
-          </ol>
-        </div>
-      </div>
-    </div>
-  );
-}
 
 function normalizeRe(re: string): string {
   // Remove tudo que não for dígito e descarta o dígito verificador (se houver),
@@ -1587,7 +1554,6 @@ function NovoRelatorio() {
 
 
       <main className="max-w-4xl mx-auto px-4 py-6 sm:py-10">
-        {!started && !askContinue && <TutorialBanner />}
         {askContinue ? null : !started ? (
           <div className="relative max-w-md mx-auto mt-2 sm:mt-10">
             {/* Ambient glow */}
