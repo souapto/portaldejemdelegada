@@ -4,6 +4,7 @@ import { getRequestHeader, getRequestIP } from "@tanstack/react-start/server";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdminUnidade, comUnidade, type EscopoUnidade } from "@/lib/unidade-escopo";
 import { contarPoliciaisAusentes } from "@/lib/relatorio-ausencias";
+import { nomePdfRelatorio } from "@/lib/relatorio-nome-pdf";
 
 type AdminAcao =
   | "visualizar_lista"
@@ -381,7 +382,7 @@ export const getRelatorioPdfAdmin = createServerFn({ method: "POST" })
     // preencheu, incluindo o tipo de serviço:
     //   DDMMMYY_<id>_DAS HHhMM ÀS HHhMM DEJEM.pdf
     const downloadName = sanitizeFilename(
-      rel.arquivo_nome || buildEscalaFilename(rel) || `${rel.codigo_relatorio}.pdf`,
+      nomePdfRelatorio(rel),
     );
 
     const { data: arquivo, error: arquivoError } = await supabaseAdmin.storage.from("relatorios_pdf").download(path);
@@ -430,31 +431,6 @@ function sanitizeFilename(name: string): string {
     .trim();
   const withExt = /\.pdf$/i.test(cleaned) ? cleaned : `${cleaned}.pdf`;
   return withExt.slice(0, 180);
-}
-
-// Monta um nome no padrão da escala oficial quando não temos o arquivo_nome
-// original — usado apenas como fallback para relatórios antigos.
-//   Ex.: "31JUL26_8629991_DAS 18H30 ÀS 02H30.pdf"
-function buildEscalaFilename(rel: {
-  numero_escala?: string | null;
-  tipo_servico?: string | null;
-  data_servico?: string | null;
-  hora_inicio?: string | null;
-  hora_termino?: string | null;
-}): string | null {
-  if (!rel.numero_escala || !rel.data_servico) return null;
-  const meses = ["JAN", "FEV", "MAR", "ABR", "MAI", "JUN", "JUL", "AGO", "SET", "OUT", "NOV", "DEZ"];
-  const m = rel.data_servico.match(/^(\d{4})-(\d{2})-(\d{2})/);
-  if (!m) return null;
-  const [, yyyy, mm, dd] = m;
-  const mi = parseInt(mm, 10) - 1;
-  if (mi < 0 || mi > 11) return null;
-  const dataFmt = `${dd}${meses[mi]}${yyyy.slice(2)}`;
-  const hIni = (rel.hora_inicio ?? "").replace(":", "H").slice(0, 5) || "00H00";
-  const hFim = (rel.hora_termino ?? "").replace(":", "H").slice(0, 5) || "00H00";
-  const tipo = (rel.tipo_servico ?? "").trim().toUpperCase();
-  const sufixo = tipo ? ` ${tipo}` : "";
-  return `${dataFmt}_${rel.numero_escala}_DAS ${hIni} ÀS ${hFim}${sufixo}.pdf`;
 }
 
 // ============= Escala assinada =============
@@ -853,7 +829,7 @@ export const zipRelatoriosAdmin = createServerFn({ method: "POST" })
       const prefixo = data.agruparPorSubtipo ? `${pastaZip(r)}/` : "";
       let name =
         prefixo +
-        sanitizeFilename(r.arquivo_nome || buildEscalaFilename(r) || `${r.codigo_relatorio}.pdf`);
+        sanitizeFilename(nomePdfRelatorio(r));
       // Dedup: sufixo _1, _2 se colidir
       if (usedNames.has(name)) {
         const base = name.replace(/\.pdf$/i, "");

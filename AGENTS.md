@@ -34,3 +34,4 @@
 - Generate both static tutorial PDFs (user and admin) with scripts/gerar-tutoriais-pdf.py from shared tutorial content and captured fictitious screens; screen and download stay consistent.
 - Preserve unit slugs in redirect search parameters so SSR redirects cannot lose the selected battalion.
 - Authorize legacy uploaded schedule paths using service-only upload bindings, never editable draft payloads; polling must not expose device ownership identifiers.
+- Use the shared report PDF filename helper for user attachments and individual/bulk report downloads; service metadata supplies standard names without internal upload identifiers.
