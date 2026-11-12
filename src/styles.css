@@ -245,6 +245,30 @@
   background-image: var(--gradient-primary);
 }
 
+/* Pulso de atenção do botão "Relatório Fiscalização": destaca o acesso por
+   alguns ciclos e depois volta ao normal, sem piscar para sempre. */
+@keyframes fiscalizacao-alerta {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 60%, transparent);
+  }
+  70% {
+    box-shadow: 0 0 0 14px color-mix(in oklab, var(--primary) 0%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 color-mix(in oklab, var(--primary) 0%, transparent);
+  }
+}
+
+@utility fiscalizacao-alerta {
+  animation: fiscalizacao-alerta 1.8s ease-out 3;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .fiscalizacao-alerta {
+    animation: none;
+  }
+}
+
 @utility gradient-hero {
   background-image: var(--gradient-hero);
 }
