@@ -384,3 +384,14 @@
 }
 
 html, body { overflow-x: hidden; }
+
+/* Pulso do botão principal de envio do relatório. */
+@keyframes envio-alerta {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 60%, transparent); }
+  70% { box-shadow: 0 0 0 14px color-mix(in oklab, var(--success) 0%, transparent); }
+  100% { box-shadow: 0 0 0 0 color-mix(in oklab, var(--success) 0%, transparent); }
+}
+
+@utility envio-alerta {
+  animation: envio-alerta 1.8s ease-out 4;
+}

@@ -1881,18 +1881,28 @@ function NovoRelatorio() {
                   {previewUrl && <PdfInlineViewer key={previewUrl} url={previewUrl} />}
                 </div>
 
-                <DialogFooter className="px-3 py-2 border-t sm:justify-between gap-2 flex-wrap">
-                  <Button type="button" variant="outline" size="sm" onClick={closePreview} disabled={submitting}>
-                    <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
-                  </Button>
-                  <Button type="button" size="sm" onClick={() => setConfirmEnvio(true)} disabled={submitting}>
-                    {submitting ? (
-                      <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>
-                    ) : (
-                      <><Send className="h-4 w-4 mr-1" /> Confirmar e enviar</>
-                    )}
-                  </Button>
-                </DialogFooter>
+                <div className="px-3 pt-2 pb-3 border-t space-y-2">
+                  <p className="text-center text-xs text-muted-foreground">
+                    Confira o PDF e toque em <b className="text-foreground">ENVIAR RELATÓRIO</b> para concluir.
+                  </p>
+                  <div className="flex flex-col-reverse gap-2 sm:flex-row sm:items-center sm:justify-between">
+                    <Button type="button" variant="outline" size="sm" onClick={closePreview} disabled={submitting}>
+                      <ArrowLeft className="h-4 w-4 mr-1" /> Voltar
+                    </Button>
+                    <Button
+                      type="button"
+                      onClick={() => setConfirmEnvio(true)}
+                      disabled={submitting}
+                      className="envio-alerta h-14 w-full sm:w-auto sm:min-w-72 bg-success px-6 text-base font-bold uppercase tracking-wide text-success-foreground shadow-lg hover:bg-success/90"
+                    >
+                      {submitting ? (
+                        <><Loader2 className="h-5 w-5 mr-2 animate-spin" /> Enviando...</>
+                      ) : (
+                        <><Send className="h-5 w-5 mr-2" /> Enviar relatório</>
+                      )}
+                    </Button>
+                  </div>
+                </div>
               </DialogContent>
             </Dialog>
 
@@ -1926,11 +1936,12 @@ function NovoRelatorio() {
                       await onSubmit();
                     }}
                     disabled={submitting}
+                    className="h-12 bg-success px-5 text-base font-bold text-success-foreground hover:bg-success/90"
                   >
                     {submitting ? (
-                      <><Loader2 className="h-4 w-4 mr-1 animate-spin" /> Enviando...</>
+                      <><Loader2 className="h-5 w-5 mr-2 animate-spin" /> Enviando...</>
                     ) : (
-                      <><Send className="h-4 w-4 mr-1" /> Sim, enviar agora</>
+                      <><Send className="h-5 w-5 mr-2" /> Sim, enviar agora</>
                     )}
                   </Button>
                 </DialogFooter>
