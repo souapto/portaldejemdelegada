@@ -1,8 +1,18 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, ExternalLink, FilePlus2, QrCode, Wrench } from "lucide-react";
+import {
+  CalendarDays,
+  Check,
+  CheckCircle2,
+  Clock3,
+  ExternalLink,
+  FilePlus2,
+  FileText,
+  ShieldCheck,
+} from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import mikeToolsLogo from "@/assets/miketools-logo.webp.asset.json";
 
 const searchSchema = z.object({
   // Códigos de relatório são numéricos: ao abrir a tela por URL, o navegador
@@ -28,6 +38,12 @@ export const Route = createFileRoute("/novo-relatorio/sucesso")({
   component: SucessoPage,
 });
 
+const recursosMikeTools = [
+  "Escalas DEJEM e Delegada",
+  "Calendário de plantões e lembretes",
+  "Atalhos para a intranet",
+];
+
 function SucessoPage() {
   const { codigo, enviado_em, protocolo } = Route.useSearch();
   const dt = new Date(enviado_em);
@@ -35,91 +51,130 @@ function SucessoPage() {
   const hora = dt.toLocaleTimeString("pt-BR", { hour: "2-digit", minute: "2-digit" });
 
   return (
-    <div className="min-h-screen bg-muted/30 grid place-items-center px-4 py-10">
-      <Card className="w-full max-w-md shadow-xl">
-        <CardContent className="pt-8 pb-6 text-center space-y-5">
-          <div className="mx-auto h-16 w-16 rounded-full bg-primary/10 grid place-items-center">
-            <CheckCircle2 className="h-9 w-9 text-primary" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold">Relatório enviado com sucesso</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Guarde o protocolo abaixo para referência.
+    <main className="min-h-screen gradient-subtle px-4 py-6 sm:px-6 sm:py-10">
+      <div className="mx-auto w-full max-w-lg space-y-5">
+        <Card className="overflow-hidden rounded-3xl border-border-strong shadow-elevated">
+          <div className="bg-success px-6 py-7 text-center text-success-foreground sm:px-8">
+            <div className="mx-auto mb-4 grid h-20 w-20 place-items-center rounded-full bg-success-foreground shadow-elevated ring-4 ring-success-foreground/25">
+              <CheckCircle2 className="h-11 w-11 text-success" strokeWidth={2.5} />
+            </div>
+            <div className="mb-2 text-xs font-bold uppercase tracking-[0.18em] text-success-foreground/85">
+              Envio concluído
+            </div>
+            <h1 className="text-2xl font-extrabold leading-tight sm:text-3xl">
+              Relatório enviado com sucesso!
+            </h1>
+            <p className="mt-2 text-sm font-medium text-success-foreground/90">
+              Seu documento já foi registrado no sistema.
             </p>
           </div>
 
-          {protocolo ? (
-            <div className="rounded-lg border-2 border-primary/40 bg-primary/5 p-4 text-left">
-              <div className="flex items-center gap-2 text-xs uppercase tracking-wide text-primary font-semibold">
-                <QrCode className="h-3.5 w-3.5" /> Protocolo Digital
+          <CardContent className="space-y-5 p-5 sm:p-6">
+            {protocolo ? (
+              <section className="rounded-2xl border-2 border-success/30 bg-success/5 p-4 text-left">
+                <div className="flex items-center gap-2 text-xs font-bold uppercase tracking-wider text-success">
+                  <ShieldCheck className="h-4 w-4" /> Guarde este protocolo
+                </div>
+                <div className="mt-2 break-all font-mono text-lg font-extrabold tracking-tight text-foreground sm:text-xl">
+                  {protocolo}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-muted-foreground">
+                  Ele identifica seu documento de forma única e pode ser usado em consultas.
+                </p>
+              </section>
+            ) : null}
+
+            <section aria-label="Resumo do envio" className="rounded-2xl border bg-muted/40 p-4">
+              <div className="flex items-center gap-3 border-b pb-3">
+                <div className="grid h-9 w-9 shrink-0 place-items-center rounded-lg bg-primary/10 text-primary">
+                  <FileText className="h-4 w-4" />
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                    Código do relatório
+                  </div>
+                  <div className="break-all font-mono text-lg font-bold">{codigo}</div>
+                </div>
               </div>
-              <div className="font-mono text-xl font-bold text-primary break-all mt-1">
-                {protocolo}
+              <div className="grid grid-cols-2 gap-4 pt-3">
+                <div className="flex items-center gap-2.5">
+                  <CalendarDays className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Data
+                    </div>
+                    <div className="text-sm font-semibold">{data}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2.5">
+                  <Clock3 className="h-4 w-4 shrink-0 text-muted-foreground" />
+                  <div>
+                    <div className="text-[11px] font-semibold uppercase tracking-wider text-muted-foreground">
+                      Hora de envio
+                    </div>
+                    <div className="text-sm font-semibold">{hora}</div>
+                  </div>
+                </div>
               </div>
-              <p className="text-[11px] text-muted-foreground mt-1">
-                Este protocolo identifica o documento de forma única e é reconhecido
-                pelo sistema de auditoria.
+            </section>
+
+            <p className="text-center text-xs leading-relaxed text-muted-foreground">
+              A visualização do PDF está disponível apenas durante a confirmação do envio.
+            </p>
+
+            <Button asChild size="lg" className="h-12 w-full text-base font-bold">
+              <Link to="/novo-relatorio">
+                <FilePlus2 className="mr-2 h-5 w-5" /> Enviar novo relatório
+              </Link>
+            </Button>
+          </CardContent>
+        </Card>
+
+        <section aria-labelledby="mike-tools-titulo" className="rounded-3xl border-2 border-primary/25 bg-card p-5 text-left shadow-elevated sm:p-6">
+          <div className="flex items-center gap-4">
+            <img
+              src={mikeToolsLogo.url}
+              alt="MIKE TOOLS"
+              className="h-20 w-20 shrink-0 rounded-2xl border border-border-strong object-cover shadow-elevated ring-2 ring-primary/15"
+            />
+            <div className="min-w-0">
+              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
+                Recomendamos
+              </div>
+              <h2 id="mike-tools-titulo" className="mt-1 text-2xl font-extrabold tracking-tight">
+                MIKE TOOLS
+              </h2>
+              <p className="mt-1 text-sm font-medium text-muted-foreground">
+                Ferramentas do PM em um só lugar.
               </p>
             </div>
-          ) : null}
-
-          <div className="rounded-lg border bg-muted/30 p-4 space-y-3 text-left">
-            <div>
-              <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                Código do Relatório
-              </div>
-              <div className="font-mono text-base font-semibold break-all">{codigo}</div>
-            </div>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div>
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">Data</div>
-                <div className="font-medium">{data}</div>
-              </div>
-              <div>
-                <div className="text-xs uppercase tracking-wide text-muted-foreground">
-                  Hora de Envio
-                </div>
-                <div className="font-medium">{hora}</div>
-              </div>
-            </div>
           </div>
 
-          <p className="text-xs text-muted-foreground">
-            O documento já foi registrado. A visualização do PDF está disponível apenas durante a confirmação do envio.
-          </p>
+          <ul className="mt-5 space-y-2.5">
+            {recursosMikeTools.map((recurso) => (
+              <li key={recurso} className="flex items-center gap-2.5 text-sm font-medium">
+                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success/15 text-success">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
+                </span>
+                {recurso}
+              </li>
+            ))}
+          </ul>
 
-          <Button asChild className="w-full">
-            <Link to="/novo-relatorio">
-              <FilePlus2 className="h-4 w-4 mr-2" /> Novo Relatório
-            </Link>
+          <div className="mt-4 inline-flex rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success">
+            Gratuito e sem anúncios
+          </div>
+
+          <Button asChild size="lg" className="mt-5 h-12 w-full text-base font-bold shadow-card">
+            <a href="https://miketools.top/" target="_blank" rel="noopener noreferrer">
+              Conhecer o MIKE TOOLS <ExternalLink className="ml-2 h-5 w-5" />
+            </a>
           </Button>
-
-          <div className="rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-4 text-left space-y-3">
-            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
-              Recomendamos
-            </div>
-            <div className="flex items-center gap-3">
-              <div className="h-10 w-10 shrink-0 rounded-lg bg-primary text-primary-foreground grid place-items-center">
-                <Wrench className="h-5 w-5" />
-              </div>
-              <div className="min-w-0 text-lg font-bold">MIKE TOOLS</div>
-            </div>
-            <p className="text-sm text-muted-foreground">
-              Ferramentas do PM em um só lugar: consulte suas escalas DEJEM e Delegada,
-              veja o calendário de plantões, lembretes e atalhos para a intranet.
-              Gratuito e sem anúncios.
-            </p>
-            <Button asChild variant="outline" className="w-full">
-              <a href="https://miketools.top/" target="_blank" rel="noopener noreferrer">
-                Conhecer o MIKE TOOLS <ExternalLink className="h-4 w-4 ml-2" />
-              </a>
-            </Button>
-            <p className="text-[11px] text-muted-foreground">
-              Projeto independente, sem vínculo oficial com a PMESP.
-            </p>
-          </div>
-        </CardContent>
-      </Card>
-    </div>
+          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
+            Projeto independente, sem vínculo oficial com a PMESP.
+          </p>
+        </section>
+      </div>
+    </main>
   );
 }
