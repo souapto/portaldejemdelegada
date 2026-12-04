@@ -37,3 +37,4 @@
 - Use the shared report PDF filename helper for user attachments and individual/bulk report downloads; service metadata supplies standard names without internal upload identifiers.
 - Use the shared report search filters with a separate empty team embed in both listing and exports; match any officer before pagination without duplicating reports, changing absence counts, or crossing unit scope.
 - Return matching officers through a separate display embed filtered by the shared search predicate; show their names and REs without replacing the report's responsible officer or changing absence counts.
+- Keep report and schedule retention cutoffs separate in the shared retention module; calendar-month calculations must clamp month-end dates, and purge callbacks must use the generated managed cron authenticator to prevent public deletion.

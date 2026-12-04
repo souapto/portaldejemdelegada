@@ -1,5 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
-import { dataCorteRetencao } from "@/lib/retencao";
+import { dataCorteEscalas, dataCorteRelatorios } from "@/lib/retencao";
+import { authenticateCronRequest } from "@/integrations/supabase/cron-auth";
 
 const json = (body: unknown, status = 200) =>
   new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -8,12 +9,13 @@ export const Route = createFileRoute("/api/public/hooks/purge-relatorios")({
   server: {
     handlers: {
       POST: async ({ request }) => {
-        const apiKey = request.headers.get("apikey");
-        const expected = process.env.SUPABASE_PUBLISHABLE_KEY;
-        if (!expected || apiKey !== expected) return json({ error: "Unauthorized" }, 401);
+        const denied = await authenticateCronRequest(request);
+        if (denied) return denied;
 
         const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
-        const corteIso = dataCorteRetencao().toISOString();
+        const agora = new Date();
+        const corteRelatoriosIso = dataCorteRelatorios(agora).toISOString();
+        const corteEscalasIso = dataCorteEscalas(agora).toISOString();
         const remover = async (bucket: string, paths: string[]) => {
           const unicos = [...new Set(paths.filter(Boolean))];
           for (let i = 0; i < unicos.length; i += 100) {
@@ -25,7 +27,7 @@ export const Route = createFileRoute("/api/public/hooks/purge-relatorios")({
         const { data: expirados, error: selErr } = await supabaseAdmin
           .from("relatorios")
           .select("id, codigo_relatorio, pdf_atual_path")
-          .or(`enviado_em.lt.${corteIso},and(enviado_em.is.null,criado_em.lt.${corteIso})`)
+          .or(`enviado_em.lt.${corteRelatoriosIso},and(enviado_em.is.null,criado_em.lt.${corteRelatoriosIso})`)
           .limit(500);
         if (selErr) return json({ error: selErr.message }, 500);
         const lista = expirados ?? [];
@@ -54,15 +56,16 @@ export const Route = createFileRoute("/api/public/hooks/purge-relatorios")({
         const { data: escalas, error: escErr } = await supabaseAdmin
           .from("escalas")
           .select("id, storage_path")
-          .lt("criado_em", corteIso)
+          .lt("criado_em", corteEscalasIso)
           .limit(500);
         if (escErr) return json({ error: escErr.message }, 500);
         let escalasRemovidas = 0;
-        if ((escalas ?? []).length > 0) {
-          await remover("escalas", escalas!.map((e) => e.storage_path ?? ""));
-          const { error: delEsc } = await supabaseAdmin.from("escalas").delete().in("id", escalas!.map((e) => e.id));
+        const escalasExpiradas = escalas ?? [];
+        if (escalasExpiradas.length > 0) {
+          await remover("escalas", escalasExpiradas.map((e) => e.storage_path ?? ""));
+          const { error: delEsc } = await supabaseAdmin.from("escalas").delete().in("id", escalasExpiradas.map((e) => e.id));
           if (delEsc) return json({ error: delEsc.message }, 500);
-          escalasRemovidas = escalas!.length;
+          escalasRemovidas = escalasExpiradas.length;
         }
 
         return json({ ok: true, relatoriosRemovidos, escalasRemovidas });

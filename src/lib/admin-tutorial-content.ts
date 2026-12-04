@@ -43,7 +43,7 @@ export type TutorialSection = {
   relatedRoute?: string;
 };
 
-export const TUTORIAL_LAST_UPDATED = "28/10/2026";
+export const TUTORIAL_LAST_UPDATED = "04/12/2026";
 
 export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
@@ -56,7 +56,7 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
       "O administrador envia o PDF da escala oficial no menu 'Escalas Importadas'.",
       "O policial acessa o portal, informa o RE e o ID da escala e o sistema preenche automaticamente os dados a partir do PDF enviado.",
       "O policial confere o serviço identificado, escolhe o encarregado, completa assinaturas, histórico, equipes e protocolos. Em RPM, organiza uma moto e um policial por linha.",
-      "Relatórios e escalas ficam armazenados por 90 dias. Depois desse prazo são excluídos automaticamente pelo sistema.",
+      "Relatórios recebidos ficam armazenados por 6 meses a partir do envio; escalas, por 90 dias. Depois de cada prazo são excluídos automaticamente pelo sistema.",
     ],
   },
   {
@@ -254,9 +254,9 @@ export const TUTORIAL_SECTIONS: TutorialSection[] = [
   {
     id: "expurgo",
     icon: Trash2,
-    title: "Expurgo automático (90 dias)",
+    title: "Expurgo automático (relatórios: 6 meses)",
     summary:
-      "O sistema apaga automaticamente relatórios e escalas com mais de 90 dias, cumprindo a política de retenção.",
+      "O sistema guarda os relatórios recebidos e seus PDFs por 6 meses a partir do envio. As escalas continuam sendo guardadas por 90 dias.",
     steps: [
       "Nenhuma ação é necessária — a limpeza roda diariamente de forma automática.",
       "Se precisar manter um relatório por mais tempo, baixe-o antes do vencimento.",
