@@ -4,6 +4,7 @@ import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { abrirUrlDownload } from "@/lib/download-url";
+import { linkWhatsapp } from "@/lib/whatsapp-link";
 import {
   ArrowLeft,
   Download,
@@ -11,6 +12,7 @@ import {
   Eye,
   FileText,
   Loader2,
+  MessageCircle,
   MoreHorizontal,
   Paperclip,
   Printer,
@@ -356,7 +358,27 @@ function RelatorioDetalhePage() {
                           <TableCell>{i.posto_graduacao ?? ""}</TableCell>
                           <TableCell>{i.re ?? ""}</TableCell>
                           <TableCell>{i.nome ?? ""}</TableCell>
-                          <TableCell>{i.ausente ? "—" : (i.telefone ?? "")}</TableCell>
+                          <TableCell className="whitespace-nowrap">
+                            {i.ausente ? (
+                              "—"
+                            ) : (
+                              <div className="flex items-center gap-2">
+                                <span>{i.telefone ?? ""}</span>
+                                {linkWhatsapp(i.telefone) ? (
+                                  <a
+                                    href={linkWhatsapp(i.telefone) ?? "#"}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    aria-label={`Abrir conversa no WhatsApp com ${i.nome ?? "integrante"}`}
+                                    title="Abrir conversa no WhatsApp"
+                                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-emerald-600 text-emerald-50 transition-colors hover:bg-emerald-500"
+                                  >
+                                    <MessageCircle className="h-4 w-4" />
+                                  </a>
+                                ) : null}
+                              </div>
+                            )}
+                          </TableCell>
                           <TableCell>
                             {i.ausente ? (
                               <Badge variant="destructive">AUSENTE</Badge>
