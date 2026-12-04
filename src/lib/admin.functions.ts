@@ -5,6 +5,7 @@ import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import { assertAdminUnidade, comUnidade, type EscopoUnidade } from "@/lib/unidade-escopo";
 import { contarPoliciaisAusentes } from "@/lib/relatorio-ausencias";
 import { nomePdfRelatorio } from "@/lib/relatorio-nome-pdf";
+import { filtrosBuscaRelatorios } from "@/lib/relatorio-busca";
 
 type AdminAcao =
   | "visualizar_lista"
@@ -159,7 +160,7 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(ausente), filtro_ausentes:equipe()",
+          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(ausente), filtro_ausentes:equipe(), busca_equipe:equipe()",
           { count: "exact" },
         ),
       escopo,
@@ -200,23 +201,9 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         }
       }
     }
-    if (data.search) {
-      const s = data.search.replace(/[%,()]/g, " ").trim();
-      if (s) {
-        q = q.or(
-          [
-            `codigo_relatorio.ilike.%${s}%`,
-            `protocolo.ilike.%${s}%`,
-            `numero_escala.ilike.%${s}%`,
-            `opm.ilike.%${s}%`,
-            `livro_id.ilike.%${s}%`,
-            `chefe_escala_nome.ilike.%${s}%`,
-            `coordenador_nome.ilike.%${s}%`,
-            `historico.ilike.%${s}%`,
-            `observacoes.ilike.%${s}%`,
-          ].join(","),
-        );
-      }
+    const busca = filtrosBuscaRelatorios(data.search);
+    if (busca) {
+      q = q.or(busca.integrantes, { referencedTable: "busca_equipe" }).or(busca.relatorios);
     }
 
     // sort
@@ -513,7 +500,7 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em, filtro_ausentes:equipe()",
+          "id, codigo_relatorio, tipo_servico, numero_escala, opm, livro_id, data_servico, hora_inicio, hora_termino, oficiais, pracas, total_efetivo, viaturas_4_rodas, viaturas_2_rodas, chefe_escala_posto, chefe_escala_nome, coordenador_posto, coordenador_nome, enviado_em, filtro_ausentes:equipe(), busca_equipe:equipe()",
         ),
       escopo,
     ).eq("filtro_ausentes.ausente", true).limit(5000);
@@ -546,19 +533,9 @@ export const exportRelatoriosAdmin = createServerFn({ method: "POST" })
         }
       }
     }
-    if (data.search) {
-      const s = data.search.replace(/[%,()]/g, " ").trim();
-      if (s) {
-        q = q.or(
-          [
-            `codigo_relatorio.ilike.%${s}%`,
-            `numero_escala.ilike.%${s}%`,
-            `opm.ilike.%${s}%`,
-            `livro_id.ilike.%${s}%`,
-            `chefe_escala_nome.ilike.%${s}%`,
-          ].join(","),
-        );
-      }
+    const busca = filtrosBuscaRelatorios(data.search);
+    if (busca) {
+      q = q.or(busca.integrantes, { referencedTable: "busca_equipe" }).or(busca.relatorios);
     }
     q = q.order("enviado_em", { ascending: false, nullsFirst: false });
 

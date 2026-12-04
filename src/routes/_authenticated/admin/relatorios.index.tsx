@@ -687,7 +687,8 @@ function RelatoriosPage() {
             <div className="relative min-w-[220px] flex-1">
               <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-muted-foreground" />
               <Input
-                placeholder="Buscar por código, escala, nome, RE, OPM…"
+                placeholder="Nome ou RE de qualquer integrante, escala…"
+                aria-label="Buscar por nome ou RE de qualquer integrante, código, escala ou OPM"
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
                 className="pl-9"
