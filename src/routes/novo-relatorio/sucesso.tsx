@@ -5,9 +5,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 
 const searchSchema = z.object({
-  codigo: z.string(),
-  enviado_em: z.string(),
-  protocolo: z.string().optional(),
+  // Códigos de relatório são numéricos: ao abrir a tela por URL, o navegador
+  // entrega o valor como número, então ele precisa virar texto.
+  codigo: z.coerce.string(),
+  enviado_em: z.coerce.string(),
+  protocolo: z.coerce.string().optional(),
 });
 
 export const Route = createFileRoute("/novo-relatorio/sucesso")({
