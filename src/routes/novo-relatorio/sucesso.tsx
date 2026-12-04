@@ -1,5 +1,5 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { CheckCircle2, FilePlus2, QrCode } from "lucide-react";
+import { CheckCircle2, ExternalLink, FilePlus2, QrCode, Wrench } from "lucide-react";
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -91,6 +91,31 @@ function SucessoPage() {
               <FilePlus2 className="h-4 w-4 mr-2" /> Novo Relatório
             </Link>
           </Button>
+
+          <div className="rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-4 text-left space-y-3">
+            <div className="text-[11px] font-semibold uppercase tracking-wider text-primary">
+              Recomendamos
+            </div>
+            <div className="flex items-center gap-3">
+              <div className="h-10 w-10 shrink-0 rounded-lg bg-primary text-primary-foreground grid place-items-center">
+                <Wrench className="h-5 w-5" />
+              </div>
+              <div className="min-w-0 text-lg font-bold">MIKE TOOLS</div>
+            </div>
+            <p className="text-sm text-muted-foreground">
+              Ferramentas do PM em um só lugar: consulte suas escalas DEJEM e Delegada,
+              veja o calendário de plantões, lembretes e atalhos para a intranet.
+              Gratuito e sem anúncios.
+            </p>
+            <Button asChild variant="outline" className="w-full">
+              <a href="https://miketools.top/" target="_blank" rel="noopener noreferrer">
+                Conhecer o MIKE TOOLS <ExternalLink className="h-4 w-4 ml-2" />
+              </a>
+            </Button>
+            <p className="text-[11px] text-muted-foreground">
+              Projeto independente, sem vínculo oficial com a PMESP.
+            </p>
+          </div>
         </CardContent>
       </Card>
     </div>
