@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Mostrar nome e RE dos integrantes correspondentes na pesquisa de relatórios; validado por nome e RE com conta temporária no computador e celular.
 - [x] Ampliar pesquisa dos relatórios para nome e RE de qualquer integrante e validar listagem e exportação com isolamento por batalhão
 - [x] Corrigir isolamento entre batalhões nos formulários, rascunhos, cadastros, permissões e arquivos; validar links públicos e regras de isolamento
 - [x] Mostrar e permitir copiar/abrir o link de cada unidade na gestão de batalhões

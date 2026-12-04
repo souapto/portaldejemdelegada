@@ -54,6 +54,7 @@ import {
 import { useUnidade } from "@/hooks/use-unidade";
 import { listarDejemSubtiposAdmin } from "@/lib/dejem-subtipos.functions";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { RelatorioIntegrantesEncontrados } from "@/components/relatorio-integrantes-encontrados";
 
 type RelatoriosSearch = {
   q: string;
@@ -967,6 +968,7 @@ function RelatoriosPage() {
                       <p className="mt-0.5 truncate text-xs text-muted-foreground">
                         {r.chefe_escala_posto} {r.chefe_escala_nome}
                       </p>
+                      <RelatorioIntegrantesEncontrados integrantes={r.integrantes_encontrados ?? []} />
                     </Link>
                     <div className="text-right text-xs">
                       <div className="font-medium">{fmtDateOnly(r.data_servico)}</div>
@@ -1117,6 +1119,7 @@ function RelatoriosPage() {
                             <span className="font-medium">{r.chefe_escala_nome}</span>
                           </span>
                         </Link>
+                        <RelatorioIntegrantesEncontrados integrantes={r.integrantes_encontrados ?? []} />
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground tabular-nums">
                         {relTime(r.enviado_em)}

@@ -156,11 +156,12 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const escopo = await assertAdminUnidade(context.userId);
     const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
 
+    const busca = filtrosBuscaRelatorios(data.search);
     let q = comUnidade(
       supabaseAdmin
         .from("relatorios")
         .select(
-          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(ausente), filtro_ausentes:equipe(), busca_equipe:equipe()",
+          "id, codigo_relatorio, protocolo, tipo_servico, dejem_subtipo, numero_escala, opm, data_servico, hora_inicio, hora_termino, total_efetivo, chefe_escala_nome, chefe_escala_posto, enviado_em, criado_em, usuario_id, baixado_em, equipe(ausente), filtro_ausentes:equipe(), busca_equipe:equipe(), integrantes_encontrados:equipe(nome,re,posto_graduacao)",
           { count: "exact" },
         ),
       escopo,
@@ -201,9 +202,12 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
         }
       }
     }
-    const busca = filtrosBuscaRelatorios(data.search);
     if (busca) {
-      q = q.or(busca.integrantes, { referencedTable: "busca_equipe" }).or(busca.relatorios);
+      q = q.or(busca.integrantes, { referencedTable: "busca_equipe" })
+        .or(busca.integrantes, { referencedTable: "integrantes_encontrados" }).or(busca.relatorios);
+    } else {
+      // Keep the display embed empty until a search is active.
+      q = q.is("integrantes_encontrados.nome", null).is("integrantes_encontrados.re", null);
     }
 
     // sort
@@ -232,8 +236,9 @@ export const listRelatoriosAdmin = createServerFn({ method: "POST" })
     const { data: rows, count, error } = await q;
     if (error) throw new Error(error.message);
 
-    const relatorios = (rows ?? []).map(({ equipe, ...r }) => ({
+    const relatorios = (rows ?? []).map(({ equipe, integrantes_encontrados, ...r }) => ({
       ...r,
+      integrantes_encontrados: busca ? integrantes_encontrados : [],
       baixado: Boolean(r.baixado_em),
       quantidade_ausentes: contarPoliciaisAusentes(equipe),
     }));

@@ -36,3 +36,4 @@
 - Authorize legacy uploaded schedule paths using service-only upload bindings, never editable draft payloads; polling must not expose device ownership identifiers.
 - Use the shared report PDF filename helper for user attachments and individual/bulk report downloads; service metadata supplies standard names without internal upload identifiers.
 - Use the shared report search filters with a separate empty team embed in both listing and exports; match any officer before pagination without duplicating reports, changing absence counts, or crossing unit scope.
+- Return matching officers through a separate display embed filtered by the shared search predicate; show their names and REs without replacing the report's responsible officer or changing absence counts.
