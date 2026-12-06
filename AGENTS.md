@@ -22,6 +22,7 @@
 - Use the shared assignment checker before leaving distribution and generating a preview; warn once per officer/report in the current session, then allow subsequent attempts without requiring complete assignment.
 - Use the shared rank normalizer for PDF extraction and contaminated draft restoration; update matching assignment labels together to preserve officer assignments.
 - Keep schedule version ranking in the shared browser-safe version module and calculate admin status before filtering/pagination, so admin history and officer downloads agree.
+- Compare numeric schedule revisions only within the normalized filename family of the latest upload; renamed operations start a new sequence so an older operation cannot hide its replacement.
 - Compute received-report absence counts with the shared strict-boolean counter over embedded `equipe(ausente)` in the existing scoped list query; avoid legacy `equipe(count)` because its total can mislabel present officers, and preserve pagination without per-report requests.
 - Apply the absence quick filter through an embedded team existence filter before pagination in both listing and exports; keep quick-filter state in search parameters so combinations survive navigation.
 - Use the shared bounded PDF download queue for individual and bulk schedule downloads, so each file retains its name and partial failures can be retried independently.

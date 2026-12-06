@@ -6,7 +6,23 @@ export function versaoDoNomeArquivo(nome: string | null | undefined): number {
 }
 
 export function pickEscalaMaisRecente<T extends EscalaVersao>(rows: T[] | null | undefined): T | null {
-  return [...(rows ?? [])].sort((a, b) =>
+  const porEnvio = [...(rows ?? [])].sort((a, b) =>
+    (Date.parse(b.enviado_em ?? "") || 0) - (Date.parse(a.enviado_em ?? "") || 0),
+  );
+  const ultimoEnvio = porEnvio[0];
+  if (!ultimoEnvio) return null;
+  // Sufixos só são comparáveis dentro do mesmo nome de operação. Uma
+  // operação renomeada inicia outra sequência e não pode ficar atrás do
+  // sufixo de uma operação antiga (ex.: PANCADÃO 2 → OPERACOES).
+  const familia = (nome: string | null | undefined) => (nome ?? "")
+    .replace(/\.pdf$/i, "").replace(/[\s_\-](\d+)\s*$/, "")
+    .normalize("NFD").replace(/[\u0300-\u036f]/g, "")
+    .toUpperCase().replace(/[\s_\-]+/g, " ").trim();
+  const temData = porEnvio.some((row) => Number.isFinite(Date.parse(row.enviado_em ?? "")));
+  const candidatos = temData
+    ? porEnvio.filter((row) => familia(row.nome_arquivo) === familia(ultimoEnvio.nome_arquivo))
+    : porEnvio;
+  return candidatos.sort((a, b) =>
     versaoDoNomeArquivo(b.nome_arquivo) - versaoDoNomeArquivo(a.nome_arquivo) ||
     (Date.parse(b.enviado_em ?? "") || 0) - (Date.parse(a.enviado_em ?? "") || 0),
   )[0] ?? null;
