@@ -12,7 +12,11 @@ import {
   registrarEscalaUpload,
   excluirEscalaAdmin,
   parseCodigoDoNomeArquivo,
+  lerDadosEscalaUpload,
 } from "@/lib/escalas.functions";
+import { nomeEscalaNoPadrao, sufixoNomeEscala } from "@/lib/escala-dados-pdf";
+import { buildEscalaFilename } from "@/lib/relatorio-nome-pdf";
+import { Label } from "@/components/ui/label";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { listarPendentesDaEscala, completarComEscalaCadastrada } from "@/lib/relatorio-composicao.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -97,6 +101,15 @@ function AdminEscalasPage() {
   const [aba, setAba] = useState<"enviar" | "ultimos" | "disponiveis">("disponiveis");
   const [uploading, setUploading] = useState<{ DEJEM: number; DELEGADA: number }>({ DEJEM: 0, DELEGADA: 0 });
   const [grupoDejem, setGrupoDejem] = useState<string>(SEM_GRUPO);
+  const lerDadosFn = useServerFn(lerDadosEscalaUpload);
+  const [conferir, setConferir] = useState<null | {
+    arquivo: string; tipo: Tipo; codigo: string; data: string; inicio: string; termino: string; operacao: string;
+    resolver: (v: null | { codigo: string; data: string; inicio: string; termino: string; operacao: string }) => void;
+  }>(null);
+  function pedirConferencia(arquivo: string, tipo: Tipo, d: { codigo: string; data: string; inicio: string; termino: string }) {
+    return new Promise<null | { codigo: string; data: string; inicio: string; termino: string; operacao: string }>((resolver) =>
+      setConferir({ arquivo, tipo, ...d, operacao: "", resolver }));
+  }
   const dejemRef = useRef<HTMLInputElement>(null);
   const delegadaRef = useRef<HTMLInputElement>(null);
 
@@ -140,15 +153,17 @@ function AdminEscalasPage() {
     const resumo = { nova: 0, atualizada: 0, anterior: 0 };
     for (const file of fileArr) {
       try {
-        const codigo = parseCodigoDoNomeArquivo(file.name);
-        if (!codigo) throw new Error(`Nome fora do padrão: ${file.name}`);
+        // Nome no padrão: segue como sempre. Fora do padrão: lê o PDF e monta o nome.
+        const noPadrao = nomeEscalaNoPadrao(file.name);
+        let codigo = noPadrao ? (parseCodigoDoNomeArquivo(file.name) ?? "") : "";
+        if (noPadrao && !codigo) throw new Error(`Nome fora do padrão: ${file.name}`);
         const ts = Date.now();
         const rand = Math.random().toString(36).slice(2, 8);
         const safeName = file.name.replace(/[^A-Za-z0-9._-]+/g, "_");
         const grupoSeg = tipo === "DEJEM" ? `${grupoIdSnapshot || "sem-grupo"}/` : "";
         const { data: usuario } = await supabase.auth.getUser();
         if (!usuario.user) throw new Error("Entre novamente no painel.");
-        const storagePath = `${usuario.user.id}/${tipo.toLowerCase()}/${grupoSeg}${codigo}/${ts}_${rand}_${safeName}`;
+        const storagePath = `${usuario.user.id}/${tipo.toLowerCase()}/${grupoSeg}${codigo || "auto"}/${ts}_${rand}_${safeName}`;
 
         const { error: upErr } = await supabase.storage
           .from("escalas")
@@ -158,9 +173,30 @@ function AdminEscalasPage() {
           });
         if (upErr) throw upErr;
 
+        let nomeArquivo = file.name;
+        if (!noPadrao) {
+          const lido = await lerDadosFn({ data: { storage_path: storagePath } });
+          let d = { codigo: lido.codigo ?? "", data: lido.data_servico ?? "", inicio: lido.hora_inicio ?? "", termino: lido.hora_termino ?? "", operacao: "" };
+          if (tipo === "DELEGADA" || !d.codigo || !d.data || !d.inicio || !d.termino) {
+            const conf = await pedirConferencia(file.name, tipo, d);
+            if (!conf) {
+              await supabase.storage.from("escalas").remove([storagePath]);
+              throw new Error("envio cancelado.");
+            }
+            d = conf;
+          }
+          const montado = buildEscalaFilename({
+            numero_escala: d.codigo, data_servico: d.data, hora_inicio: d.inicio, hora_termino: d.termino,
+            tipo_servico: sufixoNomeEscala(tipo, grupoNome, d.operacao),
+          });
+          if (!montado) throw new Error("não foi possível montar o nome padrão.");
+          nomeArquivo = montado;
+          codigo = d.codigo;
+        }
+
         const resultado = await registrarFn({
           data: {
-            nome_arquivo: file.name,
+            nome_arquivo: nomeArquivo,
             storage_path: storagePath,
             tamanho_bytes: file.size,
             tipo,
@@ -322,7 +358,7 @@ function AdminEscalasPage() {
           <h1 className="mt-1 font-admin-display text-3xl font-bold tracking-tight">Escalas</h1>
           <p className="mt-1 max-w-2xl font-admin-body text-sm text-muted-foreground">
             Envie os PDFs separadamente por tipo de serviço. As escalas DEJEM ficam organizadas
-            por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo e
+            por <strong>grupo (pasta)</strong>. O sistema extrai o ID do nome do arquivo (ou lê do PDF e monta o nome padrão, se o nome vier fora do padrão) e
             disponibiliza sempre a versão mais recente aos usuários.
           </p>
         </div>
@@ -643,6 +679,54 @@ function AdminEscalasPage() {
         </TabsContent>
       </Tabs>
 
+      <Dialog open={!!conferir} onOpenChange={(o) => { if (!o && conferir) { conferir.resolver(null); setConferir(null); } }}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>{conferir?.tipo === "DELEGADA" ? "Nome da operação delegada" : "Confira os dados da escala"}</DialogTitle>
+          </DialogHeader>
+          {conferir && (
+            <form
+              className="space-y-3"
+              onSubmit={(ev) => {
+                ev.preventDefault();
+                const { resolver, arquivo: _a, tipo: _t, ...dados } = conferir;
+                resolver(dados);
+                setConferir(null);
+              }}
+            >
+              <p className="break-all text-xs text-muted-foreground">Arquivo: {conferir.arquivo}. O nome será montado no padrão com os dados abaixo.</p>
+              {conferir.tipo === "DELEGADA" && (
+                <div className="space-y-1">
+                  <Label htmlFor="conf-operacao">Nome da operação delegada</Label>
+                  <Input id="conf-operacao" required autoFocus placeholder="Ex.: BTL - OPERAÇÕES" value={conferir.operacao} onChange={(e) => setConferir({ ...conferir, operacao: e.target.value })} />
+                </div>
+              )}
+              <div className="grid grid-cols-2 gap-3">
+                <div className="space-y-1">
+                  <Label htmlFor="conf-id">ID da escala</Label>
+                  <Input id="conf-id" required inputMode="numeric" pattern="\d{6,8}" value={conferir.codigo} onChange={(e) => setConferir({ ...conferir, codigo: e.target.value.replace(/\D/g, "") })} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="conf-data">Dia do serviço</Label>
+                  <Input id="conf-data" type="date" required value={conferir.data} onChange={(e) => setConferir({ ...conferir, data: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="conf-inicio">Início</Label>
+                  <Input id="conf-inicio" type="time" required value={conferir.inicio} onChange={(e) => setConferir({ ...conferir, inicio: e.target.value })} />
+                </div>
+                <div className="space-y-1">
+                  <Label htmlFor="conf-termino">Término</Label>
+                  <Input id="conf-termino" type="time" required value={conferir.termino} onChange={(e) => setConferir({ ...conferir, termino: e.target.value })} />
+                </div>
+              </div>
+              <div className="flex justify-end gap-2 pt-2">
+                <Button type="button" variant="ghost" onClick={() => { conferir.resolver(null); setConferir(null); }}>Cancelar</Button>
+                <Button type="submit">Salvar escala</Button>
+              </div>
+            </form>
+          )}
+        </DialogContent>
+      </Dialog>
       <Dialog open={!!viewer} onOpenChange={(o) => !o && setViewer(null)}>
         <DialogContent className="max-w-5xl h-[90svh] max-h-[90svh] flex flex-col p-0 gap-0">
           <DialogHeader className="px-4 py-3 border-b">

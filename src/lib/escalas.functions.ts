@@ -572,3 +572,26 @@ export function dataServicoDoTexto(raw: string): RegExpMatchArray | null {
   const datas = [...raw.matchAll(/\b(\d{2})[\/\-.](\d{2})[\/\-.](\d{2,4})\b(?!\s*\d{2}:\d{2}:\d{2})/g)];
   return datas[0] ?? null;
 }
+
+// ============ ADMIN: ler ID/data/horários de um PDF recém-enviado ============
+export const lerDadosEscalaUpload = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ storage_path: z.string().min(3).max(400) }).parse(input))
+  .handler(async ({ data, context }) => {
+    await assertAdminUnidade(context.userId);
+    if (!data.storage_path.startsWith(`${context.userId}/`)) throw new Error("Caminho de arquivo não autorizado.");
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { dadosEscalaDoTexto } = await import("@/lib/escala-dados-pdf");
+    const vazio = { codigo: null, data_servico: null, hora_inicio: null, hora_termino: null };
+    const { data: file, error } = await supabaseAdmin.storage.from("escalas").download(data.storage_path);
+    if (error || !file) return vazio;
+    try {
+      const { extractText, getDocumentProxy } = await import("unpdf");
+      const pdf = await getDocumentProxy(new Uint8Array(await file.arrayBuffer()));
+      const { text } = await extractText(pdf, { mergePages: true });
+      return dadosEscalaDoTexto(Array.isArray(text) ? text.join("\n") : String(text ?? ""));
+    } catch (e) {
+      console.error("[lerDadosEscalaUpload] falha ao ler PDF", e);
+      return vazio;
+    }
+  });
