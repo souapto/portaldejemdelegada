@@ -59,3 +59,42 @@ export async function gravarNaPasta(dir: DirHandle, nome: string, blob: Blob): P
 }
 
 export type PastaLocal = DirHandle;
+
+// ---- Pastas lembradas por subgrupo (guardadas no navegador deste computador) ----
+const DB = "pastas-escalas";
+const STORE = "vinculos";
+function abrirDb(): Promise<IDBDatabase> {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open(DB, 1);
+    r.onupgradeneeded = () => r.result.createObjectStore(STORE);
+    r.onsuccess = () => res(r.result);
+    r.onerror = () => rej(r.error);
+  });
+}
+async function tx<T>(modo: IDBTransactionMode, fn: (s: IDBObjectStore) => IDBRequest<T>): Promise<T> {
+  const db = await abrirDb();
+  return new Promise((res, rej) => {
+    const req = fn(db.transaction(STORE, modo).objectStore(STORE));
+    req.onsuccess = () => res(req.result);
+    req.onerror = () => rej(req.error);
+  });
+}
+/** Chave = unidade + subgrupo, para não misturar batalhões no mesmo computador. */
+export const chavePasta = (unidade: string, grupo: string) => `${unidade}:${grupo}`;
+export async function pastaLembrada(chave: string): Promise<DirHandle | null> {
+  try { return ((await tx("readonly", (s) => s.get(chave))) as DirHandle | undefined) ?? null; } catch { return null; }
+}
+export async function lembrarPasta(chave: string, dir: DirHandle): Promise<void> {
+  await tx("readwrite", (s) => s.put(dir, chave));
+}
+export async function esquecerPasta(chave: string): Promise<void> {
+  await tx("readwrite", (s) => s.delete(chave));
+}
+/** Pede (ou confirma) acesso à pasta lembrada; exige clique do usuário. */
+export async function permitirPasta(dir: DirHandle): Promise<boolean> {
+  const h = dir as unknown as { queryPermission?: (o: object) => Promise<string>; requestPermission?: (o: object) => Promise<string> };
+  try {
+    if ((await h.queryPermission?.({ mode: "read" })) === "granted") return true;
+    return (await h.requestPermission?.({ mode: "read" })) === "granted";
+  } catch { return false; }
+}

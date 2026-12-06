@@ -1,20 +1,22 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FolderSync } from "lucide-react";
+import { FolderSync, FolderOpen, Check } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { supabase } from "@/integrations/supabase/client";
 import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
 import {
-  classificarArquivoPasta, escolherPasta, listarPdfsDaPasta, pastaSuportada,
-  type EscalaExistente, type SituacaoArquivoPasta,
+  chavePasta, classificarArquivoPasta, escolherPasta, lembrarPasta, listarPdfsDaPasta, pastaLembrada,
+  pastaSuportada, permitirPasta, type EscalaExistente, type PastaLocal, type SituacaoArquivoPasta,
 } from "@/lib/pasta-sincronizacao";
 
 type Tipo = "DEJEM" | "DELEGADA";
-type Item = { file: File; situacao: SituacaoArquivoPasta; tipo: Tipo; grupo: string };
+type Item = { file: File; situacao: SituacaoArquivoPasta; tipo: Tipo; grupo: string; pasta: string };
 const DELEGADA = "__delegada__";
+type Origem = { id: string; nome: string };
 
 export function SincronizarPastaEscalas(props: {
   existentes: EscalaExistente[];
@@ -22,33 +24,66 @@ export function SincronizarPastaEscalas(props: {
   semGrupo: string;
   enviar: (tipo: Tipo, file: File, grupo: string) => Promise<void>;
 }) {
-  const [escolhendo, setEscolhendo] = useState(false);
-  const [origem, setOrigem] = useState<string>(props.semGrupo);
-  const [nomePasta, setNomePasta] = useState("");
+  const [painel, setPainel] = useState(false);
+  const [usuario, setUsuario] = useState("");
+  const [pastas, setPastas] = useState<Record<string, PastaLocal | null>>({});
   const [fila, setFila] = useState<Item[]>([]);
   const [idx, setIdx] = useState(0);
   const [enviando, setEnviando] = useState(false);
   const [enviados, setEnviados] = useState(0);
   const [suportado, setSuportado] = useState(false);
   useEffect(() => setSuportado(pastaSuportada()), []);
+  useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? "")); }, []);
+
+  const origens: Origem[] = [
+    ...props.grupos.map((g) => ({ id: g.id, nome: `DEJEM · ${g.nome}` })),
+    { id: props.semGrupo, nome: "DEJEM sem grupo" },
+    { id: DELEGADA, nome: "Delegada" },
+  ];
+  const origensKey = origens.map((o) => o.id).join(",");
+
+  useEffect(() => {
+    if (!painel || !usuario) return;
+    void (async () => {
+      const m: Record<string, PastaLocal | null> = {};
+      for (const o of origens) m[o.id] = await pastaLembrada(chavePasta(usuario, o.id));
+      setPastas(m);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [painel, usuario, origensKey]);
+
   if (!suportado) return null;
 
-  async function abrir() {
+  async function vincular(o: Origem) {
     const dir = await escolherPasta("read");
     if (!dir) return;
-    setEscolhendo(false);
-    setNomePasta(dir.name);
-    const pdfs = await listarPdfsDaPasta(dir);
-    const tipoPasta: Tipo = origem === DELEGADA ? "DELEGADA" : "DEJEM";
-    const grupoPasta = origem === DELEGADA ? props.semGrupo : origem;
-    const itens = pdfs
-      .map((file) => ({ file, situacao: classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), props.existentes), tipo: tipoPasta, grupo: grupoPasta }))
-      .filter((i) => i.situacao !== "cadastrada");
-    if (itens.length === 0) { toast.success(`Pasta "${dir.name}": nenhuma escala nova ou atualizada.`); return; }
-    setFila(itens); setIdx(0); setEnviados(0);
+    await lembrarPasta(chavePasta(usuario, o.id), dir);
+    setPastas((p) => ({ ...p, [o.id]: dir }));
+    toast.success(`Pasta "${dir.name}" ligada a ${o.nome}.`);
+  }
+
+  async function verificar(alvos: Origem[]) {
+    const itens: Item[] = [];
+    for (const o of alvos) {
+      const dir = pastas[o.id];
+      if (!dir) continue;
+      if (!(await permitirPasta(dir))) { toast.error(`Sem acesso à pasta "${dir.name}" (${o.nome}). Escolha a pasta de novo.`); continue; }
+      let pdfs: File[];
+      try { pdfs = await listarPdfsDaPasta(dir); }
+      catch { toast.error(`Não encontrei a pasta "${dir.name}" (${o.nome}). Ela pode ter sido renomeada — escolha de novo.`); continue; }
+      const tipo: Tipo = o.id === DELEGADA ? "DELEGADA" : "DEJEM";
+      const grupo = o.id === DELEGADA ? props.semGrupo : o.id;
+      for (const file of pdfs) {
+        const situacao = classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), props.existentes);
+        if (situacao !== "cadastrada") itens.push({ file, situacao, tipo, grupo, pasta: `${dir.name} (${o.nome})` });
+      }
+    }
+    if (itens.length === 0) { toast.success("Nenhuma escala nova ou atualizada nas pastas."); return; }
+    setPainel(false); setFila(itens); setIdx(0); setEnviados(0);
   }
 
   const atual = fila[idx];
+  const ligadas = origens.filter((o) => pastas[o.id]);
   function proximo() {
     if (idx + 1 >= fila.length) { toast.success(`Conferência concluída: ${enviados} escala(s) liberada(s).`); setFila([]); }
     else setIdx(idx + 1);
@@ -59,46 +94,51 @@ export function SincronizarPastaEscalas(props: {
     try { await props.enviar(atual.tipo, atual.file, atual.grupo); setEnviados((n) => n + 1); } finally { setEnviando(false); }
     proximo();
   }
-  function setTipo(tipo: Tipo) { setFila((f) => f.map((it, i) => (i === idx ? { ...it, tipo } : it))); }
-  function setGrupo(grupo: string) { setFila((f) => f.map((it, i) => (i === idx ? { ...it, grupo } : it))); }
-  const nomeOrigem = origem === DELEGADA ? "Delegada" : origem === props.semGrupo ? "DEJEM sem grupo" : `DEJEM · ${props.grupos.find((g) => g.id === origem)?.nome ?? ""}`;
+  const mudar = (patch: Partial<Item>) => setFila((f) => f.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
 
   return (
     <>
-      <Button variant="outline" size="lg" onClick={() => setEscolhendo(true)}>
+      <Button variant="outline" size="lg" onClick={() => setPainel(true)}>
         <FolderSync className="h-4 w-4 mr-2" />
-        Verificar pasta de escalas
+        Verificar pastas de escalas
       </Button>
-      <Dialog open={escolhendo} onOpenChange={setEscolhendo}>
-        <DialogContent>
+      <Dialog open={painel} onOpenChange={setPainel}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>De qual grupo é esta pasta?</DialogTitle>
-            <DialogDescription>Cada grupo DEJEM tem sua própria pasta. Escolha o grupo e depois a pasta correspondente no computador.</DialogDescription>
+            <DialogTitle>Pastas de cada subgrupo</DialogTitle>
+            <DialogDescription>Escolha uma vez a pasta de cada subgrupo. Ela fica guardada neste computador; troque só se renomear a pasta.</DialogDescription>
           </DialogHeader>
-          <div className="space-y-4">
-            <div className="space-y-1">
-              <Label>Grupo da pasta</Label>
-              <Select value={origem} onValueChange={setOrigem}>
-                <SelectTrigger><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  {props.grupos.map((g) => <SelectItem key={g.id} value={g.id}>DEJEM · {g.nome}</SelectItem>)}
-                  <SelectItem value={props.semGrupo}>DEJEM sem grupo</SelectItem>
-                  <SelectItem value={DELEGADA}>Delegada</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-            <div className="flex justify-end gap-2">
-              <Button variant="ghost" onClick={() => setEscolhendo(false)}>Cancelar</Button>
-              <Button size="lg" onClick={abrir}>Escolher pasta</Button>
-            </div>
-          </div>
+          <ul className="space-y-2">
+            {origens.map((o) => {
+              const dir = pastas[o.id];
+              return (
+                <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border/60 p-2">
+                  <div className="min-w-0">
+                    <p className="truncate font-medium">{o.nome}</p>
+                    <p className="truncate text-sm text-muted-foreground">
+                      {dir ? <><Check className="inline h-3 w-3 mr-1 text-success" />Pasta: {dir.name}</> : "Nenhuma pasta escolhida"}
+                    </p>
+                  </div>
+                  <div className="flex shrink-0 gap-1">
+                    <Button size="sm" variant="ghost" onClick={() => vincular(o)}>
+                      <FolderOpen className="h-4 w-4 mr-1" />{dir ? "Trocar" : "Escolher"}
+                    </Button>
+                    {dir && <Button size="sm" variant="outline" onClick={() => verificar([o])}>Verificar</Button>}
+                  </div>
+                </li>
+              );
+            })}
+          </ul>
+          <Button size="lg" disabled={ligadas.length === 0} onClick={() => verificar(ligadas)}>
+            <FolderSync className="h-4 w-4 mr-2" />Verificar todas as pastas ({ligadas.length})
+          </Button>
         </DialogContent>
       </Dialog>
       <Dialog open={!!atual && !enviando} onOpenChange={(o) => { if (!o) setFila([]); }}>
         <DialogContent>
           <DialogHeader>
             <DialogTitle>Conferir escala {idx + 1} de {fila.length}</DialogTitle>
-            <DialogDescription>Pasta "{nomePasta}" ({nomeOrigem}). Confira e clique em Confirmar para liberar aos policiais, ou Pular.</DialogDescription>
+            <DialogDescription>Pasta {atual?.pasta}. Confira e clique em Confirmar para liberar aos policiais, ou Pular.</DialogDescription>
           </DialogHeader>
           {atual && (
             <div className="space-y-4">
@@ -111,7 +151,7 @@ export function SincronizarPastaEscalas(props: {
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Tipo</Label>
-                  <Select value={atual.tipo} onValueChange={(v) => setTipo(v as Tipo)}>
+                  <Select value={atual.tipo} onValueChange={(v) => mudar({ tipo: v as Tipo })}>
                     <SelectTrigger><SelectValue /></SelectTrigger>
                     <SelectContent>
                       <SelectItem value="DEJEM">DEJEM</SelectItem>
@@ -121,8 +161,8 @@ export function SincronizarPastaEscalas(props: {
                 </div>
                 {atual.tipo === "DEJEM" && (
                   <div className="space-y-1">
-                    <Label>Grupo</Label>
-                    <Select value={atual.grupo} onValueChange={setGrupo}>
+                    <Label>Subgrupo</Label>
+                    <Select value={atual.grupo} onValueChange={(v) => mudar({ grupo: v })}>
                       <SelectTrigger><SelectValue /></SelectTrigger>
                       <SelectContent>
                         <SelectItem value={props.semGrupo}>Sem grupo</SelectItem>
