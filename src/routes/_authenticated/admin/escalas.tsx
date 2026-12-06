@@ -17,6 +17,7 @@ import {
 import { nomeEscalaNoPadrao, sufixoNomeEscala } from "@/lib/escala-dados-pdf";
 import { buildEscalaFilename } from "@/lib/relatorio-nome-pdf";
 import { Label } from "@/components/ui/label";
+import { SincronizarPastaEscalas } from "@/components/admin/sincronizar-pasta-escalas";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import { listarPendentesDaEscala, completarComEscalaCadastrada } from "@/lib/relatorio-composicao.functions";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -135,7 +136,7 @@ function AdminEscalasPage() {
     onError: (e: Error) => toast.error(e.message),
   });
 
-  async function handleFiles(tipo: Tipo, files: FileList | null, ref: React.RefObject<HTMLInputElement | null>) {
+  async function handleFiles(tipo: Tipo, files: FileList | File[] | null, ref: React.RefObject<HTMLInputElement | null>) {
     if (!files || files.length === 0) return;
     // Snapshot do grupo NO MOMENTO do clique — assim o admin pode trocar a pasta
     // e disparar o próximo upload sem esperar o anterior terminar.
@@ -372,6 +373,14 @@ function AdminEscalasPage() {
               Gerenciar grupos
             </Link>
           </Button>
+          <SincronizarPastaEscalas
+            existentes={escalas}
+            grupos={grupos}
+            semGrupo={SEM_GRUPO}
+            grupoDejem={grupoDejem}
+            setGrupoDejem={setGrupoDejem}
+            enviar={(tipo, file) => handleFiles(tipo, [file], tipo === "DEJEM" ? dejemRef : delegadaRef)}
+          />
           <Button size="lg" onClick={() => setAba("enviar")} className="shadow-[var(--shadow-elegant)]">
             <UploadCloud className="h-4 w-4 mr-2" />
             Enviar escala

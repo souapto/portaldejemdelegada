@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useServerFn } from "@tanstack/react-start";
+import { SalvarRelatoriosPasta } from "@/components/admin/salvar-relatorios-pasta";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -575,6 +576,7 @@ function RelatoriosPage() {
 
         </div>
         <div className="flex shrink-0 items-center gap-2">
+          <SalvarRelatoriosPasta />
           <Button
             variant="outline"
             size="sm"
