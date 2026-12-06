@@ -380,10 +380,6 @@ function AdminEscalasPage() {
             semGrupo={SEM_GRUPO}
             enviar={(tipo, file, grupo) => handleFiles(tipo, [file], tipo === "DEJEM" ? dejemRef : delegadaRef, grupo)}
           />
-          <Button size="lg" onClick={() => setAba("enviar")} className="shadow-[var(--shadow-elegant)]">
-            <UploadCloud className="h-4 w-4 mr-2" />
-            Enviar escala
-          </Button>
         </div>
       </div>
 

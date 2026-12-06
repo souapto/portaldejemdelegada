@@ -96,20 +96,7 @@ export function SincronizarPastaEscalas(props: {
   }
   const mudar = (patch: Partial<Item>) => setFila((f) => f.map((it, i) => (i === idx ? { ...it, ...patch } : it)));
 
-  return (
-    <>
-      <Button variant="outline" size="lg" onClick={() => setPainel(true)}>
-        <FolderSync className="h-4 w-4 mr-2" />
-        Verificar pastas de escalas
-      </Button>
-      <Dialog open={painel} onOpenChange={setPainel}>
-        <DialogContent className="max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>Pastas de cada subgrupo</DialogTitle>
-            <DialogDescription>Escolha uma vez a pasta de cada subgrupo. Ela fica guardada neste computador; troque só se renomear a pasta.</DialogDescription>
-          </DialogHeader>
-          <ul className="space-y-2">
-            {origens.map((o) => {
+  const linha = (o: Origem) => {
               const dir = pastas[o.id];
               return (
                 <li key={o.id} className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2 rounded-md border border-border/60 p-2">
@@ -127,8 +114,27 @@ export function SincronizarPastaEscalas(props: {
                   </div>
                 </li>
               );
-            })}
-          </ul>
+            };
+
+  return (
+    <>
+      <div className="flex max-w-xs flex-col gap-1">
+        <Button variant="outline" size="lg" onClick={() => setPainel(true)} title="Lê as pastas do seu computador e libera, uma a uma, as escalas novas ou atualizadas.">
+          <FolderSync className="h-4 w-4 mr-2" />
+          Verificar pastas de escalas
+        </Button>
+        <p className="text-xs text-muted-foreground">Lê as pastas do seu computador e libera, uma a uma, as escalas novas ou atualizadas.</p>
+      </div>
+      <Dialog open={painel} onOpenChange={setPainel}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Pastas das escalas</DialogTitle>
+            <DialogDescription>Escolha uma vez a pasta da Delegada e de cada subgrupo DEJEM. Ela fica guardada neste computador; troque só se renomear a pasta.</DialogDescription>
+          </DialogHeader>
+          <p className="text-sm font-semibold">Delegada</p>
+          <ul className="space-y-2">{origens.filter((o) => o.id === DELEGADA).map(linha)}</ul>
+          <p className="text-sm font-semibold">DEJEM — uma pasta por subgrupo</p>
+          <ul className="space-y-2">{origens.filter((o) => o.id !== DELEGADA).map(linha)}</ul>
           <Button size="lg" disabled={ligadas.length === 0} onClick={() => verificar(ligadas)}>
             <FolderSync className="h-4 w-4 mr-2" />Verificar todas as pastas ({ligadas.length})
           </Button>
