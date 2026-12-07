@@ -37,6 +37,8 @@ export function SalvarRelatoriosPasta() {
   const [suportado, setSuportado] = useState(false);
   const [destino, setDestino] = useState<Awaited<ReturnType<typeof pastaDoMes>> | null>(null);
   const [erroDestino, setErroDestino] = useState("");
+  const [semAcesso, setSemAcesso] = useState(false);
+  const [tentativa, setTentativa] = useState(0);
   const [previa, setPrevia] = useState<{ id: string; url: string } | null>(null);
   useEffect(() => setSuportado(pastaSuportada()), []);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? "")); }, []);
@@ -76,6 +78,11 @@ export function SalvarRelatoriosPasta() {
   }
 
   async function iniciar() {
+    // Pede o acesso às pastas ligadas uma única vez, neste clique; o navegador
+    // mantém a permissão durante a sessão e os próximos relatórios não perguntam de novo.
+    for (const dir of new Set(Object.values(pastas).filter((d): d is PastaLocal => !!d))) {
+      await permitirPasta(dir, "readwrite");
+    }
     const r = await listFn({ data: { statusDownload: "novos", sort: "antigos", page: 1, pageSize: 500 } });
     const lista = (r.relatorios ?? []) as unknown as Pendente[];
     if (lista.length === 0) { toast.success("Nenhum relatório pendente de download."); return; }
@@ -96,16 +103,21 @@ export function SalvarRelatoriosPasta() {
   }, [atual?.id]);
   useEffect(() => {
     let ativo = true;
-    setDestino(null); setErroDestino("");
+    setDestino(null); setErroDestino(""); setSemAcesso(false);
     if (dirAtual && atual) {
-      void pastaDoMes(dirAtual, atual.data_servico).then((pasta) => {
+      const h = dirAtual as unknown as { queryPermission?: (o: object) => Promise<string> };
+      void Promise.resolve(h.queryPermission?.({ mode: "readwrite" }) ?? "granted").then((estado) => {
+        if (estado !== "granted") { if (ativo) setSemAcesso(true); return null; }
+        return pastaDoMes(dirAtual, atual.data_servico);
+      }).then((pasta) => {
+        if (!pasta) return;
         if (ativo) setDestino(pasta);
       }).catch((erro: unknown) => {
         if (ativo) setErroDestino(erro instanceof Error ? erro.message : "Não foi possível identificar a pasta do mês.");
       });
     }
     return () => { ativo = false; };
-  }, [dirAtual, atual]);
+  }, [dirAtual, atual, tentativa]);
 
   if (!suportado) return null;
   function proximo(total: number) {
@@ -175,7 +187,7 @@ export function SalvarRelatoriosPasta() {
           <DialogHeader>
             <DialogTitle>Relatório {idx + 1} de {fila.length}</DialogTitle>
             <DialogDescription>
-              {dirAtual ? destino ? <>Será salvo em "{destino.nome}" ({origemAtual?.nome}).</> : erroDestino || "Conferindo pasta do mês..." : <>Escolha a pasta de {origemAtual?.nome} para salvar este relatório, ou pule.</>}
+              {dirAtual ? destino ? <>Será salvo em "{destino.nome}" ({origemAtual?.nome}).</> : erroDestino || (semAcesso ? `Clique em "Permitir acesso à pasta" uma vez para liberar a gravação.` : "Conferindo pasta do mês...") : <>Escolha a pasta de {origemAtual?.nome} para salvar este relatório, ou pule.</>}
             </DialogDescription>
           </DialogHeader>
           {atual && origemAtual && (
@@ -193,6 +205,7 @@ export function SalvarRelatoriosPasta() {
                 <dt className="text-muted-foreground">Ausências</dt><dd>{atual.quantidade_ausentes}</dd>
               </dl>
               <div className="flex flex-wrap justify-end gap-2">
+                {dirAtual && semAcesso && <Button variant="outline" onClick={async () => { if (await permitirPasta(dirAtual, "readwrite")) setTentativa((t) => t + 1); }}><FolderOpen className="h-4 w-4 mr-1" />Permitir acesso à pasta</Button>}
                 {(!dirAtual || erroDestino) && <Button variant="outline" onClick={() => vincular(origemAtual)}><FolderOpen className="h-4 w-4 mr-1" />{dirAtual ? "Trocar pasta" : "Escolher pasta"}</Button>}
                 <Button variant="ghost" disabled={salvando} onClick={() => proximo(salvos)}>Pular</Button>
                 <Button size="lg" disabled={salvando || !destino} onClick={confirmar}>{salvando ? "Salvando..." : "Confirmar"}</Button>
