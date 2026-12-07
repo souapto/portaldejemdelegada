@@ -7,6 +7,7 @@ import { Label } from "@/components/ui/label";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
 import {
   chavePasta, classificarArquivoPasta, escolherPasta, lembrarPasta, listarArquivosPdfsDaPasta, pastaLembrada,
@@ -32,6 +33,14 @@ export function SincronizarPastaEscalas(props: {
   const [enviando, setEnviando] = useState(false);
   const [enviados, setEnviados] = useState(0);
   const [suportado, setSuportado] = useState(false);
+  const [previa, setPrevia] = useState<{ file: File; url: string } | null>(null);
+  const arquivoAtual = fila[idx]?.file;
+  useEffect(() => {
+    if (!arquivoAtual) { setPrevia(null); return; }
+    const url = URL.createObjectURL(arquivoAtual);
+    setPrevia({ file: arquivoAtual, url });
+    return () => URL.revokeObjectURL(url);
+  }, [arquivoAtual]);
   useEffect(() => setSuportado(pastaSuportada()), []);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? "")); }, []);
 
@@ -141,13 +150,17 @@ export function SincronizarPastaEscalas(props: {
         </DialogContent>
       </Dialog>
       <Dialog open={!!atual && !enviando} onOpenChange={(o) => { if (!o) setFila([]); }}>
-        <DialogContent>
+        <DialogContent className="flex max-h-[94vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Conferir escala {idx + 1} de {fila.length}</DialogTitle>
             <DialogDescription>Pasta {atual?.pasta}. Confira e clique em Confirmar para liberar aos policiais, ou Pular.</DialogDescription>
           </DialogHeader>
           {atual && (
-            <div className="space-y-4">
+            <div className="grid min-h-0 gap-4 md:grid-cols-[minmax(0,1fr)_280px]">
+              <div className="h-[50vh] min-h-64 overflow-hidden rounded-md border border-border md:h-[65vh]" aria-label="Pré-visualização da escala">
+                <PdfInlineViewer key={previa?.url} url={previa?.file === atual.file ? previa.url : null} />
+              </div>
+              <div className="min-w-0 space-y-4">
               <div className="rounded-md border border-border/60 bg-muted/40 p-3">
                 <p className="break-all font-medium">{atual.file.name}</p>
                 <Badge className="mt-2" variant={atual.situacao === "nova" ? "default" : "secondary"}>
@@ -181,6 +194,7 @@ export function SincronizarPastaEscalas(props: {
               <div className="flex justify-end gap-2">
                 <Button variant="ghost" onClick={proximo}>Pular</Button>
                 <Button size="lg" onClick={confirmar}>Confirmar</Button>
+              </div>
               </div>
             </div>
           )}
