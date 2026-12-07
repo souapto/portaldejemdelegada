@@ -40,3 +40,4 @@
 - Return matching officers through a separate display embed filtered by the shared search predicate; show their names and REs without replacing the report's responsible officer or changing absence counts.
 - Keep report and schedule retention cutoffs separate in the shared retention module; calendar-month calculations must clamp month-end dates, and purge callbacks must use the generated managed cron authenticator to prevent public deletion.
 - Admin schedule uploads keep standard filenames untouched; non-standard names are rebuilt from the PDF text (`escala-dados-pdf.ts`) with the DEJEM group (or "DEJEM") or the asked Delegada operation as suffix, so all stored names share one pattern.
+- Folder scanning recurses with source paths kept separate from filenames; report folder writes resolve service-month destinations before download and require readwrite permission, preserving monthly organization and manual flows.

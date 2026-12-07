@@ -1,4 +1,5 @@
 # Tarefas
+- [x] Ler escalas nas subpastas mensais e salvar relatórios no mês do serviço, preservando pastas lembradas, nomes e conferência individual; 17 testes passaram e leitura/gravação verificadas em pastas reais do navegador (sem enviar registros ao painel).
 - [x] Corrigir seleção da escala 9029220 após mudança do nome da operação; download vigente conferido byte a byte com o PDF enviado usando conta temporária.
 - [x] Alterar retenção dos relatórios recebidos para seis meses; manter escalas por 90 dias, atualizar tutoriais e validar testes, corte real e autorização da limpeza; nova rotina aguarda publicação.
 - [x] Mostrar nome e RE dos integrantes correspondentes na pesquisa de relatórios; validado por nome e RE com conta temporária no computador e celular.

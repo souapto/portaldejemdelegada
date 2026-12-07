@@ -9,7 +9,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getRelatorioPdfAdmin, listRelatoriosAdmin } from "@/lib/admin.functions";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
 import {
-  chavePasta, escolherPasta, gravarNaPasta, lembrarPasta, pastaLembrada, pastaSuportada, permitirPasta, type PastaLocal,
+  chavePasta, escolherPasta, gravarNaPasta, lembrarPasta, pastaDoMes, pastaLembrada, pastaSuportada, permitirPasta, type PastaLocal,
 } from "@/lib/pasta-sincronizacao";
 
 type Pendente = {
@@ -34,6 +34,8 @@ export function SalvarRelatoriosPasta() {
   const [salvando, setSalvando] = useState(false);
   const [salvos, setSalvos] = useState(0);
   const [suportado, setSuportado] = useState(false);
+  const [destino, setDestino] = useState<Awaited<ReturnType<typeof pastaDoMes>> | null>(null);
+  const [erroDestino, setErroDestino] = useState("");
   useEffect(() => setSuportado(pastaSuportada()), []);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? "")); }, []);
   const { data: gruposData } = useQuery({
@@ -56,12 +58,11 @@ export function SalvarRelatoriosPasta() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [painel, usuario, todasKey]);
 
-  if (!suportado) return null;
-
   function origemDe(r: Pendente): Origem {
     if ((r.tipo_servico ?? "").toUpperCase().includes("DELEGADA")) return delegada;
-    const g = r.dejem_subtipo ? grupos.find((x) => norm(x.nome) === norm(r.dejem_subtipo!)) : undefined;
-    return g ? { id: g.id, nome: g.nome } : dejem[dejem.length - 1];
+    const subtipo = r.dejem_subtipo;
+    const g = subtipo ? grupos.find((x) => norm(x.nome) === norm(subtipo)) : undefined;
+    return g ? { id: g.id, nome: g.nome } : { id: SEM_GRUPO, nome: "DEJEM sem grupo" };
   }
 
   async function vincular(o: Origem) {
@@ -82,6 +83,20 @@ export function SalvarRelatoriosPasta() {
   const atual = fila[idx];
   const origemAtual = atual ? origemDe(atual) : null;
   const dirAtual = origemAtual ? pastas[origemAtual.id] ?? null : null;
+  useEffect(() => {
+    let ativo = true;
+    setDestino(null); setErroDestino("");
+    if (dirAtual && atual) {
+      void pastaDoMes(dirAtual, atual.data_servico).then((pasta) => {
+        if (ativo) setDestino(pasta);
+      }).catch((erro: unknown) => {
+        if (ativo) setErroDestino(erro instanceof Error ? erro.message : "Não foi possível identificar a pasta do mês.");
+      });
+    }
+    return () => { ativo = false; };
+  }, [dirAtual, atual]);
+
+  if (!suportado) return null;
   function proximo(total: number) {
     if (idx + 1 >= fila.length) {
       toast.success(`Conferência concluída: ${total} relatório(s) salvo(s) nas pastas.`);
@@ -90,14 +105,15 @@ export function SalvarRelatoriosPasta() {
     } else setIdx(idx + 1);
   }
   async function confirmar() {
-    if (!atual || !dirAtual) return;
+    if (!atual || !dirAtual || !destino) return;
     setSalvando(true);
     try {
-      if (!(await permitirPasta(dirAtual))) throw new Error(`sem acesso à pasta "${dirAtual.name}"`);
+      if (!(await permitirPasta(dirAtual, "readwrite"))) throw new Error(`sem acesso de escrita à pasta "${dirAtual.name}"`);
+      const pastaMensal = await destino.obter();
       const { signed_url, filename } = await pdfFn({ data: { relatorioId: atual.id, intent: "baixar" } });
       const resp = await fetch(signed_url);
       if (!resp.ok) throw new Error("download falhou");
-      await gravarNaPasta(dirAtual, filename, await resp.blob());
+      await gravarNaPasta(pastaMensal, filename, await resp.blob());
       setSalvos(salvos + 1);
       proximo(salvos + 1);
     } catch (e) {
@@ -134,7 +150,7 @@ export function SalvarRelatoriosPasta() {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pastas dos relatórios</DialogTitle>
-            <DialogDescription>Escolha uma vez a pasta de cada um. Fica guardada neste computador; troque só se renomear a pasta.</DialogDescription>
+            <DialogDescription>Escolha a pasta principal de cada um. Os relatórios vão para a subpasta do mês do serviço; se ela não existir, será criada ao confirmar. A escolha fica guardada neste computador.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-semibold">Delegada</p>
           <ul className="space-y-2">{linha(delegada)}</ul>
@@ -148,7 +164,7 @@ export function SalvarRelatoriosPasta() {
           <DialogHeader>
             <DialogTitle>Relatório {idx + 1} de {fila.length}</DialogTitle>
             <DialogDescription>
-              {dirAtual ? <>Será salvo na pasta "{dirAtual.name}" ({origemAtual?.nome}).</> : <>Escolha a pasta de {origemAtual?.nome} para salvar este relatório, ou pule.</>}
+              {dirAtual ? destino ? <>Será salvo em "{destino.nome}" ({origemAtual?.nome}).</> : erroDestino || "Conferindo pasta do mês..." : <>Escolha a pasta de {origemAtual?.nome} para salvar este relatório, ou pule.</>}
             </DialogDescription>
           </DialogHeader>
           {atual && origemAtual && (
@@ -162,9 +178,9 @@ export function SalvarRelatoriosPasta() {
                 <dt className="text-muted-foreground">Ausências</dt><dd>{atual.quantidade_ausentes}</dd>
               </dl>
               <div className="flex flex-wrap justify-end gap-2">
-                {!dirAtual && <Button variant="outline" onClick={() => vincular(origemAtual)}><FolderOpen className="h-4 w-4 mr-1" />Escolher pasta</Button>}
+                {(!dirAtual || erroDestino) && <Button variant="outline" onClick={() => vincular(origemAtual)}><FolderOpen className="h-4 w-4 mr-1" />{dirAtual ? "Trocar pasta" : "Escolher pasta"}</Button>}
                 <Button variant="ghost" disabled={salvando} onClick={() => proximo(salvos)}>Pular</Button>
-                <Button size="lg" disabled={salvando || !dirAtual} onClick={confirmar}>{salvando ? "Salvando..." : "Confirmar"}</Button>
+                <Button size="lg" disabled={salvando || !destino} onClick={confirmar}>{salvando ? "Salvando..." : "Confirmar"}</Button>
               </div>
             </div>
           )}

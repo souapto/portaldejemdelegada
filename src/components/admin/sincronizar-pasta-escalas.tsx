@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { supabase } from "@/integrations/supabase/client";
 import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
 import {
-  chavePasta, classificarArquivoPasta, escolherPasta, lembrarPasta, listarPdfsDaPasta, pastaLembrada,
+  chavePasta, classificarArquivoPasta, escolherPasta, lembrarPasta, listarArquivosPdfsDaPasta, pastaLembrada,
   pastaSuportada, permitirPasta, type EscalaExistente, type PastaLocal, type SituacaoArquivoPasta,
 } from "@/lib/pasta-sincronizacao";
 
@@ -68,14 +68,14 @@ export function SincronizarPastaEscalas(props: {
       const dir = pastas[o.id];
       if (!dir) continue;
       if (!(await permitirPasta(dir))) { toast.error(`Sem acesso à pasta "${dir.name}" (${o.nome}). Escolha a pasta de novo.`); continue; }
-      let pdfs: File[];
-      try { pdfs = await listarPdfsDaPasta(dir); }
+      let pdfs: Awaited<ReturnType<typeof listarArquivosPdfsDaPasta>>;
+      try { pdfs = await listarArquivosPdfsDaPasta(dir); }
       catch { toast.error(`Não encontrei a pasta "${dir.name}" (${o.nome}). Ela pode ter sido renomeada — escolha de novo.`); continue; }
       const tipo: Tipo = o.id === DELEGADA ? "DELEGADA" : "DEJEM";
       const grupo = o.id === DELEGADA ? props.semGrupo : o.id;
-      for (const file of pdfs) {
+      for (const { file, caminho } of pdfs) {
         const situacao = classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), props.existentes);
-        if (situacao !== "cadastrada") itens.push({ file, situacao, tipo, grupo, pasta: `${dir.name} (${o.nome})` });
+        if (situacao !== "cadastrada") itens.push({ file, situacao, tipo, grupo, pasta: `${caminho} (${o.nome})` });
       }
     }
     if (itens.length === 0) { toast.success("Nenhuma escala nova ou atualizada nas pastas."); return; }
@@ -129,7 +129,7 @@ export function SincronizarPastaEscalas(props: {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pastas das escalas</DialogTitle>
-            <DialogDescription>Escolha uma vez a pasta da Delegada e de cada subgrupo DEJEM. Ela fica guardada neste computador; troque só se renomear a pasta.</DialogDescription>
+            <DialogDescription>Escolha a pasta principal da Delegada e de cada subgrupo DEJEM. As subpastas dos meses também serão verificadas. A escolha fica guardada neste computador.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-semibold">Delegada</p>
           <ul className="space-y-2">{origens.filter((o) => o.id === DELEGADA).map(linha)}</ul>

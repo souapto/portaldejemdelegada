@@ -26,7 +26,9 @@ export function tipoProvavelDoNome(nome: string): "DEJEM" | "DELEGADA" {
 // Pasta escolhida pelo usuário (File System Access API — Chrome/Edge no computador).
 type DirHandle = {
   name: string;
-  values: () => AsyncIterable<{ kind: "file" | "directory"; name: string; getFile?: () => Promise<File> }>;
+  values: () => AsyncIterable<DirHandle | { kind: "file"; name: string; getFile: () => Promise<File> }>;
+  kind: "directory";
+  getDirectoryHandle: (n: string, o?: { create?: boolean }) => Promise<DirHandle>;
   getFileHandle: (n: string, o?: { create?: boolean }) => Promise<{ createWritable: () => Promise<{ write: (d: Blob) => Promise<void>; close: () => Promise<void> }> }>;
 };
 
@@ -44,11 +46,56 @@ export async function escolherPasta(modo: "read" | "readwrite"): Promise<DirHand
 }
 
 export async function listarPdfsDaPasta(dir: DirHandle): Promise<File[]> {
-  const out: File[] = [];
-  for await (const entry of dir.values()) {
-    if (entry.kind === "file" && /\.pdf$/i.test(entry.name) && entry.getFile) out.push(await entry.getFile());
+  return (await listarArquivosPdfsDaPasta(dir)).map((item) => item.file);
+}
+
+/** Mantém o nome original do PDF e o caminho separado para a conferência. */
+export async function listarArquivosPdfsDaPasta(dir: DirHandle): Promise<{ file: File; caminho: string }[]> {
+  const out: { file: File; caminho: string }[] = [];
+  async function visitar(pasta: DirHandle, caminho: string) {
+    for await (const entry of pasta.values()) {
+      if (entry.kind === "directory") await visitar(entry, `${caminho}/${entry.name}`);
+      else if (/\.pdf$/i.test(entry.name)) out.push({ file: await entry.getFile(), caminho });
+    }
   }
-  return out.sort((a, b) => b.lastModified - a.lastModified);
+  await visitar(dir, dir.name);
+  return out.sort((a, b) => b.file.lastModified - a.file.lastModified);
+}
+
+const MESES = ["Janeiro", "Fevereiro", "Março", "Abril", "Maio", "Junho", "Julho", "Agosto", "Setembro", "Outubro", "Novembro", "Dezembro"];
+const normalizarPasta = (nome: string) => nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+
+/** Resolve primeiro o destino; nenhum PDF é baixado se a data/pasta for ambígua. */
+export async function pastaDoMes(dir: DirHandle, dataServico: string | null): Promise<{ nome: string; obter: () => Promise<DirHandle> }> {
+  const partes = dataServico?.match(/^(\d{4})-(\d{2})-(\d{2})(?:$|T)/);
+  const ano = Number(partes?.[1]);
+  const mes = Number(partes?.[2]);
+  const dia = Number(partes?.[3]);
+  const nomeMes = MESES[mes - 1];
+  if (!nomeMes || dia < 1 || dia > new Date(Date.UTC(ano, mes, 0)).getUTCDate()) {
+    throw new Error("Data do serviço inválida; não foi possível identificar a pasta do mês.");
+  }
+  const nomeNormalizado = normalizarPasta(nomeMes);
+  const corresponde = (nome: string) => {
+    const n = normalizarPasta(nome);
+    const anoNome = n.match(/\b(?:19|20)\d{2}\b/);
+    if (anoNome && Number(anoNome[0]) !== ano) return false;
+    const palavras = n.split(/[^a-z0-9]+/).filter(Boolean);
+    return palavras.includes(nomeNormalizado) || palavras.includes(nomeNormalizado.slice(0, 3)) ||
+      /^(?:0?[1-9]|1[0-2])$/.test(n.trim()) && Number(n) === mes;
+  };
+  // Aceita também quando a pasta mensal já foi escolhida anteriormente.
+  if (corresponde(dir.name)) return { nome: dir.name, obter: async () => dir };
+  const candidatas: DirHandle[] = [];
+  for await (const entry of dir.values()) {
+    if (entry.kind === "directory" && corresponde(entry.name)) candidatas.push(entry);
+  }
+  const comAno = candidatas.filter((p) => p.name.includes(String(ano)));
+  const opcoes = comAno.length ? comAno : candidatas;
+  if (opcoes.length > 1) throw new Error(`Há mais de uma pasta de ${nomeMes}; escolha a pasta mensal desejada em Trocar.`);
+  const existente = opcoes[0];
+  if (existente) return { nome: `${dir.name}/${existente.name}`, obter: async () => existente };
+  return { nome: `${dir.name}/${nomeMes}`, obter: () => dir.getDirectoryHandle(nomeMes, { create: true }) };
 }
 
 export async function gravarNaPasta(dir: DirHandle, nome: string, blob: Blob): Promise<void> {
@@ -91,10 +138,10 @@ export async function esquecerPasta(chave: string): Promise<void> {
   await tx("readwrite", (s) => s.delete(chave));
 }
 /** Pede (ou confirma) acesso à pasta lembrada; exige clique do usuário. */
-export async function permitirPasta(dir: DirHandle): Promise<boolean> {
+export async function permitirPasta(dir: DirHandle, mode: "read" | "readwrite" = "read"): Promise<boolean> {
   const h = dir as unknown as { queryPermission?: (o: object) => Promise<string>; requestPermission?: (o: object) => Promise<string> };
   try {
-    if ((await h.queryPermission?.({ mode: "read" })) === "granted") return true;
-    return (await h.requestPermission?.({ mode: "read" })) === "granted";
+    if ((await h.queryPermission?.({ mode })) === "granted") return true;
+    return (await h.requestPermission?.({ mode })) === "granted";
   } catch { return false; }
 }
