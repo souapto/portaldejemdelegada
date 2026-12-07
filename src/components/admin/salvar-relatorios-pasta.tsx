@@ -150,7 +150,7 @@ export function SalvarRelatoriosPasta() {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pastas dos relatórios</DialogTitle>
-            <DialogDescription>Escolha a pasta principal de cada um. Os relatórios vão para a subpasta do mês do serviço; se ela não existir, será criada ao confirmar. A escolha fica guardada neste computador.</DialogDescription>
+            <DialogDescription>Escolha a pasta principal de cada um. Os relatórios vão para a subpasta do mês do serviço; se ela não existir, será criada ao confirmar. Você não precisa trocar de pasta quando o mês muda. A escolha fica guardada neste computador.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-semibold">Delegada</p>
           <ul className="space-y-2">{linha(delegada)}</ul>

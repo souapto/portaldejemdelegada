@@ -138,7 +138,7 @@ export function SincronizarPastaEscalas(props: {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pastas das escalas</DialogTitle>
-            <DialogDescription>Escolha a pasta principal da Delegada e de cada subgrupo DEJEM. As subpastas dos meses também serão verificadas. A escolha fica guardada neste computador.</DialogDescription>
+            <DialogDescription>Escolha a pasta principal da Delegada e de cada subgrupo DEJEM. As subpastas dos meses também são lidas, então você não precisa trocar de pasta quando o mês muda. A escolha fica guardada neste computador.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-semibold">Delegada</p>
           <ul className="space-y-2">{origens.filter((o) => o.id === DELEGADA).map(linha)}</ul>
