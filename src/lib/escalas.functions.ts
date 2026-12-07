@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { pickEscalaMaisRecente, situacaoEnvio } from "@/lib/escala-versoes";
+import { pickEscalaMaisRecente, resumoSubstituicao, primeiraVersao } from "@/lib/escala-versoes";
 export { pickEscalaMaisRecente, versaoDoNomeArquivo } from "@/lib/escala-versoes";
 import { canonicalizarPosto } from "@/lib/posto-graduacao";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
@@ -127,7 +127,25 @@ export const registrarEscalaUpload = createServerFn({ method: "POST" })
     const { data: versoes, error: versoesError } = await supabaseAdmin.from("escalas")
       .select("id, nome_arquivo, enviado_em").eq("codigo", codigo).eq("unidade_id", escopo.unidadeId);
     if (versoesError) throw new Error(versoesError.message);
-    return { escala: row, ...situacaoEnvio(versoes ?? [], row.id) };
+    return { escala: row, ...resumoSubstituicao(versoes ?? [], row.id) };
+  });
+
+// ============ ADMIN: versão vigente de um código (pré-conferência) ============
+export const versaoVigenteEscala = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({ codigo: z.string().min(3).max(40) }).parse(input))
+  .handler(async ({ data, context }) => {
+    const escopo = await assertAdminUnidade(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const { data: versoes, error } = await supabaseAdmin.from("escalas")
+      .select("id, nome_arquivo, enviado_em").eq("codigo", data.codigo).eq("unidade_id", escopo.unidadeId);
+    if (error) throw new Error(error.message);
+    const vigente = pickEscalaMaisRecente(versoes ?? []);
+    const primeira = primeiraVersao(versoes ?? [], vigente?.nome_arquivo);
+    return {
+      vigente: vigente ? { nome_arquivo: vigente.nome_arquivo, enviado_em: vigente.enviado_em } : null,
+      primeira: primeira ? { nome_arquivo: primeira.nome_arquivo, enviado_em: primeira.enviado_em } : null,
+    };
   });
 
 // ============ ADMIN: excluir escala ============

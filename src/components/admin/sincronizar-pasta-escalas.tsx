@@ -9,7 +9,9 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
-import { parseCodigoDoNomeArquivo } from "@/lib/escalas.functions";
+import { parseCodigoDoNomeArquivo, versaoVigenteEscala } from "@/lib/escalas.functions";
+import { useServerFn } from "@tanstack/react-start";
+import { formatarEnvioBrasilia, versaoDoNomeArquivo } from "@/lib/escala-versoes";
 import {
   chavePasta, classificarArquivoPasta, escolherPasta, lembrarPasta, listarArquivosPdfsDaPasta, pastaLembrada,
   pastaSuportada, permitirPasta, type EscalaExistente, type PastaLocal, type SituacaoArquivoPasta,
@@ -27,6 +29,8 @@ export function SincronizarPastaEscalas(props: {
   enviar: (tipo: Tipo, file: File, grupo: string) => Promise<void>;
 }) {
   const [painel, setPainel] = useState(false);
+  const vigenteFn = useServerFn(versaoVigenteEscala);
+  const [vigencia, setVigencia] = useState<{ file: File; vigente: { nome_arquivo: string; enviado_em: string } | null; primeira: { nome_arquivo: string; enviado_em: string } | null } | null>(null);
   const [usuario, setUsuario] = useState("");
   const [pastas, setPastas] = useState<Record<string, PastaLocal | null>>({});
   const [fila, setFila] = useState<Item[]>([]);
@@ -197,6 +201,13 @@ export function SincronizarPastaEscalas(props: {
                   {atual.situacao === "nova" ? "Escala nova" : "Atualização de escala existente"}
                 </Badge>
               </div>
+              {atual.situacao !== "nova" && (
+                <AvisoVersao file={atual.file} vigencia={vigencia} carregar={async () => {
+                  const codigo = parseCodigoDoNomeArquivo(atual.file.name);
+                  if (!codigo) return;
+                  try { const r = await vigenteFn({ data: { codigo } }); setVigencia({ file: atual.file, ...r }); } catch { /* aviso opcional */ }
+                }} />
+              )}
               <div className="grid gap-3 sm:grid-cols-2">
                 <div className="space-y-1">
                   <Label>Tipo</Label>
@@ -231,5 +242,28 @@ export function SincronizarPastaEscalas(props: {
         </DialogContent>
       </Dialog>
     </>
+  );
+}
+
+function AvisoVersao({ file, vigencia, carregar }: {
+  file: File;
+  vigencia: { file: File; vigente: { nome_arquivo: string; enviado_em: string } | null; primeira: { nome_arquivo: string; enviado_em: string } | null } | null;
+  carregar: () => void;
+}) {
+  useEffect(() => { if (vigencia?.file !== file) carregar(); }, [file]); // eslint-disable-line react-hooks/exhaustive-deps
+  if (vigencia?.file !== file) return <p className="text-xs text-muted-foreground">Consultando a versão em vigor…</p>;
+  if (!vigencia.vigente) return null;
+  const v = (n: number) => (n === 0 ? "versão sem número" : `versão ${n}`);
+  const nova = versaoDoNomeArquivo(file.name);
+  const atualN = versaoDoNomeArquivo(vigencia.vigente.nome_arquivo);
+  return (
+    <div className="space-y-1 rounded-md border border-amber-300 bg-amber-50 p-3 text-xs text-amber-950">
+      <p className="font-semibold">Versão em vigor que será substituída</p>
+      <p className="break-all">{vigencia.vigente.nome_arquivo} ({v(atualN)})</p>
+      <p>Enviada em {formatarEnvioBrasilia(vigencia.vigente.enviado_em)}</p>
+      <p>Primeira versão enviada em {formatarEnvioBrasilia(vigencia.primeira?.enviado_em)}</p>
+      <p className="font-medium">Arquivo da pasta: {v(nova)}</p>
+      {nova <= atualN && <p className="font-semibold text-red-700">Atenção: o número deste arquivo não é maior que o da versão em vigor; se for a mesma operação, a versão atual continuará valendo.</p>}
+    </div>
   );
 }

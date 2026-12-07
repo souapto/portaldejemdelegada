@@ -3,6 +3,7 @@ import { useServerFn } from "@tanstack/react-start";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
+import { formatarEnvioBrasilia } from "@/lib/escala-versoes";
 import { Clock, Download, Eye, FileText, FolderTree, Loader2, Search, ShieldCheck, Siren, Trash2, UploadCloud } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
@@ -207,8 +208,16 @@ function AdminEscalasPage() {
         });
         ok++;
         resumo[resultado.situacao]++;
-        if (resultado.situacao === "atualizada") toast.success(`Escala ${codigo} atualizada: esta versão substituiu a anterior.`, { duration: 8000 });
-        if (resultado.situacao === "anterior") toast.info(`Escala ${codigo} arquivada como versão anterior; a versão atual foi mantida.`, { duration: 8000 });
+        const v = (n: number) => (n === 0 ? "versão sem número" : `versão ${n}`);
+        const primeiraTxt = `Primeira versão enviada em ${formatarEnvioBrasilia(resultado.primeira?.enviado_em)}.`;
+        if (resultado.situacao === "atualizada") toast.success(`Escala ${codigo} atualizada para a ${v(resultado.enviada?.versao ?? 0)}`, {
+          duration: Infinity, closeButton: true,
+          description: `Nova: ${resultado.enviada?.nome_arquivo}. Substituiu: ${resultado.substituida?.nome_arquivo} (${v(resultado.substituida?.versao ?? 0)}), enviada em ${formatarEnvioBrasilia(resultado.substituida?.enviado_em)}. ${primeiraTxt}`,
+        });
+        if (resultado.situacao === "anterior") toast.warning(`Escala ${codigo}: a versão atual foi mantida`, {
+          duration: Infinity, closeButton: true,
+          description: `O arquivo enviado (${v(resultado.enviada?.versao ?? 0)}) tem número menor ou igual ao da versão em vigor: ${resultado.vigente?.nome_arquivo} (${v(resultado.vigente?.versao ?? 0)}), enviada em ${formatarEnvioBrasilia(resultado.vigente?.enviado_em)}. ${primeiraTxt}`,
+        });
         if (resultado.situacao !== "anterior") {
           try {
             const encontrados = await pendentesFn({ data: { escalaId: resultado.escala.id } });
