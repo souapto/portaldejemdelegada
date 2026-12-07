@@ -5,6 +5,7 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { Check, FolderDown, FolderOpen } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
 import { supabase } from "@/integrations/supabase/client";
 import { getRelatorioPdfAdmin, listRelatoriosAdmin } from "@/lib/admin.functions";
 import { listarEscalaGruposAtivos } from "@/lib/escala-grupos.functions";
@@ -36,6 +37,7 @@ export function SalvarRelatoriosPasta() {
   const [suportado, setSuportado] = useState(false);
   const [destino, setDestino] = useState<Awaited<ReturnType<typeof pastaDoMes>> | null>(null);
   const [erroDestino, setErroDestino] = useState("");
+  const [previa, setPrevia] = useState<{ id: string; url: string } | null>(null);
   useEffect(() => setSuportado(pastaSuportada()), []);
   useEffect(() => { void supabase.auth.getUser().then(({ data }) => setUsuario(data.user?.id ?? "")); }, []);
   const { data: gruposData } = useQuery({
@@ -83,6 +85,15 @@ export function SalvarRelatoriosPasta() {
   const atual = fila[idx];
   const origemAtual = atual ? origemDe(atual) : null;
   const dirAtual = origemAtual ? pastas[origemAtual.id] ?? null : null;
+  useEffect(() => {
+    if (!atual) return;
+    let ativo = true;
+    void pdfFn({ data: { relatorioId: atual.id, intent: "visualizar" } })
+      .then((r) => { if (ativo) setPrevia({ id: atual.id, url: r.signed_url }); })
+      .catch(() => { if (ativo) toast.error("Não foi possível carregar a pré-visualização do PDF."); });
+    return () => { ativo = false; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [atual?.id]);
   useEffect(() => {
     let ativo = true;
     setDestino(null); setErroDestino("");
@@ -160,7 +171,7 @@ export function SalvarRelatoriosPasta() {
         </DialogContent>
       </Dialog>
       <Dialog open={!!atual} onOpenChange={(o) => { if (!o) { setFila([]); void qc.invalidateQueries(); } }}>
-        <DialogContent>
+        <DialogContent className="flex max-h-[94vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Relatório {idx + 1} de {fila.length}</DialogTitle>
             <DialogDescription>
@@ -168,7 +179,11 @@ export function SalvarRelatoriosPasta() {
             </DialogDescription>
           </DialogHeader>
           {atual && origemAtual && (
-            <div className="space-y-4">
+            <div className="grid min-h-0 gap-4 md:grid-cols-[minmax(0,1fr)_300px]">
+              <div className="h-[50vh] min-h-64 overflow-hidden rounded-md border border-border md:h-[65vh]" aria-label="Pré-visualização do relatório">
+                <PdfInlineViewer key={previa?.url} url={previa?.id === atual.id ? previa.url : null} />
+              </div>
+              <div className="min-w-0 space-y-4">
               <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-4 gap-y-1 rounded-md border border-border/60 bg-muted/40 p-3 text-sm">
                 <dt className="text-muted-foreground">Escala</dt><dd className="font-medium">{atual.codigo_relatorio}</dd>
                 <dt className="text-muted-foreground">Serviço</dt><dd>{[atual.tipo_servico, atual.dejem_subtipo].filter(Boolean).join(" · ") || "—"}</dd>
@@ -181,6 +196,7 @@ export function SalvarRelatoriosPasta() {
                 {(!dirAtual || erroDestino) && <Button variant="outline" onClick={() => vincular(origemAtual)}><FolderOpen className="h-4 w-4 mr-1" />{dirAtual ? "Trocar pasta" : "Escolher pasta"}</Button>}
                 <Button variant="ghost" disabled={salvando} onClick={() => proximo(salvos)}>Pular</Button>
                 <Button size="lg" disabled={salvando || !destino} onClick={confirmar}>{salvando ? "Salvando..." : "Confirmar"}</Button>
+              </div>
               </div>
             </div>
           )}
