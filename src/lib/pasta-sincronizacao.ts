@@ -50,11 +50,36 @@ export async function listarPdfsDaPasta(dir: DirHandle): Promise<File[]> {
 }
 
 /** Mantém o nome original do PDF e o caminho separado para a conferência. */
-export async function listarArquivosPdfsDaPasta(dir: DirHandle): Promise<{ file: File; caminho: string }[]> {
+/** Mês (1-12) e ano indicados pelo nome de uma pasta, ou null se não for pasta mensal. */
+export function mesDaPasta(nome: string): { mes: number; ano: number | null } | null {
+  const n = nome.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+  const anoM = n.match(/\b(?:19|20)\d{2}\b/);
+  const ano = anoM ? Number(anoM[0]) : null;
+  const palavras = n.split(/[^a-z0-9]+/).filter(Boolean);
+  const nomes = ["janeiro", "fevereiro", "marco", "abril", "maio", "junho", "julho", "agosto", "setembro", "outubro", "novembro", "dezembro"];
+  for (let i = 0; i < 12; i++) {
+    if (palavras.includes(nomes[i]) || palavras.includes(nomes[i].slice(0, 3))) return { mes: i + 1, ano };
+  }
+  if (/^(?:0?[1-9]|1[0-2])$/.test(n.trim())) return { mes: Number(n), ano };
+  return null;
+}
+
+/** Só o mês atual: pastas de outros meses (ou anos) são ignoradas. */
+export function pastaForaDoMesAtual(nome: string, hoje = new Date()): boolean {
+  const m = mesDaPasta(nome);
+  if (!m) return false;
+  if (m.ano !== null && m.ano !== hoje.getFullYear()) return true;
+  return m.mes !== hoje.getMonth() + 1;
+}
+
+export async function listarArquivosPdfsDaPasta(dir: DirHandle, opcoes: { somenteMesAtual?: boolean } = {}): Promise<{ file: File; caminho: string }[]> {
   const out: { file: File; caminho: string }[] = [];
   async function visitar(pasta: DirHandle, caminho: string) {
     for await (const entry of pasta.values()) {
-      if (entry.kind === "directory") await visitar(entry, `${caminho}/${entry.name}`);
+      if (entry.kind === "directory") {
+        if (opcoes.somenteMesAtual && pastaForaDoMesAtual(entry.name)) continue;
+        await visitar(entry, `${caminho}/${entry.name}`);
+      }
       else if (/\.pdf$/i.test(entry.name)) out.push({ file: await entry.getFile(), caminho });
     }
   }

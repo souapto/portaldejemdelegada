@@ -86,7 +86,7 @@ export function SincronizarPastaEscalas(props: {
       feitas++;
       if (!(await permitirPasta(dir))) { toast.error(`Sem acesso à pasta "${dir.name}" (${o.nome}). Escolha a pasta de novo.`); continue; }
       let pdfs: Awaited<ReturnType<typeof listarArquivosPdfsDaPasta>>;
-      try { pdfs = await listarArquivosPdfsDaPasta(dir); }
+      try { pdfs = await listarArquivosPdfsDaPasta(dir, { somenteMesAtual: true }); }
       catch { toast.error(`Não encontrei a pasta "${dir.name}" (${o.nome}). Ela pode ter sido renomeada — escolha de novo.`); continue; }
       const tipo: Tipo = o.id === DELEGADA ? "DELEGADA" : "DEJEM";
       const grupo = o.id === DELEGADA ? props.semGrupo : o.id;
@@ -148,7 +148,7 @@ export function SincronizarPastaEscalas(props: {
         <DialogContent className="max-h-[90vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Pastas das escalas</DialogTitle>
-            <DialogDescription>Escolha a pasta principal da Delegada e de cada subgrupo DEJEM. As subpastas dos meses também são lidas, então você não precisa trocar de pasta quando o mês muda. A escolha fica guardada neste computador.</DialogDescription>
+            <DialogDescription>Escolha a pasta principal da Delegada e de cada subgrupo DEJEM. Só a subpasta do mês atual é lida (as dos outros meses são ignoradas), então você não precisa trocar de pasta quando o mês muda. A escolha fica guardada neste computador.</DialogDescription>
           </DialogHeader>
           <p className="text-sm font-semibold">Delegada</p>
           <ul className="space-y-2">{origens.filter((o) => o.id === DELEGADA).map(linha)}</ul>

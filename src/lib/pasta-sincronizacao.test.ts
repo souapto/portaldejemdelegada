@@ -106,3 +106,12 @@ test("salvar exige permissão de escrita, verificar mantém somente leitura", as
   assert.equal(await permitirPasta(dir), true);
   assert.deepEqual(modos, ["read", "read"]);
 });
+
+test("busca só a pasta do mês atual", async () => {
+  const { pastaForaDoMesAtual } = await import("./pasta-sincronizacao");
+  const hoje = new Date(2026, 11, 7);
+  assert.equal(pastaForaDoMesAtual("Novembro", hoje), true);
+  assert.equal(pastaForaDoMesAtual("12 - DEZEMBRO 2026", hoje), false);
+  assert.equal(pastaForaDoMesAtual("Dezembro 2025", hoje), true);
+  assert.equal(pastaForaDoMesAtual("ESCOLAR", hoje), false);
+});
