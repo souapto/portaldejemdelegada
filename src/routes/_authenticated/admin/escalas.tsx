@@ -384,7 +384,6 @@ function AdminEscalasPage() {
             </Link>
           </Button>
           <SincronizarPastaEscalas
-            existentes={escalas}
             grupos={grupos}
             semGrupo={SEM_GRUPO}
             enviar={(tipo, file, grupo) => handleFiles(tipo, [file], tipo === "DEJEM" ? dejemRef : delegadaRef, grupo)}

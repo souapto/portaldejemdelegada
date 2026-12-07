@@ -115,3 +115,12 @@ test("busca só a pasta do mês atual", async () => {
   assert.equal(pastaForaDoMesAtual("Dezembro 2025", hoje), true);
   assert.equal(pastaForaDoMesAtual("ESCOLAR", hoje), false);
 });
+
+test("arquivo renomeado no envio com mesmo tamanho e ID é cadastrada", () => {
+  assert.equal(classificarArquivoPasta("ID_9047731.pdf", "9047731",
+    [{ codigo: "9047731", nome_arquivo: "11DEZ26_9047731_DAS 15H00 ÀS 23H00 ESCOLAR.pdf", tamanho_bytes: 1234 }], 1234), "cadastrada");
+});
+test("mesmo ID com conteúdo diferente é atualização", () => {
+  assert.equal(classificarArquivoPasta("11DEZ26_9047731_X 1.pdf", "9047731",
+    [{ codigo: "9047731", nome_arquivo: "11DEZ26_9047731_X.pdf", tamanho_bytes: 1234 }], 999), "atualizacao");
+});

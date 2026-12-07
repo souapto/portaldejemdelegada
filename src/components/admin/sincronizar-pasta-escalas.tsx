@@ -9,7 +9,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { supabase } from "@/integrations/supabase/client";
 import { PdfInlineViewer } from "@/components/relatorio/pdf-inline-viewer";
-import { parseCodigoDoNomeArquivo, versaoVigenteEscala } from "@/lib/escalas.functions";
+import { escalasCadastradasParaPasta, parseCodigoDoNomeArquivo, versaoVigenteEscala } from "@/lib/escalas.functions";
 import { useServerFn } from "@tanstack/react-start";
 import { formatarEnvioBrasilia, versaoDoNomeArquivo } from "@/lib/escala-versoes";
 import {
@@ -23,13 +23,13 @@ const DELEGADA = "__delegada__";
 type Origem = { id: string; nome: string };
 
 export function SincronizarPastaEscalas(props: {
-  existentes: EscalaExistente[];
   grupos: { id: string; nome: string }[];
   semGrupo: string;
   enviar: (tipo: Tipo, file: File, grupo: string) => Promise<void>;
 }) {
   const [painel, setPainel] = useState(false);
   const vigenteFn = useServerFn(versaoVigenteEscala);
+  const cadastradasFn = useServerFn(escalasCadastradasParaPasta);
   const [vigencia, setVigencia] = useState<{ file: File; vigente: { nome_arquivo: string; enviado_em: string } | null; primeira: { nome_arquivo: string; enviado_em: string } | null } | null>(null);
   const [usuario, setUsuario] = useState("");
   const [pastas, setPastas] = useState<Record<string, PastaLocal | null>>({});
@@ -94,8 +94,15 @@ export function SincronizarPastaEscalas(props: {
       catch { toast.error(`Não encontrei a pasta "${dir.name}" (${o.nome}). Ela pode ter sido renomeada — escolha de novo.`); continue; }
       const tipo: Tipo = o.id === DELEGADA ? "DELEGADA" : "DEJEM";
       const grupo = o.id === DELEGADA ? props.semGrupo : o.id;
+      let existentes: EscalaExistente[];
+      try {
+        existentes = await cadastradasFn({ data: {
+          codigos: pdfs.map((p) => parseCodigoDoNomeArquivo(p.file.name)).filter((c): c is string => !!c),
+          tamanhos: pdfs.map((p) => p.file.size),
+        } });
+      } catch { toast.error(`Não consegui conferir as escalas já cadastradas (${o.nome}). Tente de novo.`); continue; }
       for (const { file, caminho } of pdfs) {
-        const situacao = classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), props.existentes);
+        const situacao = classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), existentes, file.size);
         if (situacao !== "cadastrada") itens.push({ file, situacao, tipo, grupo, pasta: `${caminho} (${o.nome})` });
       }
       setProgresso({ feitas, total: lista.length, pasta: o.nome, achados: itens.length });

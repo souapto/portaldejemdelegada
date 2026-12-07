@@ -6,15 +6,19 @@ export type SituacaoArquivoPasta = "nova" | "atualizacao" | "cadastrada";
 export interface EscalaExistente {
   codigo: string;
   nome_arquivo: string;
+  tamanho_bytes?: number | null;
 }
 
 export function classificarArquivoPasta(
   nome: string,
   codigo: string | null,
   existentes: EscalaExistente[],
+  tamanho?: number,
 ): SituacaoArquivoPasta {
   const norm = (s: string) => s.normalize("NFC").trim().toLocaleLowerCase("pt-BR");
   if (existentes.some((e) => norm(e.nome_arquivo) === norm(nome))) return "cadastrada";
+  // Mesmo arquivo enviado com outro nome (ex.: renomeado para o padrão no envio).
+  if (tamanho != null && existentes.some((e) => e.tamanho_bytes === tamanho && (!codigo || e.codigo === codigo))) return "cadastrada";
   if (codigo && existentes.some((e) => e.codigo === codigo)) return "atualizacao";
   return "nova";
 }

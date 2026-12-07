@@ -148,6 +148,37 @@ export const versaoVigenteEscala = createServerFn({ method: "POST" })
     };
   });
 
+// ============ ADMIN: escalas já cadastradas (para Verificar pastas) ============
+// Consulta toda a unidade, não só a página exibida na tela.
+export const escalasCadastradasParaPasta = createServerFn({ method: "POST" })
+  .middleware([requireSupabaseAuth])
+  .inputValidator((input: unknown) => z.object({
+    codigos: z.array(z.string().min(3).max(40)).max(2000),
+    tamanhos: z.array(z.number().int().nonnegative()).max(2000),
+  }).parse(input))
+  .handler(async ({ data, context }) => {
+    const escopo = await assertAdminUnidade(context.userId);
+    const { supabaseAdmin } = await import("@/integrations/supabase/client.server");
+    const out: { codigo: string; nome_arquivo: string; tamanho_bytes: number | null }[] = [];
+    const codigos = [...new Set(data.codigos)];
+    const tamanhos = [...new Set(data.tamanhos)];
+    for (let i = 0; i < codigos.length; i += 200) {
+      const { data: rows, error } = await supabaseAdmin.from("escalas")
+        .select("codigo, nome_arquivo, tamanho_bytes").eq("unidade_id", escopo.unidadeId)
+        .in("codigo", codigos.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      out.push(...(rows ?? []));
+    }
+    for (let i = 0; i < tamanhos.length; i += 200) {
+      const { data: rows, error } = await supabaseAdmin.from("escalas")
+        .select("codigo, nome_arquivo, tamanho_bytes").eq("unidade_id", escopo.unidadeId)
+        .in("tamanho_bytes", tamanhos.slice(i, i + 200));
+      if (error) throw new Error(error.message);
+      out.push(...(rows ?? []));
+    }
+    return out;
+  });
+
 // ============ ADMIN: excluir escala ============
 export const excluirEscalaAdmin = createServerFn({ method: "POST" })
   .middleware([requireSupabaseAuth])
