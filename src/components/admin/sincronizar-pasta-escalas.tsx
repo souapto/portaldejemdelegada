@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { FolderSync, FolderOpen, Check } from "lucide-react";
+import { FolderSync, FolderOpen, Check, Loader2 } from "lucide-react";
+import { Progress } from "@/components/ui/progress";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { Label } from "@/components/ui/label";
@@ -31,6 +32,7 @@ export function SincronizarPastaEscalas(props: {
   const [fila, setFila] = useState<Item[]>([]);
   const [idx, setIdx] = useState(0);
   const [enviando, setEnviando] = useState(false);
+  const [progresso, setProgresso] = useState<{ feitas: number; total: number; pasta: string; achados: number } | null>(null);
   const [enviados, setEnviados] = useState(0);
   const [suportado, setSuportado] = useState(false);
   const [previa, setPrevia] = useState<{ file: File; url: string } | null>(null);
@@ -73,9 +75,15 @@ export function SincronizarPastaEscalas(props: {
 
   async function verificar(alvos: Origem[]) {
     const itens: Item[] = [];
-    for (const o of alvos) {
+    const lista = alvos.filter((o) => pastas[o.id]);
+    let feitas = 0;
+    setProgresso({ feitas: 0, total: lista.length, pasta: lista[0]?.nome ?? "", achados: 0 });
+    try {
+    for (const o of lista) {
       const dir = pastas[o.id];
       if (!dir) continue;
+      setProgresso({ feitas, total: lista.length, pasta: o.nome, achados: itens.length });
+      feitas++;
       if (!(await permitirPasta(dir))) { toast.error(`Sem acesso à pasta "${dir.name}" (${o.nome}). Escolha a pasta de novo.`); continue; }
       let pdfs: Awaited<ReturnType<typeof listarArquivosPdfsDaPasta>>;
       try { pdfs = await listarArquivosPdfsDaPasta(dir); }
@@ -86,7 +94,9 @@ export function SincronizarPastaEscalas(props: {
         const situacao = classificarArquivoPasta(file.name, parseCodigoDoNomeArquivo(file.name), props.existentes);
         if (situacao !== "cadastrada") itens.push({ file, situacao, tipo, grupo, pasta: `${caminho} (${o.nome})` });
       }
+      setProgresso({ feitas, total: lista.length, pasta: o.nome, achados: itens.length });
     }
+    } finally { setProgresso(null); }
     if (itens.length === 0) { toast.success("Nenhuma escala nova ou atualizada nas pastas."); return; }
     setPainel(false); setFila(itens); setIdx(0); setEnviados(0);
   }
@@ -119,7 +129,7 @@ export function SincronizarPastaEscalas(props: {
                     <Button size="sm" variant="ghost" onClick={() => vincular(o)}>
                       <FolderOpen className="h-4 w-4 mr-1" />{dir ? "Trocar" : "Escolher"}
                     </Button>
-                    {dir && <Button size="sm" variant="outline" onClick={() => verificar([o])}>Verificar</Button>}
+                    {dir && <Button size="sm" variant="outline" disabled={!!progresso} onClick={() => verificar([o])}>{progresso?.pasta === o.nome ? <Loader2 className="h-4 w-4 animate-spin" /> : "Verificar"}</Button>}
                   </div>
                 </li>
               );
@@ -144,8 +154,19 @@ export function SincronizarPastaEscalas(props: {
           <ul className="space-y-2">{origens.filter((o) => o.id === DELEGADA).map(linha)}</ul>
           <p className="text-sm font-semibold">DEJEM — uma pasta por subgrupo</p>
           <ul className="space-y-2">{origens.filter((o) => o.id !== DELEGADA).map(linha)}</ul>
-          <Button size="lg" disabled={ligadas.length === 0} onClick={() => verificar(ligadas)}>
-            <FolderSync className="h-4 w-4 mr-2" />Verificar todas as pastas ({ligadas.length})
+          {progresso && (
+            <div role="status" className="space-y-2 rounded-md border border-primary/40 bg-primary/5 p-3">
+              <p className="flex items-center gap-2 text-sm font-medium">
+                <Loader2 className="h-4 w-4 animate-spin text-primary" />
+                Verificando {progresso.pasta}... ({Math.min(progresso.feitas, progresso.total)} de {progresso.total})
+              </p>
+              <Progress value={progresso.total ? (progresso.feitas / progresso.total) * 100 : 0} />
+              <p className="text-xs text-muted-foreground">{progresso.achados} escala(s) nova(s) ou atualizada(s) encontrada(s) até agora.</p>
+            </div>
+          )}
+          <Button size="lg" disabled={ligadas.length === 0 || !!progresso} onClick={() => verificar(ligadas)}>
+            {progresso ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <FolderSync className="h-4 w-4 mr-2" />}
+            {progresso ? "Verificando pastas..." : `Verificar todas as pastas (${ligadas.length})`}
           </Button>
         </DialogContent>
       </Dialog>
