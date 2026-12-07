@@ -98,6 +98,8 @@ export function SincronizarPastaEscalas(props: {
     }
     } finally { setProgresso(null); }
     if (itens.length === 0) { toast.success("Nenhuma escala nova ou atualizada nas pastas."); return; }
+    const novas = itens.filter((i) => i.situacao === "nova").length;
+    toast.success(`${itens.length} escala(s) encontrada(s): ${novas} nova(s) e ${itens.length - novas} atualização(ões). Você vai conferir uma a uma.`, { duration: 8000 });
     setPainel(false); setFila(itens); setIdx(0); setEnviados(0);
   }
 
@@ -174,6 +176,13 @@ export function SincronizarPastaEscalas(props: {
         <DialogContent className="flex max-h-[94vh] w-[calc(100%-2rem)] max-w-5xl flex-col overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Conferir escala {idx + 1} de {fila.length}</DialogTitle>
+            <div className="flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-primary/10 px-3 py-2 text-sm font-medium">
+              <span>{fila.length} escala(s) encontrada(s)</span>
+              <span className="text-muted-foreground">·</span>
+              <span>{fila.filter((i) => i.situacao === "nova").length} nova(s), {fila.filter((i) => i.situacao !== "nova").length} atualização(ões)</span>
+              <span className="text-muted-foreground">·</span>
+              <span>{fila.length - idx - 1 === 0 ? "esta é a última" : `faltam ${fila.length - idx - 1} depois desta`}</span>
+            </div>
             <DialogDescription>Pasta {atual?.pasta}. Confira e clique em Confirmar para liberar aos policiais, ou Pular.</DialogDescription>
           </DialogHeader>
           {atual && (
