@@ -1,10 +1,8 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import {
   CalendarDays,
-  Check,
   CheckCircle2,
   Clock3,
-  ExternalLink,
   FilePlus2,
   FileText,
   ShieldCheck,
@@ -12,7 +10,6 @@ import {
 import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
-import mikeToolsLogo from "@/assets/miketools-logo.webp.asset.json";
 
 const searchSchema = z.object({
   // Códigos de relatório são numéricos: ao abrir a tela por URL, o navegador
@@ -37,12 +34,6 @@ export const Route = createFileRoute("/novo-relatorio/sucesso")({
   validateSearch: searchSchema,
   component: SucessoPage,
 });
-
-const recursosMikeTools = [
-  "Escalas DEJEM e Delegada",
-  "Calendário de plantões e lembretes",
-  "Atalhos para a intranet",
-];
 
 function SucessoPage() {
   const { codigo, enviado_em, protocolo } = Route.useSearch();
@@ -130,50 +121,6 @@ function SucessoPage() {
           </CardContent>
         </Card>
 
-        <section aria-labelledby="mike-tools-titulo" className="rounded-3xl border-2 border-primary/25 bg-card p-5 text-left shadow-elevated sm:p-6">
-          <div className="flex items-center gap-4">
-            <img
-              src={mikeToolsLogo.url}
-              alt="MIKE TOOLS"
-              className="h-20 w-20 shrink-0 rounded-2xl border border-border-strong object-cover shadow-elevated ring-2 ring-primary/15"
-            />
-            <div className="min-w-0">
-              <div className="text-[11px] font-bold uppercase tracking-[0.14em] text-primary">
-                Recomendamos
-              </div>
-              <h2 id="mike-tools-titulo" className="mt-1 text-2xl font-extrabold tracking-tight">
-                MIKE TOOLS
-              </h2>
-              <p className="mt-1 text-sm font-medium text-muted-foreground">
-                Ferramentas do PM em um só lugar.
-              </p>
-            </div>
-          </div>
-
-          <ul className="mt-5 space-y-2.5">
-            {recursosMikeTools.map((recurso) => (
-              <li key={recurso} className="flex items-center gap-2.5 text-sm font-medium">
-                <span className="grid h-5 w-5 shrink-0 place-items-center rounded-full bg-success/15 text-success">
-                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
-                </span>
-                {recurso}
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-4 inline-flex rounded-full bg-success/10 px-3 py-1 text-xs font-bold text-success">
-            Gratuito e sem anúncios
-          </div>
-
-          <Button asChild size="lg" className="mt-5 h-12 w-full text-base font-bold shadow-card">
-            <a href="https://miketools.top/" target="_blank" rel="noopener noreferrer">
-              Conhecer o MIKE TOOLS <ExternalLink className="ml-2 h-5 w-5" />
-            </a>
-          </Button>
-          <p className="mt-3 text-center text-[11px] leading-relaxed text-muted-foreground">
-            Projeto independente, sem vínculo oficial com a PMESP.
-          </p>
-        </section>
       </div>
     </main>
   );
