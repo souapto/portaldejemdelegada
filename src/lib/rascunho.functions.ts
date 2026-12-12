@@ -1,6 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { z } from "zod";
-import { resumoPosse } from "@/lib/unidade-isolamento";
+import { resumoPosse, mesmoResponsavel } from "@/lib/unidade-isolamento";
 
 const chaveSchema = z.object({
   numero_escala: z.string().trim().min(1).max(50),
@@ -26,7 +26,7 @@ const salvarSchema = z.object({
 
 type PosseEvento = {
   em: string;
-  tipo: "criado" | "posse_trocada";
+  tipo: "criado" | "posse_trocada" | "aparelho_trocado";
   re_anterior?: string | null;
   re_novo: string;
   device_anterior?: string | null;
@@ -130,6 +130,34 @@ export const iniciarOuAssumirRascunho = createServerFn({ method: "POST" })
           etapa: atual.etapa,
           atualizado_em: atual.atualizado_em,
         },
+        posse_trocada: false,
+        assinaturas_apagadas: false,
+      };
+    }
+
+    // 4b. Mesmo RE em outro aparelho/navegador → mantém assinaturas.
+    if (mesmoResponsavel(atual.re_responsavel, data.re)) {
+      const histPrev = Array.isArray(atual.historico_posses) ? (atual.historico_posses as PosseEvento[]) : [];
+      const evento: PosseEvento = {
+        em: agora,
+        tipo: "aparelho_trocado",
+        re_anterior: atual.re_responsavel ?? null,
+        re_novo: data.re,
+        device_anterior: atual.device_id ?? null,
+        device_novo: data.device_id,
+        assinaturas_apagadas: false,
+      };
+      let q = supabaseAdmin
+        .from("relatorio_rascunhos")
+        .update({ device_id: data.device_id, historico_posses: [...histPrev, evento] as never })
+        .eq("numero_escala", data.numero_escala).eq("unidade_id", unidadeId);
+      q = atual.device_id === null ? q.is("device_id", null) : q.eq("device_id", atual.device_id);
+      const { data: ok, error: e } = await q.select("numero_escala").maybeSingle();
+      if (e) throw new Error(e.message);
+      if (!ok) throw new Error("A posse mudou durante a retomada. Tente novamente.");
+      return {
+        status: "retomado" as const,
+        rascunho: { payload: atual.payload, etapa: atual.etapa, atualizado_em: atual.atualizado_em },
         posse_trocada: false,
         assinaturas_apagadas: false,
       };

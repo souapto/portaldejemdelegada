@@ -13,3 +13,14 @@ export function resumoPosse(deviceAtual: string | null, deviceSolicitante: strin
     ultima_troca: em ? { em } : null,
   };
 }
+/** RE sem pontuação e sem o dígito/letra verificador final. */
+export function normalizarRe(re: string | null | undefined): string {
+  const limpo = String(re ?? "").toUpperCase().replace(/[^0-9A-Z]/g, "");
+  return limpo.length > 6 ? limpo.slice(0, 6) : limpo;
+}
+
+/** Mesmo responsável: troca de aparelho não apaga assinaturas. */
+export function mesmoResponsavel(a: string | null | undefined, b: string | null | undefined): boolean {
+  const na = normalizarRe(a);
+  return na.length > 0 && na === normalizarRe(b);
+}
