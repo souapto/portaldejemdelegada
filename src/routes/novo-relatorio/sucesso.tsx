@@ -149,7 +149,7 @@ function SucessoPage() {
               </li>
             ))}
             <li className="rounded-full bg-success/10 px-2.5 py-0.5 text-[11px] font-bold text-success">
-              Gratuito e sem anúncios
+              Acesse pelo navegador
             </li>
           </ul>
 
